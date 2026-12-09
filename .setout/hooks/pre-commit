@@ -1,0 +1,3 @@
+#!/bin/sh
+# Runs the full check (same command as CI); blocks the commit if it fails.
+exec .setout/run-check.sh

@@ -1,0 +1,43 @@
+# NNN Title · capability · S|M|L
+
+Goal: <one line>
+Depends on: <capability/Rn, … | none>
+Out of scope: <what this change won't do>
+Verify: any | local (<needs: emulator, GPU, hardware…>)
+
+## Requirements
+ADDED <capability>/R<n> <requirement>
+- AC1 <input or situation> → <expected result> · test: <file> "<test name>"
+- AC2 <…> · manual: <evidence to capture>
+
+## Security (if it touches auth, crypto, permissions, personal data or network)
+- <threat or control>
+
+## Mockup (new screen or flow)
+<ASCII sketch, or the path of a local HTML page>
+
+## Lenses
+security ✓|✗ <note> · ui ✓|✗ · data ✓|✗ · performance ✓|✗ · ops ✓|✗ · testing ✓
+
+## Assumptions
+- <lens question> → <default taken>
+
+## Plan
+1. <file or component: what changes>
+- Tests: <which ACs, where>
+- Risks: <…>
+
+## Result
+- Check: <command> → pass
+- Security review: <n findings, resolved | justified> (`/security-review`, when the security lens is triggered)
+- Reviews: <lens> PASS|CONCERNS|FAIL|WAIVED <note>
+- Verify: <what was run for real and what it showed>
+- Manual: <AC> → <evidence; media stays in `.evidence/NNN/`, not committed>
+
+<!--
+Rules:
+- Delta keywords: ADDED, MODIFIED, REMOVED + capability/Rn. Ids are never reused.
+- Every AC ends with `· test: <file> "<name>"` or `· manual: <evidence>`; manual only for visual/feel.
+- Open questions inline as [NEEDS CLARIFICATION: …]; none may remain when building starts.
+- Size: S a few hours, M about a day, L several days (split an L).
+-->

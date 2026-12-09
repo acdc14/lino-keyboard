@@ -1,0 +1,25 @@
+# Workflow: Docker, Git, checks
+
+## Reproducible environment
+
+- Every project defines its toolchain in a container: `Dockerfile` and `compose.yaml`, with pinned versions (exact image tags; downloaded binaries verified with a checksum). It's the source of truth for versions.
+- Run every command in the container: `docker compose run --rm app <command>` (install, test, lint, build, scripts). The check and CI run there.
+- The container runs as the host user's UID (e.g. an entrypoint with `setpriv`), so files it writes stay editable and CI runners work. One-off containers too (captures, scanners): `--user "$(id -u):$(id -g)"` or the same entrypoint. Dependencies (`node_modules`, caches) live in named volumes, not in the bind mount.
+- Without Docker (e.g. a cloud sandbox): install the same pinned versions from the `Dockerfile` in that disposable environment. Never on a machine the owner keeps, unless the owner profile allows it.
+
+## Git
+
+- Conventional Commits: `feat:`, `fix:`, `refactor:`, `test:`, `docs:`, `chore:`. Reference the change: `feat: add login (003)`.
+- One logical change per commit. Stage selectively, not `git add -A` by default.
+- Branches: `<NNN>-<short-title>`, lowercase (e.g. `003-password-policy`). One branch and one PR per change. Exceptions: Init's `000-roadmap` and Setout updates' `sync-vX.Y.Z`. Never push to `main`: the managed `pre-push` hook rejects it.
+- Remote: HTTPS with gh as the repo's credential helper (Init, step 6), not SSH, whatever gh's own git protocol is.
+- GitHub from scripts: labels and PR edits via `gh api` (`gh pr edit` can fail on repos without classic Projects).
+- Identity: the user's own git config. Setout never sets `user.name` or `user.email`; if they're missing, the user configures them.
+
+## Checks
+
+- Each project has one check command, `tools/check.sh`, that runs lint, format check, typecheck/syntax and tests in the container.
+- `.setout/run-check.sh` (managed) is what the `pre-commit` hook (`.setout/hooks/`, enabled via `core.hooksPath`; run-check warns when it isn't) and CI (GitHub Actions, every PR) run: managed-file hashes and `tools/check.sh` in the app container. A failure blocks the commit or the PR.
+- E2E: `tools/e2e.sh` (project-owned) runs the critical flows from the host with `docker compose` (app + Playwright service). CI runs it through `.setout/run-check.sh --e2e`; the hook skips it to stay fast.
+- The hook checks the working tree, not the staged snapshot. For partial commits, `git stash -k -u` first.
+- Never bypass hooks (`--no-verify`). Fix the cause.

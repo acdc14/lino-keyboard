@@ -1,0 +1,87 @@
+# Process: changes, approvals, agents
+
+## Phases per change
+
+Spec ✋ → Build → Verify → Review → Close → ✋ merge.
+
+1. **Spec:** the `setout-spec` agent writes `docs/changes/NNN-name.md` (format in `../formats/change.md`); the main session commits it on the change's branch and opens its draft PR with the lens labels. The user approves with the `spec-approved` label.
+2. **Build:** the main session builds on the change's branch until the tests and the check pass.
+3. **Verify:** run the real product (Playwright, curl, emulator) per each triggered lens's Verify section; text evidence goes in Result, media in `.evidence/NNN/` (gitignored). Before handing captures to a reviewer, check they are newer than the last code commit.
+4. **Review:** UI changes with new screens first get the design skill's reviewer, if it has one (`ui-ux.md`). Then one `setout-reviewer` per triggered lens, in parallel, and testing always, after the others (it breaks code on purpose); once it returns, the main session checks `git status` is clean and restores any file it left changed. Each reviewer returns one line and the main session writes them into Result. FAIL → fix → review again; after 3 FAIL rounds, stop and ask the user.
+5. **Close:** before marking the PR ready, the `setout-tracker` closes the change in the same PR: applies the delta to `docs/specs/`, archives the change file and sets `done` in the roadmap (the merge makes it true). Nothing is left for after the merge. Mark the PR ready only once CI is green on its last commit: CI starts from empty dependency volumes and catches what local caches hide.
+6. **Merge:** the user merges. `.evidence/NNN/` is deleted only after the user confirms the visual review.
+
+Roadmap status updates ride along with the change's next commit; a commit of their own only when nothing else is pending (`done` at Close).
+
+## Approvals
+
+GitHub doesn't let a PR's author approve it, so approvals are signals:
+
+- Spec = label `spec-approved` on the PR. The user adds it, or says so in a session; Claude then checks the label and, if missing, asks before adding it. Never on its own.
+- Final = the user's merge. Claude never merges.
+- CI enforces it: the `approval` workflow fails a PR that changes anything outside `docs/` without `spec-approved` (Setout update PRs, label `sync`, are exempt).
+- A spec edited after approval loses the label and needs it again. Only Goal, Out of scope, requirements and the meaning of an AC count as edits; status, Plan, Result and an AC's `test:` target don't.
+- The roadmap status `approved` is set in the PR that carries the label: the change's own PR, or Init's roadmap PR for every v1 change at once (before its merge). If that PR loses the label, its changes go back to `needs-approval`.
+- Each change approved through the roadmap PR then needs only the merge of its own PR.
+- CONCERNS never block; they are listed in the PR.
+
+## Labels
+
+Labels help the user filter PRs and see what needs them. Status stays in `roadmap.md`, size in the spec, type in the PR title.
+
+| Label | Set by | Meaning |
+|---|---|---|
+| `spec-approved` | the user (or Claude when the user says so) | the spec is approved (Approvals) |
+| `visual-review` | main session | UI change: the user checks the captures before merging |
+| `needs-owner` | main session | the PR waits on a user answer or decision; removed once answered |
+| `security`, `ui`, `data`, `performance`, `ops` | main session | lenses triggered by the change (its Lenses line); set when the PR opens |
+| `sync` | main session | Setout update PR (`.setout/sync.sh apply`) |
+
+Labels are added and removed with `gh api` (Workflow). The unattended queue skips a change whose PR has `needs-owner` and leaves it in its summary.
+
+## Escaped defects
+
+When work finds a discrepancy with an earlier change, it gets classified (the main session may classify an obvious bug; anything else goes to `setout-spec`):
+
+| Type | Example | Approval |
+|---|---|---|
+| Bug | spec says min 12, code accepts 8 | automatic, unless it touches public API, persisted data, security or visible UI |
+| Spec gap | no password policy was ever defined | correction spec with a recommended answer, `needs-approval` |
+| Requirement change | the user wants something else | new spec, user decides |
+
+Only changes that depend on it are blocked. Every escape proposes one line for the matching lens's Escapes section, upstream.
+
+## Agents
+
+| Agent | Model | Does | Never |
+|---|---|---|---|
+| main session | user's choice | orchestrates, builds, runs Verify, writes review lines into Result | merges, approves its own work |
+| `setout-spec` | Opus | writes specs with the lenses, classifies defects | writes code, invents answers to `[!]` |
+| `setout-reviewer` | Sonnet (Opus for security) | one instance per triggered lens: PASS / CONCERNS / FAIL | fixes code, reviews what it wrote |
+| `setout-tracker` | Haiku | roadmap, applies deltas, archives | judgment calls |
+
+Subagents report back when they finish: wait for the notification, never poll. Reviewers run locally and read captures from the paths the prompt gives them.
+
+## Unattended queue
+
+- Started with "run the queue", interactive or headless (`claude -p "run the queue"`). Per-run cap: 3 changes, unless the project's `CLAUDE.md` sets another.
+- Takes the next `approved` change whose dependencies are done. One change at a time.
+- Stops on: no unblocked approved change, 3 FAIL rounds, broken check on `main`, per-run cap. Leaves a summary: what's done, what waits on the user, next steps in order.
+- Nothing stays local: a change in progress is a pushed branch + draft PR with its progress in Result. The open PR is the lock, so local and cloud sessions can alternate.
+- `Verify: local` changes: a session without the needed hardware (e.g. cloud) builds and tests them, pushes, and leaves them in `verify` for a local session.
+- Design calls: applying an existing rule, token or contract (e.g. a minimum target size) is done and reported; a new visual decision is asked.
+- Long jobs: check free resources before starting, and leave resumable state if they can be interrupted.
+- Interrupted run (usage limit, error): the next run first checks the state (branch, PR, check, Result) and continues from there; it never redoes finished steps.
+- Headless runs (`claude -p`) ignore the project's `permissions.allow` until the folder is trusted: open it once in an interactive session and accept the trust prompt.
+
+## Method updates
+
+- Managed files (`.setout/` except `profile.md`, the agents, the CI workflow) are listed with their hashes in `.setout/setout.lock` and replaced on update. Seed files (`CLAUDE.md`, `.claude/settings.json`, `.setout/profile.md`, `docs/`, Dockerfile, compose, `tools/check.sh`) belong to the project: updates never touch them and only print the upstream changes as suggestions.
+- At session start, once 001 is done, if `docs/roadmap.md` has no `Dependency review YYYY-MM` for the current month, `setout-spec` adds it with the next NNN (`code.md`, Dependencies).
+- At session start, the project's `SessionStart` hook runs `.setout/sync.sh check`. It stays silent unless the release notice is on (Init, G), 14+ days have passed and a newer release exists. The date of the last check is kept per clone, untracked.
+- Updating: the user unpacks the new release anywhere; on branch `sync-vX.Y.Z`, `.setout/sync.sh apply <folder>` and a PR `chore: update Setout vX.Y.Z` with label `sync`, its CHANGELOG notes and the seed suggestions. No spec or number: it needs only the user's merge. An older release rolls back the same way. The unattended queue may prepare it when the user has unpacked it.
+- In 0.x, a minor release may break things and ships migration notes, applied as a normal change.
+
+## Upstream
+
+The shared rules, lenses, formats and agents are a managed copy: never edited in the project (the check fails). A generic improvement becomes a PR to the Setout repo, neutral wording, no project names; if needed now, a temporary note in the project's `CLAUDE.md` marked `TODO(upstream #N)`.

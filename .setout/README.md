@@ -1,0 +1,57 @@
+# Setout
+
+> Mark out the work before you build it.
+
+Setout is a spec-driven development method for Claude Code. Every change starts as a spec you approve; agents build it, verify it against the spec and review it through lenses (security, UI, data, performance, testing, ops). Stack-agnostic: Claude proposes stacks from your answers and you pick. Beta (0.x): expect changes between minor versions.
+
+## Requirements
+
+- Claude Code, git, the GitHub CLI (`gh`, logged in with the `workflow` scope) and Docker with Compose v2.13 or later. Nothing else is installed on the host: every project command runs in its container.
+- A GitHub account: approvals are PR labels and owner merges.
+- Linux or WSL2 (macOS untested).
+
+## Start a project
+
+1. Download `setout-vX.Y.Z.zip` (or `.tar.gz`) from the Releases page and unpack it; rename the folder to your project.
+2. Optional: copy a filled `.setout/profile.md` from another project to skip the profile questions.
+3. Open Claude Code in the folder and say "run Init". Init asks about the product in short rounds, sets up git and the GitHub repo, and opens a roadmap PR with every v1 change spec.
+4. Label the roadmap PR `spec-approved` and merge it. Then build changes one by one, or say "run the queue" (also headless: `claude -p "run the queue"`) to build up to 3 approved changes in a row.
+
+## What's in a project
+
+| Path | Owner |
+|---|---|
+| `.setout/` (method, hooks, `sync.sh`, `run-check.sh`, `setout.lock`, `templates/`) | Setout: never edit, the check fails |
+| `.setout/profile.md` | you |
+| `.claude/agents/setout-*.md`, `.github/workflows/check.yml` | Setout |
+| `CLAUDE.md`, `.claude/settings.json`, `docs/`, `Dockerfile`, `compose.yaml`, `tools/` | the project |
+
+`.setout/setout.lock` lists every Setout file with its hash.
+
+## Update or roll back
+
+1. Unpack the release you want anywhere (outside the project).
+2. On a branch `sync-vX.Y.Z`: `.setout/sync.sh apply <unpacked folder>`. It replaces Setout's files, removes the ones the release dropped, and prints the release notes and the changes to seed files for you to adopt by hand.
+3. Commit as `chore: update Setout vX.Y.Z` and open a PR.
+
+A release notice is optional (Init asks): `.setout/sync.sh updates on|off`. When on, `.setout/sync.sh check` looks for a newer release on GitHub every 14 days.
+
+## Change a rule
+
+Rules, lenses and agents are a shared copy. A generic improvement goes upstream as a PR to the Setout repo; if a project needs it now, note it in its `CLAUDE.md` as `TODO(upstream #N)`. A project can waive a rule in `docs/decisions.md` `## Exceptions`.
+
+## Remove Setout from a project
+
+Delete every file listed in `.setout/setout.lock`, then `.setout/`; run `git config --unset core.hooksPath`; remove the Setout lines from `CLAUDE.md`. The project's own files and `docs/` stay.
+
+## FAQ
+
+- **Other coding agents?** Not yet: Setout works with Claude Code only (its subagents, settings and commands). Support for other agents is planned.
+- **No GitHub?** Not supported: approvals are GitHub PR labels and merges, CI is GitHub Actions, and Init uses `gh`.
+- **Private repo without branch protection?** The `pre-push` hook rejects pushes to `main`; Init records the substitute in `docs/decisions.md`.
+- **What do the lenses block?** A reviewer's FAIL blocks the PR (a failed checklist item, or an acceptance criterion with no real test). CONCERNS are noted and never block. Only you can waive a FAIL.
+- **No Docker (e.g. a cloud session)?** Claude installs the versions pinned in the `Dockerfile` in that disposable environment; never on a machine you keep.
+
+## License
+
+MIT (`LICENSE`).
