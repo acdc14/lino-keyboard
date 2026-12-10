@@ -20,4 +20,5 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
           LABELS: ${{ join(github.event.pull_request.labels.*.name, ' ') }}
-        run: .setout/approval.sh "$BASE" "$LABELS"
+          BRANCH: ${{ github.head_ref }}
+        run: .setout/approval.sh "$BASE" "$LABELS" "$BRANCH"
