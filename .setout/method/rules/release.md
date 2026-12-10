@@ -10,6 +10,6 @@
 
 Before a project's first public release (store, registry, public domain):
 
-- Name and brand checks are done for the name the product ships with (trademark search, domain registered). App/bundle IDs and code packages derive from the app id prefix in `.setout/profile.md`: `<prefix>.<app>`.
+- Name and brand checks are done for the name the product ships with (trademark search, domain registered). App/bundle IDs and code packages use the project's app id (`<prefix>.<app>`, prefix from the owner profile), recorded at Init in `docs/decisions.md`.
 - Until then, keep the name in as few places as possible (one ID/config value, translation files) so a rename stays a find-and-replace. Published IDs can't be renamed.
 - Android: AAB for Google Play with Play App Signing; a password-protected release keystore outside the repo, backed up; signatures checked with `apksigner verify`.

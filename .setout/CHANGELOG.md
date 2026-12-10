@@ -2,6 +2,14 @@
 
 Semver, 0.x while in beta: patch = wording and fixes · minor = additions, and may break things (with migration notes) · 1.0 once the format is stable.
 
+## v0.1.1 (unreleased)
+
+- The owner profile (`.setout/profile.md`) is no longer committed: the template `.gitignore` ignores it, and Init records the values a project uses in its docs (mobile app id in `decisions.md`). Existing projects: add `.setout/profile.md` to `.gitignore` and run `git rm --cached .setout/profile.md`.
+- UI: controls fit how the option set can grow (fixed sets of up to 4 inline; growable sets get their own screen with a list); the ui lens asks it in every spec.
+- Init tells the user that the roadmap PR's `approval` check stays red until it's labeled.
+- Approving: the README says to tell the session (it labels after confirming, sets the statuses and marks the PR ready); at session start Claude also catches PRs labeled on GitHub whose statuses are still pending.
+- Project `CLAUDE.md` template: no `Owner` section (core rules already point to the profile).
+
 ## v0.1.0 (2026-12-09)
 
 First release of Setout.

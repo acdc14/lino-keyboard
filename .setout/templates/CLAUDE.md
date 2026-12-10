@@ -16,8 +16,5 @@ Managed files (the check fails if edited): listed in `.setout/setout.lock`. Usag
 - Run: `docker compose run --rm app <cmd>`
   - test: `<cmd>` · lint: `<cmd>` · typecheck: `<cmd>` · build: `<cmd>`
 
-## Owner
-- Profile: `.setout/profile.md`
-
 ## Project-specific conventions
 <only what differs from or adds to the shared rules; they win over the owner's personal preferences (core.md, Personal vs project)>

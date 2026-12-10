@@ -16,7 +16,7 @@ Read before the matching work (not loaded by default):
 - Any UI work (screens, UX, languages, themes, brand): `ui-ux.md`
 - Versions, store, first release: `release.md`
 
-Owner-specific values (GitHub owner, app id prefix, host environment, default languages and privacy laws) come from the owner profile, `.setout/profile.md`, filled at Init. Brand and logos are asked at Init, never assumed.
+Owner defaults (GitHub owner, app id prefix, host environment, default languages and privacy laws) come from the owner profile, `.setout/profile.md`: local, never committed, used by Init. The values a project uses are recorded in its docs (`product.md`, `decisions.md`). Brand and logos are asked at Init, never assumed.
 
 A rule can be waived for a project only by the user: recorded in `docs/decisions.md` `## Exceptions` (rule, reason, date).
 

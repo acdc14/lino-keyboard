@@ -1,6 +1,6 @@
 # Owner profile
 
-Values that repeat across the owner's projects. Init reads this file: a filled field is used as is, an empty one is asked and written here. Copy a filled profile from another project to skip the questions. Committed with the project: no secrets.
+Values that repeat across the owner's projects. Init reads this file: a filled field is used as is, an empty one is asked and written here. Copy a filled profile from another project to skip the questions. Not committed (`.gitignore`): it stays on the owner's machine. Init records the values a project uses (app id, languages, privacy law) in its docs.
 
 ## GitHub
 

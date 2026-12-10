@@ -31,6 +31,7 @@
 - Mobile apps: respect safe areas/insets; measure performance early on a low-end reference device.
 - Every screen handles its states: loading, empty (says what to do next), error (with retry), success, and offline or permission denied where they apply.
 - Spacing, type scale, radius and elevation are theme tokens, like colors. Reuse components before making one-offs.
+- Controls fit how the option set can grow. A fixed, small set (up to 4) can sit inline: switch, radio, segmented button. A set that can grow (languages, themes, accounts…) gets a summary row that opens its own screen with a list, plus search once it can pass ~15 items. A screen's size never depends on how many items exist.
 - Platform conventions: system back behavior on Android. Web is mobile-first and usable at the smallest width (Accessibility); the URL reflects the state, and the browser back button works.
 - Android: state survives rotation and process death.
 - Performance targets: the performance lens (`lenses/performance.md`).

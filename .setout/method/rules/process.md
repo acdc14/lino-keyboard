@@ -18,6 +18,7 @@ Roadmap status updates ride along with the change's next commit; a commit of the
 GitHub doesn't let a PR's author approve it, so approvals are signals:
 
 - Spec = label `spec-approved` on the PR. The user adds it, or says so in a session; Claude then checks the label and, if missing, asks before adding it. Never on its own.
+- At session start, Claude checks the open PRs with `spec-approved` whose changes aren't `approved` in `roadmap.md` yet (labeled on GitHub without telling the session) and brings their statuses up to date in those PRs.
 - Final = the user's merge. Claude never merges.
 - CI enforces it: the `approval` workflow fails a PR that changes anything outside `docs/` without `spec-approved` (Setout update PRs, label `sync`, are exempt).
 - A spec edited after approval loses the label and needs it again. Only Goal, Out of scope, requirements and the meaning of an AC count as edits; status, Plan, Result and an AC's `test:` target don't.

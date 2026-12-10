@@ -1,3 +1,4 @@
 .env
 .evidence/
 .claude/settings.local.json
+.setout/profile.md

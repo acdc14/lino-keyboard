@@ -23,6 +23,7 @@ The change creates or modifies something the user sees or operates: screens, com
 - Screens and states? [loading, empty (says what to do), error with retry, success; offline and permission denied where they apply]
 - Mockup? [new screen or flow: ASCII sketch in the change file; a quick local HTML page for complex layouts; small changes skip it]
 - Components? [the design system's; if one is missing, this change adds it to the system first]
+- Option sets that can grow? [summary row + own screen with a list (`ui-ux.md`, UI); inline only for fixed sets of up to 4]
 - What animates, with which pattern? [the system's patterns; "none" needs a reason]
 - Navigation? [system back on Android; on web the URL reflects state and back works]
 - Forms? [validate on blur and submit; error next to the field; input never lost]

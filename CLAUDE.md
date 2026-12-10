@@ -15,9 +15,6 @@ Managed files (the check fails if edited): listed in `.setout/setout.lock`. Usag
   - test: `./gradlew test` · lint: `./gradlew lint ktlintCheck` · build: `./gradlew assembleDebug` (final commands set in 001)
   - E2E: `tools/e2e.sh` (emulator service, needs `/dev/kvm`)
 
-## Owner
-- Profile: `.setout/profile.md`
-
 ## Project-specific conventions
 - No `INTERNET` permission, ever: the manifest test enforces it. Nothing typed is stored or logged; only opt-in learned words are persisted.
 - App id `io.github.acdc14.lino`. Keep the product name in one config value and the translation files (release.md).
