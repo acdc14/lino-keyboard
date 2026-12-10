@@ -9,7 +9,7 @@ Always. Sub-areas by what the change touches: logic · data/API · UI · mobile 
 - How to run the app for Verify. [`docker compose up app` + seed with generated fake data]
 - Reference device or emulator (mobile). [the configured AVD]
 - [!] Critical flows that get E2E tests, run by `tools/e2e.sh` (host, `docker compose`).
-- E2E in CI. [every PR for light E2E (web with Playwright); before each release and on demand when it needs an emulator or hardware; local only when CI can't run it at all] Recorded in `decisions.md` and in the repo variable `SETOUT_E2E` (`every-pr`, `on-demand`, `local`).
+- E2E in CI. [on demand: label `e2e` on a PR, Run workflow, and always on the release PR; every PR only when the user asks for it; local only when CI can't run it at all] Recorded in `decisions.md` and in the repo variable `SETOUT_E2E` (`every-pr`, `on-demand`, `local`).
 
 ## Spec
 - Test level per AC? [domain logic → unit; DB or API → integration; critical flow → E2E; visual or motion → manual with evidence]
@@ -34,7 +34,7 @@ Rules without a question:
 ## Review
 - Traceability: every AC references a test, and the test exists.
 - The test asserts what the AC says, not just that the code runs.
-- Spot check on 1–2 logic ACs: break the code on purpose, confirm the test fails, revert.
+- Spot check on the 1–2 logic ACs the main session names: break the code on purpose, confirm the test fails, revert. No other breaks.
 - No fixed sleeps; independent tests; nothing skipped or disabled.
 - Right level: no mocks for what integration should cover (e.g. the DB).
 - Bug: evidence that the regression test fails on the parent commit.

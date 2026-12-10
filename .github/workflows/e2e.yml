@@ -1,8 +1,8 @@
 name: e2e
 
 # The project's critical flows (tools/e2e.sh). When they run in CI is the project's choice,
-# in the repo variable SETOUT_E2E (testing lens, Init): every-pr (default when unset),
-# on-demand (label e2e on a PR, or Run workflow), or local (never in CI).
+# in the repo variable SETOUT_E2E (testing lens, Init): on-demand (default when unset:
+# label e2e on a PR, or Run workflow), every-pr, or local (never in CI).
 on:
   pull_request:
     types: [opened, synchronize, reopened, labeled]
@@ -24,7 +24,7 @@ jobs:
         github.event_name == 'workflow_dispatch' ||
         (github.event.action == 'labeled' && github.event.label.name == 'e2e') ||
         (github.event.action != 'labeled' && (
-          vars.SETOUT_E2E == '' || vars.SETOUT_E2E == 'every-pr' ||
+          vars.SETOUT_E2E == 'every-pr' ||
           contains(github.event.pull_request.labels.*.name, 'e2e'))))
     runs-on: ubuntu-latest
     timeout-minutes: 45

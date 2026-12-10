@@ -33,6 +33,7 @@ security ✓|✗ <note> · ui ✓|✗ · data ✓|✗ · performance ✓|✗ · 
 - Reviews: <lens> PASS|CONCERNS|FAIL|WAIVED <note>
 - Verify: <what was run for real and what it showed>
 - Manual: <AC> → <evidence; media stays in `.evidence/NNN/`, not committed>
+- Needs owner: <question or decision> · <options, recommended first> · <what was tried> (only when handed off; `process.md`, Owner hand-off)
 
 <!--
 Rules:

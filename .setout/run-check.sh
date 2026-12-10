@@ -7,7 +7,8 @@ set -uo pipefail
 cd "$(git rev-parse --show-toplevel)" || exit 1
 failed=""
 
-if [ -z "${CI:-}" ] && [ "$(git config core.hooksPath || true)" != .setout/hooks ]; then
+hooks_dir=$(cd "$(git rev-parse --git-path hooks)" 2>/dev/null && pwd -P)
+if [ -z "${CI:-}" ] && [ "$hooks_dir" != "$(pwd -P)/.setout/hooks" ]; then
   echo "warning: git hooks are off here; run: git config core.hooksPath .setout/hooks"
 fi
 
