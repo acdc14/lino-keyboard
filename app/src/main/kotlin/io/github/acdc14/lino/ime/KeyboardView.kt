@@ -11,7 +11,9 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.WindowInsets
+import android.view.WindowManager
 import android.view.accessibility.AccessibilityNodeProvider
+import androidx.annotation.RequiresApi
 import io.github.acdc14.lino.R
 import io.github.acdc14.lino.layout.Key
 import io.github.acdc14.lino.layout.KeyboardFrame
@@ -147,7 +149,7 @@ class KeyboardView(context: Context) : View(context) {
     // so the bottom row never starts under the navigation bar.
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
-        rootWindowInsets?.let(::updateBottomInset)
+        updateBottomInset(rootWindowInsets)
         requestApplyInsets()
     }
 
@@ -161,19 +163,36 @@ class KeyboardView(context: Context) : View(context) {
         return insets
     }
 
-    private fun updateBottomInset(insets: WindowInsets) {
+    private fun updateBottomInset(insets: WindowInsets?) {
         val bottom =
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                insets.getInsets(WindowInsets.Type.navigationBars()).bottom
+                maxOf(insets?.let(::navBottom) ?: 0, windowNavBottom())
             } else {
                 @Suppress("DEPRECATION")
-                insets.systemWindowInsetBottom
+                insets?.systemWindowInsetBottom ?: return
             }
         if (bottom != bottomInset) {
             bottomInset = bottom
             requestLayout()
         }
     }
+
+    /**
+     * The navigation bar inset the window metrics report. On the first show after a boot the IME
+     * window gets navigation bar insets of 0 before the real ones and keeps the height of that first
+     * measure, leaving the bottom row under the bar (typing/R11); this floor keeps a transient 0 from
+     * shrinking the keyboard. Replaceable in tests.
+     */
+    internal var windowNavBottom: () -> Int = {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            navBottom(context.getSystemService(WindowManager::class.java).currentWindowMetrics.windowInsets)
+        } else {
+            0
+        }
+    }
+
+    @RequiresApi(Build.VERSION_CODES.R)
+    private fun navBottom(insets: WindowInsets) = insets.getInsets(WindowInsets.Type.navigationBars()).bottom
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val width = MeasureSpec.getSize(widthMeasureSpec)

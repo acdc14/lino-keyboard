@@ -51,15 +51,36 @@ adb shell ime set "$IME_ID"
 # The emulator reports a hardware QWERTY keyboard; without this the on-screen keyboard stays hidden.
 adb shell settings put secure show_ime_with_hard_keyboard 1
 
-echo "== instrumentation tests"
-out=$(timeout "$TESTS_TIMEOUT_S" adb shell am instrument -w -r "$PACKAGE.test/androidx.test.runner.AndroidJUnitRunner" | tr -d '\r') || {
-  echo "e2e: instrumentation tests didn't finish in ${TESTS_TIMEOUT_S}s" >&2
-  exit 1
+# Runs one instrumentation pass; extra args select the tests.
+instrument() {
+  local out
+  out=$(timeout "$TESTS_TIMEOUT_S" adb shell am instrument -w -r "$@" "$PACKAGE.test/androidx.test.runner.AndroidJUnitRunner" | tr -d '\r') || {
+    echo "e2e: instrumentation tests didn't finish in ${TESTS_TIMEOUT_S}s" >&2
+    return 1
+  }
+  echo "$out" | grep -E "INSTRUMENTATION_STATUS: (class|test)=|INSTRUMENTATION_STATUS_CODE|OK \(|FAILURES|Tests run" || true
+  if ! echo "$out" | grep -q "^OK ("; then
+    echo "$out" | tail -40 >&2
+    echo "e2e: instrumentation tests failed" >&2
+    return 1
+  fi
 }
-echo "$out" | grep -E "INSTRUMENTATION_STATUS: (class|test)=|INSTRUMENTATION_STATUS_CODE|OK \(|FAILURES|Tests run" || true
-if ! echo "$out" | grep -q "^OK ("; then
-  echo "$out" | tail -40 >&2
-  echo "e2e: instrumentation tests failed" >&2
+# The first keyboard show after a boot with Lino selected (018) can only be checked before any
+# instrumentation runs: `am instrument` force-stops the keyboard's package.
+echo "== reboot with Lino selected"
+adb reboot
+if ! timeout "$BOOT_TIMEOUT_S" bash -c 'adb wait-for-device; until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]; do sleep 2; done'; then
+  echo "e2e: emulator didn't reboot in ${BOOT_TIMEOUT_S}s" >&2
   exit 1
 fi
+adb shell input keyevent KEYCODE_WAKEUP
+adb shell wm dismiss-keyguard
+if ! timeout "$STEP_TIMEOUT_S" bash -c 'until adb shell dumpsys window | grep -q "mCurrentFocus=.*Launcher"; do sleep 2; done'; then
+  echo "e2e: home screen not ready after reboot in ${STEP_TIMEOUT_S}s" >&2
+  exit 1
+fi
+echo "== first keyboard show after boot"
+timeout "$STEP_TIMEOUT_S" tools/docker/first-show-check.sh
+echo "== instrumentation tests"
+instrument
 echo "E2E OK"

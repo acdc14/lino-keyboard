@@ -22,8 +22,4 @@ class ImeRegistrationE2ETest {
         val current = Settings.Secure.getString(instrumentation.targetContext.contentResolver, Settings.Secure.DEFAULT_INPUT_METHOD)
         assertEquals(LINO_ID, current)
     }
-
-    private companion object {
-        const val LINO_ID = "io.github.acdc14.lino/.ime.LinoInputMethodService"
-    }
 }

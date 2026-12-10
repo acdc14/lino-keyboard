@@ -1,23 +1,19 @@
 package io.github.acdc14.lino.e2e
 
 import android.content.Context
-import android.content.Intent
 import android.graphics.Rect
+import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
-import io.github.acdc14.lino.debug.TestHostActivity
 import java.util.regex.Pattern
 import org.junit.Assert.assertNotNull
 
 /** Drives the real keyboard through its accessibility nodes (typing/R10): one node per key, by label. */
 class KeyboardDriver(private val device: UiDevice, private val context: Context) {
     fun open(action: String? = null) {
-        context.startActivity(
-            Intent(context, TestHostActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-                .apply { action?.let { putExtra(TestHostActivity.EXTRA_ACTION, it) } }
-        )
+        selectLino(device)
+        openTestHost(InstrumentationRegistry.getInstrumentation(), action)
         assertNotNull("text field not shown", device.wait(Until.findObject(By.res(PACKAGE, "field_text")), TIMEOUT_MS))
         assertNotNull("keyboard not shown", device.wait(Until.findObject(By.res(PACKAGE, "keyboard")), TIMEOUT_MS))
         device.waitForIdle()
