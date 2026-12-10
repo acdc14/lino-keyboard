@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Palette names are looked up by name from assets/palettes/*.json. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@string/PALETTE_*" />

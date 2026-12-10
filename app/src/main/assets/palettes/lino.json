@@ -1,0 +1,34 @@
+{
+  "id": "lino",
+  "name": "PALETTE_LINO",
+  "light": {
+    "keyboardBackground": "#D8DBD7",
+    "key": "#F1F2EE",
+    "functionKey": "#C5CAC6",
+    "keyPressed": "#CBD0CB",
+    "functionKeyPressed": "#B3BAB5",
+    "text": "#22302A",
+    "secondaryText": "#56625C",
+    "accent": "#3F63A8",
+    "accentPressed": "#34558F",
+    "onAccent": "#FFFFFF",
+    "popupSurface": "#FBFBF9",
+    "appBackground": "#ECEDE9",
+    "card": "#F7F8F5"
+  },
+  "dark": {
+    "keyboardBackground": "#1B2124",
+    "key": "#2B3236",
+    "functionKey": "#232A2D",
+    "keyPressed": "#3A4347",
+    "functionKeyPressed": "#333B3F",
+    "text": "#E4E8E3",
+    "secondaryText": "#9AA5A0",
+    "accent": "#8EA9E3",
+    "accentPressed": "#A6BCEB",
+    "onAccent": "#10203F",
+    "popupSurface": "#363E42",
+    "appBackground": "#14191B",
+    "card": "#1F2629"
+  }
+}

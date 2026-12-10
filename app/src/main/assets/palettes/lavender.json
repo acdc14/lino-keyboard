@@ -1,0 +1,34 @@
+{
+  "id": "lavender",
+  "name": "PALETTE_LAVENDER",
+  "light": {
+    "keyboardBackground": "#DCD8E3",
+    "key": "#F5F3F8",
+    "functionKey": "#C8C2D3",
+    "keyPressed": "#CFC9DA",
+    "functionKeyPressed": "#B5AEC4",
+    "text": "#2A2433",
+    "secondaryText": "#605870",
+    "accent": "#6A4FA3",
+    "accentPressed": "#5A428C",
+    "onAccent": "#FFFFFF",
+    "popupSurface": "#FBFAFD",
+    "appBackground": "#EEEBF2",
+    "card": "#F8F6FA"
+  },
+  "dark": {
+    "keyboardBackground": "#1D1A23",
+    "key": "#2E2A36",
+    "functionKey": "#26222D",
+    "keyPressed": "#3E3948",
+    "functionKeyPressed": "#37323F",
+    "text": "#E8E3EF",
+    "secondaryText": "#ABA3B8",
+    "accent": "#C5B0F0",
+    "accentPressed": "#D3C2F5",
+    "onAccent": "#2E1A5C",
+    "popupSurface": "#39343F",
+    "appBackground": "#17151C",
+    "card": "#241F2A"
+  }
+}

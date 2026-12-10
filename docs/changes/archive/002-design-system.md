@@ -69,4 +69,13 @@ security ✗ · ui ✓ tokens, palettes, components · data ✗ · performance �
 - Risks: a recorded Lino pair may fail AA (secondary text on keyboard background is close); fix is a value change the owner approves.
 
 ## Result
-Pending.
+- Build: theme domain (`theme/`), palettes as JSON (`assets/palettes/`), Canvas renderer (`PaintSet`, `Weave`, `KeyboardPainter`), Compose `LinoComposeTheme` + settings components, debug `ThemeGalleryActivity`. Compose BOM 2026.06.01 (material3 1.4.0): 2026.12.00 needs compileSdk 37, left for a later change.
+- Tests: 30 unit tests pass in debug and release; check OK (`.setout/run-check.sh` via the pre-commit hook).
+- R3: recorded Lino light secondary text #5A6660 failed AA on the keyboard background (4.29:1); changed to #56625C (4.56:1), owner-approved 2026-12-09.
+- Verify (reference emulator, 360 dp, `.evidence/002/`, 30 captures, retaken after the owner decisions): en × {lino, slate, clay, lavender, graphite, dynamic} × {light, dark}, es × lino × {light, dark}, en lino light at font scale 1.3; `-top` = controls + keyboard components + first settings rows, `-bottom` = swatches + single-choice list. All states visible, weave subtle, no clipping at 360 dp or 1.3×, es names translated. Verify found and fixed: weave painted over the whole window (now clipped to its view) and M3 containers using default lilac (now mapped to tokens, regression assert in `ComposeThemeTest`).
+- Review:
+  - performance PASS: paints cached per theme, weave generated once, no allocation in draw paths, dynamic re-read on every resolve.
+  - ui CONCERNS: dark press popup weakly separated from key plates (owner decision pending); key plates vs background low contrast by design (documented); palette list order to settle in 008; touch sizes moved to tokens (fixed).
+  - testing PASS: 15 test-backed ACs have real tests; 4 mutations (motion scale, weave cache, caps glyph, dynamic below 31) each caught.
+- Owner decisions 2026-12-09: R2 AC3 extra palettes slate, clay, lavender, graphite (sage dropped to stay within 4); dark popups get a 1 dp outline (ui concern resolved, `PaintSetTest` "popups have an outline only in dark"); keep the key plate bottom edge (compared with a flat variant, `.evidence/002/no-edge/`).
+- Manual checks: owner visual review of `.evidence/002/` captures.

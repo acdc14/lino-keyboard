@@ -70,6 +70,13 @@ class ManifestTest {
         assertEquals(activities.toString(), BuildConfig.DEBUG, hasTestHost)
     }
 
+    @Test
+    fun `release has no gallery activity`() {
+        val activities = packageInfo(PackageManager.GET_ACTIVITIES).activities.orEmpty().map { it.name }
+        val hasGallery = "io.github.acdc14.lino.debug.ThemeGalleryActivity" in activities
+        assertEquals(activities.toString(), BuildConfig.DEBUG, hasGallery)
+    }
+
     private companion object {
         val ALL_DOMAINS =
             setOf(

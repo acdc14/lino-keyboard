@@ -1,4 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="APP_NAME">Lino Keyboard</string>
+    <!-- Palette names: looked up by the key in each assets/palettes file. -->
+    <string name="PALETTE_LINO">Lino</string>
+    <string name="PALETTE_SLATE">Pizarra</string>
+    <string name="PALETTE_CLAY">Arcilla</string>
+    <string name="PALETTE_LAVENDER">Lavanda</string>
+    <string name="PALETTE_GRAPHITE">Grafito</string>
+    <string name="PALETTE_DYNAMIC">Color dinámico</string>
 </resources>

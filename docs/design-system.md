@@ -4,28 +4,90 @@
 "Lino" (chosen at Init, 2026-12-09; capture `.evidence/init/1-lino.png`): undyed linen surfaces with the blue of the flax flower as the only accent. Matte key plates with a soft bottom edge; a barely visible linen weave on the keyboard background is the one signature move. Surface mode: operate. Keyboard and settings use the system font (no bundled fonts); settings headings use the system serif.
 
 ## Tokens
-- Color (Lino palette):
+Code: `app/src/main/kotlin/io/github/acdc14/lino/theme/` (`Tokens.kt`, `Motion.kt`, `ColorRole.kt`). Sizes in dp/sp.
 
-| Token | Light | Dark |
+- Color roles (JSON key): keyboard background (`keyboardBackground`), key (`key`), function key (`functionKey`), key pressed (`keyPressed`), function key pressed (`functionKeyPressed`), text (`text`), secondary text (`secondaryText`), accent (`accent`; Enter, toggles, cursor, indicators), accent pressed (`accentPressed`), on accent (`onAccent`), popup surface (`popupSurface`), app background (`appBackground`), card (`card`).
+- Lino palette:
+
+| Role | Light | Dark |
 |---|---|---|
 | keyboard background | #D8DBD7 | #1B2124 |
 | key | #F1F2EE | #2B3236 |
 | function key | #C5CAC6 | #232A2D |
+| key pressed | #CBD0CB | #3A4347 |
+| function key pressed | #B3BAB5 | #333B3F |
 | text | #22302A | #E4E8E3 |
-| secondary text | #5A6660 | #9AA5A0 |
-| accent (Enter, toggles, cursor) | #3F63A8 | #8EA9E3 |
+| secondary text | #56625C (owner-approved 2026-12-09; was #5A6660, 4.29:1 on keyboard background) | #9AA5A0 |
+| accent | #3F63A8 | #8EA9E3 |
+| accent pressed | #34558F | #A6BCEB |
 | on accent | #FFFFFF | #10203F |
+| popup surface | #FBFBF9 | #363E42 |
 | app background | #ECEDE9 | #14191B |
 | card | #F7F8F5 | #1F2629 |
 
-- Palettes: Lino (default), dynamic color (Android 12+), plus 3–4 extra palettes defined in the design-system change; every pair must pass AA contrast.
-- Type: system font; key labels follow system font scale up to a cap that keeps them inside the key; settings scale without a cap.
-- Keys: height 48 dp, width ≥ 32 dp, radius 7 dp, gap 6 dp, press popup (exception, `decisions.md`).
-- Spacing, radius, elevation: <defined in the design-system change>
-- Motion: short 150 ms · medium 250 ms · long 400 ms; standard, enter and exit easings; exits faster than entries (ui lens defaults).
+- Type: system font. Keyboard (sp): key label 22, key label small 14, popup label 30, strip text 16; they follow the system font scale up to 1.3×. Settings: M3 type scale; display, headline and title large in the system serif.
+- Spacing: 4 dp base: XS 4 · S 8 · M 12 · L 16 · XL 24 · XXL 32.
+- Radius: key 7 · popup 10 · card 16.
+- Elevation: popup 6 (drawn as an offset shadow band) · card 1.
+- Popup outline (dark only): 1 dp.
+- Keys: row pitch low 48 · normal 54 · high 60 dp (plate = pitch − 6 dp gap; hit areas cover the full pitch); width ≥ 32 dp; plate bottom edge 1.5 dp.
+- Motion: short 150 · medium 250 · long 400 ms; easings standard (0.2, 0, 0, 1), enter (0, 0, 0, 1), exit (0.3, 0, 1, 1). Durations scale with `ANIMATOR_DURATION_SCALE`; 0 makes every transition instant.
+
+## Palettes
+One JSON file per palette in `app/src/main/assets/palettes/` (`id`, `name` = string key `PALETTE_*`, `light` and `dark` with every role as `#RRGGBB`). Adding a palette = one file + its name key in `values/` and `values-es/`. Invalid files are skipped and logged; Lino must be valid (packaging error otherwise).
+
+Extra palettes (owner pick 2026-12-09 from `.evidence/002/` captures; Sage dropped to stay within 4):
+
+| id | Name (en / es) | Light accent | Dark accent | Character |
+|---|---|---|---|---|
+| slate | Slate / Pizarra | #1F7A80 | #6FC7CC | cool blue-grey, teal accent |
+| clay | Clay / Arcilla | #A4492A | #F0A07F | warm sand, terracotta accent |
+| lavender | Lavender / Lavanda | #6A4FA3 | #C5B0F0 | grey-violet, violet accent |
+| graphite | Graphite / Grafito | #8A5A00 | #FFB74D | neutral grey, amber accent, highest contrast |
+
+### Dynamic color (Android 12+)
+Keyboard: system tonal palettes (`system_accent1_*`, `system_neutral1_*`, `system_neutral2_*`) read on each show and mapped by shade:
+
+| Role | Light | Dark |
+|---|---|---|
+| keyboard background | neutral2 100 | neutral1 900 |
+| key | neutral1 10 | neutral2 800 |
+| function key | neutral2 200 | neutral1 800 |
+| key pressed | neutral2 200 | neutral2 700 |
+| function key pressed | neutral2 300 | neutral2 700 |
+| text | neutral1 900 | neutral1 50 |
+| secondary text | neutral2 700 | neutral2 200 |
+| accent | accent1 600 | accent1 200 |
+| accent pressed | accent1 700 | accent1 300 |
+| on accent | accent1 0 | accent1 800 |
+| popup surface | neutral1 10 | neutral2 700 |
+| app background | neutral1 50 | neutral1 900 |
+| card | neutral1 10 | neutral1 800 |
+
+Settings use Compose's `dynamicLight/DarkColorScheme`. Below API 31 dynamic isn't offered; a stored dynamic choice resolves to Lino.
+
+### Contrast pairs
+Checked in every palette, mode and the dynamic mapping (`ContrastTest`).
+- Text 4.5:1: text on key, key pressed, function key, function key pressed, popup surface, keyboard background, app background, card; secondary text on key, keyboard background, app background, card; on accent on accent and accent pressed.
+- Indicators 3:1: accent on keyboard background, popup surface, app background, card.
+- Key plates vs keyboard background: no requirement (keys are identified by their labels).
 
 ## Components
-- <defined in the design-system change>
+Keyboard (Canvas, `KeyboardPainter` + `PaintSet`; paints rebuilt only when the theme changes):
+- Key plate: character (key / key pressed), function (function key / function key pressed), action (accent / accent pressed, label on accent). Matte plate, radius 7, darker 1.5 dp bottom edge.
+- Shift: outline arrow (off), filled arrow (on), filled arrow with a bar (caps lock): shape, not color.
+- Key press popup: popup surface above the key, 1.25× key width, popup label; appears in the same frame, no enter animation. Dark mode adds a 1 dp outline (secondary text at 45 % alpha) so popups stand apart from key plates of a similar shade; the long-press popup too.
+- Long-press popup: row of alternatives on popup surface; selected item = accent fill with on-accent label.
+- Suggestion item: normal (text), pressed (key pressed fill), highlighted (bold + accent underline); dividers in secondary text.
+- Emoji cell: normal, pressed (key pressed fill).
+- Panel tab: selected (text + accent underline), unselected (secondary text).
+- Linen weave: 2 dp crossing threads at 2–4 % alpha over keyboard background, one tile per theme, drawn as a repeating shader.
+
+Settings (Compose M3, `SettingsComponents.kt`): section header (title small, accent), list item with switch (whole row toggles), value list item (summary row opening a picker), single-choice dialog (radio rows ≥ 48 dp), palette swatch (keyboard-background ring + accent dot; selected shows a check mark; 48 dp target).
+
+Debug gallery: `ThemeGalleryActivity` (debug builds only) renders every component and state; `--es palette <id> --es mode light|dark`.
 
 ## Patterns
-- <defined in the design-system change>
+- Typing feedback is immediate: popups appear without animation; popup exits and panel swaps use the short token.
+- Selection and modifier states never rely on color alone (shift glyphs, swatch check, tab and suggestion underline).
+- Option sets that can grow (palettes) use a summary row that opens a list.

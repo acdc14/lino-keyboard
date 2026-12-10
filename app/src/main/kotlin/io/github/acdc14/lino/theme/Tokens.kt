@@ -1,0 +1,61 @@
+package io.github.acdc14.lino.theme
+
+/** Size tokens in dp / sp (docs/design-system.md, Tokens). Renderers convert with the display density. */
+object Spacing {
+    const val BASE = 4f
+    const val XS = BASE
+    const val S = BASE * 2
+    const val M = BASE * 3
+    const val L = BASE * 4
+    const val XL = BASE * 6
+    const val XXL = BASE * 8
+}
+
+/** Minimum touch target outside the keyboard keys (decisions.md, Exceptions) and the swatch inside it. */
+object Touch {
+    const val MIN_TARGET = 48f
+    const val SWATCH = 40f
+}
+
+object Radius {
+    const val KEY = 7f
+    const val POPUP = 10f
+    const val CARD = 16f
+}
+
+object Elevation {
+    const val POPUP = 6f
+    const val CARD = 1f
+}
+
+/** Key geometry: the row pitch is the plate height plus the gap; hit areas cover the full pitch. */
+enum class RowPitch(val pitchDp: Float) {
+    LOW(48f),
+    NORMAL(54f),
+    HIGH(60f)
+    ;
+
+    val plateDp: Float get() = pitchDp - KeyGeometry.GAP
+}
+
+object KeyGeometry {
+    const val GAP = 6f
+    const val MIN_WIDTH = 32f
+
+    /** Bottom edge of the matte plate, drawn as a slightly darker band. */
+    const val EDGE = 1.5f
+
+    /** Dark mode only: separates popups from key plates of a similar shade. */
+    const val POPUP_OUTLINE = 1f
+}
+
+/** Keyboard type sizes in sp; labels follow the system font scale up to [MAX_FONT_SCALE]. */
+object KeyType {
+    const val KEY_LABEL = 22f
+    const val KEY_LABEL_SMALL = 14f
+    const val POPUP_LABEL = 30f
+    const val STRIP_TEXT = 16f
+    const val MAX_FONT_SCALE = 1.3f
+
+    fun scaled(sizeSp: Float, fontScale: Float): Float = sizeSp * fontScale.coerceAtMost(MAX_FONT_SCALE)
+}

@@ -1,0 +1,34 @@
+{
+  "id": "clay",
+  "name": "PALETTE_CLAY",
+  "light": {
+    "keyboardBackground": "#E2D8CF",
+    "key": "#F7F1EB",
+    "functionKey": "#D0C2B6",
+    "keyPressed": "#D6CABF",
+    "functionKeyPressed": "#BEAEA0",
+    "text": "#33251C",
+    "secondaryText": "#6B5A4E",
+    "accent": "#A4492A",
+    "accentPressed": "#8C3D22",
+    "onAccent": "#FFFFFF",
+    "popupSurface": "#FCF9F6",
+    "appBackground": "#F1EAE3",
+    "card": "#FAF6F2"
+  },
+  "dark": {
+    "keyboardBackground": "#221A16",
+    "key": "#342923",
+    "functionKey": "#2B221D",
+    "keyPressed": "#45372F",
+    "functionKeyPressed": "#3D3029",
+    "text": "#EFE4DC",
+    "secondaryText": "#B5A396",
+    "accent": "#F0A07F",
+    "accentPressed": "#F5B699",
+    "onAccent": "#4A1804",
+    "popupSurface": "#40332C",
+    "appBackground": "#1A1411",
+    "card": "#2A211C"
+  }
+}

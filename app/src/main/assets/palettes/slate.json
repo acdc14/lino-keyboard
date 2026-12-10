@@ -1,0 +1,34 @@
+{
+  "id": "slate",
+  "name": "PALETTE_SLATE",
+  "light": {
+    "keyboardBackground": "#D5DADF",
+    "key": "#F3F5F7",
+    "functionKey": "#BFC7CF",
+    "keyPressed": "#C9D0D7",
+    "functionKeyPressed": "#AAB4BE",
+    "text": "#1E2A33",
+    "secondaryText": "#52606B",
+    "accent": "#1F7A80",
+    "accentPressed": "#18656A",
+    "onAccent": "#FFFFFF",
+    "popupSurface": "#FAFBFC",
+    "appBackground": "#E9EDF0",
+    "card": "#F6F8FA"
+  },
+  "dark": {
+    "keyboardBackground": "#161C21",
+    "key": "#262E35",
+    "functionKey": "#1E252B",
+    "keyPressed": "#36404A",
+    "functionKeyPressed": "#2F3841",
+    "text": "#E1E7EC",
+    "secondaryText": "#98A6B2",
+    "accent": "#6FC7CC",
+    "accentPressed": "#8AD4D8",
+    "onAccent": "#00363A",
+    "popupSurface": "#313A42",
+    "appBackground": "#11161A",
+    "card": "#1C2329"
+  }
+}

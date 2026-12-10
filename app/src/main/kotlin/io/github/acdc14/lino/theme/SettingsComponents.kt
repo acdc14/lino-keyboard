@@ -1,0 +1,152 @@
+package io.github.acdc14.lino.theme
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+
+private val MIN_TOUCH = Touch.MIN_TARGET.dp
+private val SWATCH = Touch.SWATCH.dp
+
+@Composable
+fun SectionHeader(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = modifier.padding(start = Spacing.L.dp, end = Spacing.L.dp, top = Spacing.XL.dp, bottom = Spacing.S.dp)
+    )
+}
+
+@Composable
+fun SwitchListItem(
+    title: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    summary: String? = null
+) {
+    ListItem(
+        headlineContent = { Text(title) },
+        supportingContent = summary?.let { { Text(it) } },
+        trailingContent = { Switch(checked = checked, onCheckedChange = null) },
+        modifier = modifier.toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
+    )
+}
+
+/** A summary row: title plus the current value, opening its own picker. */
+@Composable
+fun ValueListItem(
+    title: String,
+    value: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    leading: (@Composable () -> Unit)? = null
+) {
+    ListItem(
+        headlineContent = { Text(title) },
+        supportingContent = { Text(value) },
+        leadingContent = leading,
+        modifier = modifier.selectable(selected = false, role = Role.Button, onClick = onClick)
+    )
+}
+
+@Composable
+fun <T> SingleChoiceList(options: List<T>, selected: T, label: (T) -> String, onSelect: (T) -> Unit) {
+    Column(Modifier.selectableGroup()) {
+        options.forEach { option ->
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = MIN_TOUCH)
+                        .selectable(selected = option == selected, role = Role.RadioButton, onClick = { onSelect(option) })
+            ) {
+                RadioButton(selected = option == selected, onClick = null)
+                Text(label(option), modifier = Modifier.padding(start = Spacing.L.dp))
+            }
+        }
+    }
+}
+
+@Composable
+fun <T> SingleChoiceDialog(
+    title: String,
+    options: List<T>,
+    selected: T,
+    label: (T) -> String,
+    dismissLabel: String,
+    onSelect: (T) -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = { SingleChoiceList(options, selected, label, onSelect) },
+        confirmButton = {},
+        dismissButton = { TextButton(onClick = onDismiss) { Text(dismissLabel) } }
+    )
+}
+
+/**
+ * A palette swatch: keyboard background ring around the accent. Selected shows a check mark,
+ * so selection never relies on color alone.
+ */
+@Composable
+fun PaletteSwatch(colors: ThemeColors, name: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val ring = Color(colors[ColorRole.KEYBOARD_BACKGROUND])
+    val accent = Color(colors[ColorRole.ACCENT])
+    val check = Color(colors[ColorRole.ON_ACCENT])
+    val outline = MaterialTheme.colorScheme.outline
+    Canvas(
+        modifier
+            .size(MIN_TOUCH)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .semantics { contentDescription = name }
+            .padding((MIN_TOUCH - SWATCH) / 2)
+    ) {
+        val r = size.minDimension / 2
+        drawCircle(ring, r)
+        drawCircle(outline, r, style = Stroke(1.dp.toPx()))
+        drawCircle(accent, r * ACCENT_FRACTION)
+        if (selected) {
+            val path =
+                Path().apply {
+                    moveTo(center.x - r * CHECK_X, center.y)
+                    lineTo(center.x - r * CHECK_MID, center.y + r * CHECK_X)
+                    lineTo(center.x + r * CHECK_X, center.y - r * CHECK_X)
+                }
+            drawPath(path, check, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+        }
+    }
+}
+
+private const val ACCENT_FRACTION = 0.62f
+private const val CHECK_X = 0.3f
+private const val CHECK_MID = 0.08f

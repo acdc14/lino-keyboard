@@ -2,4 +2,11 @@
 <resources>
     <!-- The product name lives only here and in values-es (release.md). -->
     <string name="APP_NAME">Lino Keyboard</string>
+    <!-- Palette names: looked up by the key in each assets/palettes file. -->
+    <string name="PALETTE_LINO">Lino</string>
+    <string name="PALETTE_SLATE">Slate</string>
+    <string name="PALETTE_CLAY">Clay</string>
+    <string name="PALETTE_LAVENDER">Lavender</string>
+    <string name="PALETTE_GRAPHITE">Graphite</string>
+    <string name="PALETTE_DYNAMIC">Dynamic color</string>
 </resources>

@@ -1,5 +1,6 @@
 plugins {
     alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.compose)
 }
 
 android {
@@ -18,6 +19,7 @@ android {
 
     buildFeatures {
         buildConfig = true
+        compose = true
     }
 
     compileOptions {
@@ -58,6 +60,11 @@ val copyRobolectricJars by tasks.registering(Copy::class) {
 
 dependencies {
     robolectricRuntime(libs.robolectric.android.all) { isTransitive = false }
+
+    implementation(platform(libs.compose.bom))
+    implementation(libs.compose.ui)
+    implementation(libs.compose.material3)
+    debugImplementation(libs.activity.compose)
 
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
