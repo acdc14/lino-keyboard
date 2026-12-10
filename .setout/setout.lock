@@ -1,9 +1,9 @@
 # Setout managed files and their hashes. Written by .setout/sync.sh; never edit by hand.
-version v0.1.4
+version v0.1.5
 source acdc14/setout
 updates on
 file 8739fa6bdcf62cb879554c036048461008299716c565ddf7200a455ed5e6d847 .setout/README.md
-file 43e67af4835f3f33abbd208c4fef1ae104fdede3ca3fd6b53cf7dcaf5e08bbdc .setout/CHANGELOG.md
+file 2b9d9683c669ccb13e1667bb194a855e076c61251ff8ffcbab76f9a080dc201f .setout/CHANGELOG.md
 file 595db7d9e4bbe99ea0017e0cf67fa4b1999b3467bf45a48887de2434f12eff95 .setout/LICENSE
 file 1afce6958e96f2e34a9cb0db0bdc1e1994db710988c9789751383003b59b352c .setout/method/rules/code.md
 file fb33d2e0632315e13b2660d038097a39da0dc1f80dca24c2e601c1cda92013ca .setout/method/rules/core.md
@@ -35,7 +35,7 @@ file cfa9754880c581d87b5ed423d5df14ae75648fc2fab1788bb96dde19765c3247 .setout/ru
 file 8200b55c8ba8def7f0510a1e6ad5b9bcfa898d9c74e4a74e64005cf83bba10b9 .claude/agents/setout-reviewer.md
 file 3039a7f6c62c75117db50498e5ee1df9c58e94a67f86fbf4450787d0739612d9 .claude/agents/setout-spec.md
 file 8b7a05f032af39b30d40e8a841aa40a63bea19a26f96cb6eb9c42e537c565c90 .claude/agents/setout-tracker.md
-file 38940b0fa79d7b48bb67ab264578ad36b42eccf01a418a7496ee782d18f16acb .github/workflows/approval.yml
+file 91dbafef16776c94603b2b8ad01a28f6e6830de596bdda46ab524c0cc1c07eaf .github/workflows/approval.yml
 file f68860f03f56cb169c2d5b4ff931fc6ce459dd120c40cb284c539ce857a2785b .github/workflows/e2e.yml
 file fcb698714fb3e8e6aef50b9933e364a31ad27ecc487501e3a899c8d6a788d262 .github/workflows/check.yml
 file 10b3ddab813e166fc9456151527c0b847b056c287c83cf63e2f1b20e86a20e29 .setout/templates/.claude/settings.json

@@ -7,6 +7,11 @@ on:
 permissions:
   contents: read
 
+# Opening a PR with a label fires opened and labeled at once: keep only the newest run.
+concurrency:
+  group: approval-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 jobs:
   approval:
     runs-on: ubuntu-latest

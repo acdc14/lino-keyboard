@@ -2,6 +2,10 @@
 
 Semver, 0.x while in beta: patch = wording and fixes · minor = additions, and may break things (with migration notes) · 1.0 once the format is stable.
 
+## v0.1.5 (unreleased)
+
+- The `approval` workflow cancels an older run on the same PR, so a PR opened with a label (`sync`, `spec-approved`) no longer shows a failed run from before the label was added.
+
 ## v0.1.4 (unreleased)
 
 - The E2E in CI defaults to `on-demand`: without the `SETOUT_E2E` variable it runs only with the label `e2e`, from Run workflow, or on the release PR. `every-pr` must be set explicitly.
