@@ -2,8 +2,9 @@
 
 Goal: Move the cursor by swiping on space (on by default) and optionally delete whole words by swiping left from delete (off by default).
 Depends on: typing/R4, typing/R6, settings/R3, languages/R3, languages/R6
-Out of scope: glide typing (idea), vertical gestures, swipe-up shortcuts.
+Out of scope: glide typing (idea), vertical gestures, swipe-up shortcuts, frame measurement of fast cursor swipes (016, perf/R4).
 Verify: local (needs: KVM emulator)
+Amended: 2026-12-10 by 016 (performance numbers measured once on the owner's phone in 016; only automatable design constraints stay here). Needs `spec-approved` again.
 
 ## Requirements
 ADDED gestures/R1 Cursor on space: while its setting is on, once a horizontal move on space passes the system touch slop, the cursor moves one character per gesture step (a token in `design-system.md`) left or right, within the text bounds; lift ends it without typing a space. While it's off, the same swipe switches language (languages/R3).
@@ -21,11 +22,10 @@ ADDED gestures/R3 Settings in the Typing section, one per gesture: "Move cursor 
 - AC1 Empty store → cursor gesture on, delete gesture off · test: app/src/test/kotlin/io/github/acdc14/lino/settings/SettingsRepositoryTest.kt "gesture defaults"
 - AC2 Cursor gesture off → globe hidden at next show; on → globe visible · test: app/src/test/kotlin/io/github/acdc14/lino/language/GlobeVisibilityTest.kt "globe follows cursor gesture setting"
 - AC3 Touch exploration on → both gestures ignored, globe visible · test: app/src/test/kotlin/io/github/acdc14/lino/gestures/SpaceSwipeTest.kt "off with touch exploration"
-- AC4 Cursor movement while swiping fast on the emulator → no dropped frames · manual: gfxinfo numbers in Result
 - AC5 Settings rows at 360 dp, en and es, light and dark · manual: captures in `.evidence/014/`
 
 ## Lenses
-security ✗ · ui ✓ gestures, two setting rows, globe interplay · data ✗ two new settings keys in the existing store · performance ✓ typing path · ops ✗ · testing ✓
+security ✗ · ui ✓ gestures, two setting rows, globe interplay · data ✗ two new settings keys in the existing store · performance ✓ typing path (numbers in 016) · ops ✗ · testing ✓
 
 ## Assumptions
 - Gesture step: one token for both gestures, recorded in `design-system.md`, tuned in Verify.

@@ -4,6 +4,7 @@ Goal: A fast Canvas keyboard that types Spanish and English letters from layouts
 Depends on: theme/R1, theme/R4, theme/R5, theme/R6, project/R4
 Out of scope: shift, delete, Enter actions, key press popup, haptic and sound feedback and TalkBack (004; in 003 the shift, delete and Enter keys are drawn but inactive); symbols layer, long-press, auto-capitalization, double space (005); globe key and language switch (006, the active layout comes from the device language: es if Spanish, else en); field-type layouts (007); settings (008); emoji (009); suggestions (010, 011).
 Verify: local (needs: KVM emulator)
+Amended: 2026-12-10 by 016 (performance numbers measured once on the owner's phone in 016; only automatable design constraints stay here). Needs `spec-approved` again.
 
 ## Requirements
 ADDED typing/R1 `InputMethodService` with one custom Canvas view drawing the whole keyboard; text goes through `InputConnection`. `EditorInfo` is untrusted: unknown or malformed values fall back to plain-text behavior.
@@ -29,10 +30,10 @@ ADDED typing/R11 Size and layout: at 360 dp width, every key's hit area ≥ 32 d
 - AC2 Font scale 2.0 → every label's bounds inside its plate · test: app/src/test/kotlin/io/github/acdc14/lino/layout/KeyGeometryTest.kt "labels capped inside keys"
 - AC3 Keyboard on the emulator, light and dark, es and en, gesture and 3-button navigation → nothing under the nav bar, no clipping · manual: captures in `.evidence/003/`
 
-ADDED typing/R12 Performance (product.md Quality): pressed state in the same frame with no dropped frames while typing fast; keyboard shown < 150 ms with the host app loaded; IME cold start < 2 s; APK < 10 MB. Layouts parsed once and cached; `onDraw` allocates nothing.
+ADDED typing/R12 Performance design (toward product.md Quality; the numbers are measured in 016, perf/R4): layouts parsed once and cached; `onDraw` allocates nothing; the touch-down path (hit test, pressed state, feedback) does no IO and never waits on another thread.
 - AC1 `onDraw` allocations → Lint `DrawAllocation` is an error and passes · test: app/lint.xml "DrawAllocation"
-- AC2 Scripted fast typing (adb input, 10 keys/s, 30 s) → 0 janky frames in `dumpsys gfxinfo` · manual: gfxinfo numbers in Result
-- AC3 Show time (focus to first keyboard frame, debug-only timing log) < 150 ms; cold start < 2 s; APK size < 10 MB · manual: measured numbers in Result
+- AC4 Keyboard shown 5 times → each layout file parsed once · test: app/src/test/kotlin/io/github/acdc14/lino/layout/LayoutRepositoryTest.kt "layouts parsed once"
+- AC5 Tap a key while the layout store and any background work (fakes) are blocked → pressed state drawn and character committed without waiting · test: app/src/test/kotlin/io/github/acdc14/lino/ime/TouchTest.kt "touch path never waits on background work"
 
 ADDED typing/R13 Privacy: typed text is never logged or stored.
 - AC1 Type "secreto" → no captured log line contains it · test: app/src/test/kotlin/io/github/acdc14/lino/ime/PrivacyTest.kt "typed text never logged"
@@ -52,19 +53,19 @@ es, 360 dp, normal height (final bottom row after 005, 006, 009: `?123` `,` emoj
 ```
 
 ## Lenses
-security ✓ untrusted EditorInfo, no logging of typed text · ui ✓ keyboard view · data ✗ · performance ✓ typing path, product.md targets · ops ✗ · testing ✓
+security ✓ untrusted EditorInfo, no logging of typed text · ui ✓ keyboard view · data ✗ · performance ✓ typing path design constraints (numbers in 016) · ops ✗ · testing ✓
 
 ## Assumptions
 - ui: states → the keyboard has no loading or error state the user sees; an invalid layout falls back to en.
 - ui: accessibility → common mode with the key-size exception (`decisions.md`); hit area includes the gap share. TalkBack lands in 004 (split approved by the owner).
-- performance: frame and timing ACs are measured on the reference emulator (performance lens, Verify), not as unit tests.
+- performance: frame, timing and size targets are measured on the owner's phone in 016 (owner, 2026-12-10); this change keeps the design constraints that make them reachable.
 - Landscape uses the low row pitch; no extract mode.
 
 ## Plan
 1. `layout/`: JSON schema, parser, validator, repository, geometry and hit testing.
 2. `ime/`: service, keyboard view, touch handling, rollover.
 3. Layout files es/en.
-4. E2E typing test; measurements.
+4. E2E typing test.
 - Tests: as listed; Robolectric for service and view; E2E for R1 AC3.
 
 ## Result

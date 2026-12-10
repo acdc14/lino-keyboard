@@ -2,8 +2,9 @@
 
 Goal: Show completions for the word being typed in a strip above the keys, hidden in private fields.
 Depends on: suggestions/R3, suggestions/R4, suggestions/R6, field-layouts/R1, typing/R10, theme/R6
-Out of scope: autocorrect (012), learned words (013), next-word prediction.
+Out of scope: autocorrect (012), learned words (013), next-word prediction, frame measurement while typing with the strip (016, perf/R4).
 Verify: local (needs: KVM emulator)
+Amended: 2026-12-10 by 016 (performance numbers measured once on the owner's phone in 016; only automatable design constraints stay here). Needs `spec-approved` again.
 
 ## Requirements
 ADDED suggestions/R5 Strip: a row above the keys with three slots: left = the current word as typed, center = best candidate, right = second (a candidate equal to the typed word is shown once). Tap replaces the current word with the candidate plus a space. Hidden where the field policy turns suggestions off (keyboard is shorter by the strip height). Long words ellipsize. Each slot has a TalkBack label ("Suggestion: canción").
@@ -17,7 +18,6 @@ ADDED suggestions/R5 Strip: a row above the keys with three slots: left = the cu
 ADDED suggestions/R7 Current-word tracking: the word before the cursor is tracked as composing text; recomputed when the cursor moves or the field changes outside the keyboard; composing finished when the field loses focus. Kept in memory only.
 - AC1 Move the cursor into another word → strip shows that word's candidates · test: app/src/test/kotlin/io/github/acdc14/lino/suggest/CurrentWordTest.kt "follows cursor"
 - AC2 Host app replaces the text → tracking resets, no stale composing region · test: app/src/test/kotlin/io/github/acdc14/lino/suggest/CurrentWordTest.kt "external change resets"
-- AC3 Fast typing with the strip on → no dropped frames · manual: gfxinfo numbers in Result
 
 ## Security
 - The current word stays in memory only; never logged or stored (typing/R13's log check covers it).
@@ -32,7 +32,7 @@ ADDED suggestions/R7 Current-word tracking: the word before the cursor is tracke
 ```
 
 ## Lenses
-security ✓ typed text in memory, private fields · ui ✓ strip · data ✗ · performance ✓ typing path · ops ✗ · testing ✓
+security ✓ typed text in memory, private fields · ui ✓ strip · data ✗ · performance ✓ typing path (relies on suggestions/R6; numbers in 016) · ops ✗ · testing ✓
 
 ## Assumptions
 - Slot layout: typed word left, best center, second right.
@@ -42,7 +42,7 @@ security ✓ typed text in memory, private fields · ui ✓ strip · data ✗ ·
 ## Plan
 1. Composing tracking in the service (`onUpdateSelection`).
 2. Strip view, slot logic, accessibility.
-3. E2E, captures, measurements.
+3. E2E, captures.
 
 ## Result
 Pending.

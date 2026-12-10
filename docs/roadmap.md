@@ -16,10 +16,11 @@
 | 012 | Autocorrect | 011, 008 | S | approved |
 | 013 | Word learning | 011, 008, 012 | M | approved |
 | 014 | Gestures | 004, 006, 008 | S | approved |
-| 015 | First release | 001–014 | M | approved |
+| 015 | First release | 001–014, 016 | M | approved |
+| 016 | Performance pass | 003–014 | M | approved |
 
 ## v1.0 (release)
-001–015
+001–016
 
 ## Ideas
 - glide-typing: swipe across letters to type words

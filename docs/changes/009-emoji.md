@@ -4,6 +4,7 @@ Goal: Insert system Unicode emoji from a panel with categories, search and recen
 Depends on: typing/R1, typing/R6, typing/R10, field-layouts/R1, languages/R4
 Out of scope: skin-tone and gender variant pickers (base emoji only; idea `emoji-variants`), text emoticons, GIFs and stickers, custom emoji fonts.
 Verify: local (needs: KVM emulator)
+Amended: 2026-12-10 by 016 (performance numbers measured once on the owner's phone in 016; only automatable design constraints stay here). Needs `spec-approved` again.
 
 ## Requirements
 ADDED emoji/R1 Emoji data: generated at build time from pinned Unicode `emoji-test.txt` (fully-qualified, base forms) and CLDR annotations (en, es) into a compact bundled asset with groups, names and keywords; source files pinned by checksum. At runtime, emoji the device font can't render are hidden (checked off the main thread, cached).
@@ -34,9 +35,10 @@ ADDED emoji/R4 Recents: the first tab, last 30 distinct emoji, newest first (re-
 ADDED emoji/R5 TalkBack: each emoji cell labeled with its CLDR name in the UI language (en fallback); tabs labeled by category; search results labeled.
 - AC1 Cell "🐱" with UI in es → label from es annotations · test: app/src/test/kotlin/io/github/acdc14/lino/a11y/EmojiAccessibilityTest.kt "emoji labeled in ui language"
 
-ADDED emoji/R6 Look and speed: panel opens < 150 ms; grid scrolls without dropped frames; captures at 360 dp, light and dark, es and en, each tab, search and both empty states.
-- AC1 Open time and scroll frames on the reference emulator · manual: numbers in Result (`dumpsys gfxinfo`)
+ADDED emoji/R6 Look and speed: the emoji catalog loads off the main thread on the first panel open, and the panel shows the recents tab while it loads; the grid draws only visible rows; captures at 360 dp, light and dark, es and en, each tab, search and both empty states. Open time and scroll smoothness are measured in 016 (perf/R4).
 - AC2 Captures · manual: `.evidence/009/`
+- AC3 Panel opened while the catalog is still loading (fake slow loader) → recents tab drawn at once, the main thread doesn't wait for the load · test: app/src/test/kotlin/io/github/acdc14/lino/emoji/EmojiPanelTest.kt "panel opens before catalog loads"
+- AC4 Full catalog, grid scrolled to the middle → only the visible rows are drawn · test: app/src/test/kotlin/io/github/acdc14/lino/emoji/EmojiPanelTest.kt "grid draws only visible rows"
 
 ## Security
 - Recent emoji are personal data (already in the inventory: last 30, on device, no backup); not recorded in incognito or password fields.
@@ -54,20 +56,20 @@ ADDED emoji/R6 Look and speed: panel opens < 150 ms; grid scrolls without droppe
 ```
 
 ## Lenses
-security ✓ personal data, third-party data · ui ✓ new panel · data ✓ recents store · performance ✓ open time, scroll · ops ✗ · testing ✓
+security ✓ personal data, third-party data · ui ✓ new panel · data ✓ recents store · performance ✓ lazy catalog, row virtualization (numbers in 016) · ops ✗ · testing ✓
 
 ## Assumptions
 - Search matches the active keyboard language and English keywords.
 - Clearing recents uses undo instead of a confirmation (ui-ux.md, destructive actions).
 - Panel swap uses the short fade (theme/R7).
 - data: recents in the prefs store; no migration; [!] deletes or transforms existing data → no.
-- performance: emoji catalog loaded on first panel open, off the main thread; panel shows recents first while it loads.
+- performance: open time and scroll frames measured on the owner's phone in 016 (owner, 2026-12-10).
 
 ## Plan
 1. Generator (Gradle task over pinned Unicode/CLDR files) and asset format.
 2. Catalog, glyph filter, search index, recents.
 3. Panel view (Canvas grid with row virtualization), tabs, search mode.
-4. Accessibility, E2E, captures, measurements.
+4. Accessibility, E2E, captures.
 - Risks: emoji count (~1900 base) vs open time; flags render poorly on some fonts (glyph filter handles missing ones).
 
 ## Result

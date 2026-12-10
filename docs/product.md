@@ -26,7 +26,7 @@ A lightweight Android keyboard with only what's essential today, for people who 
   - 2 weeks of the owner's daily use without crashes.
 
 ## Platforms
-Android phones only, minSdk 29 (Android 10) · design width 360 px · fully offline · UI languages en, es (device language; fallback en) · scale: n/a, dictionaries at reference size · develop: anywhere; Verify local only (needs the KVM emulator).
+Android phones only, minSdk 29 (Android 10) · design width 360 px · fully offline · UI languages en, es (device language; fallback en) · scale: n/a, dictionaries at reference size · develop: anywhere; Verify local only (needs the KVM emulator; performance on the owner's phone, captures may use a local Windows emulator, `decisions.md`).
 
 ## Data and security
 No auth · single user, not multi-tenant · data only on the device, excluded from system backups · typed text is never stored or sent · personal data: learned words (opt-in) and recent emoji · GDPR (details in `security.md`).
@@ -39,7 +39,7 @@ Google Play (one-time 25 USD developer account) + signed APK in GitHub Releases.
 
 ## Quality
 - Critical flows (E2E on the emulator): type and switch language; layouts per field type (number layout; password: no suggestions, no learning); emoji search, insert and recents; settings and themes persist after restarting the keyboard.
-- Performance: key feedback in the same frame (60 fps, no dropped frames while typing fast); keyboard shown < 150 ms with the host app loaded; IME cold start < 2 s; APK < 10 MB. Measured in Verify on the reference emulator.
+- Performance: key feedback in the same frame (60 fps, no dropped frames while typing fast); keyboard shown < 150 ms with the host app loaded; emoji panel open < 150 ms and smooth scroll; IME cold start < 2 s; dictionary lookup p95 < 10 ms; APK < 10 MB. Measured once before the first release (016) on the owner's physical phone with a release-like (R8) build; the emulator is for functional tests and E2E only.
 - Accessibility: common (exception, `decisions.md`). Keys: width ≥ 32 dp, height ≥ 48 dp, press popup (exception).
 
 ## Ops and license

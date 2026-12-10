@@ -1,9 +1,10 @@
 # 015 First release · release · M
 
 Goal: Ship v1.0.0 to Google Play internal testing and GitHub Releases with verified signing, a minified release build, a privacy notice and a TalkBack pass.
-Depends on: all requirements of project, theme, typing, editing, languages, field-layouts, settings, emoji, suggestions, autocorrect, learning, gestures (001–014)
+Depends on: all requirements of project, theme, typing, editing, languages, field-layouts, settings, emoji, suggestions, autocorrect, learning, gestures (001–014); perf (016)
 Out of scope: Play production rollout (after the 2 weeks of daily use in product.md's release criteria), open beta track and F-Droid (ideas), automated Play uploads.
 Verify: local (needs: KVM emulator, the owner's Play Console and keystore)
+Amended: 2026-12-10 by 016 (depends on the performance pass; no performance re-measure here). Needs `spec-approved` again.
 
 ## Requirements
 ADDED release/R1 Name check: trademark search for "Lino Keyboard" (EUIPO, USPTO, WIPO Global Brand Database) and a Play Store search for confusing names, before anything is published; the result goes in `decisions.md`. A conflict stops the release and goes to the owner. The name stays in `APP_NAME` and the translation files only.
@@ -50,22 +51,22 @@ ADDED release/R9 TalkBack screen-reader pass on the release build: type a senten
 - Privacy notice and data safety form before the first public release; Claude flags legal questions, the owner signs off.
 
 ## Lenses
-security ✓ signing, release hardening, privacy notice · ui ✓ privacy notice screen, TalkBack pass · data ✗ · performance ✓ APK budget, cold start on the release build · ops ✓ release script, versions, config variables · testing ✓
+security ✓ signing, release hardening, privacy notice · ui ✓ privacy notice screen, TalkBack pass · data ✗ · performance ✓ APK budget on the shipped artifact · ops ✓ release script, versions, config variables · testing ✓
 
 ## Assumptions
 - ops: deploy steps → scripted build, checks and GitHub release; the Play upload stays manual (the first upload of a new app is manual, and automating it needs a service-account secret and a new dependency).
 - ops [!] new paid service → only the Play developer account (25 USD one-time, product.md); none else.
 - ops: rollback → halt the Play rollout and ship a fix with a higher `versionCode`; the previous GitHub release stays available.
 - Signing: Play holds the app signing key (Play App Signing) and the GitHub APK uses the project's own key, so the two channels can't update each other; stated in the release notes.
-- performance: cold start < 2 s and keyboard shown < 150 ms re-measured on the release build.
+- performance: targets are measured in 016 on the benchmark build, which uses the release R8 rules; here only `tools/release.sh` checks APK < 10 MB on the shipped artifact.
 - targetSdk re-checked against Play's current requirement before upload.
 
 ## Plan
 1. Name check; decision row.
-2. Release build config, `tools/release.sh`, `version.properties`, `.env.example`.
+2. Release build config (R8 rules already proven by 016's benchmark build), `tools/release.sh`, `version.properties`, `.env.example`.
 3. Privacy notice strings and About entry; `SECURITY.md`; Play listing and data safety (owner, with Claude's draft text).
 4. Make the repo public, enable private vulnerability reporting, Pages and branch protection on `main`; update `decisions.md`.
-5. Release E2E run, TalkBack pass, measurements; tag, GitHub release, Play internal testing.
+5. Release E2E run, TalkBack pass; tag, GitHub release, Play internal testing.
 
 ## Result
 Pending.

@@ -4,6 +4,7 @@ Goal: Bundled Spanish and English dictionaries from license-checked sources and 
 Depends on: languages/R1, field-layouts/R1, typing/R1
 Out of scope: the suggestion strip and current-word tracking (011), autocorrect (012), learned words (013), next-word prediction, simultaneous bilingual suggestions (`decisions.md`).
 Verify: local (needs: KVM emulator)
+Amended: 2026-12-10 by 016 (performance numbers measured once on the owner's phone in 016; only automatable design constraints stay here). Needs `spec-approved` again.
 
 ## Requirements
 ADDED suggestions/R1 Dictionary sources: before any dictionary is added, the es and en word-frequency sources are checked (maintenance, license, size) and proposed to the user. Acceptable licenses allow commercial redistribution inside an MIT app (e.g. Apache-2.0, MIT, BSD, CC0, CC-BY); share-alike only if the user accepts it for the data file. The chosen sources go in `decisions.md` with their license; attribution goes in the notices asset (settings/R6) and a `NOTICE`/license file in the repo. Closes product.md `## Open`.
@@ -23,9 +24,9 @@ ADDED suggestions/R4 Ranking: for a word, up to 3 candidates by frequency, match
 - AC2 "Hol" → candidates capitalized ("Hola") · test: app/src/test/kotlin/io/github/acdc14/lino/suggest/SuggestionEngineTest.kt "keeps typed case"
 - AC3 Word with no match → no candidates · test: app/src/test/kotlin/io/github/acdc14/lino/suggest/SuggestionEngineTest.kt "no match no candidates"
 
-ADDED suggestions/R6 Speed: lookups run off the main thread and never delay key feedback; results for an older word are dropped. Lookup p95 < 10 ms on the reference emulator; APK stays < 10 MB.
+ADDED suggestions/R6 Speed: lookups run off the main thread and never delay key feedback; results for an older word are dropped. Lookup p95 < 10 ms and APK < 10 MB are measured in 016 (perf/R4).
 - AC1 Result for "ca" arriving after "cas" was requested → discarded · test: app/src/test/kotlin/io/github/acdc14/lino/suggest/SuggestionEngineTest.kt "stale results dropped"
-- AC2 Lookup p95 and APK size on the reference emulator · manual: numbers in Result
+- AC3 Lookup requested from the main thread → runs on the engine's background dispatcher; the call returns without waiting for it · test: app/src/test/kotlin/io/github/acdc14/lino/suggest/SuggestionEngineTest.kt "lookup runs off main thread"
 
 ## Security
 - Dictionaries are third-party data inside the APK (trust boundary in `security.md`): checksum-pinned sources, validated header on load.
@@ -33,12 +34,12 @@ ADDED suggestions/R6 Speed: lookups run off the main thread and never delay key 
 - New data dependency (dictionary sources) approved by the user before it's added (R1).
 
 ## Lenses
-security ✓ third-party data · ui ✗ no visible change (strip in 011) · data ✓ asset format, version · performance ✓ lookup budget, APK size · ops ✗ · testing ✓
+security ✓ third-party data · ui ✗ no visible change (strip in 011) · data ✓ asset format, version · performance ✓ off-main-thread lookups, dictionary size budget (numbers in 016) · ops ✗ · testing ✓
 
 ## Assumptions
 - security [!] new dependency → the dictionary sources are proposed in this change's first step and approved by the user before they're added (code.md, Dependencies; product.md Open).
 - Size budget 2 MB per language, so the APK stays < 10 MB with Compose and emoji data.
-- Lookup p95 < 10 ms is this change's internal budget toward the same-frame target.
+- Lookup p95 < 10 ms is the internal budget toward the same-frame target, measured on the owner's phone in 016 (owner, 2026-12-10).
 - data: asset has a format version; no user data, no migration; [!] deletes or transforms existing data → no.
 
 ## Plan

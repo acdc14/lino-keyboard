@@ -106,7 +106,7 @@ security ✓ new permission and dependencies · ui ✓ new screens · data ✓ s
 3. Keyboard reads settings on `onStartInputView`; feedback overrides; number row; row pitch; delay.
 4. Tests and E2E; captures.
 - Tests: as listed.
-- Risks: Compose adds APK size; check the < 10 MB budget in Verify.
+- Risks: Compose adds APK size; the < 10 MB budget is measured in 016 and checked by 015's `tools/release.sh`.
 
 ## Result
 Pending.
