@@ -1,0 +1,85 @@
+package io.github.acdc14.lino.layout
+
+import android.graphics.RectF
+import android.view.View
+import io.github.acdc14.lino.ime.KeyboardView
+import io.github.acdc14.lino.theme.KeyType
+import io.github.acdc14.lino.theme.RowPitch
+import io.github.acdc14.lino.theme.ThemeFixtures
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class KeyGeometryTest {
+    @Test
+    fun `hit areas meet minimum size`() {
+        for (layout in listOf(LayoutFixtures.ES, LayoutFixtures.EN)) {
+            for (pitch in RowPitch.entries) {
+                val frame = KeyboardGeometry.place(layout, 360f, 1f, pitch)
+                assertTrue(layout.language, frame.keys.minOf { it.hit.width() } >= MIN_WIDTH_DP)
+                assertTrue(layout.language, frame.keys.minOf { it.hit.height() } >= MIN_HEIGHT_DP)
+            }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-xxhdpi", fontScale = 2f)
+    fun `labels capped inside keys`() {
+        val context = RuntimeEnvironment.getApplication()
+        val density = context.resources.displayMetrics.density
+        for (layout in listOf(LayoutFixtures.ES, LayoutFixtures.EN)) {
+            for (dark in listOf(false, true)) {
+                val view =
+                    KeyboardView(context).apply {
+                        theme = ThemeFixtures.theme("lino", dark)
+                        keyboardLayout = layout
+                        measure(View.MeasureSpec.makeMeasureSpec((360 * density).toInt(), View.MeasureSpec.EXACTLY), 0)
+                        layout(0, 0, measuredWidth, measuredHeight)
+                    }
+                val frame = view.frame!!
+                val label = RectF()
+                frame.keys.forEachIndexed { i, k ->
+                    if (k.key.label.isEmpty()) return@forEachIndexed
+                    assertTrue(view.labelBounds(i, label))
+                    assertTrue("${layout.language} '${k.key.label}' $label outside ${k.plate}", k.plate.contains(label))
+                }
+                // The cap, not the fit, sizes plain letters: 22 sp × 1.3.
+                val q = frame.keys.indexOfFirst { it.key.output == "q" }
+                view.labelBounds(q, label)
+                assertEquals(KeyType.KEY_LABEL * KeyType.MAX_FONT_SCALE * density, view.labelSize(q), 0.01f)
+            }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-xxhdpi", fontScale = 2f)
+    fun `wide labels shrink to fit their key`() {
+        val context = RuntimeEnvironment.getApplication()
+        val density = context.resources.displayMetrics.density
+        val wide = Key(Key.Type.CHARACTER, "WWWWWW", "w", "W", 1f, emptyList(), null)
+        val layout = Layout("xx", "LANGUAGE_NAME_EN", listOf(List(10) { wide }))
+        val view =
+            KeyboardView(context).apply {
+                theme = ThemeFixtures.theme("lino", false)
+                keyboardLayout = layout
+                measure(View.MeasureSpec.makeMeasureSpec((360 * density).toInt(), View.MeasureSpec.EXACTLY), 0)
+                layout(0, 0, measuredWidth, measuredHeight)
+            }
+        val label = RectF()
+        assertTrue(view.labelBounds(0, label))
+        assertTrue("$label outside ${view.frame!!.keys[0].plate}", view.frame!!.keys[0].plate.contains(label))
+        assertTrue(view.labelSize(0) < KeyType.KEY_LABEL * KeyType.MAX_FONT_SCALE * density)
+    }
+
+    private companion object {
+        const val MIN_WIDTH_DP = 32f
+        const val MIN_HEIGHT_DP = 48f
+    }
+}

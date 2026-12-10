@@ -69,4 +69,14 @@ security ✓ untrusted EditorInfo, no logging of typed text · ui ✓ keyboard v
 - Tests: as listed; Robolectric for service and view; E2E for R1 AC3.
 
 ## Result
-Pending.
+- Built: `layout/` (format in `docs/layouts.md`, parser with allowlist validation, repository parsing each file once, geometry with tiling hit areas), `ime/` (`KeyboardView` on Canvas, `TouchTracker` with rollover and slide-off cancel, `FieldInfo` allowlist), layouts `es`/`en`; Lint `DrawAllocation` set to error.
+- Check: `.setout/run-check.sh` OK (ktlint, Lint, unit tests debug and release; 54 tests).
+- E2E: `tools/e2e.sh` OK (2 tests; `TypingE2ETest` types "hola mundo" into the host field on the reference AVD). The Docker emulator reports a hardware QWERTY keyboard, so `tools/docker/e2e-device.sh` now sets `show_ime_with_hard_keyboard`; `TestHostActivity` focuses its text field and shows the keyboard on start.
+- R11 AC3 captures (reference AVD, 360 dp): `.evidence/003/{en,es}-{light,dark}-{gestural,threebutton}.png` and `es-light-threebutton-landscape.png`; keys sit above the navigation bar in both modes, nothing clipped.
+- Shift, delete and Enter are drawn but inactive (004); the space key has no label until 006.
+- Fix after review (47af5f3): the view reads the navigation-bar inset on attach too (first show had the gesture pill over the bottom row), and redraws only when a touch changes the pressed keys. `InsetsTest` added; captures retaken after it.
+- Review security: CONCERNS (PrivacyTest checked only whole strings → now asserts no log at all while typing; fixed)
+- Review performance: CONCERNS (invalidate on every touch event → fixed; first-show layout parse on the main thread, ~1 ms per file, left for 016's warm-up)
+- Review ui: FAIL → PASS (gesture pill over the bottom row on first show → fixed in 47af5f3; polish left: the dark theme's Enter glyph reads muted though it meets 4.5:1, and comma/period look small)
+- Review testing: CONCERNS (8/10 mutations caught; shrink-to-fit path untested → `wide labels shrink to fit their key` added; the attach-time inset read has no unit test because Robolectric doesn't simulate root window insets, covered by the captures)
+- Security review: `/security-review` on the 003 diff, no findings.

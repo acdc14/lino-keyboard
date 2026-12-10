@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- TestHostActivity fields; E2E tests find them by these ids. -->
+    <item name="field_text" type="id" />
+    <item name="field_number" type="id" />
+    <item name="field_phone" type="id" />
+    <item name="field_email" type="id" />
+    <item name="field_url" type="id" />
+    <item name="field_password" type="id" />
+</resources>

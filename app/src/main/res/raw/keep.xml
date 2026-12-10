@@ -1,3 +1,3 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Palette names are looked up by name from assets/palettes/*.json. -->
-<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@string/PALETTE_*" />
+<!-- Palette and language names are looked up by name from assets/palettes and assets/layouts. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@string/PALETTE_*,@string/LANGUAGE_NAME_*" />

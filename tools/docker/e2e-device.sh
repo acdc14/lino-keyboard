@@ -48,6 +48,8 @@ timeout "$STEP_TIMEOUT_S" adb install -r -t "$APP_APK"
 timeout "$STEP_TIMEOUT_S" adb install -r -t "$TEST_APK"
 adb shell ime enable "$IME_ID"
 adb shell ime set "$IME_ID"
+# The emulator reports a hardware QWERTY keyboard; without this the on-screen keyboard stays hidden.
+adb shell settings put secure show_ime_with_hard_keyboard 1
 
 echo "== instrumentation tests"
 out=$(timeout "$TESTS_TIMEOUT_S" adb shell am instrument -w -r "$PACKAGE.test/androidx.test.runner.AndroidJUnitRunner" | tr -d '\r') || {

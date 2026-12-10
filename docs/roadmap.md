@@ -4,7 +4,7 @@
 |---|---|---|---|---|
 | 001 | Project setup | – | M | done |
 | 002 | Design system | 001 | M | done |
-| 003 | Keyboard view and layouts | 002 | M | approved |
+| 003 | Keyboard view and layouts | 002 | M | done |
 | 004 | Key behaviors | 003 | M | approved |
 | 005 | Editing | 004 | M | approved |
 | 006 | Language switch | 004 | S | approved |
@@ -32,3 +32,4 @@
 - one-handed-mode: narrower keyboard docked to one side
 - play-open-beta: open beta track in Google Play
 - emoji-variants: skin-tone and gender variant picker (from 009)
+- theme-preview-field: test input in the theme and keyboard settings to try changes before applying them

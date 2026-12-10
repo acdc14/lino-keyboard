@@ -7,4 +7,6 @@
     <issue id="OldTargetApi" severity="ignore" />
     <!-- Lint checks bundled in third-party libraries (e.g. lifecycle) built for an older lint API: the library's problem, not ours. -->
     <issue id="ObsoleteLintCustomCheck" severity="ignore" />
+    <!-- typing/R12: nothing is allocated while drawing the keyboard. -->
+    <issue id="DrawAllocation" severity="error" />
 </lint>

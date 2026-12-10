@@ -1,0 +1,17 @@
+{
+  "language": "xx",
+  "name": "LANGUAGE_NAME_XX",
+  "rows": [
+    [
+      {"type": "character", "output": "x"},
+      {"type": "character", "output": "y", "label": "Y!", "shifted": "Ÿ", "longPress": ["ÿ"]},
+      {"type": "character", "output": "z", "width": 2}
+    ],
+    [
+      {"type": "shift"},
+      {"type": "space", "width": 2},
+      {"type": "delete", "label": "⌫"},
+      {"type": "enter", "label": "⏎"}
+    ]
+  ]
+}

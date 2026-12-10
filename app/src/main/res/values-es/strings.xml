@@ -8,4 +8,7 @@
     <string name="PALETTE_LAVENDER">Lavanda</string>
     <string name="PALETTE_GRAPHITE">Grafito</string>
     <string name="PALETTE_DYNAMIC">Color dinámico</string>
+    <!-- Language names, in their own language: looked up by the key in each assets/layouts file. -->
+    <string name="LANGUAGE_NAME_EN">English</string>
+    <string name="LANGUAGE_NAME_ES">Español</string>
 </resources>
