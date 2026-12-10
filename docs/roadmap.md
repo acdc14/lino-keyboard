@@ -18,6 +18,7 @@
 | 014 | Gestures | 004, 006, 008 | S | approved |
 | 015 | First release | 001–014, 016 | M | approved |
 | 016 | Performance pass | 003–014 | M | approved |
+| 017 | Dependency review 2026-12 | 001 | M | done |
 
 ## v1.0 (release)
 001–016

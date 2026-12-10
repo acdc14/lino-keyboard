@@ -59,6 +59,9 @@ val copyRobolectricJars by tasks.registering(Copy::class) {
 }
 
 dependencies {
+    @Suppress("UNCHECKED_CAST")
+    (rootProject.extra["toolingSecurityPins"] as List<String>).forEach { constraints.add("androidLintTool", it) }
+
     robolectricRuntime(libs.robolectric.android.all) { isTransitive = false }
 
     implementation(platform(libs.compose.bom))

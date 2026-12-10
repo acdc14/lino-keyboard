@@ -1,0 +1,4 @@
+# Test fixture for tools/test/osv-scan-test.sh: a public, known-vulnerable version (Log4Shell).
+org.apache.logging.log4j:log4j-api:2.14.1=runtimeClasspath
+org.apache.logging.log4j:log4j-core:2.14.1=runtimeClasspath
+empty=
