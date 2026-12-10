@@ -1,11 +1,30 @@
 #!/usr/bin/env bash
 # The check, as the pre-commit hook and CI run it: managed-file hashes and
 # the project's tools/check.sh in the app container. With --e2e (a full local run), also the
-# project's tools/e2e.sh from the host, if it exists.
+# project's tools/e2e.sh from the host, if it exists. With --base <commit> (CI on a PR), when every
+# file changed since <commit> is under docs/, gitleaks replaces tools/check.sh.
 # Runs every step so one run shows all failures.
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel)" || exit 1
-failed=""
+failed="" e2e="" base=""
+while [ $# -gt 0 ]; do
+  case $1 in
+    --e2e) e2e=1 ;;
+    --base) base=${2:-}; shift ;;
+    *) echo "usage: .setout/run-check.sh [--e2e] [--base <commit>]" >&2; exit 2 ;;
+  esac
+  shift
+done
+
+docs_only=""
+if [ -n "$base" ]; then
+  if ! git rev-parse -q --verify "$base^{commit}" >/dev/null; then
+    echo "warning: base $base not found; running the full check"
+  elif [ -n "$(git diff --name-only "$base"...HEAD)" ] \
+    && [ -z "$(git diff --name-only "$base"...HEAD -- . ':(exclude)docs/')" ]; then
+    docs_only=1
+  fi
+fi
 
 hooks_dir=$(cd "$(git rev-parse --git-path hooks)" 2>/dev/null && pwd -P)
 if [ -z "${CI:-}" ] && [ "$hooks_dir" != "$(pwd -P)/.setout/hooks" ]; then
@@ -15,10 +34,15 @@ fi
 echo "== managed files"
 .setout/sync.sh verify || failed="$failed managed-files"
 
-echo "== tools/check.sh"
-docker compose run --build --rm -T app tools/check.sh || failed="$failed check.sh"
+if [ -n "$docs_only" ]; then
+  echo "== gitleaks (only docs/ changed since $base: tools/check.sh skipped)"
+  docker compose run --build --rm -T app gitleaks git . --no-banner --redact -v || failed="$failed gitleaks"
+else
+  echo "== tools/check.sh"
+  docker compose run --build --rm -T app tools/check.sh || failed="$failed check.sh"
+fi
 
-if [ "${1:-}" = --e2e ]; then
+if [ -n "$e2e" ]; then
   if [ -f tools/e2e.sh ]; then
     echo "== tools/e2e.sh"
     bash tools/e2e.sh || failed="$failed e2e.sh"

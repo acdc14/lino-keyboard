@@ -22,4 +22,6 @@ jobs:
           fetch-depth: 0 # gitleaks scans the history
           persist-credentials: false
       - name: Check
-        run: .setout/run-check.sh
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }} # empty on push: full check
+        run: .setout/run-check.sh ${BASE:+--base "$BASE"}

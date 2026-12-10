@@ -1,9 +1,9 @@
 # Setout managed files and their hashes. Written by .setout/sync.sh; never edit by hand.
-version v0.1.5
+version v0.1.6
 source acdc14/setout
 updates on
 file 8739fa6bdcf62cb879554c036048461008299716c565ddf7200a455ed5e6d847 .setout/README.md
-file 2b9d9683c669ccb13e1667bb194a855e076c61251ff8ffcbab76f9a080dc201f .setout/CHANGELOG.md
+file 02545ee1c9b0d3cf43a674026ef50396dda4c00b0cb7dbeb75f0d3275de4d6de .setout/CHANGELOG.md
 file 595db7d9e4bbe99ea0017e0cf67fa4b1999b3467bf45a48887de2434f12eff95 .setout/LICENSE
 file 1afce6958e96f2e34a9cb0db0bdc1e1994db710988c9789751383003b59b352c .setout/method/rules/code.md
 file fb33d2e0632315e13b2660d038097a39da0dc1f80dca24c2e601c1cda92013ca .setout/method/rules/core.md
@@ -11,7 +11,7 @@ file 1e36c48b5ef59f4b6fd1b2f249cf845cb97c222c584441110b9db738a691d253 .setout/me
 file aa61008230decf1b1e11c35ef99594e9daf56912463d62ccab6915053f8fe803 .setout/method/rules/release.md
 file 5e5555156826a43234396dd5aec4d887041950211491fbc36b2094c807277ab6 .setout/method/rules/security.md
 file f89dc5c7c487ddd159f522ac55a22e2a451b8b736cb446caca7b6914d84d95b7 .setout/method/rules/ui-ux.md
-file 8e37c617550259eda07d8b9edcab87059aba73153b34938ed21ec3d521b5be04 .setout/method/rules/workflow.md
+file d7b348a461bd87999035dc97a1f6fc266d9d4489787378b77445c0e5ec1ad05d .setout/method/rules/workflow.md
 file 3a901dcafe5ce5bab2a824abe8fe68380d6f8ebda4a98e81c24fcdcc1dd41aad .setout/method/lenses/README.md
 file b59a3067d081c494dbeef0b897ffd44a9682e7ad5e295f6f6a629557bf52e3ab .setout/method/lenses/data.md
 file 158f32c7af4c22a7bd9800980dccccd47e1e17a3a9e5fed752b476f0f3eb59a5 .setout/method/lenses/ops.md
@@ -31,13 +31,13 @@ file 9c6e2024cdcce37cf5c220ed0df834c952731afdeda4ca564c0c09e3249b9838 .setout/ho
 file 0ef26dab4790898a9fa2cb0f5c41df9b2918336b0a5f6a264def07fabacb01c6 .setout/hooks/pre-push
 file 4e01bea5d8db07c3cff8872ecd731e8fdaf09b9613cc95a1cbae2676a063a238 .setout/sync.sh
 file 66bde24d1d6183e136cf7a96f2cc6e3791746792490aa8d99aedc5c60a41d97b .setout/approval.sh
-file cfa9754880c581d87b5ed423d5df14ae75648fc2fab1788bb96dde19765c3247 .setout/run-check.sh
+file e635143a2ecd7ed06fbc2e4ffc99538211dcc3907ac6fb92d4df1da4c72d1b56 .setout/run-check.sh
 file 8200b55c8ba8def7f0510a1e6ad5b9bcfa898d9c74e4a74e64005cf83bba10b9 .claude/agents/setout-reviewer.md
 file 3039a7f6c62c75117db50498e5ee1df9c58e94a67f86fbf4450787d0739612d9 .claude/agents/setout-spec.md
 file 8b7a05f032af39b30d40e8a841aa40a63bea19a26f96cb6eb9c42e537c565c90 .claude/agents/setout-tracker.md
 file 91dbafef16776c94603b2b8ad01a28f6e6830de596bdda46ab524c0cc1c07eaf .github/workflows/approval.yml
 file f68860f03f56cb169c2d5b4ff931fc6ce459dd120c40cb284c539ce857a2785b .github/workflows/e2e.yml
-file fcb698714fb3e8e6aef50b9933e364a31ad27ecc487501e3a899c8d6a788d262 .github/workflows/check.yml
+file a5373e692f117bba3acfec9e68e388b1ec7fd946f593a03e914c97ac8244c5dd .github/workflows/check.yml
 file 10b3ddab813e166fc9456151527c0b847b056c287c83cf63e2f1b20e86a20e29 .setout/templates/.claude/settings.json
 file 3f371a90ae6811133b5183d8683f1a71408743a142714b36e80119faceb384ce .setout/templates/.gitignore
 file 5115b79f7cf3db430654d7a27b3886050d6985daed2b86a8b88a48f95c64005e .setout/templates/.setout/profile.md

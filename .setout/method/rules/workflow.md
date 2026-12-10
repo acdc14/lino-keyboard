@@ -19,7 +19,7 @@
 ## Checks
 
 - Each project has one check command, `tools/check.sh`, that runs lint, format check, typecheck/syntax and tests in the container.
-- `.setout/run-check.sh` (managed) is what the `pre-commit` hook (`.setout/hooks/`, enabled via `core.hooksPath`; run-check warns when it isn't) and CI (GitHub Actions, every PR) run: managed-file hashes and `tools/check.sh` in the app container. A failure blocks the commit or the PR.
+- `.setout/run-check.sh` (managed) is what the `pre-commit` hook (`.setout/hooks/`, enabled via `core.hooksPath`; run-check warns when it isn't) and CI (GitHub Actions, every PR) run: managed-file hashes and `tools/check.sh` in the app container. On a PR whose changes are all under `docs/` (a spec, the roadmap), CI runs gitleaks in the app container instead of `tools/check.sh`; pushes to `main` and every other PR run the full check. A failure blocks the commit or the PR.
 - E2E: `tools/e2e.sh` (project-owned) runs the critical flows from the host with `docker compose` (app + Playwright service). CI runs it in the `e2e` workflow as the project chose at Init (repo variable `SETOUT_E2E`): `on-demand` (the default: label `e2e` on a PR, or Run workflow), `every-pr`, or `local`; locally, `.setout/run-check.sh --e2e`. The hook skips it to stay fast.
 - The hook checks the working tree, not the staged snapshot. For partial commits, `git stash -k -u` first.
 - Never bypass hooks (`--no-verify`). Fix the cause.
