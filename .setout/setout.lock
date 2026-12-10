@@ -1,7 +1,7 @@
 # Setout managed files and their hashes. Written by .setout/sync.sh; never edit by hand.
 version v0.1.0
 source acdc14/setout
-updates off
+updates on
 file 38b1ade01270ea0917de67d4c1c006e92a588b36516fd5e6da26d9ae59350a2f .setout/README.md
 file c7cf3e5db7f10055570c59f2961cf44d62329457d19a223b3f4cf205a0a62c56 .setout/CHANGELOG.md
 file 595db7d9e4bbe99ea0017e0cf67fa4b1999b3467bf45a48887de2434f12eff95 .setout/LICENSE

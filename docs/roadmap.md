@@ -1,0 +1,32 @@
+# Roadmap
+
+| # | Change | Depends on | Size | Status |
+|---|---|---|---|---|
+| 001 | Project setup | – | M | approved |
+| 002 | Design system | 001 | M | approved |
+| 003 | Keyboard view and layouts | 002 | M | approved |
+| 004 | Key behaviors | 003 | M | approved |
+| 005 | Editing | 004 | M | approved |
+| 006 | Language switch | 004 | S | approved |
+| 007 | Field-type layouts | 005 | M | approved |
+| 008 | Settings app | 002, 005, 006 | M | approved |
+| 009 | Emoji | 004, 006, 007 | M | approved |
+| 010 | Dictionaries and suggestion engine | 006, 007 | M | approved |
+| 011 | Suggestion strip | 010, 004 | M | approved |
+| 012 | Autocorrect | 011, 008 | S | approved |
+| 013 | Word learning | 011, 008, 012 | M | approved |
+| 014 | Gestures | 004, 006, 008 | S | approved |
+| 015 | First release | 001–014 | M | approved |
+
+## v1.0 (release)
+001–015
+
+## Ideas
+- glide-typing: swipe across letters to type words
+- clipboard-history: recent copied items in the keyboard
+- f-droid: publish on F-Droid
+- more-languages: layouts and dictionaries beyond es and en
+- voice-input: dictation
+- one-handed-mode: narrower keyboard docked to one side
+- play-open-beta: open beta track in Google Play
+- emoji-variants: skin-tone and gender variant picker (from 009)
