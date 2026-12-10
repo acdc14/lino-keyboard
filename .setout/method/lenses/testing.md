@@ -8,7 +8,8 @@ Always. Sub-areas by what the change touches: logic · data/API · UI · mobile 
 - Check command (lint + format + types + tests + gitleaks), pre-commit hook and minimal CI running it.
 - How to run the app for Verify. [`docker compose up app` + seed with generated fake data]
 - Reference device or emulator (mobile). [the configured AVD]
-- [!] Critical flows that get E2E tests, run by `tools/e2e.sh` (host, `docker compose`); CI runs it on every PR.
+- [!] Critical flows that get E2E tests, run by `tools/e2e.sh` (host, `docker compose`).
+- E2E in CI. [every PR for light E2E (web with Playwright); before each release and on demand when it needs an emulator or hardware; local only when CI can't run it at all] Recorded in `decisions.md` and in the repo variable `SETOUT_E2E` (`every-pr`, `on-demand`, `local`).
 
 ## Spec
 - Test level per AC? [domain logic → unit; DB or API → integration; critical flow → E2E; visual or motion → manual with evidence]

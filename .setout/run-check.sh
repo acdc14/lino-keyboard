@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The check, as the pre-commit hook and CI run it: managed-file hashes and
-# the project's tools/check.sh in the app container. With --e2e (CI), also the
+# the project's tools/check.sh in the app container. With --e2e (a full local run), also the
 # project's tools/e2e.sh from the host, if it exists.
 # Runs every step so one run shows all failures.
 set -uo pipefail

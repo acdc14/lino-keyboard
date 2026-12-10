@@ -5,6 +5,7 @@
 - Every project tags its versions with SemVer: `vX.Y.Z`.
 - Android: `versionCode` goes up on every build that leaves the machine.
 - Release notes go in the GitHub release and in the release change's Result.
+- The release PR runs the E2E in CI (label `e2e`) unless the project's E2E is `local`.
 
 ## First release
 

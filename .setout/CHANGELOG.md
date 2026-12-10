@@ -2,6 +2,11 @@
 
 Semver, 0.x while in beta: patch = wording and fixes · minor = additions, and may break things (with migration notes) · 1.0 once the format is stable.
 
+## v0.1.3 (unreleased)
+
+- When the E2E runs in CI is a project choice (testing lens, Init block E), kept in the repo variable `SETOUT_E2E`: `every-pr` (default when unset), `on-demand` (label `e2e` on a PR, Run workflow, always on the release PR) or `local`. Recommended `on-demand` when the E2E needs an emulator or hardware. It moves to its own `e2e` workflow; `check` no longer runs it. When it isn't on every PR, Verify runs `tools/e2e.sh` for changes that touch a critical flow.
+- Existing projects: create the `e2e` label, set the variable (`gh variable set SETOUT_E2E --body on-demand`, for example) and record the choice in `docs/decisions.md`; without the variable the E2E keeps running on every PR.
+
 ## v0.1.2 (unreleased)
 
 - The `approval` check accepts a change already approved in `docs/roadmap.md` on the base branch (branch `<NNN>-…`), so v1 changes approved through the roadmap PR don't need the label again on their own PRs. The workflow passes the PR branch to `.setout/approval.sh`.

@@ -6,7 +6,7 @@ Spec ✋ → Build → Verify → Review → Close → ✋ merge.
 
 1. **Spec:** the `setout-spec` agent writes `docs/changes/NNN-name.md` (format in `../formats/change.md`); the main session commits it on the change's branch and opens its draft PR with the lens labels. The user approves with the `spec-approved` label.
 2. **Build:** the main session builds on the change's branch until the tests and the check pass.
-3. **Verify:** run the real product (Playwright, curl, emulator) per each triggered lens's Verify section; text evidence goes in Result, media in `.evidence/NNN/` (gitignored). Before handing captures to a reviewer, check they are newer than the last code commit.
+3. **Verify:** run the real product (Playwright, curl, emulator) per each triggered lens's Verify section; when the E2E doesn't run in CI on every PR, a change that touches a critical flow runs `tools/e2e.sh` here; text evidence goes in Result, media in `.evidence/NNN/` (gitignored). Before handing captures to a reviewer, check they are newer than the last code commit.
 4. **Review:** UI changes with new screens first get the design skill's reviewer, if it has one (`ui-ux.md`). Then one `setout-reviewer` per triggered lens, in parallel, and testing always, after the others (it breaks code on purpose); once it returns, the main session checks `git status` is clean and restores any file it left changed. Each reviewer returns one line and the main session writes them into Result. FAIL → fix → review again; after 3 FAIL rounds, stop and ask the user.
 5. **Close:** before marking the PR ready, the `setout-tracker` closes the change in the same PR: applies the delta to `docs/specs/`, archives the change file and sets `done` in the roadmap (the merge makes it true). Nothing is left for after the merge. Mark the PR ready only once CI is green on its last commit: CI starts from empty dependency volumes and catches what local caches hide.
 6. **Merge:** the user merges. `.evidence/NNN/` is deleted only after the user confirms the visual review.
@@ -37,6 +37,7 @@ Labels help the user filter PRs and see what needs them. Status stays in `roadma
 | `needs-owner` | main session | the PR waits on a user answer or decision; removed once answered |
 | `security`, `ui`, `data`, `performance`, `ops` | main session | lenses triggered by the change (its Lenses line); set when the PR opens |
 | `sync` | main session | Setout update PR (`.setout/sync.sh apply`) |
+| `e2e` | main session or the user | run the E2E in CI on this PR (projects with `SETOUT_E2E=on-demand`; always on the release PR) |
 
 Labels are added and removed with `gh api` (Workflow). The unattended queue skips a change whose PR has `needs-owner` and leaves it in its summary.
 

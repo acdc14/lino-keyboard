@@ -1,0 +1,37 @@
+name: e2e
+
+# The project's critical flows (tools/e2e.sh). When they run in CI is the project's choice,
+# in the repo variable SETOUT_E2E (testing lens, Init): every-pr (default when unset),
+# on-demand (label e2e on a PR, or Run workflow), or local (never in CI).
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  e2e:
+    if: >-
+      vars.SETOUT_E2E != 'local' && (
+        github.event_name == 'workflow_dispatch' ||
+        (github.event.action == 'labeled' && github.event.label.name == 'e2e') ||
+        (github.event.action != 'labeled' && (
+          vars.SETOUT_E2E == '' || vars.SETOUT_E2E == 'every-pr' ||
+          contains(github.event.pull_request.labels.*.name, 'e2e'))))
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: E2E
+        run: |
+          if [ -f tools/e2e.sh ]; then bash tools/e2e.sh; else echo "e2e: none in this project"; fi

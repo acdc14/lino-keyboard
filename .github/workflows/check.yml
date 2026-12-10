@@ -22,4 +22,4 @@ jobs:
           fetch-depth: 0 # gitleaks scans the history
           persist-credentials: false
       - name: Check
-        run: .setout/run-check.sh --e2e
+        run: .setout/run-check.sh
