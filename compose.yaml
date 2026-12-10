@@ -1,5 +1,27 @@
 services:
   app:
-    build: .
+    build:
+      context: .
+      target: app
     volumes:
       - .:/app
+      - cache:/cache
+
+  emulator:
+    build:
+      context: .
+      target: emulator
+    devices:
+      - /dev/kvm
+    group_add:
+      - "${KVM_GID:-kvm}"
+    # The emulator checks free space for its full data partition size before booting, but only
+    # writes what it uses (~600 MB): a RAM-backed AVD dir passes the check on small CI disks.
+    tmpfs:
+      - /avd:size=8g,mode=1777
+    volumes:
+      - .:/app
+      - cache:/cache
+
+volumes:
+  cache:

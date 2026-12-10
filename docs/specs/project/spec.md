@@ -1,0 +1,24 @@
+# project
+
+- R1 Toolchain in Docker with pinned versions: JDK, Android cmdline-tools, SDK platform, build-tools, platform-tools, emulator and system image, Gradle wrapper. Every download is verified with a pinned SHA-256 (Gradle: `distributionSha256Sum`). Containers run as the host UID; Gradle and SDK caches live in named volumes. (001)
+  - AC1 Clean runner with empty volumes → `.setout/run-check.sh --e2e` builds the images and passes · test: .github/workflows/check.yml "check" and .github/workflows/e2e.yml "e2e" (on demand, `e2e` label)
+  - AC2 A pinned checksum that doesn't match the download → the image build fails · manual: Verify log with a deliberately wrong checksum, in Result
+  - AC3 Files written by the container (build outputs) → owned by the host user · manual: `ls -ln` output after a build, in Result
+- R2 Kotlin app skeleton: single `app` module, application id `io.github.acdc14.lino`, minSdk 29, compileSdk and targetSdk at Play's current requirement for new apps (API 36), Gradle version catalog, dependency locking in strict mode for every configuration. An `InputMethodService` registered with `BIND_INPUT_METHOD` and an input method XML; it shows an empty view until 003. The product name lives in one string resource (`APP_NAME`) only. Placeholder adaptive launcher icon (no brand, `decisions.md`). (001)
+  - AC1 The merged manifest of debug and release → declares the IME service, protected by `android.permission.BIND_INPUT_METHOD` · test: app/src/test/kotlin/io/github/acdc14/lino/ManifestTest.kt "ime service requires BIND_INPUT_METHOD"
+  - AC2 The merged manifest (libraries included) → requests no `INTERNET` and no `ACCESS_NETWORK_STATE` permission · test: app/src/test/kotlin/io/github/acdc14/lino/ManifestTest.kt "requests no network permissions"
+  - AC3 Manifest → `allowBackup="false"` and data extraction rules that exclude every domain from cloud backup and device transfer · test: app/src/test/kotlin/io/github/acdc14/lino/ManifestTest.kt "excludes app data from backups and device transfer"
+  - AC4 A dependency resolved with a version not in the lockfile → the build fails · test: tools/check.sh (Gradle `LockMode.STRICT`)
+  - AC5 Service created under Robolectric → `onCreateInputView` returns a view without crashing · test: app/src/test/kotlin/io/github/acdc14/lino/ime/LinoInputMethodServiceTest.kt "creates input view"
+- R3 One check command, `tools/check.sh`, in the app container: Android Lint (warnings as errors, no baseline), ktlint format check, unit tests (JUnit + Robolectric, parallel forks), and the two gitleaks scans from the skeleton (staged changes, history). Any failure fails the check. (001)
+  - AC1 Skeleton → check passes · test: tools/check.sh
+  - AC2 A ktlint violation, a Lint error and a failing test, each in turn → the check fails and the pre-commit hook blocks the commit · manual: Verify log of the three runs, in Result
+- R4 E2E harness: compose service `emulator` (pinned system image, `/dev/kvm` device, `group_add` kvm, headless), a debug-only test host activity with text fields per input type (text, number, phone, email, URL, password), UiAutomator tests in `androidTest`, and `tools/e2e.sh` (host, `docker compose`): boots the emulator, waits for boot with a timeout (no fixed sleeps), installs the app and test APKs, enables and selects the Lino IME, runs the tests, tears down, exits non-zero on failure. Reference AVD: x86_64, API 36, 360 dp wide (1080 px at 480 dpi). (001)
+  - AC1 `tools/e2e.sh` on a host with KVM → Lino is listed by `ime list -s`, enabled and selected · test: app/src/androidTest/kotlin/io/github/acdc14/lino/e2e/ImeRegistrationE2ETest.kt "linoCanBeEnabledAndSelected"
+  - AC2 Host without `/dev/kvm` → `tools/e2e.sh` exits non-zero with a message naming `/dev/kvm` · manual: Verify log, in Result
+  - AC3 Test host activity → present in debug builds only, absent from the release manifest · test: app/src/test/kotlin/io/github/acdc14/lino/ManifestTest.kt "release has no test host activity"
+- R5 Localization base: strings in `values/` (en, default) and `values-es/`; keys `SCREAMING_SNAKE` with an area prefix (`ui-ux.md`); Lint `MissingTranslation` as error. (001)
+  - AC1 Every string key → exists in every supported language · test: app/src/test/kotlin/io/github/acdc14/lino/i18n/StringsTest.kt "every key exists in every language"
+  - AC2 A Kotlin string literal with a letter outside ASCII → test fails · test: app/src/test/kotlin/io/github/acdc14/lino/i18n/StringsTest.kt "no user-facing literals in code"
+- R6 `.gitignore` from the `github/gitignore` Android template plus the skeleton's lines (`.env`, `.evidence/`, keystores `*.jks` `*.keystore`). (001)
+  - AC1 After a full check and E2E run → `git status --porcelain` is empty · manual: Verify log, in Result

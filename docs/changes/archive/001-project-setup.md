@@ -7,7 +7,7 @@ Verify: local (needs: KVM emulator)
 
 ## Requirements
 ADDED project/R1 Toolchain in Docker with pinned versions: JDK, Android cmdline-tools, SDK platform, build-tools, platform-tools, emulator and system image, Gradle wrapper. Every download is verified with a pinned SHA-256 (Gradle: `distributionSha256Sum`). Containers run as the host UID; Gradle and SDK caches live in named volumes.
-- AC1 Clean runner with empty volumes → `.setout/run-check.sh --e2e` builds the images and passes · test: .github/workflows/check.yml "check"
+- AC1 Clean runner with empty volumes → `.setout/run-check.sh --e2e` builds the images and passes · test: .github/workflows/check.yml "check" and .github/workflows/e2e.yml "e2e" (on demand, `e2e` label)
 - AC2 A pinned checksum that doesn't match the download → the image build fails · manual: Verify log with a deliberately wrong checksum, in Result
 - AC3 Files written by the container (build outputs) → owned by the host user · manual: `ls -ln` output after a build, in Result
 
@@ -23,7 +23,7 @@ ADDED project/R3 One check command, `tools/check.sh`, in the app container: Andr
 - AC2 A ktlint violation, a Lint error and a failing test, each in turn → the check fails and the pre-commit hook blocks the commit · manual: Verify log of the three runs, in Result
 
 ADDED project/R4 E2E harness: compose service `emulator` (pinned system image, `/dev/kvm` device, `group_add` kvm, headless), a debug-only test host activity with text fields per input type (text, number, phone, email, URL, password), UiAutomator tests in `androidTest`, and `tools/e2e.sh` (host, `docker compose`): boots the emulator, waits for boot with a timeout (no fixed sleeps), installs the app and test APKs, enables and selects the Lino IME, runs the tests, tears down, exits non-zero on failure. Reference AVD: x86_64, API 36, 360 dp wide (1080 px at 480 dpi).
-- AC1 `tools/e2e.sh` on a host with KVM → Lino is listed by `ime list -s`, enabled and selected · test: app/src/androidTest/kotlin/io/github/acdc14/lino/e2e/ImeRegistrationE2ETest.kt "lino can be enabled and selected"
+- AC1 `tools/e2e.sh` on a host with KVM → Lino is listed by `ime list -s`, enabled and selected · test: app/src/androidTest/kotlin/io/github/acdc14/lino/e2e/ImeRegistrationE2ETest.kt "linoCanBeEnabledAndSelected"
 - AC2 Host without `/dev/kvm` → `tools/e2e.sh` exits non-zero with a message naming `/dev/kvm` · manual: Verify log, in Result
 - AC3 Test host activity → present in debug builds only, absent from the release manifest · test: app/src/test/kotlin/io/github/acdc14/lino/ManifestTest.kt "release has no test host activity"
 
@@ -60,4 +60,17 @@ security ✓ permissions, backups, new dependencies · ui ✗ no screens (only t
 - Risks: the managed CI job has a 20 min timeout and no layer cache; Docker build + Gradle + emulator boot may not fit (then a `TODO(upstream)` and an upstream PR for cache or timeout). KVM on GitHub runners needs the kvm group id passed into compose (`tools/e2e.sh` reads it from `/dev/kvm`).
 
 ## Result
-Pending.
+- Check: `.setout/run-check.sh` → pass (local and CI `check`, 3m51s on an empty runner).
+- E2E: `tools/e2e.sh` → `OK (1 test)` locally (~1 min) and in CI `e2e` (6m41s, empty volumes, AVD 559 MB on tmpfs); run once in CI via the `e2e` label (R1 AC1).
+- Verify:
+  - R1 AC2: KTLINT_SHA256 set to zeros → image build fails with `checksum mismatch` (`.evidence/001/r1-ac2.log`).
+  - R1 AC3: `ls -ln app/build/outputs/apk/debug` → owner 1000:1001 = host uid:gid.
+  - R3 AC2: ktlint `no-multi-spaces`, Lint `ShowToast` and a failing test, each in turn → `RUN-CHECK FAILED`, commit blocked (`.evidence/001/r3-ac2.log`).
+  - R4 AC2: `/dev/kvm` missing → exit 1, message names `/dev/kvm`.
+  - R6 AC1: after check and E2E, `git status --porcelain` empty.
+- Deviations: E2E test methods are camelCase (D8 rejects spaces in method names below API 30); reference AVD uses the AOSP `default` image (no Google services needed; fits the CI disk); its data dir is a tmpfs (the emulator checks free space for a 6 GB partition but writes ~560 MB).
+- Security review: 0 findings (`/security-review`); notes: lockfiles pin versions, not checksums (`verification-metadata.xml` not adopted); release minification lands in 015/016.
+- Reviews:
+  - security CONCERNS → fixed: wrapper jar checked against Gradle's published SHA-256 in `tools/check.sh`; entrypoint refuses a root-owned repo (verified, exit 1); buildscript locking STRICT. apt packages unversioned on the digest-pinned base: accepted (signed repos).
+  - testing PASS: check and E2E pass; mutations (IME permission, backup rule, INTERNET permission, non-ASCII literal, extra es key) each fail their test.
+  - ops CONCERNS → fixed: timeouts on APK build, install and instrumentation; R1 AC1 test target names `check.yml` and `e2e.yml`. apt versions: accepted, as above.

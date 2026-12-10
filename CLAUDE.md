@@ -7,13 +7,14 @@ Managed files (the check fails if edited): listed in `.setout/setout.lock`. Usag
 
 - Product: `docs/product.md` · status and plan: `docs/roadmap.md` · changes: `docs/changes/`
 - Lenses: `.setout/method/lenses/` · formats: `.setout/method/formats/`
-- Stack: Kotlin, custom Canvas keyboard view, Jetpack Compose Material 3 (settings), DataStore, Room, Gradle with version catalog and dependency locking; Android minSdk 29. Exact versions pinned in `Dockerfile` and `gradle/libs.versions.toml` (001).
+- Stack: Kotlin 2.5, AGP 9.5 (built-in Kotlin), Gradle 9.9 with version catalog and strict dependency locking, JDK 21; Android minSdk 29, compile/target 36. Custom Canvas keyboard view; Jetpack Compose Material 3 (settings, 008); DataStore; Room. Versions pinned in `Dockerfile` and `gradle/libs.versions.toml`.
 - License: MIT
 - Design (UI projects): `docs/design-system.md`
 - Check (pre-commit and CI), from the host: `.setout/run-check.sh` (runs `tools/check.sh` in the container)
 - Run: `docker compose run --rm app <cmd>`
-  - test: `./gradlew test` · lint: `./gradlew lint ktlintCheck` · build: `./gradlew assembleDebug` (final commands set in 001)
-  - E2E: `tools/e2e.sh` (emulator service, needs `/dev/kvm`)
+  - test: `./gradlew testDebugUnitTest testReleaseUnitTest` · lint: `./gradlew lint` and `ktlint "**/*.kt" "**/*.kts" "!**/build/**"` · build: `./gradlew assembleDebug`
+  - E2E: `tools/e2e.sh` from the host (builds the APKs, boots the emulator service; needs `/dev/kvm`)
+  - New or updated dependency: `./gradlew :app:dependencies buildEnvironment assembleDebug assembleDebugAndroidTest testDebugUnitTest testReleaseUnitTest lint --write-locks`, then commit the lockfiles.
 
 ## Project-specific conventions
 - No `INTERNET` permission, ever: the manifest test enforces it. Nothing typed is stored or logged; only opt-in learned words are persisted.

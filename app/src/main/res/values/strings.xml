@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The product name lives only here and in values-es (release.md). -->
+    <string name="APP_NAME">Lino Keyboard</string>
+</resources>

@@ -1,0 +1,80 @@
+package io.github.acdc14.lino
+
+import android.Manifest
+import android.content.Context
+import android.content.pm.ApplicationInfo
+import android.content.pm.PackageManager
+import androidx.test.core.app.ApplicationProvider
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.xmlpull.v1.XmlPullParser
+
+/** Checks the merged manifest of the variant under test (debug and release both run). */
+@RunWith(RobolectricTestRunner::class)
+class ManifestTest {
+    private val context: Context = ApplicationProvider.getApplicationContext()
+
+    private fun packageInfo(flags: Int) = context.packageManager.getPackageInfo(context.packageName, flags)
+
+    @Test
+    fun `ime service requires BIND_INPUT_METHOD`() {
+        val services = packageInfo(PackageManager.GET_SERVICES).services.orEmpty()
+        val ime = services.single { it.name == "io.github.acdc14.lino.ime.LinoInputMethodService" }
+        assertEquals(Manifest.permission.BIND_INPUT_METHOD, ime.permission)
+    }
+
+    @Test
+    fun `requests no network permissions`() {
+        val requested = packageInfo(PackageManager.GET_PERMISSIONS).requestedPermissions.orEmpty().toList()
+        assertFalse(requested.toString(), Manifest.permission.INTERNET in requested)
+        assertFalse(requested.toString(), Manifest.permission.ACCESS_NETWORK_STATE in requested)
+    }
+
+    @Test
+    fun `excludes app data from backups and device transfer`() {
+        val info = context.applicationInfo
+        assertEquals(0, info.flags and ApplicationInfo.FLAG_ALLOW_BACKUP)
+        val rulesId = context.resources.getIdentifier("data_extraction_rules", "xml", context.packageName)
+        assertTrue("data_extraction_rules missing", rulesId != 0)
+
+        val excluded = mutableMapOf<String, MutableSet<String>>()
+        var section: String? = null
+        val parser = context.resources.getXml(rulesId)
+        while (parser.next() != XmlPullParser.END_DOCUMENT) {
+            if (parser.eventType != XmlPullParser.START_TAG) continue
+            when (parser.name) {
+                "cloud-backup", "device-transfer" -> section = parser.name
+
+                "exclude" -> {
+                    if (parser.getAttributeValue(null, "path") == ".") {
+                        excluded.getOrPut(checkNotNull(section)) { mutableSetOf() } += parser.getAttributeValue(null, "domain")
+                    }
+                }
+            }
+        }
+        for (name in listOf("cloud-backup", "device-transfer")) {
+            assertNotNull("$name section missing", excluded[name])
+            assertEquals(name, ALL_DOMAINS, excluded.getValue(name))
+        }
+    }
+
+    @Test
+    fun `release has no test host activity`() {
+        val activities = packageInfo(PackageManager.GET_ACTIVITIES).activities.orEmpty().map { it.name }
+        val hasTestHost = "io.github.acdc14.lino.debug.TestHostActivity" in activities
+        assertEquals(activities.toString(), BuildConfig.DEBUG, hasTestHost)
+    }
+
+    private companion object {
+        val ALL_DOMAINS =
+            setOf(
+                "root", "file", "database", "sharedpref", "external",
+                "device_root", "device_file", "device_database", "device_sharedpref"
+            )
+    }
+}

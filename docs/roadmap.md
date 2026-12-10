@@ -2,7 +2,7 @@
 
 | # | Change | Depends on | Size | Status |
 |---|---|---|---|---|
-| 001 | Project setup | – | M | approved |
+| 001 | Project setup | – | M | done |
 | 002 | Design system | 001 | M | approved |
 | 003 | Keyboard view and layouts | 002 | M | approved |
 | 004 | Key behaviors | 003 | M | approved |

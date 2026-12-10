@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generic keyboard glyph: three rows of keys and a space bar. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="@color/ic_launcher_foreground"
+        android:pathData="M34,40h8v8h-8zM46,40h8v8h-8zM58,40h8v8h-8zM70,40h4v8h-4zM34,52h8v8h-8zM46,52h8v8h-8zM58,52h8v8h-8zM70,52h4v8h-4zM40,64h28v6h-28z" />
+</vector>
