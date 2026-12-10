@@ -32,6 +32,11 @@
 - Speed without losing coverage: while working, run only the tests for the changed area (the hook runs the full check); tests are independent so the runner can parallelize them, enabled where the stack supports it; dependency and build caches (npm, Gradle) persist in Docker volumes.
 - When the check gets slow, fix the slowest tests from the runner's timing report. Never skip or drop tests to save time.
 
+## Debugging
+
+- A complex bug that isn't specific to this project (platform, framework or OS behavior: insets, lifecycle, rendering…) is researched before trying fixes: official docs and issue trackers, and how open-source projects of the same kind solved it. Prefer permissive licenses (MIT, Apache-2.0, BSD); code is copied only under a license compatible with the project's (Principles). Time-boxed, about 30 min.
+- Then propose the fix the research supports, with its sources in Result, and apply it. Only if nothing fits, reproduce and try fixes locally (fix cap, `process.md`).
+
 ## Multi-client projects
 
 - A client on a different stack (e.g. a native app for a web SaaS) is its own project: repo, roadmap, check, releases.

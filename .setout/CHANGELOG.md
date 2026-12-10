@@ -2,6 +2,15 @@
 
 Semver, 0.x while in beta: patch = wording and fixes · minor = additions, and may break things (with migration notes) · 1.0 once the format is stable.
 
+## v0.1.8 (unreleased)
+
+- New rule, Debugging (`code.md`): a complex bug that isn't project-specific (platform, framework or OS behavior) is researched first (docs, issue trackers, open-source projects of the same kind, about 30 min); the fix it supports is proposed with sources in Result, and local trial and error comes only if nothing fits.
+
+## v0.1.7 (unreleased)
+
+- Testing lens, Verify: use the cheapest environment that shows the behavior; a real device only tells an emulator artifact from a real failure and confirms the fix, since it takes the owner's time.
+- Testing lens, Verify: a reachable real device is driven over adb like the emulator; an unreachable one (the owner working remotely) gets short manual steps with the reason.
+
 ## v0.1.6 (unreleased)
 
 - CI skips `tools/check.sh` on a PR whose changes are all under `docs/` (a spec, the roadmap) and runs gitleaks in the app container instead; `.setout/run-check.sh --base <commit>` decides from the PR's diff. Sync PRs and pushes to `main` keep the full check.

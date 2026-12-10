@@ -1,11 +1,11 @@
 # Setout managed files and their hashes. Written by .setout/sync.sh; never edit by hand.
-version v0.1.6
+version v0.1.8
 source acdc14/setout
 updates on
 file 8739fa6bdcf62cb879554c036048461008299716c565ddf7200a455ed5e6d847 .setout/README.md
-file 02545ee1c9b0d3cf43a674026ef50396dda4c00b0cb7dbeb75f0d3275de4d6de .setout/CHANGELOG.md
+file d382175d6f6d0463faf7fde6de27205e9b39fa498444b4d4ca7226827f1ccb22 .setout/CHANGELOG.md
 file 595db7d9e4bbe99ea0017e0cf67fa4b1999b3467bf45a48887de2434f12eff95 .setout/LICENSE
-file 1afce6958e96f2e34a9cb0db0bdc1e1994db710988c9789751383003b59b352c .setout/method/rules/code.md
+file 08c06af99ef7fc93bd45935a03e5f44f510ddefed2f4329874839bb89cd972ad .setout/method/rules/code.md
 file fb33d2e0632315e13b2660d038097a39da0dc1f80dca24c2e601c1cda92013ca .setout/method/rules/core.md
 file 1e36c48b5ef59f4b6fd1b2f249cf845cb97c222c584441110b9db738a691d253 .setout/method/rules/process.md
 file aa61008230decf1b1e11c35ef99594e9daf56912463d62ccab6915053f8fe803 .setout/method/rules/release.md
@@ -17,7 +17,7 @@ file b59a3067d081c494dbeef0b897ffd44a9682e7ad5e295f6f6a629557bf52e3ab .setout/me
 file 158f32c7af4c22a7bd9800980dccccd47e1e17a3a9e5fed752b476f0f3eb59a5 .setout/method/lenses/ops.md
 file c3ba79edfdc0e8642e66df61e4818eb03fac8966e4727aab48dbbc6abdc001e7 .setout/method/lenses/performance.md
 file 4cdc10d4c900c895b399ab2128a5eefd3cb4be3654be0fd215aa393ef003ff27 .setout/method/lenses/security.md
-file 7258e66714c0c02c900b67bf3a280e31eb20401c14866518a4ab2ba4f0a7abc4 .setout/method/lenses/testing.md
+file ed5afe7166f514b67ad7bd5a944626d0d7833a48b57dcb901b37a397517f954e .setout/method/lenses/testing.md
 file e71bde208af46f4b9ed1665e2c6e1ef779765b47737aca91b07d881cff614e5d .setout/method/lenses/ui.md
 file 7edbfbb3c8b55b0856f53ad5b1366feb6b44c5cb5db08fb905e63b7e28e13221 .setout/method/formats/change.md
 file 494c2fc9dffaa423ac763b55db13386a7735dc3ea58d4dc182a3074db0745281 .setout/method/formats/decisions.md

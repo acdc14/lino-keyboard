@@ -46,6 +46,8 @@ Rules without a question:
 - Web UI: Playwright walks the AC scenarios; captures at the smallest width, light/dark, each supported language; short video of each new transition.
 - API: curl or GraphQL, happy and error cases; compare status and body.
 - Mobile: install on the emulator, adb captures, walk the ACs.
+- Use the cheapest environment that shows the behavior (unit or browser < emulator < real device). A real device answers one question, whether a failure is an emulator artifact, and takes the owner's time: once answered, go back to the cheapest environment that reproduces it, and use the device again only to confirm the fix.
+- A real device the session can reach (same network for wireless debugging, or USB) is driven over adb like the emulator; the owner only pairs it and handles what adb can't (re-enabling after a reboot, feel). When it can't be reached (e.g. the owner works remotely), the owner gets short manual steps, with the reason.
 - CLI/scripts: run with real inputs; check outputs and exit codes.
 - Result: verified · partial · failed. Say what couldn't be verified instead of assuming.
 - Media stays local in a gitignored folder (`.evidence/NNN/`), deleted after the user confirms the visual review; text evidence (commands, output, verdict) goes in the change's Result.
