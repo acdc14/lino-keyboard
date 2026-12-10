@@ -7,4 +7,6 @@
     <item name="field_email" type="id" />
     <item name="field_url" type="id" />
     <item name="field_password" type="id" />
+    <item name="last_action" type="id" />
+    <item name="tap_target" type="id" />
 </resources>

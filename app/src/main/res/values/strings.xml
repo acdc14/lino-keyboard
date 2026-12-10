@@ -12,4 +12,18 @@
     <!-- Language names, in their own language: looked up by the key in each assets/layouts file. -->
     <string name="LANGUAGE_NAME_EN">English</string>
     <string name="LANGUAGE_NAME_ES">Español</string>
+    <!-- Key names and announcements read by TalkBack (typing/R10). -->
+    <string name="KEY_SHIFT">Shift</string>
+    <string name="KEY_DELETE">Delete</string>
+    <string name="KEY_SPACE">Space</string>
+    <string name="KEY_ENTER">Enter</string>
+    <string name="KEY_GO">Go</string>
+    <string name="KEY_SEARCH">Search</string>
+    <string name="KEY_SEND">Send</string>
+    <string name="KEY_NEXT">Next</string>
+    <string name="KEY_PREVIOUS">Previous</string>
+    <string name="KEY_DONE">Done</string>
+    <string name="A11Y_SHIFT_ON">Shift on</string>
+    <string name="A11Y_SHIFT_OFF">Shift off</string>
+    <string name="A11Y_CAPS_LOCK_ON">Caps lock on</string>
 </resources>

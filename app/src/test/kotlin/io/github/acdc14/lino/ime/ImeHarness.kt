@@ -2,28 +2,70 @@ package io.github.acdc14.lino.ime
 
 import android.os.SystemClock
 import android.text.InputType
+import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnectionWrapper
+import io.github.acdc14.lino.layout.Key
 import org.robolectric.Robolectric
+
+/** A text field with a cursor or selection, as the app's side of the InputConnection. */
+class FakeField : InputConnectionWrapper(null, false) {
+    val text = StringBuilder()
+    var selStart = 0
+    var selEnd = 0
+    val actions = mutableListOf<Int>()
+    val keyEvents = mutableListOf<Int>()
+
+    fun set(value: String, start: Int = value.length, end: Int = start) {
+        text.clear().append(value)
+        selStart = start
+        selEnd = end
+    }
+
+    override fun commitText(text: CharSequence, newCursorPosition: Int): Boolean {
+        this.text.replace(selStart, selEnd, text.toString())
+        selStart += text.length
+        selEnd = selStart
+        return true
+    }
+
+    override fun getSelectedText(flags: Int): CharSequence? = if (selStart == selEnd) null else text.substring(selStart, selEnd)
+
+    override fun getTextBeforeCursor(n: Int, flags: Int): CharSequence = text.substring(maxOf(0, selStart - n), selStart)
+
+    override fun deleteSurroundingText(beforeLength: Int, afterLength: Int): Boolean {
+        text.delete(selStart - beforeLength, selStart)
+        selStart -= beforeLength
+        selEnd = selStart
+        return true
+    }
+
+    override fun performEditorAction(editorAction: Int): Boolean {
+        actions += editorAction
+        return true
+    }
+
+    override fun sendKeyEvent(event: KeyEvent): Boolean {
+        if (event.action == KeyEvent.ACTION_DOWN) keyEvents += event.keyCode
+        return true
+    }
+}
 
 /** The service with its keyboard laid out at 360 dp and a fake text field. */
 class ImeHarness(info: EditorInfo? = textField()) {
     val service: LinoInputMethodService = Robolectric.buildService(LinoInputMethodService::class.java).create().get()
     val view = service.onCreateInputView() as KeyboardView
-    private val typed = StringBuilder()
-    val text: String get() = typed.toString()
+    val input = FakeField()
+    val text: String get() = input.text.toString()
+    var now = 0L
+    val announcements = mutableListOf<String>()
 
     init {
-        service.connection = {
-            object : InputConnectionWrapper(null, false) {
-                override fun commitText(text: CharSequence, newCursorPosition: Int): Boolean {
-                    typed.append(text)
-                    return true
-                }
-            }
-        }
+        service.connection = { input }
+        service.clock = { now }
+        service.announce = { announcements += it }
         service.onStartInputView(info, false)
         layOut(view)
     }
@@ -42,6 +84,15 @@ class ImeHarness(info: EditorInfo? = textField()) {
     }
 
     fun index(output: String) = view.frame!!.keys.indexOfFirst { it.key.output == output }
+
+    fun index(type: Key.Type) = view.frame!!.keys.indexOfFirst { it.key.type == type }
+
+    /** Taps the first key of [type]. */
+    fun tap(type: Key.Type) {
+        val key = view.frame!!.keys[index(type)]
+        touch(MotionEvent.ACTION_DOWN, 0, key.plate.centerX(), key.plate.centerY())
+        touch(MotionEvent.ACTION_UP, 0, key.plate.centerX(), key.plate.centerY())
+    }
 
     /** One pointer event; [x], [y] are the acting pointer's, the others stay where they went down. */
     fun touch(action: Int, pointer: Int, x: Float, y: Float) {

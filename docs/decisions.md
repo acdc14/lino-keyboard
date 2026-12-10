@@ -31,6 +31,7 @@
 | 2026-12-10 | A local-only Windows emulator (the owner's SDK on the Windows host, driven from WSL) may be used for manual visual checks and captures, with an AVD matching the reference profile (360 dp); never for E2E, CI or performance numbers | Owner's choice for local visual verification; the Docker emulator remains the reproducible reference | Docker emulator only for captures |
 | 2026-12-10 | Performance reference device: the owner's phone (wireless debugging) | The owner's phone; 016 measures every target on it | – |
 | 2026-12-10 | E2E in CI on demand (`SETOUT_E2E=on-demand`): label `e2e` on a PR, Run workflow, and always on the release PR; otherwise Verify runs `tools/e2e.sh` locally for changes that touch a critical flow | Private repo: each emulator run costs ~10 of 2000 free CI minutes a month; locally it takes under a minute | every-pr; local only |
+| 2026-12-10 | Enter key shows only its action icon; the action name (typing/R7 "label") is its TalkBack label, not visible text | Owner's choice; matches common keyboards and keeps the key uncluttered at 360 dp | Icon plus visible text |
 
 ## Exceptions
 

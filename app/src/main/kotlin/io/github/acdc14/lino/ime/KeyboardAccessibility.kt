@@ -1,0 +1,138 @@
+package io.github.acdc14.lino.ime
+
+import android.graphics.Rect
+import android.os.Build
+import android.view.MotionEvent
+import android.view.View
+import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityManager
+import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityNodeProvider
+
+/**
+ * TalkBack basics (typing/R10): each key is a virtual node with a localized label; a click on a
+ * node types its key; with touch exploration on, a key types when the finger lifts on it.
+ */
+class KeyboardAccessibility(private val view: KeyboardView) : AccessibilityNodeProvider() {
+    private val manager = view.context.getSystemService(AccessibilityManager::class.java)
+    private val location = IntArray(2)
+    private val rect = Rect()
+    private var focused = NONE
+    private var hovered = NONE
+
+    private val keyCount get() = view.frame?.keys?.size ?: 0
+
+    override fun createAccessibilityNodeInfo(virtualViewId: Int): AccessibilityNodeInfo? {
+        if (virtualViewId == View.NO_ID) {
+            val info = newNode(View.NO_ID)
+            view.onInitializeAccessibilityNodeInfo(info)
+            for (i in 0 until keyCount) info.addChild(view, i)
+            return info
+        }
+        val placed = view.frame?.keys?.getOrNull(virtualViewId) ?: return null
+        return newNode(virtualViewId).apply {
+            setParent(view)
+            setSource(view, virtualViewId)
+            packageName = view.context.packageName
+            className = KEY_CLASS
+            contentDescription = view.describe(placed.key)
+            isEnabled = true
+            isVisibleToUser = true
+            isAccessibilityFocused = focused == virtualViewId
+            addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK)
+            addAction(
+                if (focused == virtualViewId) {
+                    AccessibilityNodeInfo.AccessibilityAction.ACTION_CLEAR_ACCESSIBILITY_FOCUS
+                } else {
+                    AccessibilityNodeInfo.AccessibilityAction.ACTION_ACCESSIBILITY_FOCUS
+                }
+            )
+            view.getLocationOnScreen(location)
+            placed.hit.roundOut(rect)
+            rect.offset(location[0], location[1])
+            setBoundsInScreen(rect)
+        }
+    }
+
+    override fun performAction(virtualViewId: Int, action: Int, arguments: android.os.Bundle?): Boolean {
+        if (virtualViewId == View.NO_ID) return view.performAccessibilityAction(action, arguments)
+        if (virtualViewId !in 0 until keyCount) return false
+        return when (action) {
+            AccessibilityNodeInfo.ACTION_CLICK -> {
+                view.typeKey(virtualViewId)
+                send(virtualViewId, AccessibilityEvent.TYPE_VIEW_CLICKED)
+                true
+            }
+
+            AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS -> {
+                if (focused == virtualViewId) return false
+                focused = virtualViewId
+                send(virtualViewId, AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED)
+                true
+            }
+
+            AccessibilityNodeInfo.ACTION_CLEAR_ACCESSIBILITY_FOCUS -> {
+                if (focused != virtualViewId) return false
+                focused = NONE
+                send(virtualViewId, AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUS_CLEARED)
+                true
+            }
+
+            else -> false
+        }
+    }
+
+    /** Touch exploration: hovering moves between keys; lifting on a key types it. */
+    fun onHover(event: MotionEvent): Boolean {
+        if (manager?.isTouchExplorationEnabled != true) return false
+        val key = view.frame?.keyAt(event.x, event.y) ?: NONE
+        when (event.actionMasked) {
+            MotionEvent.ACTION_HOVER_ENTER, MotionEvent.ACTION_HOVER_MOVE -> hover(key)
+
+            MotionEvent.ACTION_HOVER_EXIT -> {
+                if (key != NONE && key == hovered) view.typeKey(key)
+                hover(NONE)
+            }
+
+            else -> return false
+        }
+        return true
+    }
+
+    private fun hover(key: Int) {
+        if (key == hovered) return
+        if (hovered != NONE) send(hovered, AccessibilityEvent.TYPE_VIEW_HOVER_EXIT)
+        hovered = key
+        if (key != NONE) send(key, AccessibilityEvent.TYPE_VIEW_HOVER_ENTER)
+    }
+
+    private fun send(virtualViewId: Int, type: Int) {
+        if (manager?.isEnabled != true) return
+        val parent = view.parent ?: return
+        val event = newEvent(type)
+        event.setSource(view, virtualViewId)
+        event.packageName = view.context.packageName
+        event.className = KEY_CLASS
+        view.frame?.keys?.getOrNull(virtualViewId)?.let { event.contentDescription = view.describe(it.key) }
+        parent.requestSendAccessibilityEvent(view, event)
+    }
+
+    private fun newNode(virtualViewId: Int): AccessibilityNodeInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        AccessibilityNodeInfo(view, virtualViewId)
+    } else {
+        @Suppress("DEPRECATION")
+        AccessibilityNodeInfo.obtain(view, virtualViewId)
+    }
+
+    private fun newEvent(type: Int): AccessibilityEvent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        AccessibilityEvent(type)
+    } else {
+        @Suppress("DEPRECATION")
+        AccessibilityEvent.obtain(type)
+    }
+
+    private companion object {
+        const val NONE = -1
+        const val KEY_CLASS = "android.inputmethodservice.Keyboard\$Key"
+    }
+}

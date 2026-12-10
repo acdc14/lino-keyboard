@@ -11,19 +11,21 @@ class PlacedKey(val key: Key, val hit: RectF, val plate: RectF)
 /**
  * Key positions for one layout, width and row pitch, computed once per size change. Hit areas
  * tile the keyboard: each key owns its share of the gaps, the edge keys reach the edges.
+ * The keyboard starts at [top]; the room above it is left for popups and takes no touches.
  */
 class KeyboardFrame(
     val keys: Array<PlacedKey>,
     private val rowStarts: IntArray,
     val width: Float,
     val height: Float,
+    val top: Float,
     private val padding: Float,
     private val pitch: Float
 ) {
     /** Index of the key under (x, y), or -1 outside the keyboard. Allocation-free. */
     fun keyAt(x: Float, y: Float): Int {
-        if (x < 0f || y < 0f || x >= width || y >= height || keys.isEmpty()) return -1
-        val row = ((y - padding) / pitch).toInt().coerceIn(0, rowStarts.size - 1)
+        if (x < 0f || y < top || x >= width || y >= height || keys.isEmpty()) return -1
+        val row = ((y - top - padding) / pitch).toInt().coerceIn(0, rowStarts.size - 1)
         val end = if (row + 1 < rowStarts.size) rowStarts[row + 1] else keys.size
         for (i in rowStarts[row] until end) {
             if (x < keys[i].hit.right) return i
@@ -33,17 +35,17 @@ class KeyboardFrame(
 }
 
 object KeyboardGeometry {
-    fun place(layout: Layout, widthPx: Float, density: Float, pitch: RowPitch): KeyboardFrame {
+    fun place(layout: Layout, widthPx: Float, density: Float, pitch: RowPitch, topPx: Float = 0f): KeyboardFrame {
         val pitchPx = pitch.pitchDp * density
         val padding = Spacing.XS * density
         val halfGap = KeyGeometry.GAP * density / 2
-        val height = padding * 2 + pitchPx * layout.rows.size
+        val height = topPx + padding * 2 + pitchPx * layout.rows.size
         val unit = widthPx / layout.rows.maxOf { row -> row.sumOf { it.width.toDouble() } }.toFloat()
         val keys = ArrayList<PlacedKey>()
         val rowStarts = IntArray(layout.rows.size)
         layout.rows.forEachIndexed { r, row ->
             rowStarts[r] = keys.size
-            val top = padding + r * pitchPx
+            val top = topPx + padding + r * pitchPx
             val bottom = top + pitchPx
             var left = (widthPx - unit * row.sumOf { it.width.toDouble() }.toFloat()) / 2
             row.forEachIndexed { k, key ->
@@ -51,7 +53,7 @@ object KeyboardGeometry {
                 val hit =
                     RectF(
                         if (k == 0) 0f else left,
-                        if (r == 0) 0f else top,
+                        if (r == 0) topPx else top,
                         if (k == row.lastIndex) widthPx else right,
                         if (r == layout.rows.lastIndex) height else bottom
                     )
@@ -59,6 +61,6 @@ object KeyboardGeometry {
                 left = right
             }
         }
-        return KeyboardFrame(keys.toTypedArray(), rowStarts, widthPx, height, padding, pitchPx)
+        return KeyboardFrame(keys.toTypedArray(), rowStarts, widthPx, height, topPx, padding, pitchPx)
     }
 }

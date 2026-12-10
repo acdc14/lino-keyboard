@@ -11,4 +11,18 @@
     <!-- Language names, in their own language: looked up by the key in each assets/layouts file. -->
     <string name="LANGUAGE_NAME_EN">English</string>
     <string name="LANGUAGE_NAME_ES">Español</string>
+    <!-- Key names and announcements read by TalkBack (typing/R10). -->
+    <string name="KEY_SHIFT">Mayúsculas</string>
+    <string name="KEY_DELETE">Borrar</string>
+    <string name="KEY_SPACE">Espacio</string>
+    <string name="KEY_ENTER">Intro</string>
+    <string name="KEY_GO">Ir</string>
+    <string name="KEY_SEARCH">Buscar</string>
+    <string name="KEY_SEND">Enviar</string>
+    <string name="KEY_NEXT">Siguiente</string>
+    <string name="KEY_PREVIOUS">Anterior</string>
+    <string name="KEY_DONE">Listo</string>
+    <string name="A11Y_SHIFT_ON">Mayúsculas activadas</string>
+    <string name="A11Y_SHIFT_OFF">Mayúsculas desactivadas</string>
+    <string name="A11Y_CAPS_LOCK_ON">Bloqueo de mayúsculas activado</string>
 </resources>

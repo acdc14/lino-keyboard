@@ -20,15 +20,4 @@ class TypingTest {
         ime.type("a, b.")
         assertEquals("a, b.", ime.text)
     }
-
-    @Test
-    fun `shift, delete and enter are inactive`() {
-        val ime = ImeHarness()
-        for (key in ime.view.frame!!.keys.filter { it.key.output.isEmpty() }) {
-            val (x, y) = key.plate.centerX() to key.plate.centerY()
-            ime.touch(android.view.MotionEvent.ACTION_DOWN, 0, x, y)
-            ime.touch(android.view.MotionEvent.ACTION_UP, 0, x, y)
-        }
-        assertEquals("", ime.text)
-    }
 }

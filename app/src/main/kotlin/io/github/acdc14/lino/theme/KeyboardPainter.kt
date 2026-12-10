@@ -18,6 +18,9 @@ enum class ShiftState(val glyph: ShiftGlyph) {
 
 enum class SuggestionState { NORMAL, PRESSED, HIGHLIGHTED }
 
+/** Enter key glyphs, one per editor action (typing/R7). */
+enum class EnterIcon { RETURN, GO, SEARCH, SEND, NEXT, PREVIOUS, DONE }
+
 /**
  * Draws the keyboard components (docs/design-system.md, Components) from a [PaintSet].
  * Scratch geometry is preallocated: nothing is allocated while drawing.
@@ -78,10 +81,93 @@ class KeyboardPainter(private val density: Float) {
         }
     }
 
+    /** Draws [icon] centered on an action key plate, in the on-accent color. */
+    fun enter(canvas: Canvas, bounds: RectF, icon: EnterIcon, p: PaintSet) {
+        val s = minOf(bounds.width(), bounds.height()) * ICON_FRACTION
+        val cx = bounds.centerX()
+        val cy = bounds.centerY()
+        val l = cx - s / 2
+        val r = cx + s / 2
+        val t = cy - s / 2
+        val b = cy + s / 2
+        val h = s * ARROW_TIP
+        path.reset()
+        when (icon) {
+            EnterIcon.RETURN -> {
+                path.moveTo(r, t)
+                path.lineTo(r, cy)
+                path.lineTo(l, cy)
+                arrowHead(l, cy, h, -1f)
+            }
+
+            EnterIcon.GO -> {
+                path.moveTo(l, cy)
+                path.lineTo(r, cy)
+                arrowHead(r, cy, h, 1f)
+            }
+
+            EnterIcon.NEXT -> {
+                path.moveTo(l, cy)
+                path.lineTo(r - h, cy)
+                arrowHead(r - h, cy, h, 1f)
+                path.moveTo(r, t + h)
+                path.lineTo(r, b - h)
+            }
+
+            EnterIcon.PREVIOUS -> {
+                path.moveTo(r, cy)
+                path.lineTo(l + h, cy)
+                arrowHead(l + h, cy, h, -1f)
+                path.moveTo(l, t + h)
+                path.lineTo(l, b - h)
+            }
+
+            EnterIcon.SEARCH -> {
+                val radius = s * SEARCH_RADIUS
+                val lensX = cx - s * SEARCH_OFFSET
+                val lensY = cy - s * SEARCH_OFFSET
+                path.addCircle(lensX, lensY, radius, Path.Direction.CW)
+                path.moveTo(lensX + radius * DIAGONAL, lensY + radius * DIAGONAL)
+                path.lineTo(r, b)
+            }
+
+            EnterIcon.SEND -> {
+                path.moveTo(l, t)
+                path.lineTo(r, cy)
+                path.lineTo(l, b)
+                path.lineTo(l + s * SEND_NOTCH, cy)
+                path.close()
+            }
+
+            EnterIcon.DONE -> {
+                path.moveTo(l, cy)
+                path.lineTo(cx - s * DONE_KNEE, cy + s * DONE_KNEE * 2)
+                path.lineTo(r, t + s * DONE_KNEE)
+            }
+        }
+        canvas.drawPath(path, p.onAccentIconStroke)
+    }
+
+    /** Open arrow head with its tip at ([x], [y]), pointing right ([dir] 1) or left (-1). */
+    private fun arrowHead(x: Float, y: Float, h: Float, dir: Float) {
+        path.moveTo(x - dir * h, y - h)
+        path.lineTo(x, y)
+        path.lineTo(x - dir * h, y + h)
+    }
+
+    /** How far a press popup rises above a key plate of [plateHeight]: the room the top row needs. */
+    fun pressPopupRise(plateHeight: Float) = plateHeight * POPUP_RISE + shadowOffset
+
+    /** Where the press popup of [key] goes: centered on it, shifted to keep an XS margin from the edges. */
+    fun pressPopupBounds(key: RectF, width: Float, out: RectF) {
+        val w = key.width() * POPUP_WIDTH
+        val left = (key.centerX() - w / 2).coerceIn(inset, maxOf(inset, width - w - inset))
+        out.set(left, key.top - key.height() * POPUP_RISE, left + w, key.bottom - edge)
+    }
+
     /** Press popup above [key], shown in the same frame as the touch (no enter animation). */
     fun pressPopup(canvas: Canvas, key: RectF, text: String, p: PaintSet) {
-        val w = key.width() * POPUP_WIDTH
-        rect.set(key.centerX() - w / 2, key.top - key.height() * POPUP_RISE, key.centerX() + w / 2, key.bottom - edge)
+        pressPopupBounds(key, canvas.width.toFloat(), rect)
         popupSurface(canvas, rect, p)
         rect.bottom = key.top
         label(canvas, rect, text, p.popupLabel)
@@ -155,6 +241,12 @@ class KeyboardPainter(private val density: Float) {
         const val ARROW_HEAD = 0.5f
         const val ARROW_STEM = 0.78f
         const val BAR_TOP = 0.88f
+        const val ARROW_TIP = 0.3f
+        const val SEARCH_RADIUS = 0.3f
+        const val SEARCH_OFFSET = 0.12f
+        const val DIAGONAL = 0.7071f
+        const val SEND_NOTCH = 0.25f
+        const val DONE_KNEE = 0.15f
         const val POPUP_WIDTH = 1.25f
         const val POPUP_RISE = 1.15f
         const val INDICATOR_DP = 2f

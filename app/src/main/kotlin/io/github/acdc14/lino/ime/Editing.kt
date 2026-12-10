@@ -1,0 +1,30 @@
+package io.github.acdc14.lino.ime
+
+import android.icu.text.BreakIterator
+import android.view.KeyEvent
+import android.view.inputmethod.InputConnection
+
+/** Edits sent through the [InputConnection]; nothing here keeps or logs the text (typing/R13). */
+object Editing {
+    /** Enough text before the cursor to hold the longest emoji ZWJ or tag sequence. */
+    private const val LOOKBEHIND = 64
+
+    /** Deletes the selection, or one grapheme before the cursor (typing/R6). */
+    fun deleteBackward(ic: InputConnection) {
+        if (!ic.getSelectedText(0).isNullOrEmpty()) {
+            ic.commitText("", 1)
+            return
+        }
+        val before = ic.getTextBeforeCursor(LOOKBEHIND, 0)
+        if (before.isNullOrEmpty()) {
+            // Fields that don't expose their text (or are empty) still get a delete key.
+            ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DEL))
+            ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DEL))
+            return
+        }
+        val graphemes = BreakIterator.getCharacterInstance()
+        graphemes.setText(before.toString())
+        val start = graphemes.preceding(before.length).coerceAtLeast(0)
+        ic.deleteSurroundingText(before.length - start, 0)
+    }
+}

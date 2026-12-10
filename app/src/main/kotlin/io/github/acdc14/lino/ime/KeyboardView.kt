@@ -1,14 +1,18 @@
 package io.github.acdc14.lino.ime
 
-import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import android.view.WindowInsets
+import android.view.accessibility.AccessibilityNodeProvider
+import io.github.acdc14.lino.R
 import io.github.acdc14.lino.layout.Key
 import io.github.acdc14.lino.layout.KeyboardFrame
 import io.github.acdc14.lino.layout.KeyboardGeometry
@@ -21,20 +25,31 @@ import io.github.acdc14.lino.theme.RowPitch
 import io.github.acdc14.lino.theme.ShiftState
 import io.github.acdc14.lino.theme.Spacing
 import io.github.acdc14.lino.theme.Weave
+import kotlin.math.ceil
 
 /**
  * The whole keyboard in one Canvas view (typing/R1). Geometry, paints and label sizes are
  * computed when the layout, size or theme change; drawing and touch only read them.
+ * The view is taller than the keys by [keyboardTop]: press popups of the top row draw there,
+ * and the service keeps that strip out of the touchable region (typing/R8).
  */
 class KeyboardView(context: Context) : View(context) {
-    /** Called when a key commits. */
+    /** Called when a key commits, and on each delete repeat. */
     var onKey: (Key) -> Unit = {}
+
+    /** Called on touch down, in the same frame as the pressed state (typing/R9). */
+    var onPress: (Key) -> Unit = {}
 
     private val density = resources.displayMetrics.density
     private val painter = KeyboardPainter(density)
     private val bounds = RectF()
     private val labelPadding = Spacing.XS * density
-    private val tracker = TouchTracker { index -> frame?.let { onKey(it.keys[index].key) } }
+    private val tracker = TouchTracker(::commit)
+    private val repeatHandler = Handler(Looper.getMainLooper())
+    private val repeat = Runnable(::repeatDelete)
+    private var repeatIndex = NONE
+    private var repeated = false
+    private val accessibility = KeyboardAccessibility(this)
     private var paints: PaintSet? = null
     private var weave: Weave? = null
     private var labelSizes = FloatArray(0)
@@ -43,11 +58,15 @@ class KeyboardView(context: Context) : View(context) {
     var frame: KeyboardFrame? = null
         private set
 
+    /** Height of the popup strip above the keys, in px. */
+    var keyboardTop = 0
+        private set
+
     var keyboardLayout: Layout? = null
         set(value) {
             if (field == value) return
             field = value
-            tracker.cancelAll()
+            cancelTouches()
             requestLayout()
             place()
         }
@@ -70,11 +89,59 @@ class KeyboardView(context: Context) : View(context) {
             invalidate()
         }
 
+    var shift: ShiftState = ShiftState.OFF
+        set(value) {
+            if (field == value) return
+            field = value
+            invalidate()
+        }
+
+    var enterAction: EnterAction = EnterAction.NONE
+        set(value) {
+            if (field == value) return
+            field = value
+            invalidate()
+        }
+
     init {
         isSoundEffectsEnabled = false
     }
 
     fun isKeyPressed(index: Int) = tracker.isPressed(index)
+
+    /** Whether [index] shows its press popup: character keys only, never space or function keys. */
+    fun isPopupShown(index: Int): Boolean {
+        val f = frame ?: return false
+        return f.keys[index].key.type == Key.Type.CHARACTER && tracker.isPressed(index)
+    }
+
+    /** The label drawn on [key]: letters follow the shift state (typing/R5). */
+    fun displayLabel(key: Key): String = if (shift != ShiftState.OFF && key.label == key.output) key.shiftedOutput else key.label
+
+    /** What TalkBack reads for [key] (typing/R10). */
+    fun describe(key: Key): String {
+        key.a11yKey?.let { name ->
+            @Suppress("DiscouragedApi") // layouts are data: their a11y keys are looked up by name
+            val id = resources.getIdentifier(name, "string", context.packageName)
+            if (id != 0) return resources.getString(id)
+        }
+        return when (key.type) {
+            Key.Type.SHIFT -> resources.getString(R.string.KEY_SHIFT)
+            Key.Type.DELETE -> resources.getString(R.string.KEY_DELETE)
+            Key.Type.SPACE -> resources.getString(R.string.KEY_SPACE)
+            Key.Type.ENTER -> resources.getString(enterAction.label)
+            Key.Type.CHARACTER -> displayLabel(key)
+        }
+    }
+
+    /** Commits [index] as a tap would; used by accessibility clicks and touch exploration. */
+    internal fun typeKey(index: Int) {
+        frame?.let { onKey(it.keys[index].key) }
+    }
+
+    override fun getAccessibilityNodeProvider(): AccessibilityNodeProvider = accessibility
+
+    override fun dispatchHoverEvent(event: MotionEvent): Boolean = accessibility.onHover(event) || super.dispatchHoverEvent(event)
 
     // The IME window may not dispatch insets before the first measure: read them on attach too,
     // so the bottom row never starts under the navigation bar.
@@ -82,6 +149,11 @@ class KeyboardView(context: Context) : View(context) {
         super.onAttachedToWindow()
         rootWindowInsets?.let(::updateBottomInset)
         requestApplyInsets()
+    }
+
+    override fun onDetachedFromWindow() {
+        cancelTouches()
+        super.onDetachedFromWindow()
     }
 
     override fun onApplyWindowInsets(insets: WindowInsets): WindowInsets {
@@ -106,29 +178,32 @@ class KeyboardView(context: Context) : View(context) {
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val width = MeasureSpec.getSize(widthMeasureSpec)
         val rows = keyboardLayout?.rows?.size ?: 0
+        keyboardTop = popupStrip(density, pitch)
         val keyboard = Spacing.XS * density * 2 + pitch.pitchDp * density * rows
-        setMeasuredDimension(width, keyboard.toInt() + bottomInset)
+        setMeasuredDimension(width, keyboardTop + keyboard.toInt() + bottomInset)
     }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) = place()
 
     private fun place() {
         val l = keyboardLayout
-        frame = if (l != null && width > 0) KeyboardGeometry.place(l, width.toFloat(), density, pitch) else null
+        frame = if (l != null && width > 0) KeyboardGeometry.place(l, width.toFloat(), density, pitch, keyboardTop.toFloat()) else null
         fitLabels()
         invalidate()
     }
 
-    /** Shrinks a label below the font-scale cap only when it wouldn't fit its plate. */
+    /** Shrinks a label below the font-scale cap only when it wouldn't fit its plate, in either case. */
     private fun fitLabels() {
         val f = frame
         val p = paints
         if (f == null || p == null) return
         labelSizes = FloatArray(f.keys.size) { i ->
             val placed = f.keys[i]
-            val paint = labelPaint(placed.key, p)
-            if (placed.key.label.isEmpty()) return@FloatArray paint.textSize
-            val width = paint.measureText(placed.key.label)
+            val key = placed.key
+            val paint = labelPaint(key, p)
+            if (key.label.isEmpty()) return@FloatArray paint.textSize
+            val shifted = if (key.label == key.output) key.shiftedOutput else key.label
+            val width = maxOf(paint.measureText(key.label), paint.measureText(shifted))
             val height = paint.descent() - paint.ascent()
             val fit = minOf(1f, (placed.plate.width() - labelPadding * 2) / width, (placed.plate.height() - labelPadding * 2) / height)
             paint.textSize * fit
@@ -145,7 +220,7 @@ class KeyboardView(context: Context) : View(context) {
         val paint = labelPaint(placed.key, p)
         val base = paint.textSize
         paint.textSize = labelSizes[index]
-        val w = paint.measureText(placed.key.label)
+        val w = paint.measureText(displayLabel(placed.key))
         val cy = placed.plate.centerY()
         val baseline = cy - (paint.ascent() + paint.descent()) / 2
         out.set(placed.plate.centerX() - w / 2, baseline + paint.ascent(), placed.plate.centerX() + w / 2, baseline + paint.descent())
@@ -156,33 +231,49 @@ class KeyboardView(context: Context) : View(context) {
     override fun onDraw(canvas: Canvas) {
         val p = paints ?: return
         val f = frame ?: return
-        bounds.set(0f, 0f, width.toFloat(), height.toFloat())
+        bounds.set(0f, keyboardTop.toFloat(), width.toFloat(), height.toFloat())
         weave?.let { painter.background(canvas, bounds, it) }
         val keys = f.keys
         for (i in keys.indices) {
             val placed = keys[i]
             val key = placed.key
             painter.keyPlate(canvas, placed.plate, kind(key), tracker.isPressed(i), p)
-            if (key.type == Key.Type.SHIFT) {
-                painter.shift(canvas, placed.plate, ShiftState.OFF, p)
-            } else if (key.label.isNotEmpty()) {
-                val paint = labelPaint(key, p)
-                val base = paint.textSize
-                paint.textSize = labelSizes[i]
-                painter.label(canvas, placed.plate, key.label, paint)
-                paint.textSize = base
+            when {
+                key.type == Key.Type.SHIFT -> {
+                    painter.shift(canvas, placed.plate, shift, p)
+                }
+
+                key.type == Key.Type.ENTER -> {
+                    painter.enter(canvas, placed.plate, enterAction.icon, p)
+                }
+
+                key.label.isNotEmpty() -> {
+                    val paint = labelPaint(key, p)
+                    val base = paint.textSize
+                    paint.textSize = labelSizes[i]
+                    painter.label(canvas, placed.plate, displayLabel(key), paint)
+                    paint.textSize = base
+                }
             }
+        }
+        // Popups last, over the neighbouring keys.
+        for (i in keys.indices) {
+            if (isPopupShown(i)) painter.pressPopup(canvas, keys[i].plate, displayLabel(keys[i].key), p)
         }
     }
 
-    @SuppressLint("ClickableViewAccessibility") // keys get virtual accessibility nodes in 004
+    // Keys are virtual accessibility nodes (KeyboardAccessibility); taps are not view clicks.
+    @Suppress("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
         val f = frame ?: return false
         val changed =
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
                     val i = event.actionIndex
-                    tracker.down(event.getPointerId(i), f.keyAt(event.getX(i), event.getY(i)))
+                    val index = f.keyAt(event.getX(i), event.getY(i))
+                    val down = tracker.down(event.getPointerId(i), index)
+                    if (index >= 0) pressed(index, f)
+                    down
                 }
 
                 MotionEvent.ACTION_MOVE -> {
@@ -199,8 +290,44 @@ class KeyboardView(context: Context) : View(context) {
 
                 else -> false
             }
+        if (repeatIndex != NONE && !tracker.isPressed(repeatIndex)) stopRepeat()
         if (changed) invalidate()
         return true
+    }
+
+    private fun pressed(index: Int, f: KeyboardFrame) {
+        val key = f.keys[index].key
+        onPress(key)
+        if (key.type == Key.Type.DELETE) {
+            stopRepeat()
+            repeatIndex = index
+            repeatHandler.postDelayed(repeat, ViewConfiguration.getKeyRepeatTimeout().toLong())
+        }
+    }
+
+    /** Hold on delete repeats with the system timings (typing/R6); the lift after repeats types nothing. */
+    private fun repeatDelete() {
+        if (repeatIndex == NONE) return
+        repeated = true
+        typeKey(repeatIndex)
+        repeatHandler.postDelayed(repeat, ViewConfiguration.getKeyRepeatDelay().toLong())
+    }
+
+    private fun commit(index: Int) {
+        val skip = index == repeatIndex && repeated
+        if (index == repeatIndex) stopRepeat()
+        if (!skip) typeKey(index)
+    }
+
+    private fun stopRepeat() {
+        repeatHandler.removeCallbacks(repeat)
+        repeatIndex = NONE
+        repeated = false
+    }
+
+    private fun cancelTouches() {
+        tracker.cancelAll()
+        stopRepeat()
     }
 
     private fun kind(key: Key) = when (key.type) {
@@ -210,4 +337,12 @@ class KeyboardView(context: Context) : View(context) {
     }
 
     private fun labelPaint(key: Key, p: PaintSet): Paint = if (key.type == Key.Type.ENTER) p.onAccentLabel else p.keyLabel
+
+    companion object {
+        private const val NONE = -1
+
+        /** Height in px of the strip above the keys that holds the top row's press popups. */
+        fun popupStrip(density: Float, pitch: RowPitch): Int =
+            ceil(KeyboardPainter(density).pressPopupRise(pitch.plateDp * density)).toInt()
+    }
 }

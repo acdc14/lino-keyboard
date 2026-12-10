@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.RectF
 import android.view.View
+import io.github.acdc14.lino.theme.EnterIcon
 import io.github.acdc14.lino.theme.KeyKind
 import io.github.acdc14.lino.theme.KeyboardPainter
 import io.github.acdc14.lino.theme.LinoTheme
@@ -35,7 +36,7 @@ class GalleryKeyboardView(context: Context) : View(context) {
     private val stripH = STRIP_DP * density
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        val h = popupSpace + pitch + popupSpace + pitch + stripH + pitch + gap
+        val h = popupSpace + pitch + popupSpace + pitch + pitch + stripH + pitch + gap
         setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), h.toInt())
     }
 
@@ -67,10 +68,10 @@ class GalleryKeyboardView(context: Context) : View(context) {
         painter.label(canvas, r, BACKSPACE, p.keyLabel)
         key(6, top)
         painter.keyPlate(canvas, r, KeyKind.ACTION, false, p)
-        painter.label(canvas, r, ENTER, p.onAccentLabel)
+        painter.enter(canvas, r, EnterIcon.RETURN, p)
         key(7, top)
         painter.keyPlate(canvas, r, KeyKind.ACTION, true, p)
-        painter.label(canvas, r, ENTER, p.onAccentLabel)
+        painter.enter(canvas, r, EnterIcon.RETURN, p)
         key(1, top)
         painter.keyPlate(canvas, r, KeyKind.CHARACTER, true, p)
         painter.label(canvas, r, "q", p.keyLabel)
@@ -87,6 +88,14 @@ class GalleryKeyboardView(context: Context) : View(context) {
         painter.label(canvas, r, "e", p.keyLabel)
         anchor.set(r)
         painter.longPressPopup(canvas, anchor, ACCENTS, 1, p)
+
+        // Row 3: every Enter action icon.
+        top += pitch
+        EnterIcon.entries.forEachIndexed { i, icon ->
+            key(i, top)
+            painter.keyPlate(canvas, r, KeyKind.ACTION, false, p)
+            painter.enter(canvas, r, icon, p)
+        }
 
         // Suggestion strip.
         top += pitch
@@ -114,7 +123,6 @@ class GalleryKeyboardView(context: Context) : View(context) {
         const val POPUP_ROWS = 1.3f
         const val STRIP_DP = 44f
         const val BACKSPACE = "⌫"
-        const val ENTER = "⏎"
         const val GRIN = "😀"
         const val CLOCK = "🕘"
         val ACCENTS = listOf("é", "è", "ê", "ë")

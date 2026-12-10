@@ -24,6 +24,27 @@
   - AC5 Tap a key while the layout store and any background work (fakes) are blocked → pressed state drawn and character committed without waiting · test: app/src/test/kotlin/io/github/acdc14/lino/ime/TouchTest.kt "touch path never waits on background work"
 - R13 Privacy: typed text is never logged or stored. (003)
   - AC1 Type "secreto" → no captured log line contains it · test: app/src/test/kotlin/io/github/acdc14/lino/ime/PrivacyTest.kt "typed text never logged"
+- R5 Shift: tap → next letter uppercase, then back to lowercase; two taps within the system double-tap timeout → caps lock; tap in caps lock → off. Labels follow the case. States drawn per theme/R6. (004)
+  - AC1 Shift, "a", "b" → "Ab" · test: app/src/test/kotlin/io/github/acdc14/lino/ime/ShiftStateTest.kt "one-shot shift"
+  - AC2 Double-tap shift, "a", "b" → "AB"; tap shift, "c" → "ABc" · test: app/src/test/kotlin/io/github/acdc14/lino/ime/ShiftStateTest.kt "caps lock on and off"
+- R6 Delete: tap deletes the selection, or one grapheme before the cursor (emoji with modifiers or ZWJ sequences as a whole); hold repeats with the system key-repeat timings. (004)
+  - AC1 Text "a👍🏽" + delete → "a" · test: app/src/test/kotlin/io/github/acdc14/lino/ime/DeleteTest.kt "deletes whole grapheme"
+  - AC2 Selection "bc" in "abcd" + delete → "ad" · test: app/src/test/kotlin/io/github/acdc14/lino/ime/DeleteTest.kt "deletes selection"
+  - AC3 Hold delete (injected clock) → repeats after the system timeout at the system interval · test: app/src/test/kotlin/io/github/acdc14/lino/ime/DeleteTest.kt "hold repeats"
+- R7 Enter follows `EditorInfo`: actions go, search, send, next, previous, done show their icon and label and call `performEditorAction`; multi-line fields, `IME_FLAG_NO_ENTER_ACTION`, none or unknown → newline. Drawn as the action key (accent). (004)
+  - AC1 Each of go, search, send, next, previous, done → matching icon, label and editor action · test: app/src/test/kotlin/io/github/acdc14/lino/ime/EnterKeyTest.kt "enter follows ime action"
+  - AC2 Multi-line field with action send → newline · test: app/src/test/kotlin/io/github/acdc14/lino/ime/EnterKeyTest.kt "multi-line inserts newline"
+  - AC3 Unknown action value → newline, no crash · test: app/src/test/kotlin/io/github/acdc14/lino/ime/EnterKeyTest.kt "unknown action inserts newline"
+- R8 Key press popup: on character keys, an enlarged label above the key while pressed (not on space or function keys); top-row popups are fully visible above the keyboard without taking touches from the app. (004)
+  - AC1 Press "q" → popup with "q" shown above it, hidden on lift · test: app/src/test/kotlin/io/github/acdc14/lino/ime/PopupTest.kt "popup shows while pressed"
+  - AC2 Top-row popup on the emulator → fully visible, app below still receives taps outside the keyboard · manual: capture in `.evidence/004/`
+- R9 Feedback follows the system: haptic tap when the system's touch feedback is on, key click when the system's touch sounds are on; none when off. Emitted on touch down, in the same frame as the pressed state. (004)
+  - AC1 System haptics off / sounds off → no vibration / no sound; on → both · test: app/src/test/kotlin/io/github/acdc14/lino/ime/FeedbackTest.kt "feedback follows system settings"
+- R10 TalkBack basics: each key is an accessibility node with a localized label (letters as the letter, function keys by name, Enter by its action); with touch exploration on, a key types on lift; shift state changes are announced. (004)
+  - AC1 Every key in es and en → non-empty localized label · test: app/src/test/kotlin/io/github/acdc14/lino/a11y/KeyboardAccessibilityTest.kt "every key has a label"
+  - AC2 Accessibility click on the "a" node → "a" committed · test: app/src/test/kotlin/io/github/acdc14/lino/a11y/KeyboardAccessibilityTest.kt "accessibility click types key"
+  - AC3 Caps lock on → announcement with the localized "caps lock on" text · test: app/src/test/kotlin/io/github/acdc14/lino/a11y/KeyboardAccessibilityTest.kt "shift state is announced"
+  - AC4 Shift on, caps lock, popup and each Enter action at 360 dp, light and dark · manual: captures in `.evidence/004/`
 
 <!--
 Living truth for one capability, in docs/specs/<capability>/spec.md.

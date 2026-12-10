@@ -111,11 +111,11 @@ class TouchTest {
             val plate = view.frame!!.keys[i].plate
             val start = System.nanoTime()
             dispatch(view, MotionEvent.ACTION_DOWN, plate.centerX(), plate.centerY())
-            // Pressed state drawn: the plate is filled with key pressed (away from the label).
+            // Pressed state drawn: a character key's press popup covers its plate (typing/R8).
             val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
             view.draw(Canvas(bitmap))
             val px = bitmap.getPixel((plate.left + plate.width() * PROBE).toInt(), (plate.top + plate.height() * PROBE).toInt())
-            assertEquals(theme.colors[ColorRole.KEY_PRESSED], px)
+            assertEquals(theme.colors[ColorRole.POPUP_SURFACE], px)
             dispatch(view, MotionEvent.ACTION_UP, plate.centerX(), plate.centerY())
             val elapsedMs = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start)
             assertEquals("h", committed.toString())

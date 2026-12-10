@@ -51,6 +51,7 @@ class PaintSet(val theme: LinoTheme, private val density: Float, private val fon
             strokeJoin = Paint.Join.ROUND
             strokeCap = Paint.Cap.ROUND
         }
+    val onAccentIconStroke = Paint(iconStroke).apply { color = c[ColorRole.ON_ACCENT] }
     val indicator = fill(ColorRole.ACCENT)
 
     /** Shadow under popups, drawn as a blurred-free offset band to stay cheap. */

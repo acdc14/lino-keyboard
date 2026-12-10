@@ -52,4 +52,14 @@ security ✓ untrusted EditorInfo action · ui ✓ key states, popup, accessibil
 - Risks: top-row popup above the IME window (touchable region).
 
 ## Result
-Pending.
+- Build: R5–R10 implemented; unit tests for every AC pass; `.setout/run-check.sh` OK.
+- E2E (`tools/e2e.sh`, local emulator): 5/5 OK, incl. shift + delete, Enter → `performEditorAction`, and a tap in the popup strip reaching the app (R8 AC2).
+- Verify: captures in `.evidence/004/` (light/dark, en/es: shift, caps lock, q/p popups, every Enter icon) look right, except the escaped defect below.
+- Escaped defect (003): on the first keyboard show after a device boot, the keys are drawn ~145 px (the nav bar height) too low, partly under the nav bar, until the next show. `main` shows it too (2/2 cold boots), so 004 doesn't cause it; a correction change tracks it.
+- Needs owner (answered 2026-12-10): top-row popups stay in the transparent strip above the keys (same frame as the press); a separate popup window was built and dropped. The 003 defect gets its own correction change.
+- Review:
+  - security: CONCERNS — no defects; EditorInfo allowlisted, typed text never logged, stored or put in accessibility events. Open: press popup and TalkBack key names in password fields (decision for 008).
+  - ui: CONCERNS — states, tokens, copy and TalkBack labels fine. Enter shows its icon only; the action name is its TalkBack label, not visible text (R7 "icon and label"). Popup edge margin fixed (XS token).
+  - performance: PASS — touch-down path and `onDraw` meet typing/R12; settings read on show, not on touch.
+  - testing: PASS — R5 AC2 and R7 AC3 broken on purpose, both caught by their tests; tree restored.
+- Security review: `/security-review` on the diff, no findings.
