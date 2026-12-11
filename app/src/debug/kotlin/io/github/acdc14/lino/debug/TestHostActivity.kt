@@ -2,9 +2,13 @@ package io.github.acdc14.lino.debug
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.os.Build
 import android.os.Bundle
 import android.text.InputType
 import android.view.View
+import android.view.Window
+import android.view.WindowInsets
+import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
@@ -17,13 +21,32 @@ import io.github.acdc14.lino.R
  * (`field_text`, `field_number`…) from UiAutomator. The text field starts focused with the
  * keyboard shown, so tests don't depend on tapping it. `--es ime_action none|go|search|send|next|previous|done`
  * sets the text field's Enter action; `last_action` shows the last editor action it received and
- * `tap_target` (the rest of the screen) counts taps that reach the app.
+ * `tap_target` (the rest of the screen) counts taps that reach the app. `--ez no_auto_show true`
+ * leaves the field unfocused and the keyboard hidden until the field is tapped, as a user would (typing/R14);
+ * the field's content description then holds its on-screen center, `x,y`. No title bar, and the fields
+ * start below the status bar: drawn edge to edge (target SDK 35+), a title bar would cover the first field.
  */
 class TestHostActivity : Activity() {
+    private var autoShow = true
+
     @SuppressLint("SetTextI18n") // debug-only test host: counters and action ids, not user text
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        requestWindowFeature(Window.FEATURE_NO_TITLE)
+        autoShow = !intent.getBooleanExtra(EXTRA_NO_AUTO_SHOW, false)
+        if (!autoShow) {
+            window.setSoftInputMode(
+                WindowManager.LayoutParams.SOFT_INPUT_STATE_HIDDEN or WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+            )
+        }
+        val column =
+            LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setOnApplyWindowInsetsListener { view, insets ->
+                    view.setPadding(0, statusBarTop(insets), 0, 0)
+                    insets
+                }
+            }
         FIELDS.forEach { (fieldId, type) ->
             column.addView(
                 EditText(this).apply {
@@ -51,17 +74,41 @@ class TestHostActivity : Activity() {
                 lastAction.text = action.toString()
                 true
             }
-            requestFocus()
+            if (autoShow) {
+                requestFocus()
+            } else {
+                // Every layout: the status bar padding arrives after the first one.
+                viewTreeObserver.addOnGlobalLayoutListener {
+                    val at = IntArray(2)
+                    getLocationOnScreen(at)
+                    contentDescription = "${at[0] + width / 2},${at[1] + height / 2}"
+                }
+            }
         }
     }
 
+    @Suppress("DEPRECATION") // systemWindowInsetTop is the API 29 way
+    private fun statusBarTop(insets: WindowInsets) =
+        if (Build.VERSION.SDK_INT >=
+            Build.VERSION_CODES.R
+        ) {
+            insets.getInsets(WindowInsets.Type.systemBars()).top
+        } else {
+            insets.systemWindowInsetTop
+        }
+
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (hasFocus) getSystemService(InputMethodManager::class.java).showSoftInput(currentFocus, InputMethodManager.SHOW_IMPLICIT)
+        if (hasFocus &&
+            autoShow
+        ) {
+            getSystemService(InputMethodManager::class.java).showSoftInput(currentFocus, InputMethodManager.SHOW_IMPLICIT)
+        }
     }
 
     companion object {
         const val EXTRA_ACTION = "ime_action"
+        const val EXTRA_NO_AUTO_SHOW = "no_auto_show"
         val ACTIONS =
             mapOf(
                 "none" to EditorInfo.IME_ACTION_NONE,

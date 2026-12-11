@@ -16,13 +16,14 @@
 | 012 | Autocorrect | 011, 008 | S | approved |
 | 013 | Word learning | 011, 008, 012 | M | approved |
 | 014 | Gestures | 004, 006, 008 | S | approved |
-| 015 | First release | 001–014, 016, 018 | M | approved |
+| 015 | First release | 001–014, 016, 018, 019 | M | approved |
 | 016 | Performance pass | 003–014 | M | approved |
 | 017 | Dependency review 2026-12 | 001 | M | done |
 | 018 | First-show navigation bar inset | 003 | S | done |
+| 019 | Keyboard shown on the first field after a boot | 018 | M | done |
 
 ## v1.0 (release)
-001–016, 018
+001–016, 018, 019
 
 ## Ideas
 - glide-typing: swipe across letters to type words

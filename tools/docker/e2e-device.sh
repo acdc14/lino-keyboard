@@ -65,22 +65,51 @@ instrument() {
     return 1
   fi
 }
-# The first keyboard show after a boot with Lino selected (018) can only be checked before any
-# instrumentation runs: `am instrument` force-stops the keyboard's package.
-echo "== reboot with Lino selected"
-adb reboot
-if ! timeout "$BOOT_TIMEOUT_S" bash -c 'adb wait-for-device; until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]; do sleep 2; done'; then
-  echo "e2e: emulator didn't reboot in ${BOOT_TIMEOUT_S}s" >&2
-  exit 1
-fi
-adb shell input keyevent KEYCODE_WAKEUP
-adb shell wm dismiss-keyguard
-if ! timeout "$STEP_TIMEOUT_S" bash -c 'until adb shell dumpsys window | grep -q "mCurrentFocus=.*Launcher"; do sleep 2; done'; then
-  echo "e2e: home screen not ready after reboot in ${STEP_TIMEOUT_S}s" >&2
-  exit 1
-fi
-echo "== first keyboard show after boot"
-timeout "$STEP_TIMEOUT_S" tools/docker/first-show-check.sh
+# Reboots and waits for the home screen; the emulator's System UI "not responding" dialog, which can
+# appear after a boot and hold the focus, is closed (019).
+reboot_to_home() {
+  adb reboot
+  if ! timeout "$BOOT_TIMEOUT_S" bash -c 'adb wait-for-device; until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]; do sleep 2; done'; then
+    echo "e2e: emulator didn't reboot in ${BOOT_TIMEOUT_S}s" >&2
+    exit 1
+  fi
+  adb shell input keyevent KEYCODE_WAKEUP
+  adb shell wm dismiss-keyguard
+  local deadline=$((SECONDS + STEP_TIMEOUT_S)) focus
+  while focus=$(adb shell dumpsys window | grep "mCurrentFocus=") && ! echo "$focus" | grep -q Launcher; do
+    if ((SECONDS >= deadline)); then
+      echo "e2e: home screen not ready after reboot in ${STEP_TIMEOUT_S}s:$focus" >&2
+      exit 1
+    fi
+    if echo "$focus" | grep -q "Not Responding"; then
+      echo "== closing a system \"not responding\" dialog"
+      adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null
+    fi
+    sleep 2
+  done
+}
+
+# The first keyboard show after a boot with Lino selected (018, 019) can only be checked before any
+# instrumentation runs: `am instrument` force-stops the keyboard's package. The es-ES boot comes
+# first, so the en-US one leaves the locale as the instrumentation tests expect.
+# adb root drops the connection while adbd restarts; retry until the shell runs as root.
+for _ in 1 2 3 4 5 6; do
+  adb root >/dev/null 2>&1 || true
+  timeout 60 adb wait-for-device || true
+  [ "$(adb shell id -u | tr -d '\r')" = 0 ] && break
+  sleep 2
+done
+[ "$(adb shell id -u | tr -d '\r')" = 0 ] || { echo "e2e: adb root failed" >&2; exit 1; }
+echo "== reboot in es-ES with Lino selected"
+adb shell setprop persist.sys.locale es-ES
+reboot_to_home
+echo "== first keyboard show after boot, on a tap (es)"
+timeout "$STEP_TIMEOUT_S" tools/docker/first-show-check.sh tap es
+adb shell setprop persist.sys.locale en-US
+echo "== reboot in en-US with Lino selected"
+reboot_to_home
+echo "== first keyboard show after boot, host's own show (en)"
+timeout "$STEP_TIMEOUT_S" tools/docker/first-show-check.sh auto
 echo "== instrumentation tests"
 instrument
 echo "E2E OK"

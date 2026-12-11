@@ -1,12 +1,22 @@
 #!/usr/bin/env bash
 # Inside the emulator container, right after a reboot with Lino selected and before any
-# instrumentation (which force-stops the keyboard's package): the first keyboard show after the
-# boot must draw the keys right above the nav bar and take taps where they are drawn
-# (018, typing/R11 AC4–AC5). Reference AVD, en layout: 4 rows, comma first in the bottom row.
+# instrumentation (which force-stops the keyboard's package).
+#   auto: the test host shows the keyboard at window focus (typing/R14 AC3); the first show draws the
+#         keys right above the nav bar and takes taps where they are drawn (018, typing/R11 AC4–AC5).
+#   tap <lang>: the host leaves the field alone and the check taps it, as a user would (R14 AC1–AC2);
+#         a key only <lang>'s layout has proves which layout is shown.
+# Each show must come within SHOW_S; otherwise the check waits up to LATE_S and reports
+# "shown late" or "never shown" with the input method state (R14 AC4).
+# Reference AVD: 4 rows; en has the comma first in the bottom row, es has ñ last in row 2.
 set -euo pipefail
 PACKAGE=io.github.acdc14.lino
+IME_ID=$PACKAGE/.ime.LinoInputMethodService
 HOST=$PACKAGE/.debug.TestHostActivity
 TIMEOUT_S=20
+SHOW_S=5
+LATE_S=60
+MODE=${1:-auto}
+LANG_CODE=${2:-en}
 TOLERANCE_PX=2
 ROWS=4
 SPACING_XS_DP=4
@@ -23,21 +33,88 @@ fail() {
 root() {
   for _ in 1 2 3 4 5 6; do
     adb root >/dev/null 2>&1 || true
-    adb wait-for-device
+    timeout 60 adb wait-for-device || true
     [ "$(adb shell id -u | tr -d '\r')" = 0 ] && return 0
     sleep 2
   done
   fail "adb root failed"
 }
 
+state() {
+  adb shell dumpsys input_method | grep -E "mCurId=|mCurClient=|mInputShown=" | sed 's/^ */  /' >&2 || true
+}
+
+shown() { adb shell dumpsys input_method | grep -q "mInputShown=true"; }
+
+# The emulator's System UI can stop responding after a boot; its dialog takes the focus from every
+# app, so no input method can show. It isn't Lino's: close it and say so.
+close_anr() {
+  if adb shell dumpsys window | grep -q "mCurrentFocus=.*Not Responding"; then
+    echo "== closing a system \"not responding\" dialog"
+    adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null
+  fi
+}
+
+# Waits for the keyboard after [1] (what triggered the show): SHOW_S passes, LATE_S reports late.
+wait_shown() {
+  local start=$SECONDS
+  until shown; do
+    if ((SECONDS - start >= LATE_S)); then
+      state
+      fail "$1: never shown in ${LATE_S}s (AC4)"
+    fi
+    close_anr
+    sleep 0.5
+  done
+  local took=$((SECONDS - start))
+  if ((took > SHOW_S)); then
+    state
+    fail "$1: shown late after ${took}s, limit ${SHOW_S}s (AC4)"
+  fi
+  echo "== $1: shown after ${took}s"
+}
+
+selected() {
+  local ime
+  ime=$(adb shell settings get secure default_input_method | tr -d '\r')
+  [ "$ime" = "$IME_ID" ] || fail "Lino isn't the selected input method after the boot: $ime"
+}
+
 # The test host isn't exported: start it as root.
 show() {
   adb shell am start -W -f 0x10008000 -n "$HOST" >/dev/null
+  wait_shown "host's own show at focus (R14 AC3)"
+}
+
+# Center of the text field on screen, as the host publishes it in no_auto_show mode.
+field_center() {
+  local at
+  adb shell uiautomator dump /sdcard/first-show.xml >/dev/null
+  at=$(adb shell cat /sdcard/first-show.xml | grep -o "content-desc=\"[0-9]*,[0-9]*\" [^>]*resource-id=\"$PACKAGE:id/field_text\"" |
+    head -1 | grep -o '"[0-9]*,[0-9]*"' | tr -d '"' | tr ',' ' ' || true)
+  if [ -z "$at" ]; then
+    at=$(adb shell cat /sdcard/first-show.xml | grep -o "resource-id=\"$PACKAGE:id/field_text\"[^>]*content-desc=\"[0-9]*,[0-9]*\"" |
+      head -1 | grep -o '"[0-9]*,[0-9]*"' | tr -d '"' | tr ',' ' ' || true)
+  fi
+  [ -n "$at" ] || fail "text field position not published by the host"
+  echo "$at"
+}
+
+tap_show() {
+  adb shell am start -W -f 0x10008000 -n "$HOST" --ez no_auto_show true >/dev/null
   local deadline=$((SECONDS + TIMEOUT_S))
-  until adb shell dumpsys input_method | grep -q "mInputShown=true"; do
-    ((SECONDS < deadline)) || fail "keyboard not shown in ${TIMEOUT_S}s"
+  until adb shell dumpsys window | grep -q "mCurrentFocus=.*TestHostActivity"; do
+    ((SECONDS < deadline)) || fail "test host not focused in ${TIMEOUT_S}s"
+    close_anr
     sleep 0.5
   done
+  shown && fail "the host showed the keyboard by itself; the tap can't be measured"
+  local xy
+  xy=$(field_center)
+  echo "== text field center at $xy"
+  # shellcheck disable=SC2086 # two coordinates
+  adb shell input tap $xy
+  wait_shown "tap on the text field at $xy (R14 AC1)"
 }
 
 # Raw screencap: 16-byte header (width, height, format, color space), then RGBA rows.
@@ -117,22 +194,51 @@ NAV=$((H - nav_h))
 density=$(adb shell wm density | grep -o '[0-9]*' | tail -1)
 top=$((NAV - (2 * SPACING_XS_DP + ROWS * ROW_PITCH_DP) * density / 160))
 
+selected
+
+# Row [1]'s center y, counted from 0 at the top row of keys drawn from [2].
+row_y() { echo $(($2 + (SPACING_XS_DP + ROW_PITCH_DP * $1 + ROW_PITCH_DP / 2) * density / 160)); }
+
+typed() { # [1] expected field text, [2] what the tap was
+  local deadline=$((SECONDS + TIMEOUT_S))
+  until [ "$(field_text)" = "$1" ]; do
+    ((SECONDS < deadline)) || fail "$2 typed \"$(field_text)\""
+    sleep 0.5
+  done
+}
+
+check_drawn() { # [1] which show
+  echo "== $1: nav bar at $NAV, keys drawn from $DRAWN, expected $top"
+  ((DRAWN - top <= TOLERANCE_PX && top - DRAWN <= TOLERANCE_PX)) || fail "$1: keys drawn from y=$DRAWN, expected y=$top, right above the nav bar (R11 AC4)"
+}
+
+if [ "$MODE" = tap ]; then
+  tap_show
+  settled_capture $((top - 60))
+  check_drawn "first show on tap"
+  case "$LANG_CODE" in
+    es)
+      # ñ, last of ten keys in row 2: only the es layout has it (R14 AC2).
+      adb shell input tap $((W * 19 / 20)) "$(row_y 1 "$DRAWN")"
+      typed "ñ" "tap on the es layout's ñ (R14 AC2)"
+      ;;
+    *) ;;
+  esac
+  echo "first-show ($MODE $LANG_CODE) OK"
+  exit 0
+fi
+
 show
 settled_capture $((top - 60))
 drawn=$DRAWN
-echo "== first show: nav bar at $NAV, keys drawn from $drawn, expected $top"
-((drawn - top <= TOLERANCE_PX && top - drawn <= TOLERANCE_PX)) || fail "keys drawn from y=$drawn, expected y=$top, right above the nav bar (AC4)"
+check_drawn "first show"
 
-row=$((drawn + (SPACING_XS_DP + ROW_PITCH_DP * (ROWS - 1) + ROW_PITCH_DP / 2) * density / 160))
+row=$(row_y $((ROWS - 1)) "$drawn")
 adb shell input tap "$(first_key_center "$row")" "$row"
-deadline=$((SECONDS + TIMEOUT_S))
-until [ "$(field_text)" = "," ]; do
-  ((SECONDS < deadline)) || fail "tap on the drawn \",\" typed \"$(field_text)\" (AC5)"
-  sleep 0.5
-done
+typed "," "tap on the drawn \",\" (R11 AC5)"
 
 show
 settled_capture $((top - 60))
 echo "== second show: keys drawn from $DRAWN"
-((drawn - DRAWN <= TOLERANCE_PX && DRAWN - drawn <= TOLERANCE_PX)) || fail "first show drawn at y=$drawn, second at y=$DRAWN (AC4)"
-echo "first-show OK"
+((drawn - DRAWN <= TOLERANCE_PX && DRAWN - drawn <= TOLERANCE_PX)) || fail "first show drawn at y=$drawn, second at y=$DRAWN (R11 AC4)"
+echo "first-show ($MODE) OK"
