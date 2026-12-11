@@ -8,19 +8,27 @@ import android.provider.Settings
 import android.view.HapticFeedbackConstants
 import android.view.View
 import android.view.ViewConfiguration
+import android.view.accessibility.AccessibilityManager
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
+import android.view.inputmethod.InputMethodManager
 import io.github.acdc14.lino.R
+import io.github.acdc14.lino.language.ActiveLanguage
 import io.github.acdc14.lino.layout.AssetLayoutSource
 import io.github.acdc14.lino.layout.Key
 import io.github.acdc14.lino.layout.Layer
+import io.github.acdc14.lino.layout.Layout
 import io.github.acdc14.lino.layout.LayoutRepository
+import io.github.acdc14.lino.prefs.PrefsStore
 import io.github.acdc14.lino.theme.AndroidTheme
 import io.github.acdc14.lino.theme.AssetPaletteSource
 import io.github.acdc14.lino.theme.PaletteRepository
 import io.github.acdc14.lino.theme.RowPitch
 import io.github.acdc14.lino.theme.ShiftState
 import io.github.acdc14.lino.theme.ThemeChoice
+import java.io.File
+import java.util.concurrent.Executor
+import java.util.concurrent.Executors
 
 /** The Lino input method: one [KeyboardView]; text goes out through the [InputConnection]. */
 class LinoInputMethodService : InputMethodService() {
@@ -39,6 +47,34 @@ class LinoInputMethodService : InputMethodService() {
 
     internal val feedback = Feedback(SystemFeedback())
 
+    /** Where preference writes run; tests write in place. */
+    internal var prefsWriter: Executor = WRITER
+
+    /** Tests record the system keyboard picker instead of opening it. */
+    internal var showPicker: () -> Unit = { getSystemService(InputMethodManager::class.java)?.showInputMethodPicker() }
+
+    /** Tests drive touch exploration (languages/R3, R6). */
+    internal var touchExploration: () -> Boolean = { accessibilityManager?.isTouchExplorationEnabled == true }
+
+    /** Whether the system asks the keyboard to offer switching to another input method (languages/R6); tests set it. */
+    internal var offerSwitching: () -> Boolean = { shouldOfferSwitchingToNextInputMethod() }
+
+    /** The cursor-on-space gesture (gestures/R1); off until 014 adds it, so the language swipe is active (languages/R3). */
+    internal var cursorGesture = false
+
+    private val accessibilityManager by lazy { getSystemService(AccessibilityManager::class.java) }
+    private val touchExplorationListener = AccessibilityManager.TouchExplorationStateChangeListener { updateLanguageKeys() }
+    internal val prefs by lazy { PrefsStore(File(filesDir, PREFS_FILE), prefsWriter) }
+
+    /** The active language; the layout follows it, and from 010 the dictionary (languages/R1). */
+    internal val languages by lazy {
+        val device = resources.configuration.locales[0].language
+        val enabled = ActiveLanguage.enabled(prefs.string(KEY_ENABLED), device, layouts.fallback.language) { layouts.find(it) != null }
+        ActiveLanguage(enabled, device, prefs.string(KEY_LANGUAGE)) {
+            prefs.putString(KEY_LANGUAGE, it)
+        }.also { it.addListener(::onLanguageChanged) }
+    }
+
     private val doubleTapTimeout by lazy { ViewConfiguration.getDoubleTapTimeout().toLong() }
     private val shift by lazy { ShiftController(doubleTapTimeout) }
 
@@ -56,10 +92,22 @@ class LinoInputMethodService : InputMethodService() {
     internal var field = FieldInfo.DEFAULT
         private set
 
+    override fun onCreate() {
+        super.onCreate()
+        accessibilityManager?.addTouchExplorationStateChangeListener(touchExplorationListener)
+    }
+
+    override fun onDestroy() {
+        accessibilityManager?.removeTouchExplorationStateChangeListener(touchExplorationListener)
+        super.onDestroy()
+    }
+
     override fun onCreateInputView(): View = KeyboardView(this).also {
         it.onKey = ::onKey
         it.onAlternative = ::onAlternative
         it.onPress = feedback::press
+        it.onHold = { onHold() }
+        it.onSpaceSwipe = ::onSpaceSwipe
         it.id = R.id.keyboard
         keyboard = it
     }
@@ -77,6 +125,8 @@ class LinoInputMethodService : InputMethodService() {
         feedback.haptics = systemSetting(Settings.System.HAPTIC_FEEDBACK_ENABLED, ON)
         feedback.sounds = systemSetting(Settings.System.SOUND_EFFECTS_ENABLED, OFF)
         val config = resources.configuration
+        // Before the layout, so the keyboard is placed once, globe shown or hidden.
+        updateLanguageKeys()
         keyboard?.apply {
             // Re-resolved on every show: dynamic color follows the wallpaper (decisions.md).
             theme =
@@ -85,7 +135,7 @@ class LinoInputMethodService : InputMethodService() {
                     palettes
                 ).resolve(ThemeChoice(), AndroidTheme.isNight(this@LinoInputMethodService))
             pitch = if (config.orientation == Configuration.ORIENTATION_LANDSCAPE) RowPitch.LOW else RowPitch.NORMAL
-            keyboardLayout = layouts.forLocale(config.locales[0])
+            keyboardLayout = layout(languages.current)
             enterAction = field.action
             if (!restarting) layer = Layer.LETTERS
         }
@@ -150,10 +200,51 @@ class LinoInputMethodService : InputMethodService() {
             Key.Type.LAYER -> {
                 key.target?.let { keyboard?.layer = it }
             }
+
+            Key.Type.LANGUAGE -> {
+                if (languages.enabled.size > 1) languages.cycle(1) else showPicker()
+            }
         }
         if (!space) lastSpace = NEVER
-        if (key.type != Key.Type.SHIFT && key.type != Key.Type.LAYER) updateAutoCaps()
+        if (key.type != Key.Type.SHIFT && key.type != Key.Type.LAYER && key.type != Key.Type.LANGUAGE) updateAutoCaps()
     }
+
+    /** Holding the globe, or space while the globe is hidden, opens the system keyboard picker (languages/R2, R6). */
+    private fun onHold() {
+        lastSpace = NEVER
+        showPicker()
+    }
+
+    private fun onSpaceSwipe(step: Int) {
+        lastSpace = NEVER
+        languages.cycle(step)
+    }
+
+    /** The layout follows the new language, and TalkBack names it (languages/R1, R5). */
+    private fun onLanguageChanged(language: String) {
+        val layout = layout(language)
+        keyboard?.keyboardLayout = layout
+        updateLanguageKeys()
+        announce(languageName(layout))
+    }
+
+    /**
+     * Globe and language swipe (languages/R3, R6). Several languages: the swipe is active unless the cursor
+     * gesture or touch exploration is on, and then the globe shows. One language: no swipe, and the globe
+     * (which only opens the system picker) shows only while the system asks to offer switching.
+     */
+    private fun updateLanguageKeys() {
+        val view = keyboard ?: return
+        val several = languages.enabled.size > 1
+        val swipe = several && !cursorGesture && !touchExploration()
+        view.languageSwipe = swipe
+        view.globeVisible = if (several) !swipe else offerSwitching()
+        view.nextLanguage = if (several) layout(languages.peek(1)) else null
+    }
+
+    private fun layout(language: String): Layout = layouts.find(language) ?: layouts.fallback
+
+    private fun languageName(layout: Layout): String = namedString(layout.nameKey) ?: layout.language
 
     /** A long-press alternative was chosen (editing/R2): typed like a character. */
     private fun onAlternative(text: String) {
@@ -202,16 +293,24 @@ class LinoInputMethodService : InputMethodService() {
                     Key.Type.DELETE -> AudioManager.FX_KEYPRESS_DELETE
                     Key.Type.ENTER -> AudioManager.FX_KEYPRESS_RETURN
                     Key.Type.SPACE -> AudioManager.FX_KEYPRESS_SPACEBAR
-                    Key.Type.CHARACTER, Key.Type.SHIFT, Key.Type.LAYER -> AudioManager.FX_KEYPRESS_STANDARD
+                    Key.Type.CHARACTER, Key.Type.SHIFT, Key.Type.LAYER, Key.Type.LANGUAGE -> AudioManager.FX_KEYPRESS_STANDARD
                 }
             audio?.playSoundEffect(effect)
         }
     }
 
-    private companion object {
+    internal companion object {
         const val ON = 1
         const val OFF = 0
         const val NEVER = Long.MIN_VALUE / 2
+        const val PREFS_FILE = "prefs.json"
+        const val KEY_LANGUAGE = "active_language"
+
+        /** The languages to cycle through, in order, joined by [ActiveLanguage.SEPARATOR]; 008 writes it (languages/R1). */
+        const val KEY_ENABLED = "enabled_languages"
+
+        /** One writer thread for the whole process: writes stay in order. */
+        val WRITER: Executor by lazy { Executors.newSingleThreadExecutor() }
 
         /** The character before the first space, and that space. */
         const val PERIOD_LOOKBEHIND = 2

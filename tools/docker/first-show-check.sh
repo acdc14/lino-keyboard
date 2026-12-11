@@ -166,10 +166,11 @@ drawn_top() {
   echo "$H"
 }
 
-# Center x of the bottom row's first key plate (","): the run of pixels with the space bar's color.
+# Center x of the bottom row's first key plate (","): the run of pixels with the space bar's color,
+# sampled left of the centered language name, inside the space bar with or without the globe.
 first_key_center() {
   local y=$1 key x left=-1
-  key=$(pixel $((W / 2)) "$y")
+  key=$(pixel $((W * 2 / 5)) "$y")
   for ((x = 0; x < W / 4; x++)); do
     if [ "$(pixel "$x" "$y")" = "$key" ]; then
       ((left < 0)) && left=$x

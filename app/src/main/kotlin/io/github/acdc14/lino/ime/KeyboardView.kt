@@ -15,6 +15,7 @@ import android.view.WindowManager
 import android.view.accessibility.AccessibilityNodeProvider
 import androidx.annotation.RequiresApi
 import io.github.acdc14.lino.R
+import io.github.acdc14.lino.language.SpaceLabel
 import io.github.acdc14.lino.layout.Key
 import io.github.acdc14.lino.layout.KeyboardFrame
 import io.github.acdc14.lino.layout.KeyboardGeometry
@@ -29,6 +30,7 @@ import io.github.acdc14.lino.theme.ShiftState
 import io.github.acdc14.lino.theme.Spacing
 import io.github.acdc14.lino.theme.Weave
 import java.util.Locale
+import kotlin.math.abs
 import kotlin.math.ceil
 
 /**
@@ -47,6 +49,12 @@ class KeyboardView(context: Context) : View(context) {
     /** Called when a long-press alternative commits (editing/R2). */
     var onAlternative: (String) -> Unit = {}
 
+    /** Called when a key without alternatives is held: the globe, and space while the globe is hidden (languages/R2, R6). */
+    var onHold: (Key) -> Unit = {}
+
+    /** Called once per horizontal swipe on space while [languageSwipe] is on: 1 to the right, -1 to the left (languages/R3). */
+    var onSpaceSwipe: (Int) -> Unit = {}
+
     /** Hold time before a key's alternatives open (editing/R2). */
     var longPressDelay: Long = LongPressDelay.NORMAL.ms
 
@@ -60,7 +68,8 @@ class KeyboardView(context: Context) : View(context) {
     private var repeatIndex = NONE
     private var repeated = false
     private val accessibility = KeyboardAccessibility(this)
-    internal val longPress = LongPressPopup(density, ViewConfiguration.get(context).scaledTouchSlop.toFloat())
+    private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop.toFloat()
+    internal val longPress = LongPressPopup(density, touchSlop)
     private val longPressTimer = Runnable(::openLongPress)
     private val cellOf: (Int) -> RectF = longPress::cell
     private var longPressIndex = NONE
@@ -69,6 +78,13 @@ class KeyboardView(context: Context) : View(context) {
     private var weave: Weave? = null
     private var labelSizes = FloatArray(0)
     private var bottomInset = 0
+    private var swipePointer = NONE
+    private var swipeX = 0f
+    private var swipeY = 0f
+
+    /** The active language's name as the space bar shows it (languages/R2). */
+    internal var spaceLabel = ""
+        private set
 
     var frame: KeyboardFrame? = null
         private set
@@ -128,6 +144,22 @@ class KeyboardView(context: Context) : View(context) {
             invalidate()
         }
 
+    /** Whether the letters page shows the globe key; when hidden, the space takes its width (languages/R6). */
+    var globeVisible: Boolean = true
+        set(value) {
+            if (field == value) return
+            field = value
+            cancelTouches()
+            place()
+            accessibility.contentChanged()
+        }
+
+    /** Whether a horizontal swipe on space switches language (languages/R3). */
+    var languageSwipe: Boolean = false
+
+    /** The layout the globe switches to, named by its TalkBack label; null when it opens the system picker (languages/R5). */
+    var nextLanguage: Layout? = null
+
     init {
         isSoundEffectsEnabled = false
     }
@@ -172,13 +204,11 @@ class KeyboardView(context: Context) : View(context) {
     /** The label drawn on [key]: letters follow the shift state (typing/R5). */
     fun displayLabel(key: Key): String = if (shift != ShiftState.OFF && key.label == key.output) key.shiftedOutput else key.label
 
+    private fun named(name: String) = context.namedString(name)
+
     /** What TalkBack reads for [key] (typing/R10). */
     fun describe(key: Key): String {
-        key.a11yKey?.let { name ->
-            @Suppress("DiscouragedApi") // layouts are data: their a11y keys are looked up by name
-            val id = resources.getIdentifier(name, "string", context.packageName)
-            if (id != 0) return resources.getString(id)
-        }
+        key.a11yKey?.let(::named)?.let { return it }
         return when (key.type) {
             Key.Type.SHIFT -> resources.getString(R.string.KEY_SHIFT)
 
@@ -197,8 +227,24 @@ class KeyboardView(context: Context) : View(context) {
                     Layer.LETTERS, null -> R.string.KEY_LETTERS
                 }
             )
+
+            Key.Type.LANGUAGE -> nextLanguage?.let { resources.getString(R.string.KEY_NEXT_LANGUAGE, named(it.nameKey) ?: it.language) }
+                ?: resources.getString(R.string.KEY_LANGUAGE_PICKER)
         }
     }
+
+    /** Whether holding [key] acts without alternatives: opens the system picker (languages/R2, R6). */
+    private fun holds(key: Key) = key.type == Key.Type.LANGUAGE || (key.type == Key.Type.SPACE && !globeVisible)
+
+    /** Holds [index] as a long press would, for an accessibility long click; false if holding it does nothing. */
+    internal fun hold(index: Int): Boolean {
+        val key = frame?.keys?.getOrNull(index)?.key ?: return false
+        if (!holds(key)) return false
+        onHold(key)
+        return true
+    }
+
+    internal fun hasHoldAction(index: Int): Boolean = frame?.keys?.getOrNull(index)?.key?.let(::holds) == true
 
     /** Commits [index] as a tap would; used by accessibility clicks and touch exploration. */
     internal fun typeKey(index: Int) {
@@ -271,7 +317,11 @@ class KeyboardView(context: Context) : View(context) {
     private fun place() {
         val l = keyboardLayout
         frame =
-            if (l != null && width > 0) KeyboardGeometry.place(l, width.toFloat(), density, pitch, keyboardTop.toFloat(), layer) else null
+            if (l != null && width > 0) {
+                KeyboardGeometry.place(l, width.toFloat(), density, pitch, keyboardTop.toFloat(), layer, globeVisible)
+            } else {
+                null
+            }
         fitLabels()
         invalidate()
     }
@@ -292,6 +342,15 @@ class KeyboardView(context: Context) : View(context) {
             val fit = minOf(1f, (placed.plate.width() - labelPadding * 2) / width, (placed.plate.height() - labelPadding * 2) / height)
             paint.textSize * fit
         }
+        val space = f.keys.firstOrNull { it.key.type == Key.Type.SPACE }
+        val l = keyboardLayout
+        spaceLabel =
+            if (space == null || l == null) {
+                ""
+            } else {
+                val max = space.plate.width() - labelPadding * 2
+                SpaceLabel.fit(named(l.nameKey) ?: l.language, l.shortNameKey?.let(::named), max, p.keyHint::measureText)
+            }
     }
 
     internal fun labelSize(index: Int) = labelSizes[index]
@@ -301,10 +360,11 @@ class KeyboardView(context: Context) : View(context) {
         val f = frame ?: return false
         val p = paints ?: return false
         val placed = f.keys[index]
-        val paint = labelPaint(placed.key, p)
+        val space = placed.key.type == Key.Type.SPACE
+        val paint = if (space) p.keyHint else labelPaint(placed.key, p)
         val base = paint.textSize
-        paint.textSize = labelSizes[index]
-        val w = paint.measureText(displayLabel(placed.key))
+        if (!space) paint.textSize = labelSizes[index]
+        val w = paint.measureText(if (space) spaceLabel else displayLabel(placed.key))
         val cy = placed.plate.centerY()
         val baseline = cy - (paint.ascent() + paint.descent()) / 2
         out.set(placed.plate.centerX() - w / 2, baseline + paint.ascent(), placed.plate.centerX() + w / 2, baseline + paint.descent())
@@ -329,6 +389,14 @@ class KeyboardView(context: Context) : View(context) {
 
                 key.type == Key.Type.ENTER -> {
                     painter.enter(canvas, placed.plate, enterAction.icon, p)
+                }
+
+                key.type == Key.Type.LANGUAGE -> {
+                    painter.globe(canvas, placed.plate, p)
+                }
+
+                key.type == Key.Type.SPACE -> {
+                    if (spaceLabel.isNotEmpty()) painter.label(canvas, placed.plate, spaceLabel, p.keyHint)
                 }
 
                 key.label.isNotEmpty() -> {
@@ -359,6 +427,7 @@ class KeyboardView(context: Context) : View(context) {
                     // Another finger while alternatives are open: they close, nothing is committed.
                     val dropped = longPress.isOpen && tracker.drop(longPressPointer)
                     closeLongPress()
+                    swipePointer = NONE
                     val i = event.actionIndex
                     val index = f.keyAt(event.getX(i), event.getY(i))
                     val down = tracker.down(event.getPointerId(i), index)
@@ -367,6 +436,11 @@ class KeyboardView(context: Context) : View(context) {
                         tracker.cancelAll()
                     } else if (index >= 0) {
                         pressed(index, event.getPointerId(i), f)
+                        if (languageSwipe && f.keys[index].key.type == Key.Type.SPACE) {
+                            swipePointer = event.getPointerId(i)
+                            swipeX = event.getX(i)
+                            swipeY = event.getY(i)
+                        }
                     }
                     down || dropped
                 }
@@ -379,6 +453,13 @@ class KeyboardView(context: Context) : View(context) {
                             val before = longPress.selected
                             longPress.move(event.getX(i), event.getY(i))
                             any = longPress.selected != before || any
+                        } else if (id == swipePointer && swiped(event.getX(i), event.getY(i))) {
+                            // One switch per swipe; the space is not typed.
+                            swipePointer = NONE
+                            tracker.drop(id)
+                            closeLongPress()
+                            onSpaceSwipe(if (event.getX(i) > swipeX) 1 else -1)
+                            any = true
                         } else {
                             any = tracker.move(id, f.keyAt(event.getX(i), event.getY(i))) || any
                         }
@@ -389,6 +470,7 @@ class KeyboardView(context: Context) : View(context) {
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> {
                     val i = event.actionIndex
                     val id = event.getPointerId(i)
+                    if (id == swipePointer) swipePointer = NONE
                     if (longPress.isOpen && id == longPressPointer) {
                         tracker.drop(id)
                         val item = longPress.lift(event.getX(i), event.getY(i))
@@ -401,6 +483,7 @@ class KeyboardView(context: Context) : View(context) {
                 }
 
                 MotionEvent.ACTION_CANCEL -> {
+                    swipePointer = NONE
                     val open = longPress.isOpen
                     closeLongPress()
                     tracker.cancelAll() || open
@@ -422,7 +505,7 @@ class KeyboardView(context: Context) : View(context) {
             repeatIndex = index
             repeatHandler.postDelayed(repeat, ViewConfiguration.getKeyRepeatTimeout().toLong())
         }
-        if (key.longPress.isNotEmpty()) {
+        if (key.longPress.isNotEmpty() || holds(key)) {
             repeatHandler.removeCallbacks(longPressTimer)
             longPressIndex = index
             longPressPointer = pointer
@@ -436,9 +519,25 @@ class KeyboardView(context: Context) : View(context) {
         val index = longPressIndex
         if (index == NONE || !tracker.isPressed(index)) return
         val placed = f.keys[index]
+        if (placed.key.longPress.isEmpty()) {
+            // A hold action: the key is released without typing.
+            tracker.drop(longPressPointer)
+            if (swipePointer == longPressPointer) swipePointer = NONE
+            longPressIndex = NONE
+            longPressPointer = NONE
+            invalidate()
+            onHold(placed.key)
+            return
+        }
         longPress.open(index, cased(placed.key.longPress), placed.plate, placed.hit, width.toFloat())
         invalidate()
         accessibility.contentChanged()
+    }
+
+    /** Whether the finger moved from where it went down on space past the touch slop, mostly sideways. */
+    private fun swiped(x: Float, y: Float): Boolean {
+        val dx = abs(x - swipeX)
+        return dx > touchSlop && dx >= abs(y - swipeY)
     }
 
     /** Hold on delete repeats with the system timings (typing/R6); the lift after repeats types nothing. */
@@ -462,6 +561,7 @@ class KeyboardView(context: Context) : View(context) {
     }
 
     private fun cancelTouches() {
+        swipePointer = NONE
         tracker.cancelAll()
         stopRepeat()
         closeLongPress()
@@ -469,7 +569,7 @@ class KeyboardView(context: Context) : View(context) {
 
     private fun kind(key: Key) = when (key.type) {
         Key.Type.CHARACTER, Key.Type.SPACE -> KeyKind.CHARACTER
-        Key.Type.SHIFT, Key.Type.DELETE, Key.Type.LAYER -> KeyKind.FUNCTION
+        Key.Type.SHIFT, Key.Type.DELETE, Key.Type.LAYER, Key.Type.LANGUAGE -> KeyKind.FUNCTION
         Key.Type.ENTER -> KeyKind.ACTION
     }
 

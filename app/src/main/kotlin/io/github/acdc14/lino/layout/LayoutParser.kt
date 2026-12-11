@@ -20,6 +20,12 @@ object LayoutParser {
     private fun parse(language: String, json: JSONObject): LayoutResult {
         if (json.opt(LANGUAGE) != language) return LayoutResult.Invalid(LayoutError.LANGUAGE_MISMATCH)
         val name = (json.opt(NAME) as? String)?.takeIf { it.isNotBlank() } ?: return LayoutResult.Invalid(LayoutError.MISSING_NAME)
+        val shortName =
+            if (json.has(SHORT_NAME)) {
+                (json.opt(SHORT_NAME) as? String)?.takeIf { it.isNotBlank() } ?: return LayoutResult.Invalid(LayoutError.MISSING_NAME)
+            } else {
+                null
+            }
         val letters = when (val r = rows(json.opt(ROWS))) {
             is RowsOrError.Ok -> r.rows
             is RowsOrError.Error -> return LayoutResult.Invalid(r.error)
@@ -42,7 +48,7 @@ object LayoutParser {
             rows.flatten().all { it.target == null || it.target == Layer.LETTERS || it.target in layers }
         }
         if (!targetsKnown) return LayoutResult.Invalid(LayoutError.UNKNOWN_LAYER)
-        return LayoutResult.Valid(Layout(language, name, letters, layers))
+        return LayoutResult.Valid(Layout(language, name, letters, layers, shortName))
     }
 
     private sealed interface RowsOrError {
@@ -119,6 +125,7 @@ object LayoutParser {
 
     private const val LANGUAGE = "language"
     private const val NAME = "name"
+    private const val SHORT_NAME = "shortName"
     private const val ROWS = "rows"
     private const val TYPE = "type"
     private const val LABEL = "label"

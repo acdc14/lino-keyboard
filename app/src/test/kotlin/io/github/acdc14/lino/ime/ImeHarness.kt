@@ -9,8 +9,10 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnectionWrapper
+import io.github.acdc14.lino.language.ActiveLanguage
 import io.github.acdc14.lino.layout.Key
 import java.time.Duration
+import java.util.concurrent.Executor
 import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
 
@@ -63,19 +65,33 @@ class FakeField : InputConnectionWrapper(null, false) {
     }
 }
 
-/** The service with its keyboard laid out at 360 dp and a fake text field. */
-class ImeHarness(info: EditorInfo? = textField()) {
+/**
+ * The service with its keyboard laid out at 360 dp and a fake text field; [configure] runs before the first show.
+ * [languages] are stored as the enabled list (es and en, as 006's ACs assume); null stores none (the default, languages/R1).
+ */
+class ImeHarness(
+    info: EditorInfo? = textField(),
+    languages: List<String>? = BOTH_LANGUAGES,
+    configure: LinoInputMethodService.() -> Unit = {}
+) {
     val service: LinoInputMethodService = Robolectric.buildService(LinoInputMethodService::class.java).create().get()
     val view = service.onCreateInputView() as KeyboardView
     val input = FakeField()
     val text: String get() = input.text.toString()
     var now = 0L
     val announcements = mutableListOf<String>()
+    var pickerShown = 0
 
     init {
         service.connection = { input }
         service.clock = { now }
         service.announce = { announcements += it }
+        service.prefsWriter = Executor(Runnable::run)
+        languages?.let { service.prefs.putString(LinoInputMethodService.KEY_ENABLED, it.joinToString(ActiveLanguage.SEPARATOR)) }
+        service.showPicker = { pickerShown++ }
+        service.touchExploration = { false }
+        service.offerSwitching = { false }
+        service.configure()
         service.onStartInputView(info, false)
         layOut(view)
     }
@@ -103,6 +119,16 @@ class ImeHarness(info: EditorInfo? = textField()) {
         val key = view.frame!!.keys[indexOfLabel(label)]
         touch(MotionEvent.ACTION_DOWN, 0, key.plate.centerX(), key.plate.centerY())
         touch(MotionEvent.ACTION_UP, 0, key.plate.centerX(), key.plate.centerY())
+    }
+
+    /** Swipes on the space bar from its center by [dx] px, in [steps] moves, and lifts. */
+    fun swipeSpace(dx: Float, steps: Int = 4) {
+        val key = view.frame!!.keys[index(Key.Type.SPACE)].plate
+        val x = key.centerX()
+        val y = key.centerY()
+        touch(MotionEvent.ACTION_DOWN, 0, x, y)
+        for (i in 1..steps) touch(MotionEvent.ACTION_MOVE, 0, x + dx * i / steps, y)
+        touch(MotionEvent.ACTION_UP, 0, x + dx, y)
     }
 
     /** Runs the main looper's delayed work for [ms] (long-press and repeat timers). */
@@ -146,6 +172,7 @@ class ImeHarness(info: EditorInfo? = textField()) {
 
     companion object {
         const val WIDTH_DP = 360
+        val BOTH_LANGUAGES = listOf("es", "en")
 
         fun textField() = EditorInfo().apply { inputType = InputType.TYPE_CLASS_TEXT }
 

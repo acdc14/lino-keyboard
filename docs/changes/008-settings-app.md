@@ -1,7 +1,7 @@
 # 008 Settings app · settings · M
 
 Goal: A small Compose settings app to set up the keyboard and choose languages, look, feedback and typing options, persisted and applied the next time the keyboard shows.
-Depends on: theme/R4, theme/R5, theme/R6, editing/R2, editing/R3, editing/R4, languages/R4, languages/R6
+Depends on: theme/R4, theme/R5, theme/R6, editing/R2, editing/R3, editing/R4, languages/R1, languages/R4, languages/R6
 Out of scope: autocorrect toggle (012), word learning section (013), gesture toggles (014: two rows in Typing; the cursor-on-space toggle also decides the space swipe and the globe, languages/R3 and R6), privacy notice text (015), in-app UI language picker on Android 10–12.
 Verify: local (needs: KVM emulator)
 
@@ -17,7 +17,7 @@ ADDED settings/R3 Preferences (one versioned store, languages/R4; unknown or inv
 
 | Setting | Values | Default |
 |---|---|---|
-| Languages | es, en (at least one) | both |
+| Languages | es, en (at least one) | the device language if supported, else en (languages/R1) |
 | Theme | system, light, dark | system |
 | Palette | Lino, dynamic (API 31+), extras (theme/R2) | Lino |
 | Sound | system, on, off | system |
@@ -30,7 +30,7 @@ ADDED settings/R3 Preferences (one versioned store, languages/R4; unknown or inv
 | Keyboard height | low, normal, high (row pitch, theme/R1) | normal |
 | Long-press delay | short, normal, long (editing/R2) | normal |
 
-- AC1 Empty store → every default above · test: app/src/test/kotlin/io/github/acdc14/lino/settings/SettingsRepositoryTest.kt "defaults"
+- AC1 Empty store → every default above; Languages: device es → only es, device de → only en · test: app/src/test/kotlin/io/github/acdc14/lino/settings/SettingsRepositoryTest.kt "defaults"
 - AC2 Invalid stored value for a key → that key's default, others kept · test: app/src/test/kotlin/io/github/acdc14/lino/settings/SettingsRepositoryTest.kt "invalid value falls back per key"
 - AC3 Unchecking the last enabled language → not allowed, message says why · test: app/src/test/kotlin/io/github/acdc14/lino/settings/LanguagesSettingTest.kt "last language cannot be disabled"
 - AC4 Dynamic on API 30 → not listed · test: app/src/test/kotlin/io/github/acdc14/lino/settings/AppearanceSettingTest.kt "dynamic hidden below 31"
@@ -48,7 +48,7 @@ ADDED settings/R4 The keyboard applies the settings the next time it is shown: t
 - AC1 Each setting changed → the keyboard's state at next show reflects it · test: app/src/test/kotlin/io/github/acdc14/lino/ime/SettingsApplyTest.kt "keyboard applies settings on show"
 - AC2 Vibration on with system haptics off → vibrates with the chosen effect; sound off with system sounds on → silent · test: app/src/test/kotlin/io/github/acdc14/lino/ime/FeedbackTest.kt "overrides beat system settings"
 - AC3 E2E: set dark theme and palette, restart the IME process → keyboard drawn with them · test: app/src/androidTest/kotlin/io/github/acdc14/lino/e2e/SettingsE2ETest.kt "settings and theme persist after restart"
-- AC4 Only one language enabled → at next show the globe is visible and a tap opens the system picker · test: app/src/test/kotlin/io/github/acdc14/lino/language/GlobeVisibilityTest.kt "single language globe opens picker"
+- AC4 Languages changed from es and en back to only one → at next show the globe follows languages/R6 for one language (hidden, unless the system asks to offer switching) · test: app/src/test/kotlin/io/github/acdc14/lino/ime/SettingsApplyTest.kt "single language globe follows system on show"
 - AC5 Keyboard height high and number row on at 360 dp → keys still ≥ 32 × 48 dp hit area, nothing clipped · test: app/src/test/kotlin/io/github/acdc14/lino/layout/KeyGeometryTest.kt "heights and number row keep minimum size"
 
 ADDED settings/R5 Localization: UI in en and es, device language with en fallback; on Android 13+ the system per-app language setting lists both (`locales_config`). Language names shown in their own language.
@@ -64,7 +64,7 @@ ADDED settings/R7 Accessibility and look: every control labeled, touch targets �
 
 ## Security
 - New permission `VIBRATE` (normal, install-time) for the vibration "on" override; no runtime permissions.
-- New dependencies, in the stack (`decisions.md`): Compose BOM, Material 3, Activity Compose, DataStore, AndroidX test accessibility checks (test only); versions and licenses in the PR.
+- New dependencies, in the stack (`decisions.md`): Compose BOM, Material 3, Activity Compose, AndroidX test accessibility checks (test only); versions and licenses in the PR.
 - Settings data: low sensitivity, already in the inventory; excluded from backups (project/R2).
 
 ## Mockup
@@ -74,7 +74,7 @@ ADDED settings/R7 Accessibility and look: every control labeled, touch targets �
  │ Lino is not enabled yet         │
  │ [ Enable Lino Keyboard ]        │
  └─────────────────────────────────┘
- Languages        Español, English ›     (sub-screen: one row per language ☑)
+ Languages        English ›              (default: device language only; sub-screen: one row per language ☐/☑)
  Appearance       Theme: System ›   Palette: ● Lino ›  (sub-screen: previews)
  Typing           Auto-capitalization      (o)
                   Double space → period    (o)
@@ -99,6 +99,7 @@ security ✓ new permission and dependencies · ui ✓ new screens · data ✓ s
 - data [!] deletes or transforms existing data → no.
 - Vibration intensity maps to the platform's predefined effects (tick, click, heavy click; API 29+).
 - Settings are applied on next show, not live while the keyboard is open.
+- The Languages key is stored only once the user changes it; until then the default follows the device language (languages/R1). Enabling a second language here is the only way to get the globe cycle and the language swipe.
 
 ## Plan
 1. Settings repository over the prefs store; schema with defaults and validation.

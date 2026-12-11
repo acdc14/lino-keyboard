@@ -20,8 +20,8 @@ ADDED gestures/R2 Delete words by swiping: while its setting is on, sliding left
 
 ADDED gestures/R3 Settings in the Typing section, one per gesture: "Move cursor with space" (default on) and "Delete words by swiping from delete" (default off). They don't interact: different start keys. Turning "Move cursor with space" off makes space swipes switch language and hides the globe (languages/R6). Both gestures are ignored while touch exploration (TalkBack) is on, so explore-by-touch keeps working.
 - AC1 Empty store → cursor gesture on, delete gesture off · test: app/src/test/kotlin/io/github/acdc14/lino/settings/SettingsRepositoryTest.kt "gesture defaults"
-- AC2 Cursor gesture off → globe hidden at next show; on → globe visible · test: app/src/test/kotlin/io/github/acdc14/lino/language/GlobeVisibilityTest.kt "globe follows cursor gesture setting"
-- AC3 Touch exploration on → both gestures ignored, globe visible · test: app/src/test/kotlin/io/github/acdc14/lino/gestures/SpaceSwipeTest.kt "off with touch exploration"
+- AC2 es and en enabled, cursor gesture off → globe hidden at next show; on → globe visible · test: app/src/test/kotlin/io/github/acdc14/lino/language/GlobeVisibilityTest.kt "globe follows cursor gesture setting"
+- AC3 es and en enabled, touch exploration on → both gestures ignored, globe visible · test: app/src/test/kotlin/io/github/acdc14/lino/gestures/SpaceSwipeTest.kt "off with touch exploration"
 - AC5 Settings rows at 360 dp, en and es, light and dark · manual: captures in `.evidence/014/`
 
 ## Lenses

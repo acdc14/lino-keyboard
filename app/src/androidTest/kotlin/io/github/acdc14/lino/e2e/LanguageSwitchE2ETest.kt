@@ -1,0 +1,57 @@
+package io.github.acdc14.lino.e2e
+
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.Until
+import io.github.acdc14.lino.R
+import io.github.acdc14.lino.ime.LinoInputMethodService
+import io.github.acdc14.lino.language.ActiveLanguage
+import io.github.acdc14.lino.prefs.PrefsStore
+import java.io.File
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** Type and switch language; the choice survives a keyboard restart (006, languages/R4). */
+@RunWith(AndroidJUnit4::class)
+class LanguageSwitchE2ETest {
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val device = UiDevice.getInstance(instrumentation)
+    private val context = instrumentation.targetContext
+    private val keyboard = KeyboardDriver(device, context)
+    private val space = context.getString(R.string.KEY_SPACE)
+
+    @Test
+    fun typeAndSwitchLanguagePersists() {
+        // One language is enabled by default (languages/R1): enable es and en with no keyboard bound,
+        // so the next one reads them.
+        device.executeShellCommand("ime disable $LINO_ID")
+        PrefsStore(File(context.filesDir, LinoInputMethodService.PREFS_FILE), Runnable::run)
+            .putString(LinoInputMethodService.KEY_ENABLED, listOf("es", "en").joinToString(ActiveLanguage.SEPARATOR))
+        keyboard.open()
+        // Only es has ñ: start in es whatever an earlier run left active.
+        if (!keyboard.has(ENYE)) keyboard.swipeSpace(space)
+        keyboard.waitKey(ENYE, shown = true)
+        keyboard.type("hola")
+        keyboard.swipeSpace(space)
+        keyboard.waitKey(ENYE, shown = false)
+        keyboard.type("hi")
+        keyboard.waitText("field_text", "holahi")
+
+        // The keyboard runs in the instrumented process, which the test can't kill: unbinding the
+        // input method destroys the service, and selecting it again starts a new one.
+        device.executeShellCommand("ime disable $LINO_ID")
+        assertTrue("keyboard still shown", device.wait(Until.gone(By.res(KeyboardDriver.PACKAGE, "keyboard")), KeyboardDriver.TIMEOUT_MS))
+        selectLino(device)
+        device.findObject(By.res(KeyboardDriver.PACKAGE, "field_text")).click()
+        keyboard.waitKey("q", shown = true)
+        assertTrue("es layout shown after restart", !keyboard.has(ENYE))
+        keyboard.waitText("field_text", "holahi")
+    }
+
+    private companion object {
+        const val ENYE = "ñ"
+    }
+}

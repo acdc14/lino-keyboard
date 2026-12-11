@@ -8,6 +8,7 @@ import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import java.util.regex.Pattern
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 
 /** Drives the real keyboard through its accessibility nodes (typing/R10): one node per key, by label. */
 class KeyboardDriver(private val device: UiDevice, private val context: Context) {
@@ -19,10 +20,11 @@ class KeyboardDriver(private val device: UiDevice, private val context: Context)
         device.waitForIdle()
     }
 
+    private fun pattern(label: String) = Pattern.compile(Pattern.quote(label), Pattern.CASE_INSENSITIVE or Pattern.UNICODE_CASE)
+
     /** Screen bounds of the key read as [label] (letters in either case). */
     fun key(label: String): Rect {
-        val pattern = Pattern.compile(Pattern.quote(label), Pattern.CASE_INSENSITIVE)
-        val node = device.wait(Until.findObject(By.pkg(PACKAGE).desc(pattern)), TIMEOUT_MS)
+        val node = device.wait(Until.findObject(By.pkg(PACKAGE).desc(pattern(label))), TIMEOUT_MS)
         assertNotNull("no key \"$label\"", node)
         return node.visibleBounds
     }
@@ -34,6 +36,22 @@ class KeyboardDriver(private val device: UiDevice, private val context: Context)
 
     fun type(text: String) = text.forEach { tap(it.toString()) }
 
+    /** Whether a key read as [label] is shown now. */
+    fun has(label: String): Boolean = device.hasObject(By.pkg(PACKAGE).desc(pattern(label)))
+
+    /** Waits until the key read as [label] is shown ([shown]) or gone. */
+    fun waitKey(label: String, shown: Boolean) {
+        val selector = By.pkg(PACKAGE).desc(pattern(label))
+        val done = device.wait(if (shown) Until.hasObject(selector) else Until.gone(selector), TIMEOUT_MS)
+        assertTrue("key \"$label\" ${if (shown) "not shown" else "still shown"}", done)
+    }
+
+    /** Swipes along the space bar, read as [spaceLabel], from its center a quarter of its width to the right. */
+    fun swipeSpace(spaceLabel: String) {
+        val space = key(spaceLabel)
+        device.swipe(space.centerX(), space.centerY(), space.centerX() + space.width() / 4, space.centerY(), SWIPE_STEPS)
+    }
+
     fun waitText(id: String, text: String) {
         val found = device.wait(Until.findObject(By.res(PACKAGE, id).text(text)), TIMEOUT_MS)
         assertNotNull("$id shows: ${device.findObject(By.res(PACKAGE, id))?.text}", found)
@@ -42,5 +60,6 @@ class KeyboardDriver(private val device: UiDevice, private val context: Context)
     companion object {
         const val PACKAGE = "io.github.acdc14.lino"
         const val TIMEOUT_MS = 10_000L
+        const val SWIPE_STEPS = 10
     }
 }

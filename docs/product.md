@@ -32,7 +32,7 @@ Android phones only, minSdk 29 (Android 10) · design width 360 px · fully offl
 No auth · single user, not multi-tenant · data only on the device, excluded from system backups · typed text is never stored or sent · personal data: learned words (opt-in) and recent emoji · GDPR (details in `security.md`).
 
 ## Stack
-Kotlin, custom Canvas keyboard view, Jetpack Compose Material 3 for settings, DataStore, Room, Gradle (version catalog + dependency locking), JDK + Android SDK + emulator pinned in Docker, Android Lint + ktlint, JUnit + Robolectric, UiAutomator. Exact versions pinned in 001. (Options and why in `decisions.md`.)
+Kotlin, custom Canvas keyboard view, Jetpack Compose Material 3 for settings, a small JSON preferences store of our own, Room, Gradle (version catalog + dependency locking), JDK + Android SDK + emulator pinned in Docker, Android Lint + ktlint, JUnit + Robolectric, UiAutomator. Exact versions pinned in 001. (Options and why in `decisions.md`.)
 
 ## Distribution
 Google Play (one-time 25 USD developer account) + signed APK in GitHub Releases. No server.

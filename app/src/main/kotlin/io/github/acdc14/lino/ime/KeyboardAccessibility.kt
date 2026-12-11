@@ -12,7 +12,8 @@ import android.view.accessibility.AccessibilityNodeProvider
 /**
  * TalkBack basics (typing/R10): each key is a virtual node with a localized label; a click on a
  * node types its key; with touch exploration on, a key types when the finger lifts on it.
- * Keys with alternatives take a long click that opens them as nodes of their own (editing/R2).
+ * Keys with alternatives take a long click that opens them as nodes of their own (editing/R2);
+ * keys with a hold action (globe, space without globe) take one that performs it (languages/R2, R6).
  */
 class KeyboardAccessibility(private val view: KeyboardView) : AccessibilityNodeProvider() {
     private val manager = view.context.getSystemService(AccessibilityManager::class.java)
@@ -43,7 +44,8 @@ class KeyboardAccessibility(private val view: KeyboardView) : AccessibilityNodeP
             isVisibleToUser = true
             isAccessibilityFocused = focused == virtualViewId
             addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK)
-            if (placed.key.longPress.isNotEmpty()) addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_LONG_CLICK)
+            val longClick = placed.key.longPress.isNotEmpty() || view.hasHoldAction(virtualViewId)
+            if (longClick) addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_LONG_CLICK)
             addAction(
                 if (focused == virtualViewId) {
                     AccessibilityNodeInfo.AccessibilityAction.ACTION_CLEAR_ACCESSIBILITY_FOCUS
@@ -82,9 +84,10 @@ class KeyboardAccessibility(private val view: KeyboardView) : AccessibilityNodeP
             }
 
             AccessibilityNodeInfo.ACTION_LONG_CLICK -> {
-                if (!view.openAlternatives(virtualViewId)) return false
+                val opened = view.openAlternatives(virtualViewId)
+                if (!opened && !view.hold(virtualViewId)) return false
                 send(virtualViewId, AccessibilityEvent.TYPE_VIEW_LONG_CLICKED)
-                contentChanged()
+                if (opened) contentChanged()
                 true
             }
 

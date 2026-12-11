@@ -32,6 +32,8 @@
 | 2026-12-10 | Performance reference device: the owner's phone (wireless debugging) | The owner's phone; 016 measures every target on it | – |
 | 2026-12-10 | E2E in CI on demand (`SETOUT_E2E=on-demand`): label `e2e` on a PR, Run workflow, and always on the release PR; otherwise Verify runs `tools/e2e.sh` locally for changes that touch a critical flow | Private repo: each emulator run costs ~10 of 2000 free CI minutes a month; locally it takes under a minute | every-pr; local only |
 | 2026-12-10 | Enter key shows only its action icon; the action name (typing/R7 "label") is its TalkBack label, not visible text | Owner's choice; matches common keyboards and keeps the key uncluttered at 360 dp | Icon plus visible text |
+| 2026-12-11 | Preferences: our own versioned JSON store (`prefs/PrefsStore`: org.json, temp + rename, `.bak`, `version`, read synchronously at keyboard start, writes on a background thread) instead of DataStore | No new dependency; a synchronous read gives the first layout without waiting; `.bak` and validation as code.md asks | DataStore Preferences (new dependency, async-only reads, `.bak` by hand) |
+| 2026-12-11 | Only one language enabled by default: the device language if supported, else en; others are enabled by hand in settings (008) | Cycling through every supported language would be impractical as more are added | All supported languages (es, en) enabled by default |
 
 ## Exceptions
 

@@ -76,6 +76,14 @@ class KeyboardAccessibilityTest {
     }
 
     @Test
+    fun `language switch is announced`() {
+        RuntimeEnvironment.setQualifiers("es")
+        val ime = ImeHarness()
+        ime.swipeSpace(ime.view.width / 4f)
+        assertEquals("English", ime.announcements.last())
+    }
+
+    @Test
     fun `symbol pages have labels`() {
         RuntimeEnvironment.setQualifiers("es")
         val ime = ImeHarness()

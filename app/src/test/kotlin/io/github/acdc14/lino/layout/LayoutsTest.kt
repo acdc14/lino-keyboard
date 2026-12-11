@@ -27,13 +27,13 @@ class LayoutsTest {
             assertEquals("zxcvbnm", outputs(rows[2]))
             assertEquals(Key.Type.DELETE, rows[2].last().type)
             assertEquals(
-                listOf(Key.Type.LAYER, Key.Type.CHARACTER, Key.Type.SPACE, Key.Type.CHARACTER, Key.Type.ENTER),
+                listOf(Key.Type.LAYER, Key.Type.CHARACTER, Key.Type.LANGUAGE, Key.Type.SPACE, Key.Type.CHARACTER, Key.Type.ENTER),
                 rows[3].map { it.type }
             )
             assertEquals(Layer.SYMBOLS, rows[3][0].target)
             assertEquals(",", rows[3][1].output)
-            assertEquals(".", rows[3][3].output)
-            val space = rows[3][2]
+            assertEquals(".", rows[3][4].output)
+            val space = rows[3][3]
             assertTrue(rows.flatten().all { it === space || it.width < space.width })
         }
     }

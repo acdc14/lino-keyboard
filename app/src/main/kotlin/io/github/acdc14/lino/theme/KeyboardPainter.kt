@@ -81,6 +81,17 @@ class KeyboardPainter(private val density: Float) {
         }
     }
 
+    /** The globe key's glyph (languages/R2): an outlined globe with a meridian and the equator. */
+    fun globe(canvas: Canvas, bounds: RectF, p: PaintSet) {
+        val r = minOf(bounds.width(), bounds.height()) * ICON_FRACTION / 2
+        val cx = bounds.centerX()
+        val cy = bounds.centerY()
+        canvas.drawCircle(cx, cy, r, p.iconStroke)
+        rect.set(cx - r * MERIDIAN, cy - r, cx + r * MERIDIAN, cy + r)
+        canvas.drawOval(rect, p.iconStroke)
+        canvas.drawLine(cx - r, cy, cx + r, cy, p.iconStroke)
+    }
+
     /** Draws [icon] centered on an action key plate, in the on-accent color. */
     fun enter(canvas: Canvas, bounds: RectF, icon: EnterIcon, p: PaintSet) {
         val s = minOf(bounds.width(), bounds.height()) * ICON_FRACTION
@@ -247,6 +258,7 @@ class KeyboardPainter(private val density: Float) {
         const val DIAGONAL = 0.7071f
         const val SEND_NOTCH = 0.25f
         const val DONE_KNEE = 0.15f
+        const val MERIDIAN = 0.45f
         const val POPUP_WIDTH = 1.25f
         const val POPUP_RISE = 1.15f
         const val INDICATOR_DP = 2f

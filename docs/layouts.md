@@ -1,6 +1,6 @@
 # Keyboard layouts
 
-One JSON file per language in `app/src/main/assets/layouts/<language>.json` (ISO 639-1 code). The keyboard picks the file for the device language, else `en`. Adding a language = its layout file + a `LANGUAGE_NAME_<CODE>` string in `values/` and `values-es/` (the name in its own language); no code changes.
+One JSON file per language in `app/src/main/assets/layouts/<language>.json` (ISO 639-1 code). The keyboard shows the active language (the device language the first time, if enabled; then the last one chosen), else `en`. Adding a language = its layout file + a `LANGUAGE_NAME_<CODE>` string in `values/` and `values-es/` (the name in its own language); no code changes.
 
 ```json
 {
@@ -21,10 +21,11 @@ One JSON file per language in `app/src/main/assets/layouts/<language>.json` (ISO
 | Field | Required | Default | Notes |
 |---|---|---|---|
 | `language` | yes | – | must match the file name |
-| `name` | yes | – | string key of the language name |
+| `name` | yes | – | string key of the language name, shown on the space bar |
+| `shortName` | no | – | string key of a shorter name, used when `name` doesn't fit the space bar (then it is cut with "…") |
 | `rows` | yes | – | non-empty rows of keys: the letters page |
 | `layers` | no | – | other pages by name: `symbols`, `symbols2`; each has as many rows as `rows` (005) |
-| `type` | yes | – | `character`, `space`, `shift`, `delete`, `enter`, `layer` |
+| `type` | yes | – | `character`, `space`, `shift`, `delete`, `enter`, `layer`, `language` (the globe: next language, hold for the system keyboard picker; hidden while the swipe on space switches language, and the row's space takes its width) |
 | `to` | `layer` | – | page the key opens: `letters` or a page in `layers` |
 | `output` | `character` | – | text committed on tap |
 | `label` | no | `output` (characters), empty | drawn on the key |

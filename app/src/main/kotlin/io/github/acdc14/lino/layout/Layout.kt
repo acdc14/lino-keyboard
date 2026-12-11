@@ -8,7 +8,9 @@ data class Layout(
     val language: String,
     val nameKey: String,
     val rows: List<List<Key>>,
-    val layers: Map<Layer, List<List<Key>>> = emptyMap()
+    val layers: Map<Layer, List<List<Key>>> = emptyMap(),
+    /** String key of a shorter name for the space bar, when the full one may not fit (languages/R2). */
+    val shortNameKey: String? = null
 ) {
     /** The rows of [layer]; letters when the layout has no such layer. */
     fun rows(layer: Layer): List<List<Key>> = if (layer == Layer.LETTERS) rows else layers[layer] ?: rows
@@ -45,7 +47,10 @@ data class Key(
         SHIFT("shift"),
         DELETE("delete"),
         ENTER("enter"),
-        LAYER("layer")
+        LAYER("layer"),
+
+        /** The globe key: next language on tap, system keyboard picker on hold (languages/R2). */
+        LANGUAGE("language")
         ;
 
         companion object {
