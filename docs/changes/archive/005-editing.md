@@ -54,7 +54,7 @@ security ✗ reuses typing/R1's EditorInfo handling · ui ✓ new layer, popups 
   - Long press: a second finger closes the popup without committing; a rollover before the delay types both keys. Alternatives follow shift (`Ñ`).
   - Auto caps: tapping an automatic shift off and on again within the double-tap timeout locks caps, as with a manual shift.
 - Verify (local, KVM reference AVD 360 dp):
-  - `tools/e2e.sh`: fails at the first-show-after-boot step ("keyboard not shown in 20s"), 3/3 here and 1/1 on `main`: escaped from 018, out of scope, tracked as 019. With that step skipped the instrumentation tests pass (OK, 5 tests).
+  - `tools/e2e.sh`: fails at the first-show-after-boot step ("keyboard not shown in 20s"), 3/3 here and 1/1 on `main`: escaped from 018, out of scope, tracked as 022 (opened as 019). With that step skipped the instrumentation tests pass (OK, 5 tests).
   - R2 AC5, en: long-press popups of `a` (left edge), `o` (right edge, top row, rises over the app) and `.` (9 items, one row, ends at the right edge), light and dark: all fully visible, first item preselected. Captures in `.evidence/005/en-*.png`.
   - R2 AC5, es (emulator booted with `-change-locale es-ES`, so no reboot with Lino selected): same keys, light and dark; with ñ in row 2 the `a` popup sits flush on the left edge and stays fully visible. Captures in `.evidence/005/es-*.png`.
 - Review:

@@ -66,7 +66,7 @@ instrument() {
   fi
 }
 # Reboots and waits for the home screen; the emulator's System UI "not responding" dialog, which can
-# appear after a boot and hold the focus, is closed (019).
+# appear after a boot and hold the focus, is closed (022).
 reboot_to_home() {
   adb reboot
   if ! timeout "$BOOT_TIMEOUT_S" bash -c 'adb wait-for-device; until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]; do sleep 2; done'; then
@@ -89,7 +89,7 @@ reboot_to_home() {
   done
 }
 
-# The first keyboard show after a boot with Lino selected (018, 019) can only be checked before any
+# The first keyboard show after a boot with Lino selected (018, 022) can only be checked before any
 # instrumentation runs: `am instrument` force-stops the keyboard's package. The es-ES boot comes
 # first, so the en-US one leaves the locale as the instrumentation tests expect.
 # adb root drops the connection while adbd restarts; retry until the shell runs as root.

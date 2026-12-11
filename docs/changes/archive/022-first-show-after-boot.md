@@ -1,4 +1,4 @@
-# 019 Keyboard shown on the first field after a boot · typing · M
+# 022 Keyboard shown on the first field after a boot · typing · M
 
 Goal: After a device boot with Lino selected, the first text field the user focuses gets the keyboard, and the E2E tells a slow first show from a missing one (escaped defect found while verifying 005).
 Depends on: typing/R11
@@ -59,3 +59,4 @@ security ✗ no input, permission, data or network change · ui ✓ whether the 
   - ui PASS: no app/src/main or user-facing change; debug host and E2E scripts only; AC evidence is text, as nothing visual changed.
   - performance PASS: no production path touched, R12 untouched; 5 s framed as functional; bounded waits (the unbounded `adb wait-for-device` in the root retries was then bounded, b41ae67).
   - testing CONCERNS: (1) scripts changed after the 3/3, so re-run once on b41ae67 (OK, above); (2) the "shown late" branch of AC4 never ran for real, only "never shown"; accepted for E2E tooling.
+- Renumbered 2026-12-11 from 019 to 022: 019–021 were already taken by open PRs (#15–#17). Commits and PR #21 still say 019.
