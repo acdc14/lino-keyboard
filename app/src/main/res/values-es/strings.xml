@@ -22,6 +22,9 @@
     <string name="KEY_NEXT">Siguiente</string>
     <string name="KEY_PREVIOUS">Anterior</string>
     <string name="KEY_DONE">Listo</string>
+    <string name="KEY_SYMBOLS">Símbolos</string>
+    <string name="KEY_MORE_SYMBOLS">Más símbolos</string>
+    <string name="KEY_LETTERS">Letras</string>
     <string name="A11Y_SHIFT_ON">Mayúsculas activadas</string>
     <string name="A11Y_SHIFT_OFF">Mayúsculas desactivadas</string>
     <string name="A11Y_CAPS_LOCK_ON">Bloqueo de mayúsculas activado</string>

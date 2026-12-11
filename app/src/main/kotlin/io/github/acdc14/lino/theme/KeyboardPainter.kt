@@ -173,21 +173,21 @@ class KeyboardPainter(private val density: Float) {
         label(canvas, rect, text, p.popupLabel)
     }
 
-    /** Long-press alternatives in a row above [key]; [selected] is highlighted with the accent. */
-    fun longPressPopup(canvas: Canvas, key: RectF, items: List<String>, selected: Int, p: PaintSet) {
-        val itemW = key.width()
-        val total = itemW * items.size + inset * 2
-        val left = (key.centerX() - itemW / 2 - inset).coerceAtLeast(0f)
-        val top = key.top - key.height() - inset * 2
-        rect.set(left, top, left + total, key.top)
+    /**
+     * Long-press alternatives: [bounds] is the popup, [cell] gives each item's rect; [selected]
+     * is highlighted with the accent (-1: none).
+     */
+    fun longPressPopup(canvas: Canvas, bounds: RectF, items: List<String>, selected: Int, cell: (Int) -> RectF, p: PaintSet) {
+        rect.set(bounds)
         popupSurface(canvas, rect, p)
-        items.forEachIndexed { i, item ->
-            rect.set(left + inset + i * itemW, top + inset, left + inset + (i + 1) * itemW, key.top - inset)
+        for (i in items.indices) {
+            val r = cell(i)
             if (i == selected) {
+                rect.set(r.left + inset / 2, r.top + inset / 2, r.right - inset / 2, r.bottom - inset / 2)
                 canvas.drawRoundRect(rect, keyRadius, keyRadius, p.accent)
-                label(canvas, rect, item, p.popupItemSelectedLabel)
+                label(canvas, r, items[i], p.popupItemSelectedLabel)
             } else {
-                label(canvas, rect, item, p.popupItemLabel)
+                label(canvas, r, items[i], p.popupItemLabel)
             }
         }
     }

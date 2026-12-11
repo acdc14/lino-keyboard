@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.RectF
 import android.view.View
+import io.github.acdc14.lino.ime.LongPressPopup
 import io.github.acdc14.lino.theme.EnterIcon
 import io.github.acdc14.lino.theme.KeyKind
 import io.github.acdc14.lino.theme.KeyboardPainter
@@ -34,6 +35,8 @@ class GalleryKeyboardView(context: Context) : View(context) {
     private val gap = (RowPitch.NORMAL.pitchDp - RowPitch.NORMAL.plateDp) * density
     private val popupSpace = pitch * POPUP_ROWS
     private val stripH = STRIP_DP * density
+    private val longPress = LongPressPopup(density, 0f)
+    private val cellOf: (Int) -> RectF = longPress::cell
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val h = popupSpace + pitch + popupSpace + pitch + pitch + stripH + pitch + gap
@@ -87,7 +90,9 @@ class GalleryKeyboardView(context: Context) : View(context) {
         painter.keyPlate(canvas, r, KeyKind.CHARACTER, true, p)
         painter.label(canvas, r, "e", p.keyLabel)
         anchor.set(r)
-        painter.longPressPopup(canvas, anchor, ACCENTS, 1, p)
+        longPress.open(1, ACCENTS, anchor, anchor, width.toFloat())
+        longPress.move(anchor.centerX() + anchor.width(), anchor.top - 1f)
+        painter.longPressPopup(canvas, longPress.bounds, longPress.items, longPress.selected, cellOf, p)
 
         // Row 3: every Enter action icon.
         top += pitch

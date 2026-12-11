@@ -23,9 +23,29 @@ enum class EnterAction(val imeAction: Int, val icon: EnterIcon, val label: Int) 
  * anything else falls back to plain text with no action. 003 always shows the text layout;
  * field layouts arrive in 007.
  */
-data class FieldInfo(val kind: FieldKind, val action: EnterAction) {
+data class FieldInfo(
+    val kind: FieldKind,
+    val action: EnterAction,
+    /** The field's caps flags (`TYPE_TEXT_FLAG_CAP_*`), for `getCursorCapsMode` (editing/R3); 0 = no auto caps. */
+    val capsMode: Int = 0,
+    /** Double space may insert a period: text fields other than password, email and URL (editing/R4). */
+    val doubleSpacePeriod: Boolean = true
+) {
     companion object {
         val DEFAULT = FieldInfo(FieldKind.TEXT, EnterAction.NONE)
+
+        private const val CAPS_FLAGS =
+            InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS or InputType.TYPE_TEXT_FLAG_CAP_WORDS or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+
+        private val NO_PERIOD_VARIATIONS =
+            setOf(
+                InputType.TYPE_TEXT_VARIATION_PASSWORD,
+                InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD,
+                InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD,
+                InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS,
+                InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS,
+                InputType.TYPE_TEXT_VARIATION_URI
+            )
 
         fun from(info: EditorInfo?): FieldInfo {
             if (info == null) return DEFAULT
@@ -47,7 +67,15 @@ data class FieldInfo(val kind: FieldKind, val action: EnterAction) {
                 } else {
                     EnterAction.entries.firstOrNull { it != EnterAction.NONE && it.imeAction == masked } ?: EnterAction.NONE
                 }
-            return FieldInfo(kind, action)
+            // Flags and variations are read only from text fields; unknown classes stay plain text.
+            val text = info.inputType and InputType.TYPE_MASK_CLASS == InputType.TYPE_CLASS_TEXT
+            val variation = info.inputType and InputType.TYPE_MASK_VARIATION
+            return FieldInfo(
+                kind,
+                action,
+                capsMode = if (text) info.inputType and CAPS_FLAGS else 0,
+                doubleSpacePeriod = kind == FieldKind.TEXT && !(text && variation in NO_PERIOD_VARIATIONS)
+            )
         }
     }
 }

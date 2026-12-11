@@ -9,8 +9,12 @@ One JSON file per language in `app/src/main/assets/layouts/<language>.json` (ISO
   "rows": [
     [{"type": "character", "output": "q"}, …],
     [{"type": "shift", "width": 1.5}, …, {"type": "delete", "label": "⌫", "width": 1.5}],
-    [{"type": "character", "output": ","}, {"type": "space", "width": 6.5}, …]
-  ]
+    [{"type": "layer", "to": "symbols", "label": "?123", "width": 1.5}, {"type": "character", "output": ","}, …]
+  ],
+  "layers": {
+    "symbols": [[…], …],
+    "symbols2": [[…], …]
+  }
 }
 ```
 
@@ -18,13 +22,15 @@ One JSON file per language in `app/src/main/assets/layouts/<language>.json` (ISO
 |---|---|---|---|
 | `language` | yes | – | must match the file name |
 | `name` | yes | – | string key of the language name |
-| `rows` | yes | – | non-empty rows of keys |
-| `type` | yes | – | `character`, `space`, `shift`, `delete`, `enter` |
+| `rows` | yes | – | non-empty rows of keys: the letters page |
+| `layers` | no | – | other pages by name: `symbols`, `symbols2`; each has as many rows as `rows` (005) |
+| `type` | yes | – | `character`, `space`, `shift`, `delete`, `enter`, `layer` |
+| `to` | `layer` | – | page the key opens: `letters` or a page in `layers` |
 | `output` | `character` | – | text committed on tap |
 | `label` | no | `output` (characters), empty | drawn on the key |
 | `shifted` | no | `output` uppercased | used from 004 |
 | `width` | no | 1 | key units, > 0; the widest row spans the keyboard, shorter rows are centered |
-| `longPress` | no | `[]` | non-empty strings; used from 005 |
+| `longPress` | no | `[]` | non-empty strings: alternatives shown on hold, first one preselected (005) |
 | `a11y` | no | label | string key read by TalkBack (004) |
 
-Validated on load: an invalid file is skipped and logged, and `en` is used; `en` itself must be valid. Every bundled layout must keep each key's hit area ≥ 32 × 48 dp at 360 dp (the build's tests check it): a language that needs more keys per row moves letters to long-press.
+Validated on load: an invalid file is skipped and logged, and `en` is used; `en` itself must be valid. Every bundled layout must keep each key's hit area ≥ 32 × 48 dp at 360 dp, on every page (the build's tests check it): a language that needs more keys per row moves letters to long-press.

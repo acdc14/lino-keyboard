@@ -1,7 +1,30 @@
 package io.github.acdc14.lino.layout
 
-/** A keyboard layout: one per language, loaded from `assets/layouts/<language>.json` (docs/layouts.md). */
-data class Layout(val language: String, val nameKey: String, val rows: List<List<Key>>)
+/**
+ * A keyboard layout: one per language, loaded from `assets/layouts/<language>.json` (docs/layouts.md).
+ * [rows] are the letters; [layers] holds the other pages (symbols), each with as many rows.
+ */
+data class Layout(
+    val language: String,
+    val nameKey: String,
+    val rows: List<List<Key>>,
+    val layers: Map<Layer, List<List<Key>>> = emptyMap()
+) {
+    /** The rows of [layer]; letters when the layout has no such layer. */
+    fun rows(layer: Layer): List<List<Key>> = if (layer == Layer.LETTERS) rows else layers[layer] ?: rows
+}
+
+/** Pages of a layout (editing/R1). */
+enum class Layer(val json: String) {
+    LETTERS("letters"),
+    SYMBOLS("symbols"),
+    SYMBOLS_2("symbols2")
+    ;
+
+    companion object {
+        fun fromJson(value: String): Layer? = entries.firstOrNull { it.json == value }
+    }
+}
 
 data class Key(
     val type: Type,
@@ -12,14 +35,17 @@ data class Key(
     val width: Float,
     val longPress: List<String>,
     /** String key read by TalkBack (004); null means the label is spoken. */
-    val a11yKey: String?
+    val a11yKey: String?,
+    /** The page a [Type.LAYER] key opens; null for other keys. */
+    val target: Layer? = null
 ) {
     enum class Type(val json: String) {
         CHARACTER("character"),
         SPACE("space"),
         SHIFT("shift"),
         DELETE("delete"),
-        ENTER("enter")
+        ENTER("enter"),
+        LAYER("layer")
         ;
 
         companion object {
@@ -37,7 +63,9 @@ enum class LayoutError {
     UNKNOWN_KEY_TYPE,
     MISSING_OUTPUT,
     BAD_WIDTH,
-    BAD_LONG_PRESS
+    BAD_LONG_PRESS,
+    UNKNOWN_LAYER,
+    LAYER_ROWS
 }
 
 sealed interface LayoutResult {

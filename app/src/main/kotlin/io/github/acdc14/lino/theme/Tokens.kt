@@ -41,6 +41,7 @@ enum class RowPitch(val pitchDp: Float) {
 object KeyGeometry {
     const val GAP = 6f
     const val MIN_WIDTH = 32f
+    const val MIN_HEIGHT = 48f
 
     /** Bottom edge of the matte plate, drawn as a slightly darker band. */
     const val EDGE = 1.5f

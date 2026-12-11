@@ -1,14 +1,18 @@
 package io.github.acdc14.lino.ime
 
+import android.os.Looper
 import android.os.SystemClock
 import android.text.InputType
+import android.text.TextUtils
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnectionWrapper
 import io.github.acdc14.lino.layout.Key
+import java.time.Duration
 import org.robolectric.Robolectric
+import org.robolectric.Shadows.shadowOf
 
 /** A text field with a cursor or selection, as the app's side of the InputConnection. */
 class FakeField : InputConnectionWrapper(null, false) {
@@ -41,6 +45,12 @@ class FakeField : InputConnectionWrapper(null, false) {
         selEnd = selStart
         return true
     }
+
+    override fun getCursorCapsMode(reqModes: Int): Int = TextUtils.getCapsMode(text, selStart, reqModes)
+
+    override fun beginBatchEdit(): Boolean = true
+
+    override fun endBatchEdit(): Boolean = true
 
     override fun performEditorAction(editorAction: Int): Boolean {
         actions += editorAction
@@ -84,6 +94,19 @@ class ImeHarness(info: EditorInfo? = textField()) {
     }
 
     fun index(output: String) = view.frame!!.keys.indexOfFirst { it.key.output == output }
+
+    /** Index of the key drawn with [label] (layer keys have no output). */
+    fun indexOfLabel(label: String) = view.frame!!.keys.indexOfFirst { it.key.label == label }
+
+    /** Taps the key drawn with [label]. */
+    fun tapLabel(label: String) {
+        val key = view.frame!!.keys[indexOfLabel(label)]
+        touch(MotionEvent.ACTION_DOWN, 0, key.plate.centerX(), key.plate.centerY())
+        touch(MotionEvent.ACTION_UP, 0, key.plate.centerX(), key.plate.centerY())
+    }
+
+    /** Runs the main looper's delayed work for [ms] (long-press and repeat timers). */
+    fun advance(ms: Long) = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ms))
 
     fun index(type: Key.Type) = view.frame!!.keys.indexOfFirst { it.key.type == type }
 

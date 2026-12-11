@@ -18,6 +18,7 @@ import io.github.acdc14.lino.R
 import io.github.acdc14.lino.layout.Key
 import io.github.acdc14.lino.layout.KeyboardFrame
 import io.github.acdc14.lino.layout.KeyboardGeometry
+import io.github.acdc14.lino.layout.Layer
 import io.github.acdc14.lino.layout.Layout
 import io.github.acdc14.lino.theme.KeyKind
 import io.github.acdc14.lino.theme.KeyboardPainter
@@ -27,6 +28,7 @@ import io.github.acdc14.lino.theme.RowPitch
 import io.github.acdc14.lino.theme.ShiftState
 import io.github.acdc14.lino.theme.Spacing
 import io.github.acdc14.lino.theme.Weave
+import java.util.Locale
 import kotlin.math.ceil
 
 /**
@@ -42,6 +44,12 @@ class KeyboardView(context: Context) : View(context) {
     /** Called on touch down, in the same frame as the pressed state (typing/R9). */
     var onPress: (Key) -> Unit = {}
 
+    /** Called when a long-press alternative commits (editing/R2). */
+    var onAlternative: (String) -> Unit = {}
+
+    /** Hold time before a key's alternatives open (editing/R2). */
+    var longPressDelay: Long = LongPressDelay.NORMAL.ms
+
     private val density = resources.displayMetrics.density
     private val painter = KeyboardPainter(density)
     private val bounds = RectF()
@@ -52,6 +60,11 @@ class KeyboardView(context: Context) : View(context) {
     private var repeatIndex = NONE
     private var repeated = false
     private val accessibility = KeyboardAccessibility(this)
+    internal val longPress = LongPressPopup(density, ViewConfiguration.get(context).scaledTouchSlop.toFloat())
+    private val longPressTimer = Runnable(::openLongPress)
+    private val cellOf: (Int) -> RectF = longPress::cell
+    private var longPressIndex = NONE
+    private var longPressPointer = NONE
     private var paints: PaintSet? = null
     private var weave: Weave? = null
     private var labelSizes = FloatArray(0)
@@ -71,6 +84,16 @@ class KeyboardView(context: Context) : View(context) {
             cancelTouches()
             requestLayout()
             place()
+        }
+
+    /** The page shown (editing/R1). */
+    var layer: Layer = Layer.LETTERS
+        set(value) {
+            if (field == value) return
+            field = value
+            closeLongPress()
+            place()
+            accessibility.contentChanged()
         }
 
     var pitch: RowPitch = RowPitch.NORMAL
@@ -114,8 +137,37 @@ class KeyboardView(context: Context) : View(context) {
     /** Whether [index] shows its press popup: character keys only, never space or function keys. */
     fun isPopupShown(index: Int): Boolean {
         val f = frame ?: return false
-        return f.keys[index].key.type == Key.Type.CHARACTER && tracker.isPressed(index)
+        return f.keys[index].key.type == Key.Type.CHARACTER && tracker.isPressed(index) && longPress.key != index
     }
+
+    /** Opens [index]'s alternatives without a touch (accessibility long click); false if it has none. */
+    internal fun openAlternatives(index: Int): Boolean {
+        val placed = frame?.keys?.getOrNull(index) ?: return false
+        if (placed.key.longPress.isEmpty()) return false
+        longPress.open(index, cased(placed.key.longPress), placed.plate, placed.hit, width.toFloat())
+        invalidate()
+        return true
+    }
+
+    /** Commits alternative [i] of the open popup and closes it. */
+    internal fun commitAlternative(i: Int) {
+        val item = longPress.items.getOrNull(i) ?: return
+        closeLongPress()
+        onAlternative(item)
+    }
+
+    internal fun closeLongPress() {
+        repeatHandler.removeCallbacks(longPressTimer)
+        longPressIndex = NONE
+        longPressPointer = NONE
+        if (!longPress.isOpen) return
+        longPress.close()
+        invalidate()
+        accessibility.contentChanged()
+    }
+
+    /** Alternatives follow the shift state, like the key's label. */
+    private fun cased(items: List<String>) = if (shift == ShiftState.OFF) items else items.map { it.uppercase(Locale.ROOT) }
 
     /** The label drawn on [key]: letters follow the shift state (typing/R5). */
     fun displayLabel(key: Key): String = if (shift != ShiftState.OFF && key.label == key.output) key.shiftedOutput else key.label
@@ -129,10 +181,22 @@ class KeyboardView(context: Context) : View(context) {
         }
         return when (key.type) {
             Key.Type.SHIFT -> resources.getString(R.string.KEY_SHIFT)
+
             Key.Type.DELETE -> resources.getString(R.string.KEY_DELETE)
+
             Key.Type.SPACE -> resources.getString(R.string.KEY_SPACE)
+
             Key.Type.ENTER -> resources.getString(enterAction.label)
+
             Key.Type.CHARACTER -> displayLabel(key)
+
+            Key.Type.LAYER -> resources.getString(
+                when (key.target) {
+                    Layer.SYMBOLS -> R.string.KEY_SYMBOLS
+                    Layer.SYMBOLS_2 -> R.string.KEY_MORE_SYMBOLS
+                    Layer.LETTERS, null -> R.string.KEY_LETTERS
+                }
+            )
         }
     }
 
@@ -206,7 +270,8 @@ class KeyboardView(context: Context) : View(context) {
 
     private fun place() {
         val l = keyboardLayout
-        frame = if (l != null && width > 0) KeyboardGeometry.place(l, width.toFloat(), density, pitch, keyboardTop.toFloat()) else null
+        frame =
+            if (l != null && width > 0) KeyboardGeometry.place(l, width.toFloat(), density, pitch, keyboardTop.toFloat(), layer) else null
         fitLabels()
         invalidate()
     }
@@ -279,6 +344,9 @@ class KeyboardView(context: Context) : View(context) {
         for (i in keys.indices) {
             if (isPopupShown(i)) painter.pressPopup(canvas, keys[i].plate, displayLabel(keys[i].key), p)
         }
+        if (longPress.isOpen) {
+            painter.longPressPopup(canvas, longPress.bounds, longPress.items, longPress.selected, cellOf, p)
+        }
     }
 
     // Keys are virtual accessibility nodes (KeyboardAccessibility); taps are not view clicks.
@@ -288,33 +356,65 @@ class KeyboardView(context: Context) : View(context) {
         val changed =
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
+                    // Another finger while alternatives are open: they close, nothing is committed.
+                    val dropped = longPress.isOpen && tracker.drop(longPressPointer)
+                    closeLongPress()
                     val i = event.actionIndex
                     val index = f.keyAt(event.getX(i), event.getY(i))
                     val down = tracker.down(event.getPointerId(i), index)
-                    if (index >= 0) pressed(index, f)
-                    down
+                    // A rollover commit may have switched the page: the index belongs to the old one.
+                    if (frame !== f) {
+                        tracker.cancelAll()
+                    } else if (index >= 0) {
+                        pressed(index, event.getPointerId(i), f)
+                    }
+                    down || dropped
                 }
 
                 MotionEvent.ACTION_MOVE -> {
                     var any = false
                     for (i in 0 until event.pointerCount) {
-                        any = tracker.move(event.getPointerId(i), f.keyAt(event.getX(i), event.getY(i))) || any
+                        val id = event.getPointerId(i)
+                        if (longPress.isOpen && id == longPressPointer) {
+                            val before = longPress.selected
+                            longPress.move(event.getX(i), event.getY(i))
+                            any = longPress.selected != before || any
+                        } else {
+                            any = tracker.move(id, f.keyAt(event.getX(i), event.getY(i))) || any
+                        }
                     }
                     any
                 }
 
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> tracker.up(event.getPointerId(event.actionIndex))
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> {
+                    val i = event.actionIndex
+                    val id = event.getPointerId(i)
+                    if (longPress.isOpen && id == longPressPointer) {
+                        tracker.drop(id)
+                        val item = longPress.lift(event.getX(i), event.getY(i))
+                        closeLongPress()
+                        item?.let(onAlternative)
+                        true
+                    } else {
+                        tracker.up(id)
+                    }
+                }
 
-                MotionEvent.ACTION_CANCEL -> tracker.cancelAll()
+                MotionEvent.ACTION_CANCEL -> {
+                    val open = longPress.isOpen
+                    closeLongPress()
+                    tracker.cancelAll() || open
+                }
 
                 else -> false
             }
         if (repeatIndex != NONE && !tracker.isPressed(repeatIndex)) stopRepeat()
+        if (longPressIndex != NONE && !longPress.isOpen && !tracker.isPressed(longPressIndex)) closeLongPress()
         if (changed) invalidate()
         return true
     }
 
-    private fun pressed(index: Int, f: KeyboardFrame) {
+    private fun pressed(index: Int, pointer: Int, f: KeyboardFrame) {
         val key = f.keys[index].key
         onPress(key)
         if (key.type == Key.Type.DELETE) {
@@ -322,6 +422,23 @@ class KeyboardView(context: Context) : View(context) {
             repeatIndex = index
             repeatHandler.postDelayed(repeat, ViewConfiguration.getKeyRepeatTimeout().toLong())
         }
+        if (key.longPress.isNotEmpty()) {
+            repeatHandler.removeCallbacks(longPressTimer)
+            longPressIndex = index
+            longPressPointer = pointer
+            repeatHandler.postDelayed(longPressTimer, longPressDelay)
+        }
+    }
+
+    /** The key was held for [longPressDelay]: its alternatives open, the first one selected (editing/R2). */
+    private fun openLongPress() {
+        val f = frame ?: return
+        val index = longPressIndex
+        if (index == NONE || !tracker.isPressed(index)) return
+        val placed = f.keys[index]
+        longPress.open(index, cased(placed.key.longPress), placed.plate, placed.hit, width.toFloat())
+        invalidate()
+        accessibility.contentChanged()
     }
 
     /** Hold on delete repeats with the system timings (typing/R6); the lift after repeats types nothing. */
@@ -347,15 +464,20 @@ class KeyboardView(context: Context) : View(context) {
     private fun cancelTouches() {
         tracker.cancelAll()
         stopRepeat()
+        closeLongPress()
     }
 
     private fun kind(key: Key) = when (key.type) {
         Key.Type.CHARACTER, Key.Type.SPACE -> KeyKind.CHARACTER
-        Key.Type.SHIFT, Key.Type.DELETE -> KeyKind.FUNCTION
+        Key.Type.SHIFT, Key.Type.DELETE, Key.Type.LAYER -> KeyKind.FUNCTION
         Key.Type.ENTER -> KeyKind.ACTION
     }
 
-    private fun labelPaint(key: Key, p: PaintSet): Paint = if (key.type == Key.Type.ENTER) p.onAccentLabel else p.keyLabel
+    private fun labelPaint(key: Key, p: PaintSet): Paint = when (key.type) {
+        Key.Type.ENTER -> p.onAccentLabel
+        Key.Type.LAYER -> p.keyLabelSmall
+        else -> p.keyLabel
+    }
 
     companion object {
         private const val NONE = -1

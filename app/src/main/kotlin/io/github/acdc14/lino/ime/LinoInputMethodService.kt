@@ -13,6 +13,7 @@ import android.view.inputmethod.InputConnection
 import io.github.acdc14.lino.R
 import io.github.acdc14.lino.layout.AssetLayoutSource
 import io.github.acdc14.lino.layout.Key
+import io.github.acdc14.lino.layout.Layer
 import io.github.acdc14.lino.layout.LayoutRepository
 import io.github.acdc14.lino.theme.AndroidTheme
 import io.github.acdc14.lino.theme.AssetPaletteSource
@@ -38,7 +39,15 @@ class LinoInputMethodService : InputMethodService() {
 
     internal val feedback = Feedback(SystemFeedback())
 
-    private val shift by lazy { ShiftController(ViewConfiguration.getDoubleTapTimeout().toLong()) }
+    private val doubleTapTimeout by lazy { ViewConfiguration.getDoubleTapTimeout().toLong() }
+    private val shift by lazy { ShiftController(doubleTapTimeout) }
+
+    /** Defaults until 008 makes them settings (editing/R3, R4). */
+    internal var autoCapitalize = true
+    internal var doubleSpacePeriod = true
+
+    /** When the last key was a space typed after text, else [NEVER]: a second one soon after may become a period. */
+    private var lastSpace = NEVER
     private val windowLocation = IntArray(2)
 
     internal var keyboard: KeyboardView? = null
@@ -49,6 +58,7 @@ class LinoInputMethodService : InputMethodService() {
 
     override fun onCreateInputView(): View = KeyboardView(this).also {
         it.onKey = ::onKey
+        it.onAlternative = ::onAlternative
         it.onPress = feedback::press
         it.id = R.id.keyboard
         keyboard = it
@@ -61,6 +71,7 @@ class LinoInputMethodService : InputMethodService() {
         super.onStartInputView(info, restarting)
         field = FieldInfo.from(info)
         if (!restarting) shift.reset()
+        lastSpace = NEVER
         // Still the system's touch feedback switch; on API 33+ performHapticFeedback also honours it.
         @Suppress("DEPRECATION")
         feedback.haptics = systemSetting(Settings.System.HAPTIC_FEEDBACK_ENABLED, ON)
@@ -76,8 +87,23 @@ class LinoInputMethodService : InputMethodService() {
             pitch = if (config.orientation == Configuration.ORIENTATION_LANDSCAPE) RowPitch.LOW else RowPitch.NORMAL
             keyboardLayout = layouts.forLocale(config.locales[0])
             enterAction = field.action
-            this.shift = this@LinoInputMethodService.shift.state
+            if (!restarting) layer = Layer.LETTERS
         }
+        updateAutoCaps()
+        keyboard?.shift = shift.state
+    }
+
+    /** The cursor moved (also after our own edits): auto caps follows it. */
+    override fun onUpdateSelection(
+        oldSelStart: Int,
+        oldSelEnd: Int,
+        newSelStart: Int,
+        newSelEnd: Int,
+        candidatesStart: Int,
+        candidatesEnd: Int
+    ) {
+        super.onUpdateSelection(oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd)
+        updateAutoCaps()
     }
 
     /** Only the keys take touches; the popup strip above them lets taps reach the app (typing/R8). */
@@ -96,14 +122,14 @@ class LinoInputMethodService : InputMethodService() {
     // Typed text is never logged or stored (typing/R13).
     private fun onKey(key: Key) {
         val ic = connection()
+        val space = key.type == Key.Type.SPACE
         when (key.type) {
             Key.Type.CHARACTER -> {
-                ic?.commitText(if (shift.state == ShiftState.OFF) key.output else key.shiftedOutput, 1)
-                if (shift.afterCharacter()) keyboard?.shift = shift.state
+                type(ic, if (shift.state == ShiftState.OFF) key.output else key.shiftedOutput)
             }
 
             Key.Type.SPACE -> {
-                ic?.commitText(key.output, 1)
+                space(ic, key.output)
             }
 
             Key.Type.SHIFT -> {
@@ -120,7 +146,45 @@ class LinoInputMethodService : InputMethodService() {
                 val action = field.action
                 if (action == EnterAction.NONE) ic?.commitText("\n", 1) else ic?.performEditorAction(action.imeAction)
             }
+
+            Key.Type.LAYER -> {
+                key.target?.let { keyboard?.layer = it }
+            }
         }
+        if (!space) lastSpace = NEVER
+        if (key.type != Key.Type.SHIFT && key.type != Key.Type.LAYER) updateAutoCaps()
+    }
+
+    /** A long-press alternative was chosen (editing/R2): typed like a character. */
+    private fun onAlternative(text: String) {
+        lastSpace = NEVER
+        type(connection(), text)
+        updateAutoCaps()
+    }
+
+    private fun type(ic: InputConnection?, text: String) {
+        ic?.commitText(text, 1)
+        if (shift.afterCharacter()) keyboard?.shift = shift.state
+    }
+
+    /** Double space → period (editing/R4): the second space within the double-tap timeout, after a letter or digit. */
+    private fun space(ic: InputConnection?, text: String) {
+        val now = clock()
+        val period = doubleSpacePeriod && field.doubleSpacePeriod && now - lastSpace <= doubleTapTimeout
+        if (ic != null && period && Editing.periodFits(ic.getTextBeforeCursor(PERIOD_LOOKBEHIND, 0))) {
+            Editing.spaceToPeriod(ic)
+            lastSpace = NEVER
+            return
+        }
+        ic?.commitText(text, 1)
+        lastSpace = now
+    }
+
+    /** Shift follows the field's caps mode at the cursor (editing/R3). */
+    private fun updateAutoCaps() {
+        val caps = field.capsMode
+        val on = autoCapitalize && caps != 0 && (connection()?.getCursorCapsMode(caps) ?: 0) != 0
+        if (shift.auto(on)) keyboard?.shift = shift.state
     }
 
     private fun systemSetting(name: String, default: Int) = Settings.System.getInt(contentResolver, name, default) != OFF
@@ -138,7 +202,7 @@ class LinoInputMethodService : InputMethodService() {
                     Key.Type.DELETE -> AudioManager.FX_KEYPRESS_DELETE
                     Key.Type.ENTER -> AudioManager.FX_KEYPRESS_RETURN
                     Key.Type.SPACE -> AudioManager.FX_KEYPRESS_SPACEBAR
-                    Key.Type.CHARACTER, Key.Type.SHIFT -> AudioManager.FX_KEYPRESS_STANDARD
+                    Key.Type.CHARACTER, Key.Type.SHIFT, Key.Type.LAYER -> AudioManager.FX_KEYPRESS_STANDARD
                 }
             audio?.playSoundEffect(effect)
         }
@@ -147,6 +211,10 @@ class LinoInputMethodService : InputMethodService() {
     private companion object {
         const val ON = 1
         const val OFF = 0
+        const val NEVER = Long.MIN_VALUE / 2
+
+        /** The character before the first space, and that space. */
+        const val PERIOD_LOOKBEHIND = 2
         val ANNOUNCEMENTS =
             mapOf(
                 ShiftState.OFF to R.string.A11Y_SHIFT_OFF,

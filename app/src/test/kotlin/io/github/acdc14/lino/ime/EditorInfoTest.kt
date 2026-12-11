@@ -34,6 +34,6 @@ class EditorInfoTest {
                 inputType = InputType.TYPE_CLASS_NUMBER
                 imeOptions = EditorInfo.IME_ACTION_SEARCH
             }
-        assertEquals(FieldInfo(FieldKind.NUMBER, EnterAction.SEARCH), FieldInfo.from(info))
+        assertEquals(FieldInfo(FieldKind.NUMBER, EnterAction.SEARCH, doubleSpacePeriod = false), FieldInfo.from(info))
     }
 }

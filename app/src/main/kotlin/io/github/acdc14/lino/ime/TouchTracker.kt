@@ -43,6 +43,14 @@ class TouchTracker(private val onCommit: (Int) -> Unit) {
         return true
     }
 
+    /** Releases [pointer]'s key without committing it. */
+    fun drop(pointer: Int): Boolean {
+        val slot = pointers.indexOf(pointer)
+        if (slot < 0) return false
+        release(slot)
+        return true
+    }
+
     fun cancelAll(): Boolean {
         var changed = false
         for (i in pointers.indices) {

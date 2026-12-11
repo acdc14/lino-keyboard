@@ -26,11 +26,49 @@ class LayoutsTest {
             assertEquals(Key.Type.SHIFT, rows[2].first().type)
             assertEquals("zxcvbnm", outputs(rows[2]))
             assertEquals(Key.Type.DELETE, rows[2].last().type)
-            assertEquals(listOf(Key.Type.CHARACTER, Key.Type.SPACE, Key.Type.CHARACTER, Key.Type.ENTER), rows[3].map { it.type })
-            assertEquals(",", rows[3][0].output)
-            assertEquals(".", rows[3][2].output)
-            val space = rows[3][1]
+            assertEquals(
+                listOf(Key.Type.LAYER, Key.Type.CHARACTER, Key.Type.SPACE, Key.Type.CHARACTER, Key.Type.ENTER),
+                rows[3].map { it.type }
+            )
+            assertEquals(Layer.SYMBOLS, rows[3][0].target)
+            assertEquals(",", rows[3][1].output)
+            assertEquals(".", rows[3][3].output)
+            val space = rows[3][2]
             assertTrue(rows.flatten().all { it === space || it.width < space.width })
+        }
+    }
+
+    private fun outputs(layout: Layout, layer: Layer) = layout.rows(layer).flatten().map { it.output }
+
+    @Test
+    fun `es symbols page has spanish marks`() {
+        val page = outputs(LayoutFixtures.ES, Layer.SYMBOLS)
+        assertTrue(page.containsAll(listOf("¿", "¡", "€")))
+        assertTrue(page.containsAll((0..9).map(Int::toString)))
+        assertFalse("$" in page)
+    }
+
+    @Test
+    fun `en symbols page has dollar and both currencies on page 2`() {
+        val en = LayoutFixtures.EN
+        assertTrue("$" in outputs(en, Layer.SYMBOLS))
+        assertFalse("¿" in outputs(en, Layer.SYMBOLS))
+        for (layout in listOf(LayoutFixtures.ES, en)) {
+            assertTrue(outputs(layout, Layer.SYMBOLS_2).containsAll(listOf("€", "$")))
+            assertEquals(layout.rows.size, layout.rows(Layer.SYMBOLS).size)
+        }
+    }
+
+    @Test
+    fun `es and en share long-press sets`() {
+        val sets = mapOf("a" to "áàäâ", "e" to "éèëê", "i" to "íïìî", "o" to "óòöô", "u" to "úüùû", "n" to "ñ", "c" to "ç")
+        for (layout in listOf(LayoutFixtures.ES, LayoutFixtures.EN)) {
+            val keys = layout.rows.flatten().associateBy { it.output }
+            sets.forEach { (k, alts) -> assertEquals("${layout.language} $k", alts.map(Char::toString), keys.getValue(k).longPress) }
+            assertEquals(listOf(",", ";", ":", "!", "?", "'", "\"", "-", "…"), keys.getValue(".").longPress)
+            val symbols = layout.rows(Layer.SYMBOLS).flatten().associateBy { it.output }
+            assertEquals(listOf("¿"), symbols.getValue("?").longPress)
+            assertEquals(listOf("¡"), symbols.getValue("!").longPress)
         }
     }
 }

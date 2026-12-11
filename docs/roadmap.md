@@ -6,7 +6,7 @@
 | 002 | Design system | 001 | M | done |
 | 003 | Keyboard view and layouts | 002 | M | done |
 | 004 | Key behaviors | 003 | M | done |
-| 005 | Editing | 004 | M | approved |
+| 005 | Editing | 004 | M | done |
 | 006 | Language switch | 004 | S | approved |
 | 007 | Field-type layouts | 005 | M | approved |
 | 008 | Settings app | 002, 005, 006 | M | approved |

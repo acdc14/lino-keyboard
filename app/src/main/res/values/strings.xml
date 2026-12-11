@@ -23,6 +23,9 @@
     <string name="KEY_NEXT">Next</string>
     <string name="KEY_PREVIOUS">Previous</string>
     <string name="KEY_DONE">Done</string>
+    <string name="KEY_SYMBOLS">Symbols</string>
+    <string name="KEY_MORE_SYMBOLS">More symbols</string>
+    <string name="KEY_LETTERS">Letters</string>
     <string name="A11Y_SHIFT_ON">Shift on</string>
     <string name="A11Y_SHIFT_OFF">Shift off</string>
     <string name="A11Y_CAPS_LOCK_ON">Caps lock on</string>

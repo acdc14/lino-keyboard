@@ -5,17 +5,17 @@
     [
       {"type": "character", "output": "q"},
       {"type": "character", "output": "w"},
-      {"type": "character", "output": "e"},
+      {"type": "character", "output": "e", "longPress": ["é", "è", "ë", "ê"]},
       {"type": "character", "output": "r"},
       {"type": "character", "output": "t"},
       {"type": "character", "output": "y"},
-      {"type": "character", "output": "u"},
-      {"type": "character", "output": "i"},
-      {"type": "character", "output": "o"},
+      {"type": "character", "output": "u", "longPress": ["ú", "ü", "ù", "û"]},
+      {"type": "character", "output": "i", "longPress": ["í", "ï", "ì", "î"]},
+      {"type": "character", "output": "o", "longPress": ["ó", "ò", "ö", "ô"]},
       {"type": "character", "output": "p"}
     ],
     [
-      {"type": "character", "output": "a"},
+      {"type": "character", "output": "a", "longPress": ["á", "à", "ä", "â"]},
       {"type": "character", "output": "s"},
       {"type": "character", "output": "d"},
       {"type": "character", "output": "f"},
@@ -30,18 +30,109 @@
       {"type": "shift", "width": 1.5},
       {"type": "character", "output": "z"},
       {"type": "character", "output": "x"},
-      {"type": "character", "output": "c"},
+      {"type": "character", "output": "c", "longPress": ["ç"]},
       {"type": "character", "output": "v"},
       {"type": "character", "output": "b"},
-      {"type": "character", "output": "n"},
+      {"type": "character", "output": "n", "longPress": ["ñ"]},
       {"type": "character", "output": "m"},
       {"type": "delete", "label": "⌫", "width": 1.5}
     ],
     [
+      {"type": "layer", "to": "symbols", "label": "?123", "width": 1.5},
       {"type": "character", "output": ","},
-      {"type": "space", "width": 6.5},
-      {"type": "character", "output": "."},
+      {"type": "space", "width": 5},
+      {"type": "character", "output": ".", "longPress": [",", ";", ":", "!", "?", "'", "\"", "-", "…"]},
       {"type": "enter", "label": "⏎", "width": 1.5}
     ]
-  ]
+  ],
+  "layers": {
+    "symbols": [
+      [
+        {"type": "character", "output": "1"},
+        {"type": "character", "output": "2"},
+        {"type": "character", "output": "3"},
+        {"type": "character", "output": "4"},
+        {"type": "character", "output": "5"},
+        {"type": "character", "output": "6"},
+        {"type": "character", "output": "7"},
+        {"type": "character", "output": "8"},
+        {"type": "character", "output": "9"},
+        {"type": "character", "output": "0"}
+      ],
+      [
+        {"type": "character", "output": "@"},
+        {"type": "character", "output": "#"},
+        {"type": "character", "output": "€"},
+        {"type": "character", "output": "%"},
+        {"type": "character", "output": "&"},
+        {"type": "character", "output": "-"},
+        {"type": "character", "output": "+"},
+        {"type": "character", "output": "("},
+        {"type": "character", "output": ")"},
+        {"type": "character", "output": "/"}
+      ],
+      [
+        {"type": "layer", "to": "symbols2", "label": "=\\<", "width": 1.5},
+        {"type": "character", "output": "¿"},
+        {"type": "character", "output": "?", "longPress": ["¿"]},
+        {"type": "character", "output": "¡"},
+        {"type": "character", "output": "!", "longPress": ["¡"]},
+        {"type": "character", "output": "\""},
+        {"type": "character", "output": "'"},
+        {"type": "character", "output": ":"},
+        {"type": "delete", "label": "⌫", "width": 1.5}
+      ],
+      [
+        {"type": "layer", "to": "letters", "label": "ABC", "width": 1.5},
+        {"type": "character", "output": ","},
+        {"type": "space", "width": 5},
+        {"type": "character", "output": ".", "longPress": [",", ";", ":", "!", "?", "'", "\"", "-", "…"]},
+        {"type": "enter", "label": "⏎", "width": 1.5}
+      ]
+    ],
+    "symbols2": [
+      [
+        {"type": "character", "output": "~"},
+        {"type": "character", "output": "`"},
+        {"type": "character", "output": "|"},
+        {"type": "character", "output": "•"},
+        {"type": "character", "output": "√"},
+        {"type": "character", "output": "÷"},
+        {"type": "character", "output": "×"},
+        {"type": "character", "output": "§"},
+        {"type": "character", "output": "<"},
+        {"type": "character", "output": ">"}
+      ],
+      [
+        {"type": "character", "output": "€"},
+        {"type": "character", "output": "$"},
+        {"type": "character", "output": "£"},
+        {"type": "character", "output": "¥"},
+        {"type": "character", "output": "^"},
+        {"type": "character", "output": "°"},
+        {"type": "character", "output": "="},
+        {"type": "character", "output": "{"},
+        {"type": "character", "output": "}"},
+        {"type": "character", "output": "\\"}
+      ],
+      [
+        {"type": "layer", "to": "symbols", "label": "?123", "width": 1.5},
+        {"type": "character", "output": "*"},
+        {"type": "character", "output": "_"},
+        {"type": "character", "output": ";"},
+        {"type": "character", "output": "©"},
+        {"type": "character", "output": "®"},
+        {"type": "character", "output": "["},
+        {"type": "character", "output": "]"},
+        {"type": "delete", "label": "⌫", "width": 1.5}
+      ],
+      [
+        {"type": "layer", "to": "letters", "label": "ABC", "width": 1.5},
+        {"type": "character", "output": ","},
+        {"type": "space", "width": 5},
+        {"type": "character", "output": ".", "longPress": [",", ";", ":", "!", "?", "'", "\"", "-", "…"]},
+        {"type": "enter", "label": "⏎", "width": 1.5}
+      ]
+    ]
+  }
 }

@@ -7,7 +7,8 @@ import org.json.JSONObject
 
 /**
  * Parses and validates one layout file (docs/layouts.md). Allowlist: known key types only,
- * every row non-empty, widths finite and > 0, characters need an output.
+ * every row non-empty, widths finite and > 0, characters need an output, layer keys a known page
+ * the layout has, and every page as many rows as the letters.
  */
 object LayoutParser {
     fun parse(language: String, text: String): LayoutResult = try {
@@ -19,23 +20,55 @@ object LayoutParser {
     private fun parse(language: String, json: JSONObject): LayoutResult {
         if (json.opt(LANGUAGE) != language) return LayoutResult.Invalid(LayoutError.LANGUAGE_MISMATCH)
         val name = (json.opt(NAME) as? String)?.takeIf { it.isNotBlank() } ?: return LayoutResult.Invalid(LayoutError.MISSING_NAME)
-        val rowsJson = json.opt(ROWS) as? JSONArray
-        if (rowsJson == null || rowsJson.length() == 0) return LayoutResult.Invalid(LayoutError.NO_ROWS)
+        val letters = when (val r = rows(json.opt(ROWS))) {
+            is RowsOrError.Ok -> r.rows
+            is RowsOrError.Error -> return LayoutResult.Invalid(r.error)
+        }
+        val layers = HashMap<Layer, List<List<Key>>>()
+        if (json.has(LAYERS)) {
+            val obj = json.opt(LAYERS) as? JSONObject ?: return LayoutResult.Invalid(LayoutError.MALFORMED)
+            for (name in obj.keys()) {
+                val layer = Layer.fromJson(name)?.takeIf { it != Layer.LETTERS } ?: return LayoutResult.Invalid(LayoutError.UNKNOWN_LAYER)
+                layers[layer] = when (val r = rows(obj.opt(name))) {
+                    is RowsOrError.Ok -> r.rows
+                    is RowsOrError.Error -> return LayoutResult.Invalid(r.error)
+                }
+                // Every page keeps the keyboard's height: no jump when switching.
+                if (layers.getValue(layer).size != letters.size) return LayoutResult.Invalid(LayoutError.LAYER_ROWS)
+            }
+        }
+        val pages = layers.values + listOf(letters)
+        val targetsKnown = pages.all { rows ->
+            rows.flatten().all { it.target == null || it.target == Layer.LETTERS || it.target in layers }
+        }
+        if (!targetsKnown) return LayoutResult.Invalid(LayoutError.UNKNOWN_LAYER)
+        return LayoutResult.Valid(Layout(language, name, letters, layers))
+    }
+
+    private sealed interface RowsOrError {
+        data class Ok(val rows: List<List<Key>>) : RowsOrError
+
+        data class Error(val error: LayoutError) : RowsOrError
+    }
+
+    private fun rows(value: Any?): RowsOrError {
+        val rowsJson = value as? JSONArray
+        if (rowsJson == null || rowsJson.length() == 0) return RowsOrError.Error(LayoutError.NO_ROWS)
         val rows = ArrayList<List<Key>>(rowsJson.length())
         for (r in 0 until rowsJson.length()) {
-            val row = rowsJson.opt(r) as? JSONArray ?: return LayoutResult.Invalid(LayoutError.MALFORMED)
-            if (row.length() == 0) return LayoutResult.Invalid(LayoutError.EMPTY_ROW)
+            val row = rowsJson.opt(r) as? JSONArray ?: return RowsOrError.Error(LayoutError.MALFORMED)
+            if (row.length() == 0) return RowsOrError.Error(LayoutError.EMPTY_ROW)
             val keys = ArrayList<Key>(row.length())
             for (k in 0 until row.length()) {
-                val obj = row.opt(k) as? JSONObject ?: return LayoutResult.Invalid(LayoutError.MALFORMED)
+                val obj = row.opt(k) as? JSONObject ?: return RowsOrError.Error(LayoutError.MALFORMED)
                 when (val key = key(obj)) {
                     is KeyOrError.Ok -> keys += key.key
-                    is KeyOrError.Error -> return LayoutResult.Invalid(key.error)
+                    is KeyOrError.Error -> return RowsOrError.Error(key.error)
                 }
             }
             rows += keys
         }
-        return LayoutResult.Valid(Layout(language, name, rows))
+        return RowsOrError.Ok(rows)
     }
 
     private sealed interface KeyOrError {
@@ -58,6 +91,12 @@ object LayoutParser {
         val width = if (obj.has(WIDTH)) (obj.opt(WIDTH) as? Number)?.toFloat() else DEFAULT_WIDTH
         if (width == null || !width.isFinite() || width <= 0f) return KeyOrError.Error(LayoutError.BAD_WIDTH)
         val longPress = longPress(obj) ?: return KeyOrError.Error(LayoutError.BAD_LONG_PRESS)
+        val target =
+            if (type == Key.Type.LAYER) {
+                (obj.opt(TO) as? String)?.let(Layer::fromJson) ?: return KeyOrError.Error(LayoutError.UNKNOWN_LAYER)
+            } else {
+                null
+            }
         return KeyOrError.Ok(
             Key(
                 type = type,
@@ -66,7 +105,8 @@ object LayoutParser {
                 shiftedOutput = obj.opt(SHIFTED) as? String ?: output.uppercase(Locale.ROOT),
                 width = width,
                 longPress = longPress,
-                a11yKey = obj.opt(A11Y) as? String
+                a11yKey = obj.opt(A11Y) as? String,
+                target = target
             )
         )
     }
@@ -87,6 +127,8 @@ object LayoutParser {
     private const val WIDTH = "width"
     private const val LONG_PRESS = "longPress"
     private const val A11Y = "a11y"
+    private const val LAYERS = "layers"
+    private const val TO = "to"
     private const val SPACE = " "
     private const val DEFAULT_WIDTH = 1f
 }

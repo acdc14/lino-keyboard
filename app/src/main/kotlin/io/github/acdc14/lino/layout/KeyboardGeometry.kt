@@ -35,15 +35,23 @@ class KeyboardFrame(
 }
 
 object KeyboardGeometry {
-    fun place(layout: Layout, widthPx: Float, density: Float, pitch: RowPitch, topPx: Float = 0f): KeyboardFrame {
+    fun place(
+        layout: Layout,
+        widthPx: Float,
+        density: Float,
+        pitch: RowPitch,
+        topPx: Float = 0f,
+        layer: Layer = Layer.LETTERS
+    ): KeyboardFrame {
+        val rows = layout.rows(layer)
         val pitchPx = pitch.pitchDp * density
         val padding = Spacing.XS * density
         val halfGap = KeyGeometry.GAP * density / 2
-        val height = topPx + padding * 2 + pitchPx * layout.rows.size
-        val unit = widthPx / layout.rows.maxOf { row -> row.sumOf { it.width.toDouble() } }.toFloat()
+        val height = topPx + padding * 2 + pitchPx * rows.size
+        val unit = widthPx / rows.maxOf { row -> row.sumOf { it.width.toDouble() } }.toFloat()
         val keys = ArrayList<PlacedKey>()
-        val rowStarts = IntArray(layout.rows.size)
-        layout.rows.forEachIndexed { r, row ->
+        val rowStarts = IntArray(rows.size)
+        rows.forEachIndexed { r, row ->
             rowStarts[r] = keys.size
             val top = topPx + padding + r * pitchPx
             val bottom = top + pitchPx
@@ -55,7 +63,7 @@ object KeyboardGeometry {
                         if (k == 0) 0f else left,
                         if (r == 0) topPx else top,
                         if (k == row.lastIndex) widthPx else right,
-                        if (r == layout.rows.lastIndex) height else bottom
+                        if (r == rows.lastIndex) height else bottom
                     )
                 keys += PlacedKey(key, hit, RectF(left + halfGap, top + halfGap, right - halfGap, bottom - halfGap))
                 left = right

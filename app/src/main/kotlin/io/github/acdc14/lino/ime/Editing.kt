@@ -27,4 +27,18 @@ object Editing {
         val start = graphemes.preceding(before.length).coerceAtLeast(0)
         ic.deleteSurroundingText(before.length - start, 0)
     }
+
+    /** Whether a period may replace the space just typed after [before], the two characters before the cursor. */
+    fun periodFits(before: CharSequence?): Boolean =
+        before != null && before.length == 2 && before[1] == ' ' && Character.isLetterOrDigit(before[0])
+
+    /** Replaces the space before the cursor with ". " in one edit (editing/R4). */
+    fun spaceToPeriod(ic: InputConnection) {
+        ic.beginBatchEdit()
+        ic.deleteSurroundingText(1, 0)
+        ic.commitText(PERIOD_SPACE, 1)
+        ic.endBatchEdit()
+    }
+
+    private const val PERIOD_SPACE = ". "
 }

@@ -57,6 +57,8 @@ class LayoutRepositoryTest {
                 "missing output" to es.replaceFirst("\"output\": \"q\"", "\"label\": \"q\""),
                 "bad long-press" to es.replaceFirst("\"output\": \"q\"", "\"output\": \"q\", \"longPress\": [\"\"]"),
                 "malformed" to "{\"language\": ",
+                "unknown layer" to es.replaceFirst("\"to\": \"symbols\"", "\"to\": \"emoji\""),
+                "layer row count" to es.replaceFirst("\"symbols\": [\n      [", "\"symbols\": [\n      [{\"type\": \"space\"}],\n      ["),
                 "language mismatch" to en
             )
         cases.forEach { (case, text) ->
@@ -75,10 +77,12 @@ class LayoutRepositoryTest {
         assertEquals(LayoutFixtures.ASSETS.list()!!.size, layouts.size)
         for (layout in layouts) {
             for (density in listOf(1f, 3f)) {
-                val frame = KeyboardGeometry.place(layout, 360f * density, density, RowPitch.NORMAL)
-                frame.keys.forEach { k ->
-                    assertTrue("${layout.language} ${k.key.label} width", k.hit.width() / density >= MIN_WIDTH_DP)
-                    assertTrue("${layout.language} ${k.key.label} height", k.hit.height() / density >= MIN_HEIGHT_DP)
+                for (layer in Layer.entries) {
+                    val frame = KeyboardGeometry.place(layout, 360f * density, density, RowPitch.NORMAL, layer = layer)
+                    frame.keys.forEach { k ->
+                        assertTrue("${layout.language} $layer ${k.key.label} width", k.hit.width() / density >= MIN_WIDTH_DP)
+                        assertTrue("${layout.language} $layer ${k.key.label} height", k.hit.height() / density >= MIN_HEIGHT_DP)
+                    }
                 }
             }
         }
