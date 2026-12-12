@@ -40,7 +40,9 @@ object DynamicToneMapping {
             ColorRole.ON_ACCENT to t(Tonal.ACCENT1, 0),
             ColorRole.POPUP_SURFACE to t(Tonal.NEUTRAL1, 10),
             ColorRole.APP_BACKGROUND to t(Tonal.NEUTRAL1, 50),
-            ColorRole.CARD to t(Tonal.NEUTRAL1, 10)
+            ColorRole.CARD to t(Tonal.NEUTRAL1, 10),
+            ColorRole.NUMBER_ROW to t(Tonal.NEUTRAL2, 200),
+            ColorRole.NUMBER_ROW_PRESSED to t(Tonal.NEUTRAL2, 300)
         )
 
     val DARK: Map<ColorRole, Pair<Tonal, Int>> =
@@ -57,7 +59,9 @@ object DynamicToneMapping {
             ColorRole.ON_ACCENT to t(Tonal.ACCENT1, 800),
             ColorRole.POPUP_SURFACE to t(Tonal.NEUTRAL2, 700),
             ColorRole.APP_BACKGROUND to t(Tonal.NEUTRAL1, 900),
-            ColorRole.CARD to t(Tonal.NEUTRAL1, 800)
+            ColorRole.CARD to t(Tonal.NEUTRAL1, 800),
+            ColorRole.NUMBER_ROW to t(Tonal.NEUTRAL1, 800),
+            ColorRole.NUMBER_ROW_PRESSED to t(Tonal.NEUTRAL2, 700)
         )
 
     /** Every shade the mapping reads, so sources can fetch only these. */
@@ -76,8 +80,29 @@ object DynamicToneMapping {
                     }
                 tonal[source.second] ?: return null
             }
-        return ThemeColors(out)
+        val blended = out.toMutableMap()
+        BLENDS.forEach { (role, toward) -> blended[role] = blend(out.getValue(role), out.getValue(toward), HALF) }
+        return ThemeColors(blended)
     }
+
+    /**
+     * Roles halfway between their shade and another role's color: no system shade sits close enough
+     * to the keyboard background for the number row band (theme/R9, 1.05–1.25).
+     */
+    private val BLENDS = mapOf(ColorRole.NUMBER_ROW to ColorRole.KEYBOARD_BACKGROUND)
+    private const val HALF = 0.5f
+
+    private fun blend(a: Int, b: Int, t: Float): Int {
+        fun ch(c: Int, shift: Int) = (c shr shift) and BYTE
+        fun mix(shift: Int) = (ch(a, shift) + (ch(b, shift) - ch(a, shift)) * t + ROUND).toInt() shl shift
+        return OPAQUE or mix(R_SHIFT) or mix(G_SHIFT) or mix(0)
+    }
+
+    private const val BYTE = 0xFF
+    private const val R_SHIFT = 16
+    private const val G_SHIFT = 8
+    private const val ROUND = 0.5f
+    private const val OPAQUE = 0xFF shl 24
 }
 
 /**

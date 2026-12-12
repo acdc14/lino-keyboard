@@ -22,6 +22,7 @@
 | 018 | First-show navigation bar inset | 003 | S | done |
 | 022 | Keyboard shown on the first field after a boot | 018 | M | done |
 | 024 | Keyboard heights | 008 | S | done |
+| 025 | Number row style | 008, 024 | S | done |
 
 ## v1.0 (release)
 001–016, 018, 022

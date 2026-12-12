@@ -60,6 +60,7 @@ object KeyType {
     const val KEY_LABEL_SMALL = 14f
     const val POPUP_LABEL = 30f
     const val STRIP_TEXT = 16f
+    const val NUMBER_ROW_LABEL = 18f
     const val MAX_FONT_SCALE = 1.3f
 
     fun scaled(sizeSp: Float, fontScale: Float): Float = sizeSp * fontScale.coerceAtMost(MAX_FONT_SCALE)

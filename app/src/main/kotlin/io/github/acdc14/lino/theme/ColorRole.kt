@@ -14,7 +14,9 @@ enum class ColorRole(val key: String) {
     ON_ACCENT("onAccent"),
     POPUP_SURFACE("popupSurface"),
     APP_BACKGROUND("appBackground"),
-    CARD("card")
+    CARD("card"),
+    NUMBER_ROW("numberRow"),
+    NUMBER_ROW_PRESSED("numberRowPressed")
 }
 
 /** One color (ARGB) per role; construction fails if any role is missing. */

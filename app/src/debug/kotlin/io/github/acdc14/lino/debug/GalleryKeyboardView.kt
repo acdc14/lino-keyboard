@@ -39,7 +39,7 @@ class GalleryKeyboardView(context: Context) : View(context) {
     private val cellOf: (Int) -> RectF = longPress::cell
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        val h = popupSpace + pitch + popupSpace + pitch + pitch + stripH + pitch + gap
+        val h = popupSpace + pitch + popupSpace + pitch + pitch + stripH + pitch + pitch * 2 + gap
         setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), h.toInt())
     }
 
@@ -121,6 +121,22 @@ class GalleryKeyboardView(context: Context) : View(context) {
         painter.panelTab(canvas, r, CLOCK, true, p)
         key(4, top)
         painter.panelTab(canvas, r, GRIN, false, p)
+
+        // Number row strip (band, digit normal and pressed) above a letter row.
+        top += pitch
+        bounds.set(0f, top - gap / 2, width.toFloat(), top + pitch - gap / 2)
+        painter.numberRowBand(canvas, bounds, p)
+        for (i in 0 until KEYS_PER_ROW) {
+            key(i, top)
+            painter.numberRowDigit(canvas, r, i == 1, p)
+            painter.label(canvas, r, "${i + 1}", p.numberRowLabel)
+        }
+        top += pitch
+        for (i in 0 until KEYS_PER_ROW) {
+            key(i, top)
+            painter.keyPlate(canvas, r, KeyKind.CHARACTER, false, p)
+            painter.label(canvas, r, LETTERS[i], p.keyLabel)
+        }
     }
 
     private companion object {
@@ -131,6 +147,7 @@ class GalleryKeyboardView(context: Context) : View(context) {
         const val GRIN = "😀"
         const val CLOCK = "🕘"
         val ACCENTS = listOf("é", "è", "ê", "ë")
+        val LETTERS = listOf("q", "w", "e", "r", "t", "y", "u", "i")
         val SUGGESTIONS =
             listOf(
                 "hola" to SuggestionState.NORMAL,

@@ -59,6 +59,8 @@ object ContrastPairs {
             text(ColorRole.TEXT, ColorRole.CARD),
             text(ColorRole.SECONDARY_TEXT, ColorRole.APP_BACKGROUND),
             text(ColorRole.SECONDARY_TEXT, ColorRole.CARD),
+            text(ColorRole.TEXT, ColorRole.NUMBER_ROW),
+            text(ColorRole.TEXT, ColorRole.NUMBER_ROW_PRESSED),
             indicator(ColorRole.ACCENT, ColorRole.KEYBOARD_BACKGROUND),
             indicator(ColorRole.ACCENT, ColorRole.POPUP_SURFACE),
             indicator(ColorRole.ACCENT, ColorRole.APP_BACKGROUND),

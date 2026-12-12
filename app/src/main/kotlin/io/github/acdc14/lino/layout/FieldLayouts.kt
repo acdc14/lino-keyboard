@@ -80,7 +80,7 @@ class FieldLayouts(private val pads: LayoutSource, private val log: (String) -> 
         internal fun withNumberRow(letters: Layout, on: Boolean): Layout {
             val digits = letters.layers[Layer.SYMBOLS]?.firstOrNull()
             if (!on || digits == null || digits.any { it.type != Key.Type.CHARACTER }) return letters
-            return letters.copy(rows = listOf(digits) + letters.rows)
+            return letters.copy(rows = listOf(digits) + letters.rows, numberRow = true)
         }
 
         /** The number pad with `-` only when [signed] and `.` only when [decimal] (field-layouts/R2); their slots stay empty. */

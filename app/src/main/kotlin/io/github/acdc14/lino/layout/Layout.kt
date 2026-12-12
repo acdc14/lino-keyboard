@@ -10,7 +10,9 @@ data class Layout(
     val rows: List<List<Key>>,
     val layers: Map<Layer, List<List<Key>>> = emptyMap(),
     /** String key of a shorter name for the space bar, when the full one may not fit (languages/R2). */
-    val shortNameKey: String? = null
+    val shortNameKey: String? = null,
+    /** The letters' first row is the number row (settings/R4), drawn as a strip (theme/R9). */
+    val numberRow: Boolean = false
 ) {
     /** The rows of [layer]; letters when the layout has no such layer. */
     fun rows(layer: Layer): List<List<Key>> = if (layer == Layer.LETTERS) rows else layers[layer] ?: rows

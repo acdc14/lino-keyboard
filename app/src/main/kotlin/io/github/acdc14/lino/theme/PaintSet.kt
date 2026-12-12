@@ -27,12 +27,15 @@ class PaintSet(val theme: LinoTheme, private val density: Float, private val fon
     val accent = fill(ColorRole.ACCENT)
     val accentPressed = fill(ColorRole.ACCENT_PRESSED)
     val popupSurface = fill(ColorRole.POPUP_SURFACE)
+    val numberRow = fill(ColorRole.NUMBER_ROW)
+    val numberRowPressed = fill(ColorRole.NUMBER_ROW_PRESSED)
 
     /** The plate's soft bottom edge: the plate color darkened by [EDGE_ALPHA] black. */
     val keyEdge = fill(ColorRole.KEY).apply { color = Color.argb(edgeAlpha(), 0, 0, 0) }
 
     val keyLabel = text(ColorRole.TEXT, KeyType.KEY_LABEL)
     val keyLabelSmall = text(ColorRole.TEXT, KeyType.KEY_LABEL_SMALL)
+    val numberRowLabel = text(ColorRole.TEXT, KeyType.NUMBER_ROW_LABEL)
     val keyHint = text(ColorRole.SECONDARY_TEXT, KeyType.KEY_LABEL_SMALL)
     val onAccentLabel = text(ColorRole.ON_ACCENT, KeyType.KEY_LABEL)
     val tabUnselected = text(ColorRole.SECONDARY_TEXT, KeyType.KEY_LABEL)

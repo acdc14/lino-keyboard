@@ -79,6 +79,40 @@ class KeyGeometryTest {
 
     @Test
     @Config(qualifiers = "w360dp-xxhdpi", fontScale = 2f)
+    fun `number row keeps row pitch and minimum size`() {
+        val context = RuntimeEnvironment.getApplication()
+        val density = context.resources.displayMetrics.density
+        for (letters in listOf(LayoutFixtures.ES, LayoutFixtures.EN)) {
+            val layout = FieldLayouts.withNumberRow(letters, on = true)
+            for (pitch in RowPitch.entries) {
+                val view =
+                    KeyboardView(context).apply {
+                        theme = ThemeFixtures.theme("lino", false)
+                        this.pitch = pitch
+                        keyboardLayout = layout
+                        measure(View.MeasureSpec.makeMeasureSpec((360 * density).toInt(), View.MeasureSpec.EXACTLY), 0)
+                        layout(0, 0, measuredWidth, measuredHeight)
+                    }
+                val keys = view.frame!!.keys
+                val digits = view.numberRowKeys()
+                val where = "${layout.language} $pitch"
+                assertEquals(where, layout.rows.first().size, digits)
+                val below = keys[digits]
+                (0 until digits).forEach { i ->
+                    // One pitch apart, same plate as the row below.
+                    assertEquals(where, below.plate.height(), keys[i].plate.height(), 0.5f)
+                    assertEquals(where, pitch.pitchDp * density, below.plate.top - keys[i].plate.top, 0.5f)
+                    assertTrue(where, keys[i].hit.height() >= pitch.minHitDp * density - 0.5f)
+                    val label = RectF()
+                    assertTrue(view.labelBounds(i, label))
+                    assertTrue("$where '${keys[i].key.label}' $label outside ${keys[i].plate}", keys[i].plate.contains(label))
+                }
+            }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-xxhdpi", fontScale = 2f)
     fun `labels capped inside keys at low pitch`() {
         val context = RuntimeEnvironment.getApplication()
         val density = context.resources.displayMetrics.density

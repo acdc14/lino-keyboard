@@ -45,4 +45,42 @@ class ContrastTest {
             }
         assertTrue(failures.joinToString("\n"), failures.isEmpty())
     }
+
+    @Test
+    fun `number row tones meet contrast and difference`() {
+        val context: Context = ApplicationProvider.getApplicationContext()
+        val dynamic =
+            mapOf(
+                "robolectric defaults" to checkNotNull(AndroidTheme.dynamicSource(context).read()),
+                "warm fixture" to ThemeFixtures.systemPalettes(hue = 40.0, accentChroma = 48.0),
+                "green fixture" to ThemeFixtures.systemPalettes(hue = 140.0, accentChroma = 40.0)
+            ).flatMap { (name, palettes) ->
+                listOf(false, true).map { dark ->
+                    "$name ${if (dark) "dark" else "light"}" to
+                        checkNotNull(DynamicToneMapping.map(palettes, dark))
+                }
+            }
+        val shipped =
+            ThemeFixtures.shippedRepository().all.flatMap { listOf("${it.id} light" to it.light, "${it.id} dark" to it.dark) }
+        val failures =
+            (shipped + dynamic).flatMap { (name, c) ->
+                val band = Contrast.ratio(c[ColorRole.NUMBER_ROW], c[ColorRole.KEYBOARD_BACKGROUND])
+                val pressed = Contrast.ratio(c[ColorRole.NUMBER_ROW_PRESSED], c[ColorRole.NUMBER_ROW])
+                listOfNotNull(
+                    "$name band vs background ${"%.2f".format(band)}".takeIf { band < BAND_MIN || band > BAND_MAX },
+                    "$name pressed vs band ${"%.2f".format(pressed)}".takeIf { pressed < PRESSED_MIN },
+                    "$name text on band".takeIf { Contrast.ratio(c[ColorRole.TEXT], c[ColorRole.NUMBER_ROW]) < Contrast.TEXT_MIN },
+                    "$name text on pressed".takeIf {
+                        Contrast.ratio(c[ColorRole.TEXT], c[ColorRole.NUMBER_ROW_PRESSED]) < Contrast.TEXT_MIN
+                    }
+                )
+            }
+        assertTrue(failures.joinToString("\n"), failures.isEmpty())
+    }
+
+    private companion object {
+        const val BAND_MIN = 1.05
+        const val BAND_MAX = 1.25
+        const val PRESSED_MIN = 1.2
+    }
 }

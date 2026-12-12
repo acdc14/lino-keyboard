@@ -354,7 +354,7 @@ class KeyboardView(context: Context) : View(context) {
         labelSizes = FloatArray(f.keys.size) { i ->
             val placed = f.keys[i]
             val key = placed.key
-            val paint = labelPaint(key, p)
+            val paint = labelPaint(i, key, p)
             if (key.label.isEmpty()) return@FloatArray paint.textSize
             val shifted = if (key.label == key.output) key.shiftedOutput else key.label
             val width = maxOf(paint.measureText(key.label), paint.measureText(shifted))
@@ -381,7 +381,7 @@ class KeyboardView(context: Context) : View(context) {
         val p = paints ?: return false
         val placed = f.keys[index]
         val space = placed.key.type == Key.Type.SPACE
-        val paint = if (space) p.keyHint else labelPaint(placed.key, p)
+        val paint = if (space) p.keyHint else labelPaint(index, placed.key, p)
         val base = paint.textSize
         if (!space) paint.textSize = labelSizes[index]
         val w = paint.measureText(if (space) spaceLabel else displayLabel(placed.key))
@@ -398,10 +398,19 @@ class KeyboardView(context: Context) : View(context) {
         bounds.set(0f, keyboardTop.toFloat(), width.toFloat(), height.toFloat())
         weave?.let { painter.background(canvas, bounds, it) }
         val keys = f.keys
+        val strip = numberRowKeys()
+        if (strip > 0) {
+            bounds.set(0f, keyboardTop.toFloat(), width.toFloat(), keys[0].hit.bottom)
+            painter.numberRowBand(canvas, bounds, p)
+        }
         for (i in keys.indices) {
             val placed = keys[i]
             val key = placed.key
-            painter.keyPlate(canvas, placed.plate, kind(key), tracker.isPressed(i), p)
+            if (i < strip) {
+                painter.numberRowDigit(canvas, placed.plate, tracker.isPressed(i), p)
+            } else {
+                painter.keyPlate(canvas, placed.plate, kind(key), tracker.isPressed(i), p)
+            }
             when {
                 key.type == Key.Type.SHIFT -> {
                     painter.shift(canvas, placed.plate, shift, p)
@@ -424,7 +433,7 @@ class KeyboardView(context: Context) : View(context) {
                 }
 
                 key.label.isNotEmpty() -> {
-                    val paint = labelPaint(key, p)
+                    val paint = labelPaint(i, key, p)
                     val base = paint.textSize
                     paint.textSize = labelSizes[i]
                     painter.label(canvas, placed.plate, displayLabel(key), paint)
@@ -596,6 +605,14 @@ class KeyboardView(context: Context) : View(context) {
         Key.Type.SHIFT, Key.Type.DELETE, Key.Type.LAYER, Key.Type.LANGUAGE, Key.Type.EMOJI, Key.Type.SPACER -> KeyKind.FUNCTION
         Key.Type.ENTER -> KeyKind.ACTION
     }
+
+    /** How many of the frame's first keys form the number row strip (theme/R9): letters page only. */
+    internal fun numberRowKeys(): Int {
+        val l = keyboardLayout ?: return 0
+        return if (l.numberRow && layer == Layer.LETTERS) l.rows.first().size else 0
+    }
+
+    private fun labelPaint(index: Int, key: Key, p: PaintSet): Paint = if (index < numberRowKeys()) p.numberRowLabel else labelPaint(key, p)
 
     private fun labelPaint(key: Key, p: PaintSet): Paint = when (key.type) {
         Key.Type.ENTER -> p.onAccentLabel

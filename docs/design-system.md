@@ -6,7 +6,7 @@
 ## Tokens
 Code: `app/src/main/kotlin/io/github/acdc14/lino/theme/` (`Tokens.kt`, `Motion.kt`, `ColorRole.kt`). Sizes in dp/sp.
 
-- Color roles (JSON key): keyboard background (`keyboardBackground`), key (`key`), function key (`functionKey`), key pressed (`keyPressed`), function key pressed (`functionKeyPressed`), text (`text`), secondary text (`secondaryText`), accent (`accent`; Enter, toggles, cursor, indicators), accent pressed (`accentPressed`), on accent (`onAccent`), popup surface (`popupSurface`), app background (`appBackground`), card (`card`).
+- Color roles (JSON key): keyboard background (`keyboardBackground`), key (`key`), function key (`functionKey`), key pressed (`keyPressed`), function key pressed (`functionKeyPressed`), text (`text`), secondary text (`secondaryText`), accent (`accent`; Enter, toggles, cursor, indicators), accent pressed (`accentPressed`), on accent (`onAccent`), popup surface (`popupSurface`), app background (`appBackground`), card (`card`), number row (`numberRow`; the number row band, 1.05–1.25 from keyboard background), number row pressed (`numberRowPressed`; ≥ 1.2 from number row).
 - Lino palette:
 
 | Role | Light | Dark |
@@ -24,8 +24,10 @@ Code: `app/src/main/kotlin/io/github/acdc14/lino/theme/` (`Tokens.kt`, `Motion.k
 | popup surface | #FBFBF9 | #363E42 |
 | app background | #ECEDE9 | #14191B |
 | card | #F7F8F5 | #1F2629 |
+| number row | #CCCFCB | #252A2D |
+| number row pressed | #B3B8B4 | #373C3E |
 
-- Type: system font. Keyboard (sp): key label 22, key label small 14, popup label 30, strip text 16; they follow the system font scale up to 1.3×. Settings: M3 type scale; display, headline and title large in the system serif.
+- Type: system font. Keyboard (sp): key label 22, key label small 14, number row label 18, popup label 30, strip text 16; they follow the system font scale up to 1.3×. Settings: M3 type scale; display, headline and title large in the system serif.
 - Spacing: 4 dp base: XS 4 · S 8 · M 12 · L 16 · XL 24 · XXL 32.
 - Radius: key 7 · popup 10 · card 16.
 - Elevation: popup 6 (drawn as an offset shadow band) · card 1.
@@ -63,12 +65,14 @@ Keyboard: system tonal palettes (`system_accent1_*`, `system_neutral1_*`, `syste
 | popup surface | neutral1 10 | neutral2 700 |
 | app background | neutral1 50 | neutral1 900 |
 | card | neutral1 10 | neutral1 800 |
+| number row | halfway neutral2 200 → keyboard background | halfway neutral1 800 → keyboard background |
+| number row pressed | neutral2 300 | neutral2 700 |
 
 Settings use Compose's `dynamicLight/DarkColorScheme`. Below API 31 dynamic isn't offered; a stored dynamic choice resolves to Lino.
 
 ### Contrast pairs
 Checked in every palette, mode and the dynamic mapping (`ContrastTest`).
-- Text 4.5:1: text on key, key pressed, function key, function key pressed, popup surface, keyboard background, app background, card; secondary text on key, keyboard background, app background, card; on accent on accent and accent pressed.
+- Text 4.5:1: text on key, key pressed, function key, function key pressed, popup surface, keyboard background, app background, card, number row, number row pressed; secondary text on key, keyboard background, app background, card; on accent on accent and accent pressed.
 - Indicators 3:1: accent on keyboard background, popup surface, app background, card.
 - Key plates vs keyboard background: no requirement (keys are identified by their labels).
 
@@ -79,6 +83,7 @@ Keyboard (Canvas, `KeyboardPainter` + `PaintSet`; paints rebuilt only when the t
 - Key press popup: popup surface above the key, 1.25× key width, popup label; appears in the same frame, no enter animation. Dark mode adds a 1 dp outline (secondary text at 45 % alpha) so popups stand apart from key plates of a similar shade; the long-press popup too.
 - Long-press popup: row of alternatives on popup surface; selected item = accent fill with on-accent label.
 - Suggestion item: normal (text), pressed (key pressed fill), highlighted (bold + accent underline); dividers in secondary text.
+- Number row strip (025): the digits above the letters on one full-width band (number row color, no weave) from the keyboard's top to the row's bottom; digits have no plate, number row label in text color; pressed = rounded fill (key radius) in number row pressed. Same row pitch and hit areas as the letters; only on the letters page.
 - Emoji cell: normal, pressed (key pressed fill).
 - Panel tab: selected (text + accent underline), unselected (secondary text).
 - Linen weave: 2 dp crossing threads at 2–4 % alpha over keyboard background, one tile per theme, drawn as a repeating shader.

@@ -50,6 +50,14 @@ class KeyboardPainter(private val density: Float) {
         canvas.drawRoundRect(rect, keyRadius, keyRadius, fill)
     }
 
+    /** The number row's band (theme/R9): flat, full width, no weave. */
+    fun numberRowBand(canvas: Canvas, bounds: RectF, p: PaintSet) = canvas.drawRect(bounds, p.numberRow)
+
+    /** A number row digit has no plate; pressed shows a rounded fill over the plate area (theme/R9). */
+    fun numberRowDigit(canvas: Canvas, plate: RectF, pressed: Boolean, p: PaintSet) {
+        if (pressed) canvas.drawRoundRect(plate, keyRadius, keyRadius, p.numberRowPressed)
+    }
+
     fun label(canvas: Canvas, bounds: RectF, text: String, paint: Paint) {
         val y = bounds.centerY() - (paint.ascent() + paint.descent()) / 2
         canvas.drawText(text, bounds.centerX(), y, paint)

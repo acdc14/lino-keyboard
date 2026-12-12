@@ -14,7 +14,9 @@
     "onAccent": "#FFFFFF",
     "popupSurface": "#FFFFFF",
     "appBackground": "#E6E6E6",
-    "card": "#F7F7F7"
+    "card": "#F7F7F7",
+    "numberRow": "#C3C3C3",
+    "numberRowPressed": "#ACACAC"
   },
   "dark": {
     "keyboardBackground": "#0E0E0E",
@@ -29,6 +31,8 @@
     "onAccent": "#3D2600",
     "popupSurface": "#2E2E2E",
     "appBackground": "#000000",
-    "card": "#1A1A1A"
+    "card": "#1A1A1A",
+    "numberRow": "#1B1B1B",
+    "numberRowPressed": "#2F2F2F"
   }
 }
