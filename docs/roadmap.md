@@ -9,7 +9,7 @@
 | 005 | Editing | 004 | M | done |
 | 006 | Language switch | 004 | S | done |
 | 007 | Field-type layouts | 005 | M | done |
-| 008 | Settings app | 002, 005, 006 | M | approved |
+| 008 | Settings app | 002, 005, 006 | M | done |
 | 009 | Emoji | 004, 006, 007 | M | approved |
 | 010 | Dictionaries and suggestion engine | 006, 007 | M | approved |
 | 011 | Suggestion strip | 010, 004 | M | approved |

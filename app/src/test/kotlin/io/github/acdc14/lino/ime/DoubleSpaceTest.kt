@@ -4,6 +4,7 @@ import android.text.InputType
 import android.view.ViewConfiguration
 import android.view.inputmethod.EditorInfo
 import io.github.acdc14.lino.layout.Key
+import io.github.acdc14.lino.settings.SettingsRepository
 import io.github.acdc14.lino.theme.ShiftState
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -90,7 +91,7 @@ class DoubleSpaceTest {
     @Test
     fun `turned off by the setting`() {
         val ime = ImeHarness()
-        ime.service.doubleSpacePeriod = false
+        ime.setting(SettingsRepository.KEY_DOUBLE_SPACE, "false")
         ime.type("a")
         ime.spaces(10)
         assertEquals("a  ", ime.text)

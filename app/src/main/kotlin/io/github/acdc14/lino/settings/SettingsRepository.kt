@@ -1,0 +1,92 @@
+package io.github.acdc14.lino.settings
+
+import io.github.acdc14.lino.language.ActiveLanguage
+import io.github.acdc14.lino.prefs.PrefsStore
+
+/**
+ * The settings over the prefs store (settings/R3). Each key is validated on its own: a missing or
+ * invalid value gives that key's default and leaves the others. A key is written only when its
+ * value changes, so an untouched setting keeps following its default (languages/R1).
+ */
+class SettingsRepository(
+    private val prefs: PrefsStore,
+    /** Languages with a layout. */
+    private val available: List<String>,
+    private val deviceLanguage: String,
+    private val fallbackLanguage: String,
+    /** Whether a palette id can be shown (dynamic only on API 31+). */
+    private val paletteAvailable: (String) -> Boolean
+) {
+    fun load(): Settings {
+        val defaults = Settings(languages = ActiveLanguage.enabled(null, deviceLanguage, fallbackLanguage) { it in available })
+        return Settings(
+            languages = ActiveLanguage.enabled(prefs.string(KEY_LANGUAGES), deviceLanguage, fallbackLanguage) { it in available },
+            theme = enum(KEY_THEME, defaults.theme),
+            palette = prefs.string(KEY_PALETTE)?.takeIf(paletteAvailable) ?: defaults.palette,
+            sound = enum(KEY_SOUND, defaults.sound),
+            vibration = enum(KEY_VIBRATION, defaults.vibration),
+            intensity = enum(KEY_INTENSITY, defaults.intensity),
+            keyPopup = bool(KEY_POPUP, defaults.keyPopup),
+            autoCaps = bool(KEY_AUTO_CAPS, defaults.autoCaps),
+            doubleSpace = bool(KEY_DOUBLE_SPACE, defaults.doubleSpace),
+            numberRow = bool(KEY_NUMBER_ROW, defaults.numberRow),
+            height = enum(KEY_HEIGHT, defaults.height),
+            longPressDelay = enum(KEY_LONG_PRESS, defaults.longPressDelay)
+        )
+    }
+
+    /** Writes the keys whose value differs from what [load] gives now. */
+    fun save(settings: Settings) {
+        val current = load()
+        fun put(key: String, old: Any, new: Any) {
+            if (old != new) prefs.putString(key, encode(new))
+        }
+        put(KEY_LANGUAGES, current.languages, settings.languages)
+        put(KEY_THEME, current.theme, settings.theme)
+        put(KEY_PALETTE, current.palette, settings.palette)
+        put(KEY_SOUND, current.sound, settings.sound)
+        put(KEY_VIBRATION, current.vibration, settings.vibration)
+        put(KEY_INTENSITY, current.intensity, settings.intensity)
+        put(KEY_POPUP, current.keyPopup, settings.keyPopup)
+        put(KEY_AUTO_CAPS, current.autoCaps, settings.autoCaps)
+        put(KEY_DOUBLE_SPACE, current.doubleSpace, settings.doubleSpace)
+        put(KEY_NUMBER_ROW, current.numberRow, settings.numberRow)
+        put(KEY_HEIGHT, current.height, settings.height)
+        put(KEY_LONG_PRESS, current.longPressDelay, settings.longPressDelay)
+    }
+
+    private inline fun <reified E : Enum<E>> enum(key: String, default: E): E {
+        val stored = prefs.string(key) ?: return default
+        return enumValues<E>().firstOrNull { it.name.lowercase() == stored } ?: default
+    }
+
+    private fun bool(key: String, default: Boolean): Boolean = when (prefs.string(key)) {
+        TRUE -> true
+        FALSE -> false
+        else -> default
+    }
+
+    private fun encode(value: Any): String = when (value) {
+        is Enum<*> -> value.name.lowercase()
+        is List<*> -> value.joinToString(ActiveLanguage.SEPARATOR)
+        else -> value.toString()
+    }
+
+    companion object {
+        /** Read by the keyboard too (languages/R1). */
+        const val KEY_LANGUAGES = "enabled_languages"
+        const val KEY_THEME = "theme"
+        const val KEY_PALETTE = "palette"
+        const val KEY_SOUND = "sound"
+        const val KEY_VIBRATION = "vibration"
+        const val KEY_INTENSITY = "vibration_intensity"
+        const val KEY_POPUP = "key_popup"
+        const val KEY_AUTO_CAPS = "auto_capitalization"
+        const val KEY_DOUBLE_SPACE = "double_space_period"
+        const val KEY_NUMBER_ROW = "number_row"
+        const val KEY_HEIGHT = "keyboard_height"
+        const val KEY_LONG_PRESS = "long_press_delay"
+        private const val TRUE = "true"
+        private const val FALSE = "false"
+    }
+}

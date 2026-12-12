@@ -3,6 +3,7 @@ package io.github.acdc14.lino.ime
 import android.text.InputType
 import android.view.inputmethod.EditorInfo
 import io.github.acdc14.lino.layout.Key
+import io.github.acdc14.lino.settings.SettingsRepository
 import io.github.acdc14.lino.theme.ShiftState
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -77,8 +78,7 @@ class AutoCapsTest {
     @Test
     fun `turned off by the setting`() {
         val ime = ImeHarness(field(0))
-        ime.service.autoCapitalize = false
-        ime.service.onStartInputView(field(InputType.TYPE_TEXT_FLAG_CAP_SENTENCES), false)
+        ime.setting(SettingsRepository.KEY_AUTO_CAPS, "false", field(InputType.TYPE_TEXT_FLAG_CAP_SENTENCES))
         assertEquals(ShiftState.OFF, ime.view.shift)
     }
 }

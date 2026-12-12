@@ -67,13 +67,22 @@ dependencies {
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
     implementation(libs.compose.material3)
-    debugImplementation(libs.activity.compose)
+    implementation(libs.activity.compose)
 
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.core)
+    testImplementation(platform(libs.compose.bom))
+    testImplementation(libs.compose.ui.test.junit4)
 
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.test.uiautomator)
+    androidTestImplementation(platform(libs.compose.bom))
+    androidTestImplementation(libs.compose.ui.test.junit4)
+    androidTestImplementation(libs.accessibility.test.framework)
+    androidTestCompileOnly(libs.guava.android)
+    // Accessibility Test Framework's transitives with known vulnerabilities, raised within their majors (008). E2E APK only.
+    listOf(libs.guava.android.get().toString(), "com.google.protobuf:protobuf-javalite:3.25.5", "org.jsoup:jsoup:1.23.2")
+        .forEach { constraints.add("androidTestImplementation", it) }
 }

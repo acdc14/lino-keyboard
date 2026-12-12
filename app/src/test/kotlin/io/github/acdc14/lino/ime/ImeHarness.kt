@@ -11,6 +11,7 @@ import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnectionWrapper
 import io.github.acdc14.lino.language.ActiveLanguage
 import io.github.acdc14.lino.layout.Key
+import io.github.acdc14.lino.prefs.AppPrefs
 import java.time.Duration
 import java.util.concurrent.Executor
 import org.robolectric.Robolectric
@@ -86,12 +87,19 @@ class ImeHarness(
         service.connection = { input }
         service.clock = { now }
         service.announce = { announcements += it }
-        service.prefsWriter = Executor(Runnable::run)
+        AppPrefs.writer = Executor(Runnable::run)
         languages?.let { service.prefs.putString(LinoInputMethodService.KEY_ENABLED, it.joinToString(ActiveLanguage.SEPARATOR)) }
         service.showPicker = { pickerShown++ }
         service.touchExploration = { false }
         service.offerSwitching = { false }
         service.configure()
+        service.onStartInputView(info, false)
+        layOut(view)
+    }
+
+    /** Stores a setting as the settings screen would, then shows the keyboard again in [info] (settings/R4). */
+    fun setting(key: String, value: String, info: EditorInfo? = textField()) {
+        service.prefs.putString(key, value)
         service.onStartInputView(info, false)
         layOut(view)
     }

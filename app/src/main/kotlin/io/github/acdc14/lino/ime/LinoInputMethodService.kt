@@ -3,7 +3,11 @@ package io.github.acdc14.lino.ime
 import android.content.res.Configuration
 import android.inputmethodservice.InputMethodService
 import android.media.AudioManager
+import android.os.Build
 import android.os.SystemClock
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
 import android.provider.Settings
 import android.view.HapticFeedbackConstants
 import android.view.View
@@ -20,16 +24,18 @@ import io.github.acdc14.lino.layout.Key
 import io.github.acdc14.lino.layout.Layer
 import io.github.acdc14.lino.layout.Layout
 import io.github.acdc14.lino.layout.LayoutRepository
-import io.github.acdc14.lino.prefs.PrefsStore
+import io.github.acdc14.lino.prefs.AppPrefs
+import io.github.acdc14.lino.settings.AndroidSettings
+import io.github.acdc14.lino.settings.Intensity
+import io.github.acdc14.lino.settings.Override
+import io.github.acdc14.lino.settings.Settings as UserSettings
+import io.github.acdc14.lino.settings.SettingsRepository
 import io.github.acdc14.lino.theme.AndroidTheme
 import io.github.acdc14.lino.theme.AssetPaletteSource
 import io.github.acdc14.lino.theme.PaletteRepository
 import io.github.acdc14.lino.theme.RowPitch
 import io.github.acdc14.lino.theme.ShiftState
 import io.github.acdc14.lino.theme.ThemeChoice
-import java.io.File
-import java.util.concurrent.Executor
-import java.util.concurrent.Executors
 
 /** The Lino input method: one [KeyboardView]; text goes out through the [InputConnection]. */
 class LinoInputMethodService : InputMethodService() {
@@ -49,9 +55,6 @@ class LinoInputMethodService : InputMethodService() {
 
     internal val feedback = Feedback(SystemFeedback())
 
-    /** Where preference writes run; tests write in place. */
-    internal var prefsWriter: Executor = WRITER
-
     /** Tests record the system keyboard picker instead of opening it. */
     internal var showPicker: () -> Unit = { getSystemService(InputMethodManager::class.java)?.showInputMethodPicker() }
 
@@ -66,23 +69,18 @@ class LinoInputMethodService : InputMethodService() {
 
     private val accessibilityManager by lazy { getSystemService(AccessibilityManager::class.java) }
     private val touchExplorationListener = AccessibilityManager.TouchExplorationStateChangeListener { updateLanguageKeys() }
-    internal val prefs by lazy { PrefsStore(File(filesDir, PREFS_FILE), prefsWriter) }
+    internal val prefs by lazy { AppPrefs.of(this) }
+    internal val settings by lazy { AndroidSettings.repository(this, layouts, palettes) }
 
-    /** The active language; the layout follows it, and from 010 the dictionary (languages/R1). */
-    internal val languages by lazy {
-        val device = resources.configuration.locales[0].language
-        val enabled = ActiveLanguage.enabled(prefs.string(KEY_ENABLED), device, layouts.fallback.language) { layouts.find(it) != null }
-        ActiveLanguage(enabled, device, prefs.string(KEY_LANGUAGE)) {
-            prefs.putString(KEY_LANGUAGE, it)
-        }.also { it.addListener(::onLanguageChanged) }
-    }
+    /** The active language; the layout follows it, and from 010 the dictionary (languages/R1). Rebuilt when settings change the enabled list. */
+    internal val languages: ActiveLanguage get() = activeLanguage ?: buildLanguages(null).also { activeLanguage = it }
+    private var activeLanguage: ActiveLanguage? = null
+
+    /** The settings read at the last show (settings/R4). */
+    private var current: UserSettings? = null
 
     private val doubleTapTimeout by lazy { ViewConfiguration.getDoubleTapTimeout().toLong() }
     private val shift by lazy { ShiftController(doubleTapTimeout) }
-
-    /** Defaults until 008 makes them settings (editing/R3, R4). */
-    internal var autoCapitalize = true
-    internal var doubleSpacePeriod = true
 
     /** When the last key was a space typed after text, else [NEVER]: a second one soon after may become a period. */
     private var lastSpace = NEVER
@@ -122,10 +120,9 @@ class LinoInputMethodService : InputMethodService() {
         field = FieldInfo.from(info)
         if (!restarting) shift.reset()
         lastSpace = NEVER
-        // Still the system's touch feedback switch; on API 33+ performHapticFeedback also honours it.
-        @Suppress("DEPRECATION")
-        feedback.haptics = systemSetting(Settings.System.HAPTIC_FEEDBACK_ENABLED, ON)
-        feedback.sounds = systemSetting(Settings.System.SOUND_EFFECTS_ENABLED, OFF)
+        val user = settings.load().also { current = it }
+        if (user.languages != languages.enabled) activeLanguage = buildLanguages(user.languages)
+        applyFeedback(user)
         val config = resources.configuration
         // Before the layout, so the keyboard is placed once, globe shown or hidden.
         updateLanguageKeys()
@@ -135,13 +132,15 @@ class LinoInputMethodService : InputMethodService() {
                 AndroidTheme.resolver(
                     this@LinoInputMethodService,
                     palettes
-                ).resolve(ThemeChoice(), AndroidTheme.isNight(this@LinoInputMethodService))
-            pitch = if (config.orientation == Configuration.ORIENTATION_LANDSCAPE) RowPitch.LOW else RowPitch.NORMAL
+                ).resolve(ThemeChoice(user.theme, user.palette), AndroidTheme.isNight(this@LinoInputMethodService))
+            // Landscape keeps the lowest pitch whatever the height setting: the app keeps room above.
+            pitch = if (config.orientation == Configuration.ORIENTATION_LANDSCAPE) RowPitch.LOW else user.height
+            longPressDelay = user.longPressDelay.ms
             // Swapped here, before the next frame: no stale layout is drawn (field-layouts/R6).
             val shown = fieldLayout(languages.current)
             if (!restarting || shown !== keyboardLayout) layer = Layer.LETTERS
             keyboardLayout = shown
-            pressPopups = field.policy.keyPopup
+            pressPopups = user.keyPopup && field.policy.keyPopup
             enterAction = field.action
         }
         updateAutoCaps()
@@ -228,6 +227,31 @@ class LinoInputMethodService : InputMethodService() {
         languages.cycle(step)
     }
 
+    /** The enabled languages from settings, or as stored when [enabled] is null (languages/R1). */
+    private fun buildLanguages(enabled: List<String>?): ActiveLanguage {
+        val list = enabled ?: settings.load().languages
+        return ActiveLanguage(list, AndroidSettings.deviceLanguage(this), prefs.string(KEY_LANGUAGE)) {
+            prefs.putString(KEY_LANGUAGE, it)
+        }.also { it.addListener(::onLanguageChanged) }
+    }
+
+    /** Sound and vibration follow the system unless the settings force them (settings/R4). */
+    private fun applyFeedback(user: UserSettings) {
+        // Still the system's touch feedback switch; on API 33+ performHapticFeedback also honours it.
+        @Suppress("DEPRECATION")
+        val systemHaptics = systemSetting(Settings.System.HAPTIC_FEEDBACK_ENABLED, ON)
+        feedback.haptics = user.vibration.decide(systemHaptics)
+        feedback.intensity = user.intensity.takeIf { user.vibration == Override.ON }
+        feedback.sounds = user.sound.decide(systemSetting(Settings.System.SOUND_EFFECTS_ENABLED, OFF))
+        feedback.forcedSound = user.sound == Override.ON
+    }
+
+    private fun Override.decide(system: Boolean) = when (this) {
+        Override.SYSTEM -> system
+        Override.ON -> true
+        Override.OFF -> false
+    }
+
     /** The layout follows the new language, and TalkBack names it (languages/R1, R5). */
     private fun onLanguageChanged(language: String) {
         val layout = layout(language)
@@ -253,7 +277,7 @@ class LinoInputMethodService : InputMethodService() {
     private fun layout(language: String): Layout = layouts.find(language) ?: layouts.fallback
 
     /** What the focused field shows in [language]: its letters, or a pad (field-layouts/R1). */
-    private fun fieldLayout(language: String): Layout = fieldLayouts.select(field.policy, layout(language))
+    private fun fieldLayout(language: String): Layout = fieldLayouts.select(field.policy, layout(language), current?.numberRow == true)
 
     private fun languageName(layout: Layout): String = namedString(layout.nameKey) ?: layout.language
 
@@ -272,7 +296,7 @@ class LinoInputMethodService : InputMethodService() {
     /** Double space → period (editing/R4): the second space within the double-tap timeout, after a letter or digit. */
     private fun space(ic: InputConnection?, text: String) {
         val now = clock()
-        val period = doubleSpacePeriod && field.doubleSpacePeriod && now - lastSpace <= doubleTapTimeout
+        val period = current?.doubleSpace != false && field.doubleSpacePeriod && now - lastSpace <= doubleTapTimeout
         if (ic != null && period && Editing.periodFits(ic.getTextBeforeCursor(PERIOD_LOOKBEHIND, 0))) {
             Editing.spaceToPeriod(ic)
             lastSpace = NEVER
@@ -285,7 +309,7 @@ class LinoInputMethodService : InputMethodService() {
     /** Shift follows the field's caps mode at the cursor (editing/R3). */
     private fun updateAutoCaps() {
         val caps = field.capsMode
-        val on = autoCapitalize && caps != 0 && (connection()?.getCursorCapsMode(caps) ?: 0) != 0
+        val on = current?.autoCaps != false && caps != 0 && (connection()?.getCursorCapsMode(caps) ?: 0) != 0
         if (shift.auto(on)) keyboard?.shift = shift.state
     }
 
@@ -294,11 +318,24 @@ class LinoInputMethodService : InputMethodService() {
     private inner class SystemFeedback : FeedbackOutput {
         private val audio by lazy { getSystemService(AudioManager::class.java) }
 
-        override fun vibrate() {
-            keyboard?.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+        private val vibrator by lazy {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                getSystemService(VibratorManager::class.java)?.defaultVibrator
+            } else {
+                @Suppress("DEPRECATION")
+                getSystemService(Vibrator::class.java)
+            }
         }
 
-        override fun click(type: Key.Type) {
+        override fun vibrate(intensity: Intensity?) {
+            if (intensity == null) {
+                keyboard?.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+            } else {
+                vibrator?.vibrate(VibrationEffect.createPredefined(VIBRATION_EFFECTS.getValue(intensity)))
+            }
+        }
+
+        override fun click(type: Key.Type, forced: Boolean) {
             val effect =
                 when (type) {
                     Key.Type.DELETE -> AudioManager.FX_KEYPRESS_DELETE
@@ -310,7 +347,8 @@ class LinoInputMethodService : InputMethodService() {
                     Key.Type.CHARACTER, Key.Type.SHIFT, Key.Type.LAYER, Key.Type.LANGUAGE, Key.Type.SPACER ->
                         AudioManager.FX_KEYPRESS_STANDARD
                 }
-            audio?.playSoundEffect(effect)
+            // The volume variant plays even while the system's touch sounds are off.
+            if (forced) audio?.playSoundEffect(effect, SYSTEM_VOLUME) else audio?.playSoundEffect(effect)
         }
     }
 
@@ -318,14 +356,21 @@ class LinoInputMethodService : InputMethodService() {
         const val ON = 1
         const val OFF = 0
         const val NEVER = Long.MIN_VALUE / 2
-        const val PREFS_FILE = "prefs.json"
         const val KEY_LANGUAGE = "active_language"
 
-        /** The languages to cycle through, in order, joined by [ActiveLanguage.SEPARATOR]; 008 writes it (languages/R1). */
-        const val KEY_ENABLED = "enabled_languages"
+        /** The languages to cycle through, in order, joined by [ActiveLanguage.SEPARATOR]; settings write it (languages/R1). */
+        const val KEY_ENABLED = SettingsRepository.KEY_LANGUAGES
 
-        /** One writer thread for the whole process: writes stay in order. */
-        val WRITER: Executor by lazy { Executors.newSingleThreadExecutor() }
+        /** [AudioManager.playSoundEffect]: -1 plays at the system stream's volume. */
+        const val SYSTEM_VOLUME = -1f
+
+        /** Forced vibration strength → platform effect (settings/R4). */
+        val VIBRATION_EFFECTS =
+            mapOf(
+                Intensity.SOFT to VibrationEffect.EFFECT_TICK,
+                Intensity.MEDIUM to VibrationEffect.EFFECT_CLICK,
+                Intensity.STRONG to VibrationEffect.EFFECT_HEAVY_CLICK
+            )
 
         /** The character before the first space, and that space. */
         const val PERIOD_LOOKBEHIND = 2

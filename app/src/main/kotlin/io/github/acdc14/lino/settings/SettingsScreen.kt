@@ -1,0 +1,439 @@
+package io.github.acdc14.lino.settings
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.path
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.dp
+import io.github.acdc14.lino.R
+import io.github.acdc14.lino.ime.LongPressDelay
+import io.github.acdc14.lino.theme.RowPitch
+import io.github.acdc14.lino.theme.SectionHeader
+import io.github.acdc14.lino.theme.SingleChoiceDialog
+import io.github.acdc14.lino.theme.Spacing
+import io.github.acdc14.lino.theme.Swatch
+import io.github.acdc14.lino.theme.SwitchListItem
+import io.github.acdc14.lino.theme.ThemeColors
+import io.github.acdc14.lino.theme.ThemeMode
+import io.github.acdc14.lino.theme.ValueListItem
+import kotlinx.coroutines.launch
+
+/** A language the keyboard has a layout for; [name] in its own language (settings/R5). */
+data class LanguageOption(val code: String, val name: String)
+
+/** A palette the user can pick, with its keyboard colors in both modes. */
+data class PaletteOption(val id: String, val name: String, val light: ThemeColors, val dark: ThemeColors)
+
+/** What the screens list: available languages and palettes (fakes in tests). */
+data class SettingsCatalog(val languages: List<LanguageOption>, val palettes: List<PaletteOption>)
+
+private enum class Page { MAIN, LANGUAGES, PALETTES, NOTICES }
+
+private enum class Choice { THEME, HEIGHT, LONG_PRESS, SOUND, VIBRATION, INTENSITY }
+
+/**
+ * The settings (settings/R1): one scrolling main page and its sub-pages. Which page and dialog are
+ * open, and the main page's scroll, survive rotation and process death; system back closes them.
+ */
+@Composable
+fun SettingsScreen(
+    settings: Settings,
+    catalog: SettingsCatalog,
+    setup: SetupState,
+    dark: Boolean,
+    version: String,
+    notices: () -> Notices,
+    licenseText: (License) -> String,
+    onChange: (Settings) -> Unit,
+    onEnable: () -> Unit,
+    onChoose: () -> Unit
+) {
+    var page by rememberSaveable { mutableStateOf(Page.MAIN) }
+    var choice by rememberSaveable { mutableStateOf<Choice?>(null) }
+    val mainScroll = rememberScrollState()
+    BackHandler(enabled = page != Page.MAIN) { page = Page.MAIN }
+    when (page) {
+        Page.MAIN -> {
+            PageScaffold(stringResource(R.string.APP_NAME), onBack = null) { padding ->
+                Column(
+                    Modifier
+                        .fillMaxSize()
+                        .padding(padding)
+                        .verticalScroll(mainScroll)
+                        .testTag(MAIN_TAG)
+                ) {
+                    if (setup != SetupState.READY) SetupCard(setup, onEnable, onChoose)
+                    MainSections(settings, catalog, dark, version, onChange, open = { page = it }, choose = { choice = it })
+                }
+            }
+        }
+
+        Page.LANGUAGES -> {
+            LanguagesPage(settings, catalog, onChange, back = { page = Page.MAIN })
+        }
+
+        Page.PALETTES -> {
+            PalettesPage(settings, catalog, dark, onChange, back = { page = Page.MAIN })
+        }
+
+        Page.NOTICES -> {
+            NoticesPage(notices, licenseText, back = { page = Page.MAIN })
+        }
+    }
+    choice?.let { ChoiceDialog(it, settings, onChange, close = { choice = null }) }
+}
+
+@Composable
+private fun MainSections(
+    settings: Settings,
+    catalog: SettingsCatalog,
+    dark: Boolean,
+    version: String,
+    onChange: (Settings) -> Unit,
+    open: (Page) -> Unit,
+    choose: (Choice) -> Unit
+) {
+    SectionHeader(stringResource(R.string.SETTINGS_LANGUAGES))
+    val names = settings.languages.map { code -> catalog.languages.firstOrNull { it.code == code }?.name ?: code }
+    ValueListItem(
+        title = stringResource(R.string.SETTINGS_LANGUAGES_ENABLED),
+        value = names.joinToString(LIST_SEPARATOR),
+        onClick = { open(Page.LANGUAGES) },
+        modifier = Modifier.testTag(LANGUAGES_SUMMARY_TAG),
+        supporting = { LanguageSummary(names) }
+    )
+
+    SectionHeader(stringResource(R.string.SETTINGS_APPEARANCE))
+    ValueListItem(stringResource(R.string.SETTINGS_THEME), themeLabel(settings.theme), onClick = { choose(Choice.THEME) })
+    val palette = catalog.palettes.firstOrNull { it.id == settings.palette } ?: catalog.palettes.first()
+    ValueListItem(
+        title = stringResource(R.string.SETTINGS_PALETTE),
+        value = palette.name,
+        onClick = { open(Page.PALETTES) },
+        modifier = Modifier.testTag(PALETTE_SUMMARY_TAG),
+        leading = { Swatch(if (dark) palette.dark else palette.light, selected = false) }
+    )
+
+    SectionHeader(stringResource(R.string.SETTINGS_TYPING))
+    SwitchListItem(stringResource(R.string.SETTINGS_AUTO_CAPS), settings.autoCaps, { onChange(settings.copy(autoCaps = it)) })
+    SwitchListItem(stringResource(R.string.SETTINGS_DOUBLE_SPACE), settings.doubleSpace, { onChange(settings.copy(doubleSpace = it)) })
+    SwitchListItem(stringResource(R.string.SETTINGS_KEY_POPUP), settings.keyPopup, { onChange(settings.copy(keyPopup = it)) })
+    SwitchListItem(stringResource(R.string.SETTINGS_NUMBER_ROW), settings.numberRow, { onChange(settings.copy(numberRow = it)) })
+    ValueListItem(stringResource(R.string.SETTINGS_HEIGHT), heightLabel(settings.height), onClick = { choose(Choice.HEIGHT) })
+    ValueListItem(stringResource(R.string.SETTINGS_LONG_PRESS), delayLabel(settings.longPressDelay), onClick = {
+        choose(Choice.LONG_PRESS)
+    })
+
+    SectionHeader(stringResource(R.string.SETTINGS_FEEDBACK))
+    ValueListItem(stringResource(R.string.SETTINGS_SOUND), overrideLabel(settings.sound), onClick = { choose(Choice.SOUND) })
+    ValueListItem(stringResource(R.string.SETTINGS_VIBRATION), overrideLabel(settings.vibration), onClick = { choose(Choice.VIBRATION) })
+    val intensity = intensityLabel(settings.intensity)
+    ValueListItem(
+        title = stringResource(R.string.SETTINGS_INTENSITY),
+        value = intensity,
+        onClick = { choose(Choice.INTENSITY) },
+        enabled = settings.intensityEnabled,
+        supporting = { Text(if (settings.intensityEnabled) intensity else stringResource(R.string.SETTINGS_INTENSITY_HINT)) }
+    )
+
+    SectionHeader(stringResource(R.string.SETTINGS_ABOUT))
+    ListItem(headlineContent = { Text(stringResource(R.string.ABOUT_VERSION)) }, supportingContent = { Text(version) })
+    ListItem(
+        headlineContent = { Text(stringResource(R.string.ABOUT_LICENSE)) },
+        supportingContent = { Text(stringResource(R.string.ABOUT_LICENSE_VALUE)) }
+    )
+    ListItem(
+        headlineContent = { Text(stringResource(R.string.ABOUT_PRIVACY)) },
+        supportingContent = { Text(stringResource(R.string.ABOUT_PRIVACY_TEXT)) }
+    )
+    ValueListItem(
+        title = stringResource(R.string.ABOUT_NOTICES),
+        value = stringResource(R.string.ABOUT_NOTICES_SUMMARY),
+        onClick = { open(Page.NOTICES) }
+    )
+}
+
+@Composable
+private fun SetupCard(setup: SetupState, onEnable: () -> Unit, onChoose: () -> Unit) {
+    val app = stringResource(R.string.APP_NAME)
+    val enable = setup == SetupState.NOT_ENABLED
+    Card(Modifier.fillMaxWidth().padding(Spacing.L.dp).testTag(SETUP_TAG)) {
+        Column(Modifier.padding(Spacing.L.dp)) {
+            Text(stringResource(R.string.SETTINGS_SETUP), style = MaterialTheme.typography.titleMedium)
+            Text(
+                stringResource(if (enable) R.string.SETUP_NOT_ENABLED else R.string.SETUP_NOT_CURRENT, app),
+                modifier = Modifier.padding(vertical = Spacing.S.dp)
+            )
+            Button(onClick = if (enable) onEnable else onChoose) {
+                Text(stringResource(if (enable) R.string.SETUP_ENABLE else R.string.SETUP_CHOOSE, app))
+            }
+        }
+    }
+}
+
+/** The enabled languages in cycle order on one line; those that don't fit are counted as "+N" (settings/R8). */
+@Composable
+private fun LanguageSummary(names: List<String>) {
+    val style = MaterialTheme.typography.bodyMedium
+    val measurer = rememberTextMeasurer()
+    val more = names.indices.map { stringResource(R.string.SETTINGS_MORE, it + 1) }
+    // ListItem measures intrinsics, which rules out BoxWithConstraints: the width comes after the first layout.
+    var width by remember { mutableIntStateOf(Int.MAX_VALUE) }
+    val text = remember(names, width, style) { fitNames(names, width, { more[it - 1] }) { measurer.measure(it, style).size.width } }
+    Text(text, style = style, maxLines = 1, modifier = Modifier.fillMaxWidth().onSizeChanged { width = it.width })
+}
+
+/** The longest "A, B +N" that is at most [width] wide; at least the first name. */
+internal fun fitNames(names: List<String>, width: Int, more: (Int) -> String, measure: (String) -> Int): String {
+    for (shown in names.size downTo 1) {
+        val rest = names.size - shown
+        val text = names.take(shown).joinToString(LIST_SEPARATOR) + if (rest > 0) " " + more(rest) else ""
+        if (shown == 1 || measure(text) <= width) return text
+    }
+    return ""
+}
+
+@Composable
+private fun LanguagesPage(settings: Settings, catalog: SettingsCatalog, onChange: (Settings) -> Unit, back: () -> Unit) {
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val last = stringResource(R.string.LANGUAGES_LAST)
+    // Cycle order: the enabled ones as they cycle, then the rest.
+    val rows = settings.languages.mapNotNull { code -> catalog.languages.firstOrNull { it.code == code } } +
+        catalog.languages.filter { it.code !in settings.languages }
+    PageScaffold(stringResource(R.string.SETTINGS_LANGUAGES), onBack = back, snackbar = snackbar) { padding ->
+        LazyColumn(Modifier.fillMaxSize().testTag(LANGUAGES_TAG), contentPadding = padding) {
+            items(rows, key = { it.code }) { language ->
+                val checked = language.code in settings.languages
+                ListItem(
+                    headlineContent = { Text(language.name) },
+                    leadingContent = { Checkbox(checked = checked, onCheckedChange = null) },
+                    modifier =
+                        Modifier.toggleable(value = checked, role = Role.Checkbox) {
+                            val next = settings.toggleLanguage(language.code)
+                            if (next != null) onChange(next) else scope.launch { snackbar.showSnackbar(last) }
+                        }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PalettesPage(settings: Settings, catalog: SettingsCatalog, dark: Boolean, onChange: (Settings) -> Unit, back: () -> Unit) {
+    PageScaffold(stringResource(R.string.SETTINGS_PALETTE), onBack = back) { padding ->
+        LazyColumn(Modifier.fillMaxSize().testTag(PALETTES_TAG), contentPadding = padding) {
+            items(catalog.palettes, key = { it.id }) { palette ->
+                val selected = palette.id == settings.palette
+                ListItem(
+                    headlineContent = { Text(palette.name) },
+                    leadingContent = { Swatch(if (dark) palette.dark else palette.light, selected) },
+                    modifier = Modifier.selectable(selected = selected, role = Role.RadioButton) {
+                        onChange(settings.copy(palette = palette.id))
+                    }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun NoticesPage(notices: () -> Notices, licenseText: (License) -> String, back: () -> Unit) {
+    val loaded = remember { notices() }
+    PageScaffold(stringResource(R.string.ABOUT_NOTICES), onBack = back) { padding ->
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
+            items(loaded.components, key = { it.id }) { component ->
+                ListItem(
+                    headlineContent = { Text(component.id) },
+                    supportingContent = { Text(loaded.licenses.getValue(component.license).name) }
+                )
+            }
+            items(loaded.licenses.values.toList(), key = { it.id }) { license ->
+                Column(Modifier.padding(Spacing.L.dp)) {
+                    Text(license.name, style = MaterialTheme.typography.titleMedium)
+                    Text(licenseText(license), style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ChoiceDialog(choice: Choice, settings: Settings, onChange: (Settings) -> Unit, close: () -> Unit) {
+    val dismiss = stringResource(R.string.ACTION_CLOSE)
+
+    @Composable
+    fun <T> dialog(title: Int, options: List<T>, selected: T, label: @Composable (T) -> String, update: (T) -> Settings) {
+        val labels = options.associateWith { label(it) }
+        SingleChoiceDialog(stringResource(title), options, selected, { labels.getValue(it) }, dismiss, onSelect = {
+            onChange(update(it))
+            close()
+        }, onDismiss = close)
+    }
+    when (choice) {
+        Choice.THEME -> dialog(R.string.SETTINGS_THEME, ThemeMode.entries, settings.theme, { themeLabel(it) }) { settings.copy(theme = it) }
+
+        Choice.HEIGHT -> dialog(R.string.SETTINGS_HEIGHT, RowPitch.entries, settings.height, {
+            heightLabel(it)
+        }) { settings.copy(height = it) }
+
+        Choice.LONG_PRESS -> {
+            dialog(R.string.SETTINGS_LONG_PRESS, LongPressDelay.entries, settings.longPressDelay, { delayLabel(it) }) {
+                settings.copy(longPressDelay = it)
+            }
+        }
+
+        Choice.SOUND -> dialog(R.string.SETTINGS_SOUND, Override.entries, settings.sound, {
+            overrideLabel(it)
+        }) { settings.copy(sound = it) }
+
+        Choice.VIBRATION -> {
+            dialog(R.string.SETTINGS_VIBRATION, Override.entries, settings.vibration, {
+                overrideLabel(it)
+            }) { settings.copy(vibration = it) }
+        }
+
+        Choice.INTENSITY -> {
+            dialog(R.string.SETTINGS_INTENSITY, Intensity.entries, settings.intensity, {
+                intensityLabel(it)
+            }) { settings.copy(intensity = it) }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PageScaffold(
+    title: String,
+    onBack: (() -> Unit)?,
+    snackbar: SnackbarHostState? = null,
+    content: @Composable (PaddingValues) -> Unit
+) {
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(title) },
+                navigationIcon = {
+                    if (onBack != null) {
+                        IconButton(onClick = onBack) { Icon(BACK_ARROW, contentDescription = stringResource(R.string.ACTION_BACK)) }
+                    }
+                }
+            )
+        },
+        snackbarHost = { snackbar?.let { SnackbarHost(it) } },
+        content = content
+    )
+}
+
+@Composable
+private fun themeLabel(mode: ThemeMode) = stringResource(
+    when (mode) {
+        ThemeMode.SYSTEM -> R.string.THEME_SYSTEM
+        ThemeMode.LIGHT -> R.string.THEME_LIGHT
+        ThemeMode.DARK -> R.string.THEME_DARK
+    }
+)
+
+@Composable
+private fun heightLabel(pitch: RowPitch) = stringResource(
+    when (pitch) {
+        RowPitch.LOW -> R.string.HEIGHT_LOW
+        RowPitch.NORMAL -> R.string.HEIGHT_NORMAL
+        RowPitch.HIGH -> R.string.HEIGHT_HIGH
+    }
+)
+
+@Composable
+private fun delayLabel(delay: LongPressDelay) = stringResource(
+    when (delay) {
+        LongPressDelay.SHORT -> R.string.DELAY_SHORT
+        LongPressDelay.NORMAL -> R.string.DELAY_NORMAL
+        LongPressDelay.LONG -> R.string.DELAY_LONG
+    }
+)
+
+@Composable
+private fun overrideLabel(value: Override) = stringResource(
+    when (value) {
+        Override.SYSTEM -> R.string.OVERRIDE_SYSTEM
+        Override.ON -> R.string.OVERRIDE_ON
+        Override.OFF -> R.string.OVERRIDE_OFF
+    }
+)
+
+@Composable
+private fun intensityLabel(value: Intensity) = stringResource(
+    when (value) {
+        Intensity.SOFT -> R.string.INTENSITY_SOFT
+        Intensity.MEDIUM -> R.string.INTENSITY_MEDIUM
+        Intensity.STRONG -> R.string.INTENSITY_STRONG
+    }
+)
+
+/** An arrow pointing back, mirrored in right-to-left layouts. */
+private val BACK_ARROW: ImageVector =
+    ImageVector.Builder("back", ICON_VIEWPORT.dp, ICON_VIEWPORT.dp, ICON_VIEWPORT, ICON_VIEWPORT, autoMirror = true).apply {
+        path(
+            stroke = SolidColor(Color.Black),
+            strokeLineWidth = ICON_STROKE,
+            strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round
+        ) {
+            moveTo(19f, 12f)
+            lineTo(5f, 12f)
+            moveTo(11f, 6f)
+            lineTo(5f, 12f)
+            lineTo(11f, 18f)
+        }
+    }.build()
+
+private const val ICON_VIEWPORT = 24f
+private const val ICON_STROKE = 2f
+private const val LIST_SEPARATOR = ", "
+internal const val MAIN_TAG = "settings_main"
+internal const val SETUP_TAG = "settings_setup"
+internal const val LANGUAGES_TAG = "settings_languages"
+internal const val LANGUAGES_SUMMARY_TAG = "settings_languages_summary"
+internal const val PALETTE_SUMMARY_TAG = "settings_palette_summary"
+internal const val PALETTES_TAG = "settings_palettes"

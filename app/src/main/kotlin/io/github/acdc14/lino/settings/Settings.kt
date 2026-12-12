@@ -1,0 +1,46 @@
+package io.github.acdc14.lino.settings
+
+import io.github.acdc14.lino.ime.LongPressDelay
+import io.github.acdc14.lino.theme.Palette
+import io.github.acdc14.lino.theme.RowPitch
+import io.github.acdc14.lino.theme.ThemeMode
+
+/** A feedback switch: follow the system setting, or force it on or off (settings/R3). */
+enum class Override { SYSTEM, ON, OFF }
+
+/** Vibration strength while vibration is forced on: the platform's tick, click and heavy click effects (settings/R4). */
+enum class Intensity { SOFT, MEDIUM, STRONG }
+
+/** Every user setting (settings/R3); the defaults are the table's. */
+data class Settings(
+    /** Enabled languages in cycle order; never empty. */
+    val languages: List<String>,
+    val theme: ThemeMode = ThemeMode.SYSTEM,
+    val palette: String = Palette.LINO_ID,
+    val sound: Override = Override.SYSTEM,
+    val vibration: Override = Override.SYSTEM,
+    val intensity: Intensity = Intensity.MEDIUM,
+    val keyPopup: Boolean = true,
+    val autoCaps: Boolean = true,
+    val doubleSpace: Boolean = true,
+    val numberRow: Boolean = false,
+    val height: RowPitch = RowPitch.NORMAL,
+    val longPressDelay: LongPressDelay = LongPressDelay.NORMAL
+) {
+    init {
+        require(languages.isNotEmpty()) { "no enabled language" }
+    }
+
+    /** Intensity only applies while vibration is forced on (settings/R3 AC5). */
+    val intensityEnabled: Boolean get() = vibration == Override.ON
+
+    /**
+     * [language] switched on or off; on adds it at the end of the cycle. Null when it is the last
+     * enabled one: at least one language stays enabled (settings/R3 AC3).
+     */
+    fun toggleLanguage(language: String): Settings? = when {
+        language !in languages -> copy(languages = languages + language)
+        languages.size == 1 -> null
+        else -> copy(languages = languages - language)
+    }
+}

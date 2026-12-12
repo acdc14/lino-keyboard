@@ -6,26 +6,34 @@ import io.github.acdc14.lino.field.LayoutKind
 
 /**
  * The layout a field shows (field-layouts/R2–R5): the active language's letters, with `@` or `/`
- * in place of the bottom row's comma for email and URL, or a pad from `assets/pads/`. Each
- * result is built once and kept. A missing or invalid pad is a packaging error: logged, letters shown.
+ * in place of the bottom row's comma for email and URL, or a pad from `assets/pads/`. Letters get
+ * the number row on top when it is on (settings/R4). Each result is built once and kept.
+ * A missing or invalid pad is a packaging error: logged, letters shown.
  */
 class FieldLayouts(private val pads: LayoutSource, private val log: (String) -> Unit = { Log.w(TAG, it) }) {
     private val padCache = HashMap<String, Layout?>()
     private val cache = HashMap<Variant, Layout>()
 
     /** Letters layouts are one instance per language (LayoutRepository), so the language names them. */
-    private data class Variant(val language: String, val kind: LayoutKind, val signed: Boolean, val decimal: Boolean)
+    private data class Variant(
+        val language: String,
+        val kind: LayoutKind,
+        val signed: Boolean,
+        val decimal: Boolean,
+        val numberRow: Boolean
+    )
 
-    fun select(policy: FieldPolicy, letters: Layout): Layout {
-        if (policy.kind == LayoutKind.TEXT || policy.kind == LayoutKind.PASSWORD) return letters
-        val variant = Variant(letters.language, policy.kind, policy.signed, policy.decimal)
+    fun select(policy: FieldPolicy, letters: Layout, numberRow: Boolean = false): Layout {
+        val plain = policy.kind == LayoutKind.TEXT || policy.kind == LayoutKind.PASSWORD
+        if (plain && !numberRow) return letters
+        val variant = Variant(letters.language, policy.kind, policy.signed, policy.decimal, numberRow)
         return cache.getOrPut(variant) { build(variant, letters) }
     }
 
     private fun build(v: Variant, letters: Layout): Layout = when (v.kind) {
-        LayoutKind.TEXT, LayoutKind.PASSWORD -> letters
-        LayoutKind.EMAIL -> withBottomKey(letters, EMAIL_KEY)
-        LayoutKind.URL -> withBottomKey(letters, URL_KEY)
+        LayoutKind.TEXT, LayoutKind.PASSWORD -> withNumberRow(letters, v.numberRow)
+        LayoutKind.EMAIL -> withNumberRow(withBottomKey(letters, EMAIL_KEY), v.numberRow)
+        LayoutKind.URL -> withNumberRow(withBottomKey(letters, URL_KEY), v.numberRow)
         LayoutKind.NUMBER -> pad(NUMBER)?.let { numberPad(it, v.signed, v.decimal) } ?: letters
         LayoutKind.NUMERIC_PASSWORD -> pad(NUMBER)?.let { numberPad(it, signed = false, decimal = false) } ?: letters
         LayoutKind.DATETIME -> pad(DATETIME) ?: letters
@@ -66,6 +74,13 @@ class FieldLayouts(private val pads: LayoutSource, private val log: (String) -> 
             if (comma < 0) return letters
             val key = bottom[comma].copy(label = output, output = output, shiftedOutput = output, longPress = emptyList(), a11yKey = null)
             return letters.copy(rows = letters.rows.dropLast(1) + listOf(bottom.toMutableList().also { it[comma] = key }))
+        }
+
+        /** The symbols page's digits row above the letters when [on] (settings/R4); unchanged without one. */
+        internal fun withNumberRow(letters: Layout, on: Boolean): Layout {
+            val digits = letters.layers[Layer.SYMBOLS]?.firstOrNull()
+            if (!on || digits == null || digits.any { it.type != Key.Type.CHARACTER }) return letters
+            return letters.copy(rows = listOf(digits) + letters.rows)
         }
 
         /** The number pad with `-` only when [signed] and `.` only when [decimal] (field-layouts/R2); their slots stay empty. */

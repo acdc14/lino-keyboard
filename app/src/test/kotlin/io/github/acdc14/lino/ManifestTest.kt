@@ -77,6 +77,28 @@ class ManifestTest {
         assertEquals(activities.toString(), BuildConfig.DEBUG, hasGallery)
     }
 
+    @Test
+    fun `locales config lists en and es`() {
+        val id = context.resources.getIdentifier("locales_config", "xml", context.packageName)
+        assertTrue("locales_config missing", id != 0)
+        val locales = mutableListOf<String>()
+        val parser = context.resources.getXml(id)
+        while (parser.next() != XmlPullParser.END_DOCUMENT) {
+            if (parser.eventType == XmlPullParser.START_TAG && parser.name == "locale") {
+                locales += parser.getAttributeValue("http://schemas.android.com/apk/res/android", "name")
+            }
+        }
+        assertEquals(listOf("en", "es"), locales)
+    }
+
+    @Test
+    fun `settings open from launcher and ime`() {
+        val launcher = context.packageManager.getLaunchIntentForPackage(context.packageName)
+        assertEquals("io.github.acdc14.lino.settings.SettingsActivity", launcher?.component?.className)
+        val requested = packageInfo(PackageManager.GET_PERMISSIONS).requestedPermissions.orEmpty().toList()
+        assertTrue(requested.toString(), Manifest.permission.VIBRATE in requested)
+    }
+
     private companion object {
         val ALL_DOMAINS =
             setOf(

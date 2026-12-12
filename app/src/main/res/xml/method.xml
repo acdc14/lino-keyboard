@@ -1,2 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<input-method xmlns:android="http://schemas.android.com/apk/res/android" />
+<!-- The system keyboard settings open Lino's settings (settings/R1). -->
+<input-method xmlns:android="http://schemas.android.com/apk/res/android"
+    android:settingsActivity="io.github.acdc14.lino.settings.SettingsActivity" />

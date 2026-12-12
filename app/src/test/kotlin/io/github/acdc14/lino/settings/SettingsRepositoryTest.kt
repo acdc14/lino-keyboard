@@ -1,0 +1,74 @@
+package io.github.acdc14.lino.settings
+
+import io.github.acdc14.lino.ime.LongPressDelay
+import io.github.acdc14.lino.prefs.PrefsStore
+import io.github.acdc14.lino.theme.RowPitch
+import io.github.acdc14.lino.theme.ThemeMode
+import java.io.File
+import java.util.concurrent.Executor
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class SettingsRepositoryTest {
+    @get:Rule
+    val dir = TemporaryFolder()
+
+    private val prefs by lazy { PrefsStore(File(dir.root, "prefs.json"), Executor(Runnable::run)) }
+
+    private fun repository(device: String = "es", palettes: Set<String> = setOf("lino", "graphite")) =
+        SettingsRepository(prefs, listOf("en", "es"), device, "en") { it in palettes }
+
+    @Test
+    fun defaults() {
+        assertEquals(Settings(languages = listOf("es")), repository(device = "es").load())
+        assertEquals(Settings(languages = listOf("en")), repository(device = "de").load())
+        val defaults = repository().load()
+        assertEquals(ThemeMode.SYSTEM, defaults.theme)
+        assertEquals("lino", defaults.palette)
+        assertEquals(Override.SYSTEM, defaults.sound)
+        assertEquals(Override.SYSTEM, defaults.vibration)
+        assertEquals(Intensity.MEDIUM, defaults.intensity)
+        assertEquals(
+            listOf(true, true, true, false),
+            listOf(defaults.keyPopup, defaults.autoCaps, defaults.doubleSpace, defaults.numberRow)
+        )
+        assertEquals(RowPitch.NORMAL, defaults.height)
+        assertEquals(LongPressDelay.NORMAL, defaults.longPressDelay)
+    }
+
+    @Test
+    fun `invalid value falls back per key`() {
+        prefs.putString(SettingsRepository.KEY_THEME, "neon")
+        prefs.putString(SettingsRepository.KEY_PALETTE, "dynamic")
+        prefs.putString(SettingsRepository.KEY_NUMBER_ROW, "yes")
+        prefs.putString(SettingsRepository.KEY_LANGUAGES, "xx")
+        prefs.putString(SettingsRepository.KEY_HEIGHT, "high")
+        prefs.putString(SettingsRepository.KEY_SOUND, "off")
+        val loaded = repository().load()
+        assertEquals(ThemeMode.SYSTEM, loaded.theme)
+        // Dynamic isn't offered here (below API 31): Lino.
+        assertEquals("lino", loaded.palette)
+        assertEquals(false, loaded.numberRow)
+        assertEquals(listOf("es"), loaded.languages)
+        // Valid keys are kept.
+        assertEquals(RowPitch.HIGH, loaded.height)
+        assertEquals(Override.OFF, loaded.sound)
+    }
+
+    @Test
+    fun `untouched settings are not stored`() {
+        val repo = repository()
+        repo.save(repo.load().copy(numberRow = true))
+        assertNull(prefs.string(SettingsRepository.KEY_LANGUAGES))
+        assertNull(prefs.string(SettingsRepository.KEY_THEME))
+        assertEquals("true", prefs.string(SettingsRepository.KEY_NUMBER_ROW))
+        repo.save(repo.load().copy(languages = listOf("es", "en"), palette = "graphite"))
+        assertEquals(Settings(languages = listOf("es", "en"), palette = "graphite", numberRow = true), repo.load())
+    }
+}

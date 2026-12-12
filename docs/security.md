@@ -17,6 +17,8 @@
 
 ## Controls
 - No `INTERNET` permission: nothing can leave the device, even a compromised dependency.
+- Only normal permissions: `VIBRATE` (008, the vibration "on" setting); no runtime permissions.
+- The settings screen is the only exported activity (launcher and system keyboard settings); it takes no input from intents.
 - Typed text is never persisted or logged; only learned words, opt-in.
 - No learning or suggestions stored in password fields or when `IME_FLAG_NO_PERSONALIZED_LEARNING` is set.
 - App data excluded from system and device-transfer backups.

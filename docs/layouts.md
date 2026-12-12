@@ -42,3 +42,7 @@ The focused field picks what is shown (`field/FieldPolicy`): letters of the acti
 
 Pads are language-independent, in `app/src/main/assets/pads/<pad>.json`: `number`, `datetime`, `phone`. Same format as a layout, with `"pad": "<pad>"` instead of `language` and `name`, and the same row count as the letters (no height jump between fields). A 4 × 4 grid: digits in place, a right column for delete, symbols and Enter. On the number pad, `-` shows only in signed fields and `.` only in decimal ones; otherwise their slot is left empty.
 
+
+## Number row (008)
+
+With the number row setting on, letter layouts (text, password, email, URL) show the first row of the `symbols` page above the letters; it must be all character keys (the digits). Pages with fewer rows than the letters stretch to the same height, so switching pages never changes the keyboard's height. Pads never get the number row.

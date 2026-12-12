@@ -110,4 +110,22 @@ security ✓ new permission and dependencies · ui ✓ new screens · data ✓ s
 - Risks: Compose adds APK size; the < 10 MB budget is measured in 016 and checked by 015's `tools/release.sh`.
 
 ## Result
-Pending.
+- Build: R1–R9 implemented; unit tests for every test AC pass; `.setout/run-check.sh` OK.
+  - `settings/`: `Settings` (values and defaults, `toggleLanguage` keeps at least one), `SettingsRepository` (per-key validation over the prefs store; a key is written only when its value changes, so untouched settings keep following their defaults), `SettingsScreen` (main page, languages/palettes/notices sub-pages, single-choice dialogs, setup card), `SettingsActivity` (launcher and the input method's `settingsActivity`), `AndroidSettings` (catalogs, setup state, the repository the keyboard uses too).
+  - `prefs/AppPrefs`: one prefs store per file and process, shared by the keyboard and the settings screen, so the keyboard sees a change at its next show and no copy overwrites another's keys.
+  - Keyboard, on every `onStartInputView`: theme and palette, enabled languages (the active language is rebuilt when the list changes), sound and vibration overrides (`on` uses `Vibrator` predefined effects tick/click/heavy click and the volume variant of `playSoundEffect`), key popup (and still off in password fields), auto-caps, double space, number row, row pitch, long-press delay. Landscape keeps the low pitch whatever the height setting.
+  - Number row: the `symbols` page's digits row above the letters (layout data, no new strings); pages with fewer rows stretch to the letters' height, so switching pages never changes the keyboard's height (`docs/layouts.md`).
+  - Palettes sub-page: one row per palette with the existing swatch (keyboard background ring, accent dot, check when selected); Lino listed first, dynamic last (API 31+).
+  - About: version, MIT, privacy line, open-source notices from `assets/notices.json` (every release runtime dependency, Apache-2.0, with the license text in `assets/licenses/`).
+  - Dependencies: Activity Compose moved from debug to the app; Compose UI Test (unit and E2E tests); Accessibility Test Framework 4.1.1 (E2E only; Compose UI Test 1.11 has no `enableAccessibilityChecks`, so the test runs ATF's latest preset on the window's accessibility nodes). ATF's Guava, protobuf-javalite and jsoup raised within their majors past known vulnerabilities (E2E APK only).
+- Verify (local, KVM reference AVD 360 dp):
+  - `tools/e2e.sh`: E2E OK, 10 tests, `SettingsE2ETest` (2) and `SettingsAccessibilityTest` included. R4 AC3: the test can't kill the keyboard's process (it is the instrumented one), so it checks the saved file read afresh and a new keyboard service drawn with dark Graphite (background pixel within 12 per channel).
+  - R7 AC2: captures of every section, sub-page and a dialog, en and es, light and dark, plus the setup card's states: `.evidence/008/emu-*.png`; keyboard with the number row at low/normal/high and its symbols page: `.evidence/008/robo-keyboard-*.png`.
+  - Security: osv-scanner (pinned, `tools/osv-scan.sh`): no issues.
+- Security review: `/security-review` on 008's diff: no findings (the only new exported component, `SettingsActivity`, reads nothing from its intent and only starts the fixed system input method settings; `VIBRATE` is normal; stored values checked against allowlists per key; notices read from a bundled asset; new dependencies test-only except Activity Compose).
+- Review:
+  - security CONCERNS: no code issues (exported activity takes no input, `VIBRATE` only, per-key allowlists, backups still excluded, nothing typed stored or logged); the only gap was the missing `Security review:` line, added above.
+  - ui CONCERNS (non-blocking, for the owner's visual review): the palettes sub-page previews each palette with the swatch, not a keyboard mock-up; the palette row's text starts after its swatch, unlike other rows; the mockup's "Feedback" section is titled "Sound and vibration".
+  - data PASS: one versioned store (atomic write, `.bak`, validation) shared per process; per-key fallback and write-only-on-change covered by `SettingsRepositoryTest`.
+  - performance PASS: the read on each show is in memory (no disk IO); feedback decided at show time; number-row variants cached.
+  - testing PASS: R3 AC2 break (invalid value → wrong value instead of the key's default) caught by `SettingsRepositoryTest` "invalid value falls back per key"; R3 AC3 break (last language could be unchecked) caught by `LanguagesSettingTest` "last language cannot be disabled".

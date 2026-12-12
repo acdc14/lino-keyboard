@@ -1,0 +1,81 @@
+package io.github.acdc14.lino.ime
+
+import io.github.acdc14.lino.layout.Key
+import io.github.acdc14.lino.settings.Intensity
+import io.github.acdc14.lino.settings.SettingsRepository
+import io.github.acdc14.lino.theme.RowPitch
+import io.github.acdc14.lino.theme.ShiftState
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class SettingsApplyTest {
+    @Test
+    fun `keyboard applies settings on show`() {
+        val ime = ImeHarness()
+        assertEquals("lino", ime.view.theme?.paletteId)
+        assertEquals(RowPitch.NORMAL, ime.view.pitch)
+        assertFalse(ime.index("1") >= 0)
+
+        val prefs = ime.service.prefs
+        prefs.putString(SettingsRepository.KEY_THEME, "dark")
+        prefs.putString(SettingsRepository.KEY_PALETTE, "graphite")
+        prefs.putString(SettingsRepository.KEY_LANGUAGES, "en")
+        prefs.putString(SettingsRepository.KEY_VIBRATION, "on")
+        prefs.putString(SettingsRepository.KEY_INTENSITY, "soft")
+        prefs.putString(SettingsRepository.KEY_SOUND, "off")
+        prefs.putString(SettingsRepository.KEY_POPUP, "false")
+        prefs.putString(SettingsRepository.KEY_AUTO_CAPS, "false")
+        prefs.putString(SettingsRepository.KEY_DOUBLE_SPACE, "false")
+        prefs.putString(SettingsRepository.KEY_NUMBER_ROW, "true")
+        prefs.putString(SettingsRepository.KEY_HEIGHT, "high")
+        prefs.putString(SettingsRepository.KEY_LONG_PRESS, "long")
+        // Not live: nothing changes until the next show.
+        assertEquals("lino", ime.view.theme?.paletteId)
+        ime.setting(SettingsRepository.KEY_LONG_PRESS, "long")
+
+        val view = ime.view
+        assertEquals("graphite", view.theme?.paletteId)
+        assertTrue(view.theme!!.isDark)
+        assertEquals(listOf("en"), ime.service.languages.enabled)
+        assertEquals("en", view.keyboardLayout?.language)
+        assertTrue(ime.service.feedback.haptics)
+        assertEquals(Intensity.SOFT, ime.service.feedback.intensity)
+        assertFalse(ime.service.feedback.sounds)
+        assertFalse(view.pressPopups)
+        assertEquals(RowPitch.HIGH, view.pitch)
+        assertEquals(LongPressDelay.LONG.ms, view.longPressDelay)
+        // Number row: the digits above the letters.
+        val one = view.frame!!.keys[ime.index("1")]
+        val q = view.frame!!.keys[ime.index("q")]
+        assertTrue(one.plate.bottom <= q.plate.top)
+        // Auto caps off: an empty sentence field starts lowercase.
+        assertEquals(ShiftState.OFF, view.shift)
+        // Double space off.
+        ime.type("a")
+        ime.tap(Key.Type.SPACE)
+        ime.tap(Key.Type.SPACE)
+        assertEquals("a  ", ime.text)
+    }
+
+    @Test
+    fun `single language globe follows system on show`() {
+        val ime = ImeHarness(languages = listOf("es", "en"))
+        // Two languages: the swipe switches, the globe is hidden (languages/R3).
+        assertTrue(ime.view.languageSwipe)
+        ime.setting(SettingsRepository.KEY_LANGUAGES, "es")
+        assertEquals(listOf("es"), ime.service.languages.enabled)
+        assertFalse(ime.view.languageSwipe)
+        assertFalse(ime.view.globeVisible)
+        assertEquals(-1, ime.index(Key.Type.LANGUAGE))
+
+        ime.service.offerSwitching = { true }
+        ime.setting(SettingsRepository.KEY_LANGUAGES, "es")
+        assertTrue(ime.view.globeVisible)
+        assertTrue(ime.index(Key.Type.LANGUAGE) >= 0)
+    }
+}

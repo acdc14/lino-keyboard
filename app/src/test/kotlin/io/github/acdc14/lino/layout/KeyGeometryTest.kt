@@ -30,6 +30,25 @@ class KeyGeometryTest {
     }
 
     @Test
+    fun `heights and number row keep minimum size`() {
+        for (letters in listOf(LayoutFixtures.ES, LayoutFixtures.EN)) {
+            val layout = FieldLayouts.withNumberRow(letters, on = true)
+            assertEquals(letters.rows.size + 1, layout.rows.size)
+            for (pitch in RowPitch.entries) {
+                for (layer in Layer.entries) {
+                    val frame = KeyboardGeometry.place(layout, 360f, 1f, pitch, layer = layer)
+                    val where = "${layout.language} $pitch $layer"
+                    assertTrue(where, frame.keys.minOf { it.hit.width() } >= MIN_WIDTH_DP)
+                    assertTrue(where, frame.keys.minOf { it.hit.height() } >= MIN_HEIGHT_DP)
+                    // Nothing clipped, and every page as tall as the letters.
+                    assertTrue(where, frame.keys.all { it.plate.left >= 0f && it.plate.right <= 360f && it.plate.bottom <= frame.height })
+                    assertEquals(where, KeyboardGeometry.place(layout, 360f, 1f, pitch).height, frame.height, 0.01f)
+                }
+            }
+        }
+    }
+
+    @Test
     @Config(qualifiers = "w360dp-xxhdpi", fontScale = 2f)
     fun `labels capped inside keys`() {
         val context = RuntimeEnvironment.getApplication()

@@ -46,7 +46,8 @@ object KeyboardGeometry {
         globe: Boolean = true
     ): KeyboardFrame {
         val rows = layout.rows(layer).let { if (globe) it else withoutGlobe(it) }
-        val pitchPx = pitch.pitchDp * density
+        // Every page fills the letters' height: a page with fewer rows (symbols under the number row) gets taller keys.
+        val pitchPx = pitch.pitchDp * density * layout.rows.size / rows.size
         val padding = Spacing.XS * density
         val halfGap = KeyGeometry.GAP * density / 2
         val height = topPx + padding * 2 + pitchPx * rows.size

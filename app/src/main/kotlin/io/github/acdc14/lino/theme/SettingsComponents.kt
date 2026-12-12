@@ -12,6 +12,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
@@ -59,20 +60,30 @@ fun SwitchListItem(
     )
 }
 
-/** A summary row: title plus the current value, opening its own picker. */
+/** A summary row: title plus the current value, opening its own picker. Disabled rows are dimmed and take no taps. */
 @Composable
 fun ValueListItem(
     title: String,
     value: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    leading: (@Composable () -> Unit)? = null
+    leading: (@Composable () -> Unit)? = null,
+    enabled: Boolean = true,
+    supporting: (@Composable () -> Unit)? = null
 ) {
+    val colors =
+        if (enabled) {
+            ListItemDefaults.colors()
+        } else {
+            val dim = MaterialTheme.colorScheme.onSurface.copy(alpha = DISABLED_ALPHA)
+            ListItemDefaults.colors(headlineColor = dim, supportingColor = dim)
+        }
     ListItem(
         headlineContent = { Text(title) },
-        supportingContent = { Text(value) },
+        supportingContent = supporting ?: { Text(value) },
         leadingContent = leading,
-        modifier = modifier.selectable(selected = false, role = Role.Button, onClick = onClick)
+        colors = colors,
+        modifier = modifier.selectable(selected = false, enabled = enabled, role = Role.Button, onClick = onClick)
     )
 }
 
@@ -120,17 +131,25 @@ fun <T> SingleChoiceDialog(
  */
 @Composable
 fun PaletteSwatch(colors: ThemeColors, name: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val ring = Color(colors[ColorRole.KEYBOARD_BACKGROUND])
-    val accent = Color(colors[ColorRole.ACCENT])
-    val check = Color(colors[ColorRole.ON_ACCENT])
-    val outline = MaterialTheme.colorScheme.outline
-    Canvas(
+    Swatch(
+        colors,
+        selected,
         modifier
             .size(MIN_TOUCH)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .semantics { contentDescription = name }
             .padding((MIN_TOUCH - SWATCH) / 2)
-    ) {
+    )
+}
+
+/** The swatch drawing alone, for rows that carry the palette's name and the touch target themselves. */
+@Composable
+fun Swatch(colors: ThemeColors, selected: Boolean, modifier: Modifier = Modifier) {
+    val ring = Color(colors[ColorRole.KEYBOARD_BACKGROUND])
+    val accent = Color(colors[ColorRole.ACCENT])
+    val check = Color(colors[ColorRole.ON_ACCENT])
+    val outline = MaterialTheme.colorScheme.outline
+    Canvas(modifier.size(SWATCH)) {
         val r = size.minDimension / 2
         drawCircle(ring, r)
         drawCircle(outline, r, style = Stroke(1.dp.toPx()))
@@ -148,5 +167,8 @@ fun PaletteSwatch(colors: ThemeColors, name: String, selected: Boolean, onClick:
 }
 
 private const val ACCENT_FRACTION = 0.62f
+
+/** M3's disabled content opacity. */
+private const val DISABLED_ALPHA = 0.38f
 private const val CHECK_X = 0.3f
 private const val CHECK_MID = 0.08f

@@ -8,8 +8,7 @@ import androidx.test.uiautomator.Until
 import io.github.acdc14.lino.R
 import io.github.acdc14.lino.ime.LinoInputMethodService
 import io.github.acdc14.lino.language.ActiveLanguage
-import io.github.acdc14.lino.prefs.PrefsStore
-import java.io.File
+import io.github.acdc14.lino.prefs.AppPrefs
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -28,8 +27,8 @@ class LanguageSwitchE2ETest {
         // One language is enabled by default (languages/R1): enable es and en with no keyboard bound,
         // so the next one reads them.
         device.executeShellCommand("ime disable $LINO_ID")
-        PrefsStore(File(context.filesDir, LinoInputMethodService.PREFS_FILE), Runnable::run)
-            .putString(LinoInputMethodService.KEY_ENABLED, listOf("es", "en").joinToString(ActiveLanguage.SEPARATOR))
+        // The keyboard runs in this process and shares its prefs store (settings/R4).
+        AppPrefs.of(context).putString(LinoInputMethodService.KEY_ENABLED, listOf("es", "en").joinToString(ActiveLanguage.SEPARATOR))
         keyboard.open()
         // Only es has ñ: start in es whatever an earlier run left active.
         if (!keyboard.has(ENYE)) keyboard.swipeSpace(space)

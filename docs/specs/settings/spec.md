@@ -1,0 +1,57 @@
+# settings
+
+- R1 Settings activity (Compose Material 3, `LinoTheme`), opened from the launcher (placeholder icon) and from the system keyboard settings. One scrolling screen with sections Setup, Languages, Appearance, Typing, Feedback, About; system back closes sub-screens and dialogs; state survives rotation and process death. (008)
+- AC1 Launch from launcher and from the input method's settings entry → settings screen · test: app/src/androidTest/kotlin/io/github/acdc14/lino/e2e/SettingsE2ETest.kt "settings opens from launcher and ime"
+- AC2 Rotate with a dialog open → dialog and scroll position kept · test: app/src/test/kotlin/io/github/acdc14/lino/settings/SettingsScreenTest.kt "state survives recreation"
+
+- R2 Setup card: Lino not enabled → "Enable Lino Keyboard" opens the system input method settings; enabled but not current → "Choose Lino Keyboard" opens the system picker; enabled and current → card hidden. Re-evaluated on resume. (008)
+- AC1 Each of the three states → matching card or none · test: app/src/test/kotlin/io/github/acdc14/lino/settings/SetupCardTest.kt "setup card follows ime state"
+
+- R3 Preferences (one versioned store, languages/R4; unknown or invalid value → that key's default) (008):
+
+| Setting | Values | Default |
+|---|---|---|
+| Languages | es, en (at least one) | the device language if supported, else en (languages/R1) |
+| Theme | system, light, dark | system |
+| Palette | Lino, dynamic (API 31+), extras (theme/R2) | Lino |
+| Sound | system, on, off | system |
+| Vibration | system, on, off | system |
+| Vibration intensity (when on) | soft, medium, strong | medium |
+| Key press popup | on, off | on |
+| Auto-capitalization | on, off | on |
+| Double space → period | on, off | on |
+| Number row always visible | on, off | off |
+| Keyboard height | low, normal, high (row pitch, theme/R1) | normal |
+| Long-press delay | short, normal, long (editing/R2) | normal |
+
+- AC1 Empty store → every default above; Languages: device es → only es, device de → only en · test: app/src/test/kotlin/io/github/acdc14/lino/settings/SettingsRepositoryTest.kt "defaults"
+- AC2 Invalid stored value for a key → that key's default, others kept · test: app/src/test/kotlin/io/github/acdc14/lino/settings/SettingsRepositoryTest.kt "invalid value falls back per key"
+- AC3 Unchecking the last enabled language → not allowed, message says why · test: app/src/test/kotlin/io/github/acdc14/lino/settings/LanguagesSettingTest.kt "last language cannot be disabled"
+- AC4 Dynamic on API 30 → not listed · test: app/src/test/kotlin/io/github/acdc14/lino/settings/AppearanceSettingTest.kt "dynamic hidden below 31"
+- AC5 Vibration not "on" → intensity disabled · test: app/src/test/kotlin/io/github/acdc14/lino/settings/FeedbackSettingTest.kt "intensity only when vibration on"
+
+- R4 The keyboard applies the settings the next time it is shown: theme and palette, languages (cycle order and active fallback), sound and vibration overrides (on plays even if the system setting is off; intensity = tick, click, heavy click effects), popup, auto-caps, double space, number row (a digits row above the letters), row pitch, long-press delay. (008)
+- AC1 Each setting changed → the keyboard's state at next show reflects it · test: app/src/test/kotlin/io/github/acdc14/lino/ime/SettingsApplyTest.kt "keyboard applies settings on show"
+- AC2 Vibration on with system haptics off → vibrates with the chosen effect; sound off with system sounds on → silent · test: app/src/test/kotlin/io/github/acdc14/lino/ime/FeedbackTest.kt "overrides beat system settings"
+- AC3 E2E: set dark theme and palette, restart the IME process → keyboard drawn with them · test: app/src/androidTest/kotlin/io/github/acdc14/lino/e2e/SettingsE2ETest.kt "settings and theme persist after restart"
+- AC4 Languages changed from es and en back to only one → at next show the globe follows languages/R6 for one language (hidden, unless the system asks to offer switching) · test: app/src/test/kotlin/io/github/acdc14/lino/ime/SettingsApplyTest.kt "single language globe follows system on show"
+- AC5 Keyboard height high and number row on at 360 dp → keys still ≥ 32 × 48 dp hit area, nothing clipped · test: app/src/test/kotlin/io/github/acdc14/lino/layout/KeyGeometryTest.kt "heights and number row keep minimum size"
+
+- R5 Localization: UI in en and es, device language with en fallback; on Android 13+ the system per-app language setting lists both (`locales_config`). Language names shown in their own language. (008)
+- AC1 Every new key in en and es; no literals · test: app/src/test/kotlin/io/github/acdc14/lino/i18n/StringsTest.kt "every key exists in every language"
+- AC2 `locales_config` → en, es · test: app/src/test/kotlin/io/github/acdc14/lino/ManifestTest.kt "locales config lists en and es"
+
+- R6 About: app version, MIT license, a short privacy statement (no internet access; nothing typed leaves the device), and open-source notices for every runtime dependency and bundled data (from a notices asset). (008)
+- AC1 Every runtime dependency in the lockfile → has an entry in the notices asset · test: app/src/test/kotlin/io/github/acdc14/lino/settings/NoticesTest.kt "every dependency has a notice"
+
+- R7 Accessibility and look: every control labeled, touch targets ≥ 48 dp, palette swatches show selection with a check mark, Android accessibility checks pass; screens at 360 dp in en and es, light and dark, without clipping. (008)
+- AC1 Settings screens under the accessibility test framework checks → no errors · test: app/src/androidTest/kotlin/io/github/acdc14/lino/e2e/SettingsAccessibilityTest.kt "settings pass accessibility checks"
+- AC2 Captures: 360 dp, en and es, light and dark, each section and dialog · manual: captures in `.evidence/008/`
+
+- R8 Languages sub-screen: the main screen shows one summary row (enabled languages in cycle order, truncated with "+N" when they don't fit) that opens a sub-screen with one row and checkbox per available language, scrolling, in cycle order. The main screen's height doesn't depend on how many languages exist. (008)
+- AC1 Summary row → enabled languages in order; tap → sub-screen with one row per available language · test: app/src/test/kotlin/io/github/acdc14/lino/settings/LanguagesSettingTest.kt "summary row opens languages sub-screen"
+- AC2 Fake catalog of 12 languages at 360 dp → main screen unchanged, summary truncated with "+N", sub-screen scrolls · test: app/src/test/kotlin/io/github/acdc14/lino/settings/LanguagesSettingTest.kt "many languages keep main screen compact"
+
+- R9 Palette sub-screen: the main screen shows one summary row with the selected palette name and its swatch; it opens a scrolling sub-screen with one preview per available palette (keyboard colors in the current light/dark mode, selection marked with a check). The main screen's height doesn't depend on how many palettes exist. (008)
+- AC1 Summary row → selected palette; tap → sub-screen lists every palette; selecting one updates the summary · test: app/src/test/kotlin/io/github/acdc14/lino/settings/AppearanceSettingTest.kt "palette summary opens sub-screen"
+- AC2 Fake catalog of 15 palettes at 360 dp → main screen unchanged, sub-screen scrolls · test: app/src/test/kotlin/io/github/acdc14/lino/settings/AppearanceSettingTest.kt "many palettes keep main screen compact"
