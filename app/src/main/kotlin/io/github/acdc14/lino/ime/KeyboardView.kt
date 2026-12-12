@@ -78,6 +78,9 @@ class KeyboardView(context: Context) : View(context) {
     private var weave: Weave? = null
     private var labelSizes = FloatArray(0)
     private var bottomInset = 0
+
+    /** Room under the keys for the navigation bar, in px; the emoji panel keeps the same. */
+    internal val navigationInset: Int get() = bottomInset
     private var swipePointer = NONE
     private var swipeX = 0f
     private var swipeY = 0f
@@ -146,6 +149,16 @@ class KeyboardView(context: Context) : View(context) {
 
     /** Whether the letters page shows the globe key; when hidden, the space takes its width (languages/R6). */
     var globeVisible: Boolean = true
+        set(value) {
+            if (field == value) return
+            field = value
+            cancelTouches()
+            place()
+            accessibility.contentChanged()
+        }
+
+    /** Whether the letters page shows the emoji key (the field policy, emoji/R2); when hidden, the space takes its width. */
+    var emojiVisible: Boolean = true
         set(value) {
             if (field == value) return
             field = value
@@ -233,6 +246,8 @@ class KeyboardView(context: Context) : View(context) {
 
             Key.Type.LANGUAGE -> nextLanguage?.let { resources.getString(R.string.KEY_NEXT_LANGUAGE, named(it.nameKey) ?: it.language) }
                 ?: resources.getString(R.string.KEY_LANGUAGE_PICKER)
+
+            Key.Type.EMOJI -> resources.getString(R.string.KEY_EMOJI)
 
             Key.Type.SPACER -> ""
         }
@@ -323,7 +338,7 @@ class KeyboardView(context: Context) : View(context) {
         val l = keyboardLayout
         frame =
             if (l != null && width > 0) {
-                KeyboardGeometry.place(l, width.toFloat(), density, pitch, keyboardTop.toFloat(), layer, globeVisible)
+                KeyboardGeometry.place(l, width.toFloat(), density, pitch, keyboardTop.toFloat(), layer, globeVisible, emojiVisible)
             } else {
                 null
             }
@@ -398,6 +413,10 @@ class KeyboardView(context: Context) : View(context) {
 
                 key.type == Key.Type.LANGUAGE -> {
                     painter.globe(canvas, placed.plate, p)
+                }
+
+                key.type == Key.Type.EMOJI -> {
+                    painter.emojiKey(canvas, placed.plate, p)
                 }
 
                 key.type == Key.Type.SPACE -> {
@@ -574,7 +593,7 @@ class KeyboardView(context: Context) : View(context) {
 
     private fun kind(key: Key) = when (key.type) {
         Key.Type.CHARACTER, Key.Type.SPACE -> KeyKind.CHARACTER
-        Key.Type.SHIFT, Key.Type.DELETE, Key.Type.LAYER, Key.Type.LANGUAGE, Key.Type.SPACER -> KeyKind.FUNCTION
+        Key.Type.SHIFT, Key.Type.DELETE, Key.Type.LAYER, Key.Type.LANGUAGE, Key.Type.EMOJI, Key.Type.SPACER -> KeyKind.FUNCTION
         Key.Type.ENTER -> KeyKind.ACTION
     }
 

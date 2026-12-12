@@ -36,7 +36,8 @@ class KeyboardAccessibilityTest {
                 Key.Type.DELETE to "Delete",
                 Key.Type.SPACE to "Space",
                 Key.Type.ENTER to "Enter",
-                Key.Type.LAYER to "Symbols"
+                Key.Type.LAYER to "Symbols",
+                Key.Type.EMOJI to "Emoji"
             ),
             labels(ImeHarness())
         )
@@ -49,7 +50,8 @@ class KeyboardAccessibilityTest {
                 Key.Type.DELETE to "Borrar",
                 Key.Type.SPACE to "Espacio",
                 Key.Type.ENTER to "Intro",
-                Key.Type.LAYER to "Símbolos"
+                Key.Type.LAYER to "Símbolos",
+                Key.Type.EMOJI to "Emoji"
             ),
             labels(es)
         )

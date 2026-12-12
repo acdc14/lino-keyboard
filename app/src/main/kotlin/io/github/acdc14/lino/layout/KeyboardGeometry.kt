@@ -43,9 +43,11 @@ object KeyboardGeometry {
         pitch: RowPitch,
         topPx: Float = 0f,
         layer: Layer = Layer.LETTERS,
-        globe: Boolean = true
+        globe: Boolean = true,
+        emoji: Boolean = true
     ): KeyboardFrame {
-        val rows = layout.rows(layer).let { if (globe) it else withoutGlobe(it) }
+        val hidden = listOfNotNull(Key.Type.LANGUAGE.takeUnless { globe }, Key.Type.EMOJI.takeUnless { emoji })
+        val rows = layout.rows(layer).let { if (hidden.isEmpty()) it else without(it, hidden) }
         // Every page fills the letters' height: a page with fewer rows (symbols under the number row) gets taller keys.
         val pitchPx = pitch.pitchDp * density * layout.rows.size / rows.size
         val padding = Spacing.XS * density
@@ -77,15 +79,15 @@ object KeyboardGeometry {
         return KeyboardFrame(keys.toTypedArray(), rowStarts, widthPx, height, topPx, padding, pitchPx)
     }
 
-    /** Rows without globe keys; a row's space takes their width (languages/R6). */
-    private fun withoutGlobe(rows: List<List<Key>>): List<List<Key>> = rows.map { row ->
-        val globe = row.filter { it.type == Key.Type.LANGUAGE }.sumOf { it.width.toDouble() }.toFloat()
-        if (globe == 0f) return@map row
+    /** Rows without [hidden] keys (globe, emoji); a row's space takes their width (languages/R6, emoji/R2). */
+    private fun without(rows: List<List<Key>>, hidden: List<Key.Type>): List<List<Key>> = rows.map { row ->
+        val freed = row.filter { it.type in hidden }.sumOf { it.width.toDouble() }.toFloat()
+        if (freed == 0f) return@map row
         val space = row.indexOfFirst { it.type == Key.Type.SPACE }
         row.mapIndexedNotNull { i, key ->
             when {
-                key.type == Key.Type.LANGUAGE -> null
-                i == space -> key.copy(width = key.width + globe)
+                key.type in hidden -> null
+                i == space -> key.copy(width = key.width + freed)
                 else -> key
             }
         }

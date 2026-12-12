@@ -40,8 +40,9 @@
     [
       {"type": "layer", "to": "symbols", "label": "?123", "width": 1.5},
       {"type": "character", "output": ","},
+      {"type": "emoji"},
       {"type": "language"},
-      {"type": "space", "width": 4},
+      {"type": "space", "width": 3},
       {"type": "character", "output": ".", "longPress": [",", ";", ":", "!", "?", "'", "\"", "-", "…"]},
       {"type": "enter", "label": "⏎", "width": 1.5}
     ]

@@ -1,15 +1,20 @@
 package io.github.acdc14.lino.ime
 
 import android.content.res.Configuration
+import android.graphics.Paint
+import android.icu.text.BreakIterator
 import android.inputmethodservice.InputMethodService
 import android.media.AudioManager
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import android.provider.Settings
 import android.view.HapticFeedbackConstants
+import android.view.KeyEvent
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.accessibility.AccessibilityManager
@@ -17,6 +22,10 @@ import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
 import android.view.inputmethod.InputMethodManager
 import io.github.acdc14.lino.R
+import io.github.acdc14.lino.emoji.EmojiAsset
+import io.github.acdc14.lino.emoji.EmojiCatalog
+import io.github.acdc14.lino.emoji.EmojiRecents
+import io.github.acdc14.lino.emoji.EmojiSearch
 import io.github.acdc14.lino.language.ActiveLanguage
 import io.github.acdc14.lino.layout.AssetLayoutSource
 import io.github.acdc14.lino.layout.FieldLayouts
@@ -36,6 +45,8 @@ import io.github.acdc14.lino.theme.PaletteRepository
 import io.github.acdc14.lino.theme.RowPitch
 import io.github.acdc14.lino.theme.ShiftState
 import io.github.acdc14.lino.theme.ThemeChoice
+import java.util.concurrent.Executor
+import java.util.concurrent.Executors
 
 /** The Lino input method: one [KeyboardView]; text goes out through the [InputConnection]. */
 class LinoInputMethodService : InputMethodService() {
@@ -89,6 +100,24 @@ class LinoInputMethodService : InputMethodService() {
     internal var keyboard: KeyboardView? = null
         private set
 
+    internal var frame: ImeFrame? = null
+        private set
+
+    /** Loads the emoji catalog off the main thread (emoji/R6); tests run it when they choose. */
+    internal var emojiLoader: Executor = Executor { EMOJI_THREAD.execute(it) }
+
+    /** Whether the device font draws an emoji (emoji/R1); tests fake it. Called on the loader thread. */
+    internal var emojiRenderable: (String) -> Boolean = { Paint().hasGlyph(it) }
+
+    private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
+    private var emojiCatalog: EmojiCatalog? = null
+    private var emojiLoading = false
+    private var emojiSearch: EmojiSearch? = null
+    internal val recents by lazy { EmojiRecents({ prefs.string(EmojiRecents.KEY) }, { prefs.putString(EmojiRecents.KEY, it) }) }
+
+    /** The emoji search query; it never leaves the keyboard (emoji/R3). */
+    private var query = ""
+
     internal var field = FieldInfo.DEFAULT
         private set
 
@@ -102,14 +131,47 @@ class LinoInputMethodService : InputMethodService() {
         super.onDestroy()
     }
 
-    override fun onCreateInputView(): View = KeyboardView(this).also {
-        it.onKey = ::onKey
-        it.onAlternative = ::onAlternative
-        it.onPress = feedback::press
-        it.onHold = { onHold() }
-        it.onSpaceSwipe = ::onSpaceSwipe
-        it.id = R.id.keyboard
-        keyboard = it
+    override fun onCreateInputView(): View = ImeFrame(this).also { f ->
+        f.keyboard.apply {
+            onKey = ::onKey
+            onAlternative = ::onAlternative
+            onPress = feedback::press
+            onHold = { onHold() }
+            onSpaceSwipe = ::onSpaceSwipe
+            id = R.id.keyboard
+        }
+        f.panel.apply {
+            onEmoji = ::commitEmoji
+            onLetters = { showLetters() }
+            onSearch = { openSearch() }
+            onDelete = { connection()?.let(Editing::deleteBackward) }
+            onClear = { this@LinoInputMethodService.recents.clear().also { syncRecents() } }
+            onUndo = { this@LinoInputMethodService.recents.undo().also { syncRecents() } }
+            onPress = { feedback.press(PANEL_KEY) }
+        }
+        f.search.apply {
+            onEmoji = ::commitEmoji
+            onLetters = { showLetters() }
+            onPress = { feedback.press(PANEL_KEY) }
+            describe = { emojiCatalog?.name(it, uiLanguage()) ?: it }
+        }
+        frame = f
+        keyboard = f.keyboard
+    }
+
+    override fun onFinishInputView(finishingInput: Boolean) {
+        super.onFinishInputView(finishingInput)
+        showLetters()
+    }
+
+    /** Back leaves the emoji panel or search first (emoji/R3). */
+    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+        val f = frame
+        if (keyCode == KeyEvent.KEYCODE_BACK && isInputViewShown && f != null && f.mode != ImeFrame.Mode.LETTERS) {
+            showLetters()
+            return true
+        }
+        return super.onKeyDown(keyCode, event)
     }
 
     /** No extract mode, even in landscape (typing/R11). */
@@ -118,6 +180,7 @@ class LinoInputMethodService : InputMethodService() {
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
         field = FieldInfo.from(info)
+        showLetters()
         if (!restarting) shift.reset()
         lastSpace = NEVER
         val user = settings.load().also { current = it }
@@ -141,8 +204,10 @@ class LinoInputMethodService : InputMethodService() {
             if (!restarting || shown !== keyboardLayout) layer = Layer.LETTERS
             keyboardLayout = shown
             pressPopups = user.keyPopup && field.policy.keyPopup
+            emojiVisible = field.policy.emojiKey
             enterAction = field.action
         }
+        frame?.theme = keyboard?.theme
         updateAutoCaps()
         keyboard?.shift = shift.state
     }
@@ -163,10 +228,10 @@ class LinoInputMethodService : InputMethodService() {
     /** Only the keys take touches; the popup strip above them lets taps reach the app (typing/R8). */
     override fun onComputeInsets(outInsets: Insets) {
         super.onComputeInsets(outInsets)
-        val view = keyboard ?: return
+        val view = frame ?: return
         if (!view.isShown) return
         view.getLocationInWindow(windowLocation)
-        val top = windowLocation[1] + view.keyboardTop
+        val top = windowLocation[1] + view.contentTop
         outInsets.contentTopInsets = top
         outInsets.visibleTopInsets = top
         outInsets.touchableInsets = Insets.TOUCHABLE_INSETS_REGION
@@ -175,6 +240,7 @@ class LinoInputMethodService : InputMethodService() {
 
     // Typed text is never logged or stored (typing/R13).
     private fun onKey(key: Key) {
+        if (frame?.mode == ImeFrame.Mode.SEARCH && searchKey(key)) return
         val ic = connection()
         val space = key.type == Key.Type.SPACE
         when (key.type) {
@@ -209,12 +275,112 @@ class LinoInputMethodService : InputMethodService() {
                 if (languages.enabled.size > 1) languages.cycle(1) else showPicker()
             }
 
+            Key.Type.EMOJI -> {
+                openPanel()
+            }
+
             // Never placed, so never pressed (field-layouts/R2).
             Key.Type.SPACER -> Unit
         }
         if (!space) lastSpace = NEVER
         if (key.type != Key.Type.SHIFT && key.type != Key.Type.LAYER && key.type != Key.Type.LANGUAGE) updateAutoCaps()
     }
+
+    /** The emoji panel in the keys' place (emoji/R2); the catalog starts loading on the first open. */
+    private fun openPanel() {
+        val f = frame ?: return
+        loadEmoji()
+        syncRecents()
+        f.panel.uiLanguage = uiLanguage()
+        f.mode = ImeFrame.Mode.PANEL
+        f.panel.reset()
+    }
+
+    private fun openSearch() {
+        val f = frame ?: return
+        query = ""
+        f.keyboard.layer = Layer.LETTERS
+        f.mode = ImeFrame.Mode.SEARCH
+        updateSearch()
+    }
+
+    /** Back to the letters; a cleared recents list can no longer be undone (emoji/R4). */
+    private fun showLetters() {
+        recents.settle()
+        frame?.panel?.canUndo = false
+        query = ""
+        frame?.mode = ImeFrame.Mode.LETTERS
+    }
+
+    /** Letters type into the search query, not the host field (emoji/R3 AC4); false lets [onKey] handle [key]. */
+    private fun searchKey(key: Key): Boolean {
+        when (key.type) {
+            Key.Type.CHARACTER -> query += if (shift.state == ShiftState.OFF) key.output else key.shiftedOutput
+            Key.Type.SPACE -> query += key.output
+            Key.Type.DELETE -> query = query.dropLastGrapheme()
+            Key.Type.EMOJI -> frame?.mode = ImeFrame.Mode.PANEL
+            Key.Type.ENTER -> Unit
+            else -> return false
+        }
+        if (key.type == Key.Type.CHARACTER && shift.afterCharacter()) keyboard?.shift = shift.state
+        updateSearch()
+        return true
+    }
+
+    private fun updateSearch() {
+        val search = emojiSearch
+        val results = if (search == null || query.isBlank()) emptyList() else search.search(query, languages.current)
+        frame?.search?.show(query, results)
+    }
+
+    private fun String.dropLastGrapheme(): String {
+        if (isEmpty()) return this
+        val graphemes = BreakIterator.getCharacterInstance()
+        graphemes.setText(this)
+        return substring(0, graphemes.preceding(length).coerceAtLeast(0))
+    }
+
+    /** An emoji from the panel or search goes to the host field and, where learning is allowed, to the recents (emoji/R4). */
+    private fun commitEmoji(emoji: String) {
+        lastSpace = NEVER
+        connection()?.commitText(emoji, 1)
+        if (field.policy.learning) {
+            recents.add(emoji)
+            syncRecents()
+        }
+    }
+
+    private fun syncRecents() {
+        val panel = frame?.panel ?: return
+        panel.recents = recents.items
+        panel.canUndo = recents.canUndo
+    }
+
+    private fun loadEmoji() {
+        if (emojiCatalog != null || emojiLoading) return
+        emojiLoading = true
+        val source = AssetLayoutSource(assets, EmojiAsset.DIR)
+        val names = (languages.enabled + uiLanguage()).distinct()
+        val renderable = emojiRenderable
+        val language = languages.current
+        emojiLoader.execute {
+            val catalog = EmojiCatalog.load(source, names, renderable)
+            val search = EmojiSearch(catalog).apply { prepare(language) }
+            mainHandler.post { onEmojiLoaded(catalog, search) }
+        }
+    }
+
+    private fun onEmojiLoaded(catalog: EmojiCatalog, search: EmojiSearch) {
+        emojiCatalog = catalog
+        emojiSearch = search
+        emojiLoading = false
+        recents.keepOnly(catalog::contains)
+        frame?.panel?.catalog = catalog
+        syncRecents()
+        if (frame?.mode == ImeFrame.Mode.SEARCH) updateSearch()
+    }
+
+    private fun uiLanguage(): String = resources.configuration.locales[0].language
 
     /** Holding the globe, or space while the globe is hidden, opens the system keyboard picker (languages/R2, R6). */
     private fun onHold() {
@@ -344,7 +510,7 @@ class LinoInputMethodService : InputMethodService() {
 
                     Key.Type.SPACE -> AudioManager.FX_KEYPRESS_SPACEBAR
 
-                    Key.Type.CHARACTER, Key.Type.SHIFT, Key.Type.LAYER, Key.Type.LANGUAGE, Key.Type.SPACER ->
+                    Key.Type.CHARACTER, Key.Type.SHIFT, Key.Type.LAYER, Key.Type.LANGUAGE, Key.Type.EMOJI, Key.Type.SPACER ->
                         AudioManager.FX_KEYPRESS_STANDARD
                 }
             // The volume variant plays even while the system's touch sounds are off.
@@ -357,6 +523,11 @@ class LinoInputMethodService : InputMethodService() {
         const val OFF = 0
         const val NEVER = Long.MIN_VALUE / 2
         const val KEY_LANGUAGE = "active_language"
+
+        /** Panel and search buttons give a plain key's feedback (typing/R9). */
+        val PANEL_KEY = Key(Key.Type.CHARACTER, "", "", "", 1f, emptyList(), null)
+
+        private val EMOJI_THREAD: Executor by lazy { Executors.newSingleThreadExecutor() }
 
         /** The languages to cycle through, in order, joined by [ActiveLanguage.SEPARATOR]; settings write it (languages/R1). */
         const val KEY_ENABLED = SettingsRepository.KEY_LANGUAGES

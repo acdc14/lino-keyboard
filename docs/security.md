@@ -31,7 +31,9 @@ Privacy baseline: GDPR.
 | Data | Why | Who can see it | Retention |
 |---|---|---|---|
 | Learned words (opt-in) | Better suggestions | Only the user, on the device | Until the user deletes them (in settings) or uninstalls |
-| Recent emoji (last 30) | Emoji recents row | Only the user, on the device | Rolling, last 30 |
+| Recent emoji (last 30) | Emoji panel recents tab (009); not recorded in incognito or password fields; emoji searches are never stored | Only the user, on the device (prefs store, no backup) | Rolling, last 30; clearable in the panel |
 | Settings | Preferences | Only the user, on the device | Until uninstall |
 
 ## Accepted risks
+
+- Recent emoji have no export: 30 visible emoji, clearable in the panel (009; spec approved by the owner, 2026-12-10).

@@ -1,6 +1,7 @@
 {
   "licenses": {
-    "Apache-2.0": {"name": "Apache License 2.0", "text": "licenses/Apache-2.0.txt"}
+    "Apache-2.0": {"name": "Apache License 2.0", "text": "licenses/Apache-2.0.txt"},
+    "Unicode-3.0": {"name": "Unicode License v3", "text": "licenses/Unicode-3.0.txt"}
   },
   "components": [
     {"id": "androidx.activity:activity", "license": "Apache-2.0"},
@@ -107,6 +108,7 @@
     {"id": "org.jetbrains.kotlinx:kotlinx-serialization-core", "license": "Apache-2.0"},
     {"id": "org.jetbrains.kotlinx:kotlinx-serialization-core-jvm", "license": "Apache-2.0"},
     {"id": "org.jetbrains:annotations", "license": "Apache-2.0"},
-    {"id": "org.jspecify:jspecify", "license": "Apache-2.0"}
+    {"id": "org.jspecify:jspecify", "license": "Apache-2.0"},
+    {"id": "Unicode emoji data 18.0 and CLDR 49 annotations", "license": "Unicode-3.0"}
   ]
 }

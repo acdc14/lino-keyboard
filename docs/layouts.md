@@ -25,7 +25,7 @@ One JSON file per language in `app/src/main/assets/layouts/<language>.json` (ISO
 | `shortName` | no | – | string key of a shorter name, used when `name` doesn't fit the space bar (then it is cut with "…") |
 | `rows` | yes | – | non-empty rows of keys: the letters page |
 | `layers` | no | – | other pages by name: `symbols`, `symbols2`; each has as many rows as `rows` (005) |
-| `type` | yes | – | `character`, `space`, `shift`, `delete`, `enter`, `layer`, `language` (the globe: next language, hold for the system keyboard picker; hidden while the swipe on space switches language, and the row's space takes its width), `spacer` (an empty slot: keeps a pad's columns aligned, not drawn, takes no touch) |
+| `type` | yes | – | `character`, `space`, `shift`, `delete`, `enter`, `layer`, `language` (the globe: next language, hold for the system keyboard picker; hidden while the swipe on space switches language, and the row's space takes its width), `emoji` (opens the emoji panel; hidden where the field allows no emoji, like passwords, and the row's space takes its width), `spacer` (an empty slot: keeps a pad's columns aligned, not drawn, takes no touch) |
 | `to` | `layer` | – | page the key opens: `letters` or a page in `layers` |
 | `output` | `character` | – | text committed on tap |
 | `label` | no | `output` (characters), empty | drawn on the key |

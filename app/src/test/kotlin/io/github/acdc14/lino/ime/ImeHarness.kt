@@ -9,6 +9,8 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnectionWrapper
+import io.github.acdc14.lino.emoji.EmojiGroup
+import io.github.acdc14.lino.emoji.EmojiPanelView
 import io.github.acdc14.lino.language.ActiveLanguage
 import io.github.acdc14.lino.layout.Key
 import io.github.acdc14.lino.prefs.AppPrefs
@@ -76,7 +78,8 @@ class ImeHarness(
     configure: LinoInputMethodService.() -> Unit = {}
 ) {
     val service: LinoInputMethodService = Robolectric.buildService(LinoInputMethodService::class.java).create().get()
-    val view = service.onCreateInputView() as KeyboardView
+    val frame = service.onCreateInputView() as ImeFrame
+    val view = frame.keyboard
     val input = FakeField()
     val text: String get() = input.text.toString()
     var now = 0L
@@ -92,16 +95,18 @@ class ImeHarness(
         service.showPicker = { pickerShown++ }
         service.touchExploration = { false }
         service.offerSwitching = { false }
+        service.emojiLoader = Executor(Runnable::run)
+        service.emojiRenderable = { true }
         service.configure()
         service.onStartInputView(info, false)
-        layOut(view)
+        layOut(frame)
     }
 
     /** Stores a setting as the settings screen would, then shows the keyboard again in [info] (settings/R4). */
     fun setting(key: String, value: String, info: EditorInfo? = textField()) {
         service.prefs.putString(key, value)
         service.onStartInputView(info, false)
-        layOut(view)
+        layOut(frame)
     }
 
     fun tap(output: String) = output.forEach { c ->
@@ -137,6 +142,39 @@ class ImeHarness(
         touch(MotionEvent.ACTION_DOWN, 0, x, y)
         for (i in 1..steps) touch(MotionEvent.ACTION_MOVE, 0, x + dx * i / steps, y)
         touch(MotionEvent.ACTION_UP, 0, x + dx, y)
+    }
+
+    /** Runs what the main looper has queued (the emoji catalog arriving). */
+    fun idle() = shadowOf(Looper.getMainLooper()).idle()
+
+    /** Taps the emoji key and lays out the panel (emoji/R2). */
+    fun openEmoji() {
+        tap(Key.Type.EMOJI)
+        idle()
+        layOut(frame)
+    }
+
+    /** A tap at ([x], [y]) in [target]'s coordinates. */
+    fun tapIn(target: View, x: Float, y: Float) {
+        val now = SystemClock.uptimeMillis()
+        for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
+            val event = MotionEvent.obtain(now, now, action, x, y, 0)
+            target.dispatchTouchEvent(event)
+            event.recycle()
+        }
+        layOut(frame)
+    }
+
+    /** Taps [emoji] in the panel, scrolling to it first. */
+    fun tapEmoji(emoji: String) {
+        val cell = checkNotNull(frame.panel.cellOf(emoji)) { "$emoji not in the panel" }
+        tapIn(frame.panel, cell.bounds.centerX(), cell.bounds.centerY())
+    }
+
+    /** Taps the panel's first target of [kind] (a tab: the one for [group]). */
+    internal fun tapPanel(kind: EmojiPanelView.Kind, group: EmojiGroup? = null) {
+        val t = frame.panel.targets().first { it.kind == kind && (group == null || it.group == group) }
+        tapIn(frame.panel, t.bounds.centerX(), t.bounds.centerY())
     }
 
     /** Runs the main looper's delayed work for [ms] (long-press and repeat timers). */

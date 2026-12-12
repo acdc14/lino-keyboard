@@ -26,15 +26,50 @@ class LayoutsTest {
             assertEquals(Key.Type.SHIFT, rows[2].first().type)
             assertEquals("zxcvbnm", outputs(rows[2]))
             assertEquals(Key.Type.DELETE, rows[2].last().type)
-            assertEquals(
-                listOf(Key.Type.LAYER, Key.Type.CHARACTER, Key.Type.LANGUAGE, Key.Type.SPACE, Key.Type.CHARACTER, Key.Type.ENTER),
-                rows[3].map { it.type }
-            )
+            assertEquals(Key.Type.LAYER, rows[3][0].type)
             assertEquals(Layer.SYMBOLS, rows[3][0].target)
-            assertEquals(",", rows[3][1].output)
-            assertEquals(".", rows[3][4].output)
-            val space = rows[3][3]
-            assertTrue(rows.flatten().all { it === space || it.width < space.width })
+        }
+    }
+
+    @Test
+    fun `bottom row order with emoji key`() {
+        for (layout in listOf(LayoutFixtures.ES, LayoutFixtures.EN)) {
+            for (globe in listOf(true, false)) {
+                for (emoji in listOf(true, false)) {
+                    val frame = KeyboardGeometry.place(
+                        layout,
+                        360f,
+                        1f,
+                        io.github.acdc14.lino.theme.RowPitch.NORMAL,
+                        globe = globe,
+                        emoji = emoji
+                    )
+                    val bottom = frame.keys.filter { it.hit.bottom == frame.height }
+                    val expected =
+                        listOfNotNull(
+                            Key.Type.LAYER,
+                            Key.Type.CHARACTER,
+                            Key.Type.EMOJI.takeIf { emoji },
+                            Key.Type.LANGUAGE.takeIf { globe },
+                            Key.Type.SPACE,
+                            Key.Type.CHARACTER,
+                            Key.Type.ENTER
+                        )
+                    val where = "${layout.language} globe=$globe emoji=$emoji"
+                    assertEquals(where, expected, bottom.map { it.key.type })
+                    assertEquals(
+                        where,
+                        listOf("?123", ",", "."),
+                        bottom.filter {
+                            it.key.type == Key.Type.LAYER ||
+                                it.key.type == Key.Type.CHARACTER
+                        }.map { it.key.label }
+                    )
+                    val space = bottom.single { it.key.type == Key.Type.SPACE }
+                    assertTrue(where, frame.keys.all { it === space || it.plate.width() < space.plate.width() })
+                    assertTrue(where, frame.keys.all { it.hit.width() >= 32f && it.hit.height() >= 48f })
+                }
+            }
         }
     }
 

@@ -92,6 +92,35 @@ class KeyboardPainter(private val density: Float) {
         canvas.drawLine(cx - r, cy, cx + r, cy, p.iconStroke)
     }
 
+    /** A smiling face: the emoji key (emoji/R2). */
+    fun emojiKey(canvas: Canvas, bounds: RectF, p: PaintSet) {
+        val r = minOf(bounds.width(), bounds.height()) * ICON_FRACTION / 2
+        val cx = bounds.centerX()
+        val cy = bounds.centerY()
+        canvas.drawCircle(cx, cy, r, p.iconStroke)
+        val eye = r * FACE_EYE
+        canvas.drawCircle(cx - r * FACE_EYE_X, cy - r * FACE_EYE_Y, eye, p.icon)
+        canvas.drawCircle(cx + r * FACE_EYE_X, cy - r * FACE_EYE_Y, eye, p.icon)
+        rect.set(cx - r * FACE_SMILE, cy - r * FACE_SMILE, cx + r * FACE_SMILE, cy + r * FACE_SMILE)
+        canvas.drawArc(rect, SMILE_START, SMILE_SWEEP, false, p.iconStroke)
+    }
+
+    /** A magnifying glass in the text color: the panel's search button (emoji/R3). */
+    fun searchIcon(canvas: Canvas, bounds: RectF, p: PaintSet) {
+        val s = minOf(bounds.width(), bounds.height()) * ICON_FRACTION
+        val radius = s * SEARCH_RADIUS
+        val lensX = bounds.centerX() - s * SEARCH_OFFSET
+        val lensY = bounds.centerY() - s * SEARCH_OFFSET
+        canvas.drawCircle(lensX, lensY, radius, p.iconStroke)
+        canvas.drawLine(
+            lensX + radius * DIAGONAL,
+            lensY + radius * DIAGONAL,
+            bounds.centerX() + s / 2,
+            bounds.centerY() + s / 2,
+            p.iconStroke
+        )
+    }
+
     /** Draws [icon] centered on an action key plate, in the on-accent color. */
     fun enter(canvas: Canvas, bounds: RectF, icon: EnterIcon, p: PaintSet) {
         val s = minOf(bounds.width(), bounds.height()) * ICON_FRACTION
@@ -264,5 +293,11 @@ class KeyboardPainter(private val density: Float) {
         const val INDICATOR_DP = 2f
         const val INDICATOR_WIDTH = 0.4f
         const val DIVIDER_FRACTION = 0.5f
+        const val FACE_EYE = 0.12f
+        const val FACE_EYE_X = 0.35f
+        const val FACE_EYE_Y = 0.25f
+        const val FACE_SMILE = 0.55f
+        const val SMILE_START = 20f
+        const val SMILE_SWEEP = 140f
     }
 }
