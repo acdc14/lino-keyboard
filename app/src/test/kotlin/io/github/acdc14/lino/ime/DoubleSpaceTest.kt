@@ -72,14 +72,18 @@ class DoubleSpaceTest {
     fun `off in password url and number fields`() {
         for (type in listOf(
             InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD,
-            InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI,
-            InputType.TYPE_CLASS_NUMBER,
-            InputType.TYPE_CLASS_PHONE
+            InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
         )) {
             val ime = ImeHarness(field(type))
             ime.type("a")
             ime.spaces(10)
             assertEquals("type $type", "a  ", ime.text)
+        }
+        // Number and phone pads have no space bar (field-layouts/R2, R3); the policy is off too.
+        for (type in listOf(InputType.TYPE_CLASS_NUMBER, InputType.TYPE_CLASS_PHONE)) {
+            val ime = ImeHarness(field(type))
+            assertEquals("type $type", -1, ime.index(Key.Type.SPACE))
+            assertEquals("type $type", false, ime.service.field.doubleSpacePeriod)
         }
     }
 

@@ -25,7 +25,7 @@ One JSON file per language in `app/src/main/assets/layouts/<language>.json` (ISO
 | `shortName` | no | – | string key of a shorter name, used when `name` doesn't fit the space bar (then it is cut with "…") |
 | `rows` | yes | – | non-empty rows of keys: the letters page |
 | `layers` | no | – | other pages by name: `symbols`, `symbols2`; each has as many rows as `rows` (005) |
-| `type` | yes | – | `character`, `space`, `shift`, `delete`, `enter`, `layer`, `language` (the globe: next language, hold for the system keyboard picker; hidden while the swipe on space switches language, and the row's space takes its width) |
+| `type` | yes | – | `character`, `space`, `shift`, `delete`, `enter`, `layer`, `language` (the globe: next language, hold for the system keyboard picker; hidden while the swipe on space switches language, and the row's space takes its width), `spacer` (an empty slot: keeps a pad's columns aligned, not drawn, takes no touch) |
 | `to` | `layer` | – | page the key opens: `letters` or a page in `layers` |
 | `output` | `character` | – | text committed on tap |
 | `label` | no | `output` (characters), empty | drawn on the key |
@@ -35,3 +35,10 @@ One JSON file per language in `app/src/main/assets/layouts/<language>.json` (ISO
 | `a11y` | no | label | string key read by TalkBack (004) |
 
 Validated on load: an invalid file is skipped and logged, and `en` is used; `en` itself must be valid. Every bundled layout must keep each key's hit area ≥ 32 × 48 dp at 360 dp, on every page (the build's tests check it): a language that needs more keys per row moves letters to long-press.
+
+## Field pads and variants (007)
+
+The focused field picks what is shown (`field/FieldPolicy`): letters of the active language for text and passwords; for email and URL the same letters with the bottom row's `,` replaced by `@` or `/` (a layout without that comma is shown unchanged); a pad for number, numeric password, datetime and phone fields.
+
+Pads are language-independent, in `app/src/main/assets/pads/<pad>.json`: `number`, `datetime`, `phone`. Same format as a layout, with `"pad": "<pad>"` instead of `language` and `name`, and the same row count as the letters (no height jump between fields). A 4 × 4 grid: digits in place, a right column for delete, symbols and Enter. On the number pad, `-` shows only in signed fields and `.` only in decimal ones; otherwise their slot is left empty.
+

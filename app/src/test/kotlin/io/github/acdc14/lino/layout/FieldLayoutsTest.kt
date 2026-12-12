@@ -1,0 +1,122 @@
+package io.github.acdc14.lino.layout
+
+import android.text.InputType
+import android.view.MotionEvent
+import android.view.inputmethod.EditorInfo
+import io.github.acdc14.lino.field.FieldPolicy
+import io.github.acdc14.lino.ime.ImeHarness
+import io.github.acdc14.lino.ime.LongPressDelay
+import io.github.acdc14.lino.theme.RowPitch
+import io.github.acdc14.lino.theme.ShiftState
+import java.io.File
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class FieldLayoutsTest {
+    private fun field(type: Int) = EditorInfo().apply { inputType = type }
+
+    private fun outputs(ime: ImeHarness) = ime.view.frame!!.keys.filter { it.key.type == Key.Type.CHARACTER }.map { it.key.output }
+
+    private fun bottomRow(ime: ImeHarness): List<String> {
+        val keys = ime.view.frame!!.keys
+        val bottom = keys.maxOf { it.hit.bottom }
+        return keys.filter { it.hit.bottom == bottom }.map { it.key.output }
+    }
+
+    private val digits = (0..9).map(Int::toString)
+
+    @Test
+    fun `number pad keys follow flags`() {
+        val number = InputType.TYPE_CLASS_NUMBER
+        val full = ImeHarness(field(number or InputType.TYPE_NUMBER_FLAG_SIGNED or InputType.TYPE_NUMBER_FLAG_DECIMAL))
+        assertEquals((digits + listOf("-", ".")).sorted(), outputs(full).sorted())
+        val plain = ImeHarness(field(number))
+        assertEquals(digits.sorted(), outputs(plain).sorted())
+        for (ime in listOf(full, plain)) {
+            assertTrue(ime.index(Key.Type.DELETE) >= 0 && ime.index(Key.Type.ENTER) >= 0)
+            assertEquals(-1, ime.index(Key.Type.SPACE))
+        }
+        // The empty slots take no touch and keep the digits in place.
+        assertEquals(full.center("8"), plain.center("8"))
+        val minus = full.view.frame!!.keys[full.index("-")].plate
+        assertEquals(-1, plain.view.frame!!.keyAt(minus.centerX(), minus.centerY()))
+        plain.tap("4")
+        plain.tap("2")
+        assertEquals("42", plain.text)
+    }
+
+    @Test
+    fun `phone pad`() {
+        val ime = ImeHarness(field(InputType.TYPE_CLASS_PHONE))
+        assertEquals((digits + listOf("*", "#")).sorted(), outputs(ime).sorted())
+        val (x, y) = ime.center("0")
+        ime.touch(MotionEvent.ACTION_DOWN, 0, x, y)
+        ime.advance(LongPressDelay.NORMAL.ms)
+        ime.touch(MotionEvent.ACTION_UP, 0, x, y)
+        assertEquals("+", ime.text)
+        ime.tap(Key.Type.LAYER)
+        assertTrue(outputs(ime).containsAll(listOf("(", ")", "-", ",", ";", "/")))
+        assertEquals("Numbers", ime.view.describe(ime.view.frame!!.keys[ime.index(Key.Type.LAYER)].key))
+        ime.tap(Key.Type.LAYER)
+        assertTrue(outputs(ime).containsAll(digits))
+    }
+
+    @Test
+    fun `email layout`() {
+        val email = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+        val ime = ImeHarness(field(email))
+        assertTrue(bottomRow(ime).containsAll(listOf("@", ".")))
+        assertTrue("q" in outputs(ime))
+        assertEquals(ShiftState.OFF, ime.view.shift)
+        ime.tap("@")
+        assertEquals("@", ime.text)
+    }
+
+    @Test
+    fun `url layout`() {
+        val ime = ImeHarness(field(InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI))
+        assertTrue(bottomRow(ime).containsAll(listOf("/", ".")))
+        assertFalse("," in bottomRow(ime))
+        assertEquals(ShiftState.OFF, ime.view.shift)
+    }
+
+    @Test
+    fun `numeric password uses number pad`() {
+        val ime = ImeHarness(field(InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD))
+        assertEquals(digits.sorted(), outputs(ime).sorted())
+    }
+
+    @Test
+    fun `pads meet minimum size`() {
+        val pads = FieldLayouts(DirLayoutSource(File("src/main/assets/pads"))) { throw AssertionError(it) }
+        val letters = LayoutFixtures.EN
+        val kinds =
+            listOf(
+                InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_SIGNED or InputType.TYPE_NUMBER_FLAG_DECIMAL,
+                InputType.TYPE_CLASS_PHONE,
+                InputType.TYPE_CLASS_DATETIME
+            )
+        for (type in kinds) {
+            val pad = pads.select(FieldPolicy.from(type, 0), letters)
+            assertTrue(pad !== letters)
+            assertEquals(letters.rows.size, pad.rows.size)
+            for (layer in listOf(Layer.LETTERS) + pad.layers.keys) {
+                for (pitch in RowPitch.entries) {
+                    val frame = KeyboardGeometry.place(pad, 360f, 1f, pitch, layer = layer)
+                    assertTrue("$type $layer", frame.keys.minOf { it.hit.width() } >= MIN_WIDTH_DP)
+                    assertTrue("$type $layer", frame.keys.minOf { it.hit.height() } >= MIN_HEIGHT_DP)
+                }
+            }
+        }
+    }
+
+    private companion object {
+        const val MIN_WIDTH_DP = 32f
+        const val MIN_HEIGHT_DP = 48f
+    }
+}

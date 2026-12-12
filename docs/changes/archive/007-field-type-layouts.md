@@ -43,6 +43,8 @@ security ✓ untrusted EditorInfo, password privacy · ui ✓ new pads · data �
 - Phone pad shows no letter hints under digits.
 - Password: no key press popup and no emoji key (privacy first, `decisions.md`); the popup setting (008) doesn't override it.
 - Email and URL fields turn learning off (addresses aren't vocabulary).
+- Pad arrangement (owner, 2026-12-11): 4-column grid with the digits always in place and a right column (delete on top, symbols, Enter at the bottom); a slot whose symbol the field doesn't accept stays empty and inactive (`spacer` key). Number: `1 2 3 ⌫` / `4 5 6 -` / `7 8 9 .` / `· 0 · ⏎`; datetime uses the slots for `/ : -`. Phone, same grid: `1 2 3 ⌫` / `4 5 6 ( )-` / `7 8 9 ·` / `* 0 # ⏎`; its symbols page keeps the grid, with a `123` key back.
+- `@` only on the email layout (R4); number fields reject it (owner, 2026-12-11).
 
 ## Plan
 1. `field/FieldPolicy` (pure) and its table test.
@@ -51,4 +53,20 @@ security ✓ untrusted EditorInfo, password privacy · ui ✓ new pads · data �
 - Tests: as listed.
 
 ## Result
-Pending.
+- Build: R1–R6 implemented; unit tests for every test AC pass; `.setout/run-check.sh` OK.
+  - `field/FieldPolicy` (pure, `InputType`/`EditorInfo` constants only): kind + flags from `inputType` and `imeOptions`; `FieldInfo` keeps the Enter action and carries the policy (caps mode and double-space period now come from it).
+  - Pads in `assets/pads/` (`number`, `datetime`, `phone`), parsed by `LayoutParser.parsePad`; `layout/FieldLayouts` picks letters, the email/URL variant (comma → `@` / `/`) or a pad, and keeps each result. New `spacer` key type: not placed, so not drawn, not touchable and not read by TalkBack (`keyAt` returns -1 in its slot).
+  - Phone symbols page: `( ) - , ; /`, a `123` key back (TalkBack "Numbers", new string `KEY_DIGITS` in en and es), and `* 0 # ⏎` kept in the bottom row.
+  - Password: `KeyboardView.pressPopups` off from the policy; long-press alternatives still work.
+  - `onStartInputView` resets the page to the first one when the layout changes. 005's double-space test no longer types on number and phone fields (pads have no space bar); it checks the policy and the missing space bar instead.
+- Verify (local, KVM reference AVD 360 dp):
+  - `tools/e2e.sh`: E2E OK, 7 tests, `FieldLayoutsE2ETest` included (R2 AC2).
+  - R6 AC2: every kind (text, number, number signed+decimal, datetime, phone, phone symbols, email, URL, password, numeric password), light and dark, from `KeyboardView` at 360 dp: `.evidence/007/robo-*.png`; same keyboard height (283 dp) for all, smallest hit area 36 × 54 dp on letters, 90 × 54 dp on pads. On the emulator, text/number/phone/email/URL/password fields of the test host, light and dark: `.evidence/007/emu-*.png`.
+  - Performance: `dumpsys gfxinfo` over 30 field switches (text, number, phone, email, password, URL, ×5; app and keyboard, same package, software GPU swiftshader): frames p50 16 ms, p90 34 ms, p99 48 ms, all under the 150 ms budget; the GPU p95 of 4950 ms is one emulator stall, not repeated in the frame times. Layouts are built once per kind and language, then cached.
+  - Security: osv-scanner (pinned, `tools/osv-scan.sh`): no issues.
+- Security review: `/security-review` on the branch diff: no findings (EditorInfo allowlist with text fallback; password and no-personalized-learning policy; popup flag reset on every show; pad names are constants, no path from untrusted input; logs carry pad names and error codes only).
+- Review:
+  - security CONCERNS: every Security bullet met, FieldPolicyTest and PasswordFieldTest pass; the only gap was the missing `Security review:` line, added above.
+  - ui PASS: captures match the owner's 4-column grid; R6 AC2 holds (283 dp everywhere, ≥ 36 × 54 dp letters, ≥ 90 × 54 dp pads); `@`/`/` on email/URL; `KEY_DIGITS` in en and es; spacers not exposed. Note: `( )-` and `123` labels render small next to the digits.
+  - performance PASS: `onStartInputView` work is cached; no new allocations in draw/touch; the first use of a pad reads one small asset on the main thread, same as language layouts, no jank measured.
+  - testing PASS: every test AC has its test (the E2E method is `numberFieldShowsNumberPad`); R1 AC1 break (no-personalized-learning ignored) caught by `FieldPolicyTest`, R2 AC1 break (`-` kept when unsigned) caught by `FieldLayoutsTest`.

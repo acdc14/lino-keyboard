@@ -17,6 +17,14 @@ object LayoutParser {
         LayoutResult.Invalid(LayoutError.MALFORMED)
     }
 
+    /** A field pad (`assets/pads/<pad>.json`, field-layouts/R2–R3): `pad` instead of `language` and `name`. */
+    fun parsePad(pad: String, text: String): LayoutResult = try {
+        val json = JSONObject(text)
+        if (json.opt(PAD) != pad) LayoutResult.Invalid(LayoutError.LANGUAGE_MISMATCH) else pages(json, pad, "", null)
+    } catch (_: JSONException) {
+        LayoutResult.Invalid(LayoutError.MALFORMED)
+    }
+
     private fun parse(language: String, json: JSONObject): LayoutResult {
         if (json.opt(LANGUAGE) != language) return LayoutResult.Invalid(LayoutError.LANGUAGE_MISMATCH)
         val name = (json.opt(NAME) as? String)?.takeIf { it.isNotBlank() } ?: return LayoutResult.Invalid(LayoutError.MISSING_NAME)
@@ -26,6 +34,10 @@ object LayoutParser {
             } else {
                 null
             }
+        return pages(json, language, name, shortName)
+    }
+
+    private fun pages(json: JSONObject, language: String, name: String, shortName: String?): LayoutResult {
         val letters = when (val r = rows(json.opt(ROWS))) {
             is RowsOrError.Ok -> r.rows
             is RowsOrError.Error -> return LayoutResult.Invalid(r.error)
@@ -124,6 +136,7 @@ object LayoutParser {
     }
 
     private const val LANGUAGE = "language"
+    private const val PAD = "pad"
     private const val NAME = "name"
     private const val SHORT_NAME = "shortName"
     private const val ROWS = "rows"

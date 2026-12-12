@@ -166,10 +166,13 @@ class KeyboardView(context: Context) : View(context) {
 
     fun isKeyPressed(index: Int) = tracker.isPressed(index)
 
+    /** Press popups on character keys; off in password fields, against shoulder-surfing (field-layouts/R5). */
+    var pressPopups: Boolean = true
+
     /** Whether [index] shows its press popup: character keys only, never space or function keys. */
     fun isPopupShown(index: Int): Boolean {
         val f = frame ?: return false
-        return f.keys[index].key.type == Key.Type.CHARACTER && tracker.isPressed(index) && longPress.key != index
+        return pressPopups && f.keys[index].key.type == Key.Type.CHARACTER && tracker.isPressed(index) && longPress.key != index
     }
 
     /** Opens [index]'s alternatives without a touch (accessibility long click); false if it has none. */
@@ -230,6 +233,8 @@ class KeyboardView(context: Context) : View(context) {
 
             Key.Type.LANGUAGE -> nextLanguage?.let { resources.getString(R.string.KEY_NEXT_LANGUAGE, named(it.nameKey) ?: it.language) }
                 ?: resources.getString(R.string.KEY_LANGUAGE_PICKER)
+
+            Key.Type.SPACER -> ""
         }
     }
 
@@ -569,7 +574,7 @@ class KeyboardView(context: Context) : View(context) {
 
     private fun kind(key: Key) = when (key.type) {
         Key.Type.CHARACTER, Key.Type.SPACE -> KeyKind.CHARACTER
-        Key.Type.SHIFT, Key.Type.DELETE, Key.Type.LAYER, Key.Type.LANGUAGE -> KeyKind.FUNCTION
+        Key.Type.SHIFT, Key.Type.DELETE, Key.Type.LAYER, Key.Type.LANGUAGE, Key.Type.SPACER -> KeyKind.FUNCTION
         Key.Type.ENTER -> KeyKind.ACTION
     }
 

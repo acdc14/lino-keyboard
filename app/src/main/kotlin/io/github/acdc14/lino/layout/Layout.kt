@@ -50,7 +50,10 @@ data class Key(
         LAYER("layer"),
 
         /** The globe key: next language on tap, system keyboard picker on hold (languages/R2). */
-        LANGUAGE("language")
+        LANGUAGE("language"),
+
+        /** An empty slot that keeps a pad's columns aligned: not placed, drawn or touchable (field-layouts/R2). */
+        SPACER("spacer")
         ;
 
         companion object {

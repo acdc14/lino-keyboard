@@ -2,6 +2,7 @@ package io.github.acdc14.lino.ime
 
 import android.text.InputType
 import android.view.inputmethod.EditorInfo
+import io.github.acdc14.lino.field.LayoutKind
 import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -34,6 +35,9 @@ class EditorInfoTest {
                 inputType = InputType.TYPE_CLASS_NUMBER
                 imeOptions = EditorInfo.IME_ACTION_SEARCH
             }
-        assertEquals(FieldInfo(FieldKind.NUMBER, EnterAction.SEARCH, doubleSpacePeriod = false), FieldInfo.from(info))
+        val field = FieldInfo.from(info)
+        assertEquals(EnterAction.SEARCH, field.action)
+        assertEquals(LayoutKind.NUMBER, field.policy.kind)
+        assertEquals(false, field.doubleSpacePeriod)
     }
 }

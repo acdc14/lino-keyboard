@@ -26,6 +26,7 @@
     <string name="KEY_SYMBOLS">Symbols</string>
     <string name="KEY_MORE_SYMBOLS">More symbols</string>
     <string name="KEY_LETTERS">Letters</string>
+    <string name="KEY_DIGITS">Numbers</string>
     <string name="KEY_NEXT_LANGUAGE">Next language: %1$s</string>
     <string name="KEY_LANGUAGE_PICKER">Choose keyboard</string>
     <string name="A11Y_SHIFT_ON">Shift on</string>

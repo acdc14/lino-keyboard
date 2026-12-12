@@ -8,7 +8,7 @@
 | 004 | Key behaviors | 003 | M | done |
 | 005 | Editing | 004 | M | done |
 | 006 | Language switch | 004 | S | done |
-| 007 | Field-type layouts | 005 | M | approved |
+| 007 | Field-type layouts | 005 | M | done |
 | 008 | Settings app | 002, 005, 006 | M | approved |
 | 009 | Emoji | 004, 006, 007 | M | approved |
 | 010 | Dictionaries and suggestion engine | 006, 007 | M | approved |
@@ -27,7 +27,7 @@
 
 ## Ideas
 - glide-typing: swipe across letters to type words
-- clipboard-history: recent copied items in the keyboard
+- clipboard-history: recent copied items in the keyboard. Constraint for its spec: never keep items copied while a password field is focused or marked sensitive (`ClipDescription.EXTRA_IS_SENSITIVE`); items expire and stay out of backups.
 - f-droid: publish on F-Droid
 - more-languages: layouts and dictionaries beyond es and en
 - voice-input: dictation

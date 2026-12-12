@@ -15,6 +15,7 @@ import android.view.inputmethod.InputMethodManager
 import io.github.acdc14.lino.R
 import io.github.acdc14.lino.language.ActiveLanguage
 import io.github.acdc14.lino.layout.AssetLayoutSource
+import io.github.acdc14.lino.layout.FieldLayouts
 import io.github.acdc14.lino.layout.Key
 import io.github.acdc14.lino.layout.Layer
 import io.github.acdc14.lino.layout.Layout
@@ -34,6 +35,7 @@ import java.util.concurrent.Executors
 class LinoInputMethodService : InputMethodService() {
     private val palettes by lazy { PaletteRepository(AssetPaletteSource(assets)) }
     internal val layouts by lazy { LayoutRepository(AssetLayoutSource(assets)) }
+    private val fieldLayouts by lazy { FieldLayouts(AssetLayoutSource(assets, FieldLayouts.DIR)) }
 
     /** Tests swap in a fake connection. */
     internal var connection: () -> InputConnection? = { currentInputConnection }
@@ -135,9 +137,12 @@ class LinoInputMethodService : InputMethodService() {
                     palettes
                 ).resolve(ThemeChoice(), AndroidTheme.isNight(this@LinoInputMethodService))
             pitch = if (config.orientation == Configuration.ORIENTATION_LANDSCAPE) RowPitch.LOW else RowPitch.NORMAL
-            keyboardLayout = layout(languages.current)
+            // Swapped here, before the next frame: no stale layout is drawn (field-layouts/R6).
+            val shown = fieldLayout(languages.current)
+            if (!restarting || shown !== keyboardLayout) layer = Layer.LETTERS
+            keyboardLayout = shown
+            pressPopups = field.policy.keyPopup
             enterAction = field.action
-            if (!restarting) layer = Layer.LETTERS
         }
         updateAutoCaps()
         keyboard?.shift = shift.state
@@ -204,6 +209,9 @@ class LinoInputMethodService : InputMethodService() {
             Key.Type.LANGUAGE -> {
                 if (languages.enabled.size > 1) languages.cycle(1) else showPicker()
             }
+
+            // Never placed, so never pressed (field-layouts/R2).
+            Key.Type.SPACER -> Unit
         }
         if (!space) lastSpace = NEVER
         if (key.type != Key.Type.SHIFT && key.type != Key.Type.LAYER && key.type != Key.Type.LANGUAGE) updateAutoCaps()
@@ -223,7 +231,7 @@ class LinoInputMethodService : InputMethodService() {
     /** The layout follows the new language, and TalkBack names it (languages/R1, R5). */
     private fun onLanguageChanged(language: String) {
         val layout = layout(language)
-        keyboard?.keyboardLayout = layout
+        keyboard?.keyboardLayout = fieldLayout(language)
         updateLanguageKeys()
         announce(languageName(layout))
     }
@@ -243,6 +251,9 @@ class LinoInputMethodService : InputMethodService() {
     }
 
     private fun layout(language: String): Layout = layouts.find(language) ?: layouts.fallback
+
+    /** What the focused field shows in [language]: its letters, or a pad (field-layouts/R1). */
+    private fun fieldLayout(language: String): Layout = fieldLayouts.select(field.policy, layout(language))
 
     private fun languageName(layout: Layout): String = namedString(layout.nameKey) ?: layout.language
 
@@ -291,9 +302,13 @@ class LinoInputMethodService : InputMethodService() {
             val effect =
                 when (type) {
                     Key.Type.DELETE -> AudioManager.FX_KEYPRESS_DELETE
+
                     Key.Type.ENTER -> AudioManager.FX_KEYPRESS_RETURN
+
                     Key.Type.SPACE -> AudioManager.FX_KEYPRESS_SPACEBAR
-                    Key.Type.CHARACTER, Key.Type.SHIFT, Key.Type.LAYER, Key.Type.LANGUAGE -> AudioManager.FX_KEYPRESS_STANDARD
+
+                    Key.Type.CHARACTER, Key.Type.SHIFT, Key.Type.LAYER, Key.Type.LANGUAGE, Key.Type.SPACER ->
+                        AudioManager.FX_KEYPRESS_STANDARD
                 }
             audio?.playSoundEffect(effect)
         }

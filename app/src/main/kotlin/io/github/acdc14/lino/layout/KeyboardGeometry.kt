@@ -28,9 +28,10 @@ class KeyboardFrame(
         val row = ((y - top - padding) / pitch).toInt().coerceIn(0, rowStarts.size - 1)
         val end = if (row + 1 < rowStarts.size) rowStarts[row + 1] else keys.size
         for (i in rowStarts[row] until end) {
-            if (x < keys[i].hit.right) return i
+            // A spacer's slot belongs to no key (field-layouts/R2).
+            if (x < keys[i].hit.right) return if (x >= keys[i].hit.left) i else -1
         }
-        return end - 1
+        return if (end > rowStarts[row] && keys[end - 1].hit.right >= width) end - 1 else -1
     }
 }
 
@@ -59,14 +60,16 @@ object KeyboardGeometry {
             var left = (widthPx - unit * row.sumOf { it.width.toDouble() }.toFloat()) / 2
             row.forEachIndexed { k, key ->
                 val right = left + unit * key.width
-                val hit =
-                    RectF(
-                        if (k == 0) 0f else left,
-                        if (r == 0) topPx else top,
-                        if (k == row.lastIndex) widthPx else right,
-                        if (r == rows.lastIndex) height else bottom
-                    )
-                keys += PlacedKey(key, hit, RectF(left + halfGap, top + halfGap, right - halfGap, bottom - halfGap))
+                if (key.type != Key.Type.SPACER) {
+                    val hit =
+                        RectF(
+                            if (k == 0) 0f else left,
+                            if (r == 0) topPx else top,
+                            if (k == row.lastIndex) widthPx else right,
+                            if (r == rows.lastIndex) height else bottom
+                        )
+                    keys += PlacedKey(key, hit, RectF(left + halfGap, top + halfGap, right - halfGap, bottom - halfGap))
+                }
                 left = right
             }
         }

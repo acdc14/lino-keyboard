@@ -1,0 +1,57 @@
+{
+  "pad": "phone",
+  "rows": [
+    [
+      {"type": "character", "output": "1"},
+      {"type": "character", "output": "2"},
+      {"type": "character", "output": "3"},
+      {"type": "delete", "label": "⌫"}
+    ],
+    [
+      {"type": "character", "output": "4"},
+      {"type": "character", "output": "5"},
+      {"type": "character", "output": "6"},
+      {"type": "layer", "to": "symbols", "label": "( )-"}
+    ],
+    [
+      {"type": "character", "output": "7"},
+      {"type": "character", "output": "8"},
+      {"type": "character", "output": "9"},
+      {"type": "spacer"}
+    ],
+    [
+      {"type": "character", "output": "*"},
+      {"type": "character", "output": "0", "longPress": ["+"]},
+      {"type": "character", "output": "#"},
+      {"type": "enter", "label": "⏎"}
+    ]
+  ],
+  "layers": {
+    "symbols": [
+      [
+        {"type": "character", "output": "("},
+        {"type": "character", "output": ")"},
+        {"type": "character", "output": "-"},
+        {"type": "delete", "label": "⌫"}
+      ],
+      [
+        {"type": "character", "output": ","},
+        {"type": "character", "output": ";"},
+        {"type": "character", "output": "/"},
+        {"type": "layer", "to": "letters", "label": "123", "a11y": "KEY_DIGITS"}
+      ],
+      [
+        {"type": "spacer"},
+        {"type": "spacer"},
+        {"type": "spacer"},
+        {"type": "spacer"}
+      ],
+      [
+        {"type": "character", "output": "*"},
+        {"type": "character", "output": "0", "longPress": ["+"]},
+        {"type": "character", "output": "#"},
+        {"type": "enter", "label": "⏎"}
+      ]
+    ]
+  }
+}

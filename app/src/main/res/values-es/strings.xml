@@ -25,6 +25,7 @@
     <string name="KEY_SYMBOLS">Símbolos</string>
     <string name="KEY_MORE_SYMBOLS">Más símbolos</string>
     <string name="KEY_LETTERS">Letras</string>
+    <string name="KEY_DIGITS">Números</string>
     <string name="KEY_NEXT_LANGUAGE">Siguiente idioma: %1$s</string>
     <string name="KEY_LANGUAGE_PICKER">Elegir teclado</string>
     <string name="A11Y_SHIFT_ON">Mayúsculas activadas</string>

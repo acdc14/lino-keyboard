@@ -1,0 +1,87 @@
+package io.github.acdc14.lino.field
+
+import android.text.InputType
+import android.view.inputmethod.EditorInfo
+
+/** Which keyboard a field gets (field-layouts/R1). */
+enum class LayoutKind { TEXT, NUMBER, PHONE, DATETIME, EMAIL, URL, PASSWORD, NUMERIC_PASSWORD }
+
+/**
+ * What a field allows, from its untrusted `EditorInfo` values (field-layouts/R1): known class,
+ * variation and flag bits only (allowlist); anything else is plain text with the defaults.
+ * Suggestions (011) and learning (013) obey [suggestions] and [learning].
+ */
+data class FieldPolicy(
+    val kind: LayoutKind = LayoutKind.TEXT,
+    /** The field's caps flags (`TYPE_TEXT_FLAG_CAP_*`) for `getCursorCapsMode` (editing/R3); 0 = no auto caps. */
+    val capsMode: Int = 0,
+    val doubleSpacePeriod: Boolean = true,
+    val suggestions: Boolean = true,
+    val learning: Boolean = true,
+    val emojiKey: Boolean = true,
+    val keyPopup: Boolean = true,
+    /** Number pad keys (field-layouts/R2): `-` when signed, `.` when decimal. */
+    val signed: Boolean = false,
+    val decimal: Boolean = false
+) {
+    companion object {
+        val DEFAULT = FieldPolicy()
+
+        private const val CAPS_FLAGS =
+            InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS or InputType.TYPE_TEXT_FLAG_CAP_WORDS or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+
+        private val TEXT_KINDS =
+            mapOf(
+                InputType.TYPE_TEXT_VARIATION_PASSWORD to LayoutKind.PASSWORD,
+                InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD to LayoutKind.PASSWORD,
+                InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD to LayoutKind.PASSWORD,
+                InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS to LayoutKind.EMAIL,
+                InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS to LayoutKind.EMAIL,
+                InputType.TYPE_TEXT_VARIATION_URI to LayoutKind.URL
+            )
+
+        fun from(inputType: Int, imeOptions: Int): FieldPolicy {
+            val noLearning = imeOptions and EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING != 0
+            return when (inputType and InputType.TYPE_MASK_CLASS) {
+                InputType.TYPE_CLASS_TEXT -> text(inputType, noLearning)
+                InputType.TYPE_CLASS_NUMBER -> number(inputType, noLearning)
+                InputType.TYPE_CLASS_PHONE -> pad(LayoutKind.PHONE, !noLearning)
+                InputType.TYPE_CLASS_DATETIME -> pad(LayoutKind.DATETIME, !noLearning)
+                else -> DEFAULT.copy(learning = !noLearning)
+            }
+        }
+
+        private fun text(inputType: Int, noLearning: Boolean): FieldPolicy {
+            val kind = TEXT_KINDS[inputType and InputType.TYPE_MASK_VARIATION] ?: LayoutKind.TEXT
+            val plain = kind == LayoutKind.TEXT
+            return FieldPolicy(
+                kind = kind,
+                capsMode = if (plain) inputType and CAPS_FLAGS else 0,
+                doubleSpacePeriod = plain,
+                suggestions = kind != LayoutKind.PASSWORD && inputType and InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS == 0,
+                learning = plain && !noLearning,
+                emojiKey = kind != LayoutKind.PASSWORD,
+                keyPopup = kind != LayoutKind.PASSWORD
+            )
+        }
+
+        private fun number(inputType: Int, noLearning: Boolean): FieldPolicy {
+            if (inputType and InputType.TYPE_MASK_VARIATION == InputType.TYPE_NUMBER_VARIATION_PASSWORD) {
+                return pad(LayoutKind.NUMERIC_PASSWORD, learning = false).copy(keyPopup = false)
+            }
+            return pad(LayoutKind.NUMBER, !noLearning).copy(
+                signed = inputType and InputType.TYPE_NUMBER_FLAG_SIGNED != 0,
+                decimal = inputType and InputType.TYPE_NUMBER_FLAG_DECIMAL != 0
+            )
+        }
+
+        /** Pads: no suggestions, auto caps, double-space period or emoji key. */
+        private fun pad(kind: LayoutKind, learning: Boolean) = FieldPolicy(
+            kind = kind,
+            doubleSpacePeriod = false,
+            suggestions = false,
+            learning = learning,
+            emojiKey = false
+        )
+    }
+}

@@ -1,0 +1,29 @@
+{
+  "pad": "number",
+  "rows": [
+    [
+      {"type": "character", "output": "1"},
+      {"type": "character", "output": "2"},
+      {"type": "character", "output": "3"},
+      {"type": "delete", "label": "⌫"}
+    ],
+    [
+      {"type": "character", "output": "4"},
+      {"type": "character", "output": "5"},
+      {"type": "character", "output": "6"},
+      {"type": "character", "output": "-"}
+    ],
+    [
+      {"type": "character", "output": "7"},
+      {"type": "character", "output": "8"},
+      {"type": "character", "output": "9"},
+      {"type": "character", "output": "."}
+    ],
+    [
+      {"type": "spacer"},
+      {"type": "character", "output": "0"},
+      {"type": "spacer"},
+      {"type": "enter", "label": "⏎"}
+    ]
+  ]
+}

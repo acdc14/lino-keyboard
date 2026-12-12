@@ -14,16 +14,17 @@ interface LayoutSource {
     fun read(name: String): String?
 }
 
-class AssetLayoutSource(private val assets: AssetManager) : LayoutSource {
+/** Files in the assets folder [dir]: `layouts` (languages) or `pads` (field pads). */
+class AssetLayoutSource(private val assets: AssetManager, private val dir: String = DIR) : LayoutSource {
     override fun list(): List<String> = try {
-        assets.list(DIR).orEmpty().filter { it.endsWith(EXTENSION) }.sorted()
+        assets.list(dir).orEmpty().filter { it.endsWith(EXTENSION) }.sorted()
     } catch (e: IOException) {
         Log.w(TAG, "layout folder unreadable", e)
         emptyList()
     }
 
     override fun read(name: String): String? = try {
-        assets.open("$DIR/$name").bufferedReader().use { it.readText() }
+        assets.open("$dir/$name").bufferedReader().use { it.readText() }
     } catch (e: IOException) {
         Log.w(TAG, "layout file unreadable: $name", e)
         null

@@ -3,9 +3,8 @@ package io.github.acdc14.lino.ime
 import android.text.InputType
 import android.view.inputmethod.EditorInfo
 import io.github.acdc14.lino.R
+import io.github.acdc14.lino.field.FieldPolicy
 import io.github.acdc14.lino.theme.EnterIcon
-
-enum class FieldKind { TEXT, NUMBER, PHONE, DATETIME }
 
 /** What Enter does (typing/R7): [NONE] inserts a newline, the others call `performEditorAction`. */
 enum class EnterAction(val imeAction: Int, val icon: EnterIcon, val label: Int) {
@@ -20,42 +19,21 @@ enum class EnterAction(val imeAction: Int, val icon: EnterIcon, val label: Int) 
 
 /**
  * What the keyboard reads from the untrusted [EditorInfo]: known values only (allowlist),
- * anything else falls back to plain text with no action. 003 always shows the text layout;
- * field layouts arrive in 007.
+ * anything else falls back to plain text with no action. [policy] picks the layout and what
+ * the field allows (field-layouts/R1).
  */
-data class FieldInfo(
-    val kind: FieldKind,
-    val action: EnterAction,
-    /** The field's caps flags (`TYPE_TEXT_FLAG_CAP_*`), for `getCursorCapsMode` (editing/R3); 0 = no auto caps. */
-    val capsMode: Int = 0,
-    /** Double space may insert a period: text fields other than password, email and URL (editing/R4). */
-    val doubleSpacePeriod: Boolean = true
-) {
+data class FieldInfo(val action: EnterAction, val policy: FieldPolicy = FieldPolicy.DEFAULT) {
+    /** The field's caps flags, for `getCursorCapsMode` (editing/R3); 0 = no auto caps. */
+    val capsMode: Int get() = policy.capsMode
+
+    /** Double space may insert a period (editing/R4). */
+    val doubleSpacePeriod: Boolean get() = policy.doubleSpacePeriod
+
     companion object {
-        val DEFAULT = FieldInfo(FieldKind.TEXT, EnterAction.NONE)
-
-        private const val CAPS_FLAGS =
-            InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS or InputType.TYPE_TEXT_FLAG_CAP_WORDS or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
-
-        private val NO_PERIOD_VARIATIONS =
-            setOf(
-                InputType.TYPE_TEXT_VARIATION_PASSWORD,
-                InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD,
-                InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD,
-                InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS,
-                InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS,
-                InputType.TYPE_TEXT_VARIATION_URI
-            )
+        val DEFAULT = FieldInfo(EnterAction.NONE)
 
         fun from(info: EditorInfo?): FieldInfo {
             if (info == null) return DEFAULT
-            val kind =
-                when (info.inputType and InputType.TYPE_MASK_CLASS) {
-                    InputType.TYPE_CLASS_NUMBER -> FieldKind.NUMBER
-                    InputType.TYPE_CLASS_PHONE -> FieldKind.PHONE
-                    InputType.TYPE_CLASS_DATETIME -> FieldKind.DATETIME
-                    else -> FieldKind.TEXT
-                }
             val multiLine =
                 info.inputType and InputType.TYPE_MASK_CLASS == InputType.TYPE_CLASS_TEXT &&
                     info.inputType and InputType.TYPE_TEXT_FLAG_MULTI_LINE != 0
@@ -67,15 +45,7 @@ data class FieldInfo(
                 } else {
                     EnterAction.entries.firstOrNull { it != EnterAction.NONE && it.imeAction == masked } ?: EnterAction.NONE
                 }
-            // Flags and variations are read only from text fields; unknown classes stay plain text.
-            val text = info.inputType and InputType.TYPE_MASK_CLASS == InputType.TYPE_CLASS_TEXT
-            val variation = info.inputType and InputType.TYPE_MASK_VARIATION
-            return FieldInfo(
-                kind,
-                action,
-                capsMode = if (text) info.inputType and CAPS_FLAGS else 0,
-                doubleSpacePeriod = kind == FieldKind.TEXT && !(text && variation in NO_PERIOD_VARIATIONS)
-            )
+            return FieldInfo(action, FieldPolicy.from(info.inputType, info.imeOptions))
         }
     }
 }
