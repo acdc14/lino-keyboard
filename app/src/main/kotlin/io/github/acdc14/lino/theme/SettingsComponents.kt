@@ -1,6 +1,7 @@
 package io.github.acdc14.lino.theme
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,6 +12,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -22,14 +24,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import io.github.acdc14.lino.theme.Icon as LinoIcon
 
 private val MIN_TOUCH = Touch.MIN_TARGET.dp
 private val SWATCH = Touch.SWATCH.dp
@@ -149,20 +150,15 @@ fun Swatch(colors: ThemeColors, selected: Boolean, modifier: Modifier = Modifier
     val accent = Color(colors[ColorRole.ACCENT])
     val check = Color(colors[ColorRole.ON_ACCENT])
     val outline = MaterialTheme.colorScheme.outline
-    Canvas(modifier.size(SWATCH)) {
-        val r = size.minDimension / 2
-        drawCircle(ring, r)
-        drawCircle(outline, r, style = Stroke(1.dp.toPx()))
-        drawCircle(accent, r * ACCENT_FRACTION)
-        if (selected) {
-            val path =
-                Path().apply {
-                    moveTo(center.x - r * CHECK_X, center.y)
-                    lineTo(center.x - r * CHECK_MID, center.y + r * CHECK_X)
-                    lineTo(center.x + r * CHECK_X, center.y - r * CHECK_X)
-                }
-            drawPath(path, check, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+    Box(modifier.size(SWATCH), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.size(SWATCH)) {
+            val r = size.minDimension / 2
+            drawCircle(ring, r)
+            drawCircle(outline, r, style = Stroke(1.dp.toPx()))
+            drawCircle(accent, r * ACCENT_FRACTION)
         }
+        // The set's check on the accent disc (theme/R12), tinted onAccent.
+        if (selected) Icon(painterResource(LinoIcon.CHECK.res), null, Modifier.size(IconSize.SETTINGS.dp), tint = check)
     }
 }
 
@@ -170,5 +166,3 @@ private const val ACCENT_FRACTION = 0.62f
 
 /** M3's disabled content opacity. */
 private const val DISABLED_ALPHA = 0.38f
-private const val CHECK_X = 0.3f
-private const val CHECK_MID = 0.08f

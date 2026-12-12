@@ -11,6 +11,8 @@ import android.view.accessibility.AccessibilityNodeProvider
 import android.widget.OverScroller
 import androidx.core.graphics.withClip
 import io.github.acdc14.lino.R
+import io.github.acdc14.lino.theme.Icon
+import io.github.acdc14.lino.theme.KeyIcons
 import io.github.acdc14.lino.theme.KeyKind
 import io.github.acdc14.lino.theme.KeyboardPainter
 import io.github.acdc14.lino.theme.LinoTheme
@@ -42,6 +44,9 @@ class EmojiPanelView(context: Context) : View(context) {
 
     private val density = resources.displayMetrics.density
     private val painter = KeyboardPainter(density)
+
+    /** Inflated once per view, tinted on theme change (theme/R11). */
+    internal val icons = KeyIcons(context)
     private val accessibility = TargetAccessibility(this) { targets().map { t -> A11yTarget(t.bounds, describe(t)) { perform(t) } } }
     private val scroller = OverScroller(context)
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop.toFloat()
@@ -62,6 +67,7 @@ class EmojiPanelView(context: Context) : View(context) {
             field = value
             paints = value?.let { PaintSet(it, density, resources.configuration.fontScale) }
             weave = value?.let { Weave(it, density) }
+            value?.let(icons::tint)
             invalidate()
         }
 
@@ -290,7 +296,7 @@ class EmojiPanelView(context: Context) : View(context) {
 
             Kind.LETTERS -> barKey(canvas, t, p) { painter.label(canvas, rect, LETTERS, p.keyLabelSmall) }
 
-            Kind.SEARCH -> barKey(canvas, t, p) { painter.searchIcon(canvas, rect, p) }
+            Kind.SEARCH -> barKey(canvas, t, p) { painter.icon(canvas, rect, icons[BAR_ICONS.getValue(Kind.SEARCH)]) }
 
             Kind.CLEAR -> painter.label(
                 canvas,
@@ -299,7 +305,7 @@ class EmojiPanelView(context: Context) : View(context) {
                 p.stripText
             )
 
-            Kind.DELETE -> barKey(canvas, t, p) { painter.label(canvas, rect, DELETE, p.keyLabel) }
+            Kind.DELETE -> barKey(canvas, t, p) { painter.icon(canvas, rect, icons[BAR_ICONS.getValue(Kind.DELETE)]) }
         }
     }
 
@@ -398,11 +404,13 @@ class EmojiPanelView(context: Context) : View(context) {
     internal companion object {
         const val CELL_MIN_WIDTH = 48f
 
+        /** The bar buttons drawn as icons of the set (theme/R12). */
+        val BAR_ICONS = mapOf(Kind.SEARCH to Icon.EMOJI_SEARCH, Kind.DELETE to Icon.DELETE)
+
         /** Side keys of the bar (ABC, delete) are this many bar heights wide. */
         const val SIDE_KEY = 1.5f
         const val MILLIS = 1000
         const val LETTERS = "ABC"
-        const val DELETE = "⌫"
 
         val TAB_ICONS =
             mapOf(

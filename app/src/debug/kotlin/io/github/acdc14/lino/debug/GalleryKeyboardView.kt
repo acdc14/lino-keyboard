@@ -6,6 +6,9 @@ import android.graphics.RectF
 import android.view.View
 import io.github.acdc14.lino.ime.LongPressPopup
 import io.github.acdc14.lino.theme.EnterIcon
+import io.github.acdc14.lino.theme.Icon
+import io.github.acdc14.lino.theme.Icons
+import io.github.acdc14.lino.theme.KeyIcons
 import io.github.acdc14.lino.theme.KeyKind
 import io.github.acdc14.lino.theme.KeyboardPainter
 import io.github.acdc14.lino.theme.LinoTheme
@@ -20,6 +23,7 @@ class GalleryKeyboardView(context: Context) : View(context) {
     var theme: LinoTheme? = null
         set(value) {
             field = value
+            value?.let(icons::tint)
             invalidate()
         }
 
@@ -27,6 +31,7 @@ class GalleryKeyboardView(context: Context) : View(context) {
     private val paints = PaintSetCache()
     private val weaves = WeaveCache()
     private val painter = KeyboardPainter(density)
+    private val icons = KeyIcons(context)
     private val r = RectF()
     private val anchor = RectF()
     private val bounds = RectF()
@@ -39,7 +44,7 @@ class GalleryKeyboardView(context: Context) : View(context) {
     private val cellOf: (Int) -> RectF = longPress::cell
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        val h = popupSpace + pitch + popupSpace + pitch + pitch + stripH + pitch + pitch * 2 + gap
+        val h = popupSpace + pitch + popupSpace + pitch + pitch + pitch + stripH + pitch + pitch * 2 + gap
         setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), h.toInt())
     }
 
@@ -59,22 +64,22 @@ class GalleryKeyboardView(context: Context) : View(context) {
         painter.label(canvas, r, "q", p.keyLabel)
         key(2, top)
         painter.keyPlate(canvas, r, KeyKind.FUNCTION, false, p)
-        painter.shift(canvas, r, ShiftState.OFF, p)
+        painter.icon(canvas, r, icons[Icons.shift(ShiftState.OFF)])
         key(3, top)
         painter.keyPlate(canvas, r, KeyKind.FUNCTION, false, p)
-        painter.shift(canvas, r, ShiftState.ON, p)
+        painter.icon(canvas, r, icons[Icons.shift(ShiftState.ON)])
         key(4, top)
         painter.keyPlate(canvas, r, KeyKind.FUNCTION, false, p)
-        painter.shift(canvas, r, ShiftState.CAPS_LOCK, p)
+        painter.icon(canvas, r, icons[Icons.shift(ShiftState.CAPS_LOCK)])
         key(5, top)
         painter.keyPlate(canvas, r, KeyKind.FUNCTION, true, p)
-        painter.label(canvas, r, BACKSPACE, p.keyLabel)
+        painter.icon(canvas, r, icons[Icon.DELETE])
         key(6, top)
         painter.keyPlate(canvas, r, KeyKind.ACTION, false, p)
-        painter.enter(canvas, r, EnterIcon.RETURN, p)
+        painter.icon(canvas, r, icons[Icons.enter(EnterIcon.RETURN)])
         key(7, top)
         painter.keyPlate(canvas, r, KeyKind.ACTION, true, p)
-        painter.enter(canvas, r, EnterIcon.RETURN, p)
+        painter.icon(canvas, r, icons[Icons.enter(EnterIcon.RETURN)])
         key(1, top)
         painter.keyPlate(canvas, r, KeyKind.CHARACTER, true, p)
         painter.label(canvas, r, "q", p.keyLabel)
@@ -99,7 +104,15 @@ class GalleryKeyboardView(context: Context) : View(context) {
         EnterIcon.entries.forEachIndexed { i, icon ->
             key(i, top)
             painter.keyPlate(canvas, r, KeyKind.ACTION, false, p)
-            painter.enter(canvas, r, icon, p)
+            painter.icon(canvas, r, icons[Icons.enter(icon)])
+        }
+
+        // Row 4: the other function-key and panel icons.
+        top += pitch
+        listOf(Icon.GLOBE, Icon.EMOJI, Icon.EMOJI_SEARCH, Icon.DELETE).forEachIndexed { i, icon ->
+            key(i, top)
+            painter.keyPlate(canvas, r, KeyKind.FUNCTION, false, p)
+            painter.icon(canvas, r, icons[icon])
         }
 
         // Suggestion strip.
@@ -143,7 +156,6 @@ class GalleryKeyboardView(context: Context) : View(context) {
         const val KEYS_PER_ROW = 8
         const val POPUP_ROWS = 1.3f
         const val STRIP_DP = 44f
-        const val BACKSPACE = "⌫"
         const val GRIN = "😀"
         const val CLOCK = "🕘"
         val ACCENTS = listOf("é", "è", "ê", "ë")

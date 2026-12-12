@@ -1,10 +1,16 @@
 package io.github.acdc14.lino.layout
 
+import android.graphics.Rect
 import android.graphics.RectF
 import android.view.View
 import io.github.acdc14.lino.ime.KeyboardView
+import io.github.acdc14.lino.theme.EnterIcon
+import io.github.acdc14.lino.theme.IconSize
+import io.github.acdc14.lino.theme.Icons
 import io.github.acdc14.lino.theme.KeyType
+import io.github.acdc14.lino.theme.KeyboardPainter
 import io.github.acdc14.lino.theme.RowPitch
+import io.github.acdc14.lino.theme.ShiftState
 import io.github.acdc14.lino.theme.ThemeFixtures
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -159,7 +165,40 @@ class KeyGeometryTest {
         assertTrue(view.labelSize(0) < KeyType.KEY_LABEL * KeyType.MAX_FONT_SCALE * density)
     }
 
+    @Test
+    @Config(qualifiers = "w360dp-xxhdpi")
+    fun `icons fit inside plates`() {
+        val context = RuntimeEnvironment.getApplication()
+        val density = context.resources.displayMetrics.density
+        val painter = KeyboardPainter(density)
+        val icon = Rect()
+        var checked = 0
+        for (letters in listOf(LayoutFixtures.ES, LayoutFixtures.EN)) {
+            for (layer in Layer.entries) {
+                val frame = KeyboardGeometry.place(letters, 360f * density, density, RowPitch.LOW, layer = layer)
+                for (k in frame.keys) {
+                    for (shift in ShiftState.entries) {
+                        for (enter in EnterIcon.entries) {
+                            Icons.forKey(k.key.type, shift, enter) ?: continue
+                            painter.iconBounds(k.plate, icon)
+                            assertTrue("${letters.language} $layer ${k.key.type} $icon outside ${k.plate}", k.plate.contains(RectF(icon)))
+                            checked++
+                        }
+                    }
+                }
+            }
+        }
+        assertTrue(checked > 0)
+        // The smallest plate any key gets: 26 x 42 dp at low pitch.
+        val smallest = RectF(0f, 0f, MIN_PLATE_W * density, MIN_PLATE_H * density)
+        painter.iconBounds(smallest, icon)
+        assertTrue("$icon outside $smallest", smallest.contains(RectF(icon)))
+        assertEquals(IconSize.KEY * density, icon.width().toFloat(), 1f)
+    }
+
     private companion object {
         const val MIN_WIDTH_DP = 32f
+        const val MIN_PLATE_W = 26f
+        const val MIN_PLATE_H = 42f
     }
 }

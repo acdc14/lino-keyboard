@@ -79,7 +79,7 @@ Checked in every palette, mode and the dynamic mapping (`ContrastTest`).
 ## Components
 Keyboard (Canvas, `KeyboardPainter` + `PaintSet`; paints rebuilt only when the theme changes):
 - Key plate: character (key / key pressed), function (function key / function key pressed), action (accent / accent pressed, label on accent). Matte plate, radius 7, darker 1.5 dp bottom edge.
-- Shift: outline arrow (off), filled arrow (on), filled arrow with a bar (caps lock): shape, not color.
+- Shift: `shift` outline (off), `shift` filled (on), `shift_lock` filled (caps lock): three icons of the set (Icons), shape, not color.
 - Key press popup: popup surface above the key, 1.25× key width, popup label; appears in the same frame, no enter animation. Dark mode adds a 1 dp outline (secondary text at 45 % alpha) so popups stand apart from key plates of a similar shade; the long-press popup too.
 - Long-press popup: row of alternatives on popup surface; selected item = accent fill with on-accent label.
 - Suggestion item: normal (text), pressed (key pressed fill), highlighted (bold + accent underline); dividers in secondary text.
@@ -88,13 +88,40 @@ Keyboard (Canvas, `KeyboardPainter` + `PaintSet`; paints rebuilt only when the t
 - Panel tab: selected (text + accent underline), unselected (secondary text).
 - Linen weave: 2 dp crossing threads at 2–4 % alpha over keyboard background, one tile per theme, drawn as a repeating shader.
 
-Emoji (009, `emoji/`): the emoji key in the letters' bottom row (a stroked smiling face, function key). The panel takes the keys' place at their height: a 48 dp tab row (one emoji per category, panel tab states), a grid of emoji cells at least 48 dp wide and 48 dp tall (7 columns at 360 dp) scrolling through every group, and a 48 dp bar with ABC, search (magnifier) and delete on function plates, plus "Clear"/"Undo" text on the recents tab. Empty recents show hint text. Search: a bar above the letters with ABC and a query field (key plate, hint or text, accent caret), and one sideways-scrolling row of 48 dp results or "No emoji found".
+Emoji (009, `emoji/`): the emoji key in the letters' bottom row (`mood` icon, function key). The panel takes the keys' place at their height: a 48 dp tab row (one emoji per category, panel tab states), a grid of emoji cells at least 48 dp wide and 48 dp tall (7 columns at 360 dp) scrolling through every group, and a 48 dp bar with ABC, search and delete icons on function plates, plus "Clear"/"Undo" text on the recents tab. Empty recents show hint text. Search: a bar above the letters with ABC and a query field (key plate, hint or text, accent caret), and one sideways-scrolling row of 48 dp results or "No emoji found".
 
 Settings (Compose M3, `SettingsComponents.kt`): section header (title small, accent), list item with switch (whole row toggles), value list item (summary row opening a picker; disabled rows dimmed to 38 % and not tappable), single-choice dialog (radio rows ≥ 48 dp), palette swatch (keyboard-background ring + accent dot; selected shows a check mark; 48 dp target; the drawing alone, `Swatch`, leads rows that carry the name and the target).
 
 Settings screens (008, `settings/SettingsScreen.kt`): one scrolling main page with sections Setup (card, only when Lino isn't enabled or in use), Languages, Appearance, Typing, Sound and vibration, About; sub-pages (languages, palettes, open-source notices) with a top app bar and a back arrow; single choices in dialogs. Option sets that grow (languages, palettes) show one summary row on the main page.
 
 Debug gallery: `ThemeGalleryActivity` (debug builds only) renders every component and state; `--es palette <id> --es mode light|dark`.
+
+## Icons
+- Source: Material Symbols Rounded (Apache-2.0), `google/material-design-icons` at `10ecc14`; provenance in `third_party/material-symbols/`.
+- Style: rounded, weight 400, grade 0, opsz 24, 24 dp grid with the symbol's own padding; paths unmodified.
+- Fill: outline by default; filled only for an on or selected state, never the only difference between two states that must differ.
+- Size: key icon 24 dp (`IconSize.KEY`), scaled down only if the plate is smaller, not following font scale; settings icon 24 dp (`IconSize.SETTINGS`).
+- Color: keys and panel buttons `text`, Enter `onAccent`, swatch check `onAccent`; settings top bar through M3 (`onSurface`). Tinted on theme change, never in `onDraw`.
+- Registry: `theme/Icons.kt`; keyboard and settings resolve icons only through it.
+
+| Id | Symbol | Fill | File | Used by |
+|---|---|---|---|---|
+| SHIFT | `shift` | 0 | `ic_shift.xml` | shift off |
+| SHIFT_ON | `shift` | 1 | `ic_shift_fill.xml` | shift on |
+| CAPS_LOCK | `shift_lock` | 1 | `ic_shift_lock_fill.xml` | caps lock |
+| DELETE | `backspace` | 0 | `ic_backspace.xml` | delete key, emoji panel delete |
+| RETURN | `keyboard_return` | 0 | `ic_keyboard_return.xml` | Enter newline |
+| GO | `arrow_forward` | 0 | `ic_arrow_forward.xml` | Enter go |
+| SEARCH | `search` | 0 | `ic_search.xml` | Enter search |
+| SEND | `send` | 0 | `ic_send.xml` | Enter send |
+| NEXT | `keyboard_tab` | 0 | `ic_keyboard_tab.xml` | Enter next |
+| PREVIOUS | `keyboard_tab_rtl` | 0 | `ic_keyboard_tab_rtl.xml` | Enter previous |
+| DONE | `check` | 0 | `ic_check.xml` | Enter done |
+| GLOBE | `language` | 0 | `ic_language.xml` | globe key |
+| EMOJI | `mood` | 0 | `ic_mood.xml` | emoji key |
+| EMOJI_SEARCH | `search` | 0 | `ic_search.xml` | emoji panel search (`text`, unlike Enter search) |
+| BACK | `arrow_back` | 0 | `ic_arrow_back.xml` | settings top bar back |
+| CHECK | `check` | 0 | `ic_check.xml` | palette swatch selected |
 
 ## Patterns
 - Typing feedback is immediate: popups appear without animation; popup exits and panel swaps use the short token.

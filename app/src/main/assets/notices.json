@@ -109,6 +109,7 @@
     {"id": "org.jetbrains.kotlinx:kotlinx-serialization-core-jvm", "license": "Apache-2.0"},
     {"id": "org.jetbrains:annotations", "license": "Apache-2.0"},
     {"id": "org.jspecify:jspecify", "license": "Apache-2.0"},
+    {"id": "Material Symbols (google/material-design-icons)", "license": "Apache-2.0"},
     {"id": "Unicode emoji data 18.0 and CLDR 49 annotations", "license": "Unicode-3.0"}
   ]
 }

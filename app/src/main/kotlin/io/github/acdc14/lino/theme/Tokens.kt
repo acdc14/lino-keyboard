@@ -65,3 +65,9 @@ object KeyType {
 
     fun scaled(sizeSp: Float, fontScale: Float): Float = sizeSp * fontScale.coerceAtMost(MAX_FONT_SCALE)
 }
+
+/** Icon sizes in dp (theme/R10): the set's own 24 dp grid; icons don't follow the font scale. */
+object IconSize {
+    const val KEY = 24f
+    const val SETTINGS = 24f
+}

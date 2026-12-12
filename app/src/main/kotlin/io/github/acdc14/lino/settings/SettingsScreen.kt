@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -34,20 +35,17 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import io.github.acdc14.lino.R
 import io.github.acdc14.lino.ime.LongPressDelay
+import io.github.acdc14.lino.theme.Icon as LinoIcon
+import io.github.acdc14.lino.theme.IconSize
 import io.github.acdc14.lino.theme.RowPitch
 import io.github.acdc14.lino.theme.SectionHeader
 import io.github.acdc14.lino.theme.SingleChoiceDialog
@@ -356,7 +354,13 @@ private fun PageScaffold(
                 title = { Text(title) },
                 navigationIcon = {
                     if (onBack != null) {
-                        IconButton(onClick = onBack) { Icon(BACK_ARROW, contentDescription = stringResource(R.string.ACTION_BACK)) }
+                        IconButton(onClick = onBack) {
+                            Icon(
+                                painterResource(LinoIcon.BACK.res),
+                                stringResource(R.string.ACTION_BACK),
+                                Modifier.size(IconSize.SETTINGS.dp)
+                            )
+                        }
                     }
                 }
             )
@@ -411,25 +415,6 @@ private fun intensityLabel(value: Intensity) = stringResource(
     }
 )
 
-/** An arrow pointing back, mirrored in right-to-left layouts. */
-private val BACK_ARROW: ImageVector =
-    ImageVector.Builder("back", ICON_VIEWPORT.dp, ICON_VIEWPORT.dp, ICON_VIEWPORT, ICON_VIEWPORT, autoMirror = true).apply {
-        path(
-            stroke = SolidColor(Color.Black),
-            strokeLineWidth = ICON_STROKE,
-            strokeLineCap = StrokeCap.Round,
-            strokeLineJoin = StrokeJoin.Round
-        ) {
-            moveTo(19f, 12f)
-            lineTo(5f, 12f)
-            moveTo(11f, 6f)
-            lineTo(5f, 12f)
-            lineTo(11f, 18f)
-        }
-    }.build()
-
-private const val ICON_VIEWPORT = 24f
-private const val ICON_STROKE = 2f
 private const val LIST_SEPARATOR = ", "
 internal const val MAIN_TAG = "settings_main"
 internal const val SETUP_TAG = "settings_setup"

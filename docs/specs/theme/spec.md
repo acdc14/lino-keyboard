@@ -19,10 +19,11 @@
 - R5 One model, two renderers: a Canvas paint set built from `LinoTheme` (rebuilt only when the theme changes, never in `onDraw`), and a Compose `LinoTheme` that maps tokens to M3 color scheme, typography and shapes (dynamic: Compose's dynamic schemes, per `decisions.md`). (002)
   - AC1 Compose mapping → M3 `surface`, `primary`, `onPrimary`, `background` equal the token values for each palette · test: app/src/test/kotlin/io/github/acdc14/lino/theme/ComposeThemeTest.kt "m3 scheme maps tokens"
   - AC2 Same theme shown twice → paint set not rebuilt · test: app/src/test/kotlin/io/github/acdc14/lino/theme/PaintSetTest.kt "paints rebuilt only on theme change"
-- R6 Components with states, drawn from tokens and documented in `design-system.md`: key plate (normal, pressed, function, action/accent, shift on, caps lock), number row strip (band, digit normal, digit pressed), key press popup, long-press popup (item normal, selected), suggestion item (normal, pressed, highlighted), emoji cell (normal, pressed), panel tab (selected, unselected), linen weave background; settings: M3 list item with switch, single-choice dialog, palette swatch (selected shows a check mark), section header. Shift on and caps lock differ by shape, not color alone. A debug-only gallery activity renders every component and state for each palette and mode. (025)
-  - AC1 Gallery at 360 dp, every palette, light and dark → states distinguishable (number row strip next to a letter row: band, digit normal and pressed), weave barely visible, no clipping · manual: captures in `.evidence/025/gallery/`
-  - AC2 Caps lock vs shift on → different icon glyphs, not only color · test: app/src/test/kotlin/io/github/acdc14/lino/theme/KeyStateTest.kt "caps lock differs from shift by glyph"
+- R6 Components with states, drawn from tokens and documented in `design-system.md`: key plate (normal, pressed, function, action/accent, shift on, caps lock), number row strip (band, digit normal, digit pressed), key press popup, long-press popup (item normal, selected), suggestion item (normal, pressed, highlighted), emoji cell (normal, pressed), panel tab (selected, unselected), linen weave background; settings: M3 list item with switch, single-choice dialog, palette swatch (selected shows a check mark), section header. Shift off, shift on and caps lock use three different icons of the set (theme/R12: outline arrow, filled arrow, filled arrow with a bar), so they differ by shape, not color alone. A debug-only gallery activity renders every component and state for each palette and mode. (020)
+  - AC1 Gallery at 360 dp, every palette, light and dark → states distinguishable, weave barely visible, no clipping · manual: captures in `.evidence/002/`
+  - AC2 Shift off, shift on and caps lock → three different drawables with pairwise different path data · test: app/src/test/kotlin/io/github/acdc14/lino/theme/KeyStateTest.kt "caps lock differs from shift by glyph"
   - AC3 Release manifest → no gallery activity · test: app/src/test/kotlin/io/github/acdc14/lino/ManifestTest.kt "release has no gallery activity"
+  
 - R7 Motion: popups appear in the same frame with no enter animation (typing feedback); panel swaps and popup exits use the short token; with system animations off (`ANIMATOR_DURATION_SCALE` 0) every transition is instant. (002)
   - AC1 Animator scale 0 → resolved durations are 0 · test: app/src/test/kotlin/io/github/acdc14/lino/theme/MotionTest.kt "reduced motion disables transitions"
 - R8 Weave texture: generated once per resolved theme and cached as a shader; drawing it allocates nothing per frame. (002)
@@ -35,6 +36,44 @@
   - AC5 Number row on at each pitch, portrait and landscape, at 360 dp → the number row's pitch equals the letter rows' pitch; hit height ≥ the pitch's `minHitDp`; digit labels inside their plate area at font scale 1.0 and 2.0 · test: app/src/test/kotlin/io/github/acdc14/lino/layout/KeyGeometryTest.kt "number row keeps row pitch and minimum size"
   - AC6 Tap, long-press and TalkBack on the number row, before and after this change → same committed digit, same long-press alternatives, same feedback calls and the same accessibility labels and bounds · test: app/src/test/kotlin/io/github/acdc14/lino/ime/NumberRowStyleTest.kt "number row behavior unchanged"
   - AC7 Keyboard with the number row on at 360 dp, Lino light and dark, each height (low, normal, high) and landscape → the digits read as a strip apart from the letter keys, band tone subtle, nothing clipped · manual: captures in `.evidence/025/`
+- R10 Icon set: Material Symbols Rounded (Apache-2.0, owner 2026-12-10) is the only icon source for keyboard and settings. Only icons in use are copied, as Android vector drawables from the upstream repo's `symbols/android/<name>/materialsymbolsrounded/` at a pinned commit: weight 400, grade 0, optical size 24, unmodified paths (viewport 960 × 960, 24 dp). Files: `app/src/main/res/drawable/ic_<symbol>.xml` (fill 0) and `ic_<symbol>_fill.xml` (fill 1). One registry (`theme/Icons.kt`) maps semantic icon ids to drawables; keyboard, emoji panel and settings resolve icons only through it. `docs/design-system.md` gets an Icons section: source and commit, style (rounded, weight 400, grade 0, opsz 24, 24 dp grid with the symbol's own padding), fill rule (outline by default; filled only for an on or selected state, never the only change between two states that must differ, see R12), size tokens (key icon 24 dp, settings icon 24 dp, M3 default), color roles (R11) and one table row per icon (id, symbol, fill, file, used by). No hand-drawn icon paths remain in code. (020)
+  - AC1 Every registry id → resolves to a drawable that inflates as a vector with viewport 960 × 960 and 24 dp size · test: app/src/test/kotlin/io/github/acdc14/lino/theme/IconSetTest.kt "every icon inflates from the set"
+  - AC2 Every `ic_*` drawable except the launcher's → used by the registry and listed in the design-system Icons table; every table row → has its file (no unused or unlisted copies) · test: app/src/test/kotlin/io/github/acdc14/lino/theme/IconSetTest.kt "icon files, registry and table match"
+  - AC3 Drawable XML of the set → no hardcoded color other than the upstream fill and no theme attribute (color comes from R11) · test: app/src/test/kotlin/io/github/acdc14/lino/theme/IconSetTest.kt "icons carry no theme colors"
+  
+- R11 Icon rendering: on keys, icons draw at the key icon token (24 dp), centered on the plate, scaled down only if the plate is smaller (never at the current minimums: 26 × 42 dp plate at low pitch), not following font scale. Tint by color role: function keys (shift, delete, globe, emoji) and emoji panel buttons (search, delete) `text`; action key and palette swatch check `onAccent`; settings top-bar back arrow through the M3 scheme mapped from tokens (theme/R5), `onSurface`. Drawables are inflated once per keyboard or panel view and tinted when the theme changes, never in `onDraw` (typing/R12). (020)
+  - AC1 Each icon key (shift in all states, delete, globe, emoji, Enter in every action) at 360 dp, low pitch and minimum key width → icon bounds inside the plate · test: app/src/test/kotlin/io/github/acdc14/lino/layout/KeyGeometryTest.kt "icons fit inside plates"
+  - AC2 Theme change from Lino light to Graphite dark → function-key and panel-button icons tinted `text`, Enter icon tinted `onAccent` of the new theme; same theme shown twice → icons not re-inflated or re-tinted · test: app/src/test/kotlin/io/github/acdc14/lino/theme/PaintSetTest.kt "icon tints follow theme roles"
+  
+- R12 Keyboard and settings icons migrated from hand-drawn paths and text glyphs (004, 006, 008, 009), chosen by key type or component (the delete key's layout "⌫" `label` stays as data but is not drawn):
+
+  | Key / component / state | Symbol | Fill |
+  |---|---|---|
+  | shift off | `shift` | 0 |
+  | shift on | `shift` | 1 |
+  | caps lock | `shift_lock` | 1 |
+  | delete | `backspace` | 0 |
+  | Enter newline (none, unknown, multi-line) | `keyboard_return` | 0 |
+  | Enter go | `arrow_forward` | 0 |
+  | Enter search | `search` | 0 |
+  | Enter send | `send` | 0 |
+  | Enter next | `keyboard_tab` | 0 |
+  | Enter previous | `keyboard_tab_rtl` | 0 |
+  | Enter done | `check` | 0 |
+  | globe key | `language` | 0 |
+  | emoji key | `mood` | 0 |
+  | emoji panel search button | `search` | 0 |
+  | emoji panel delete button (replaces the "⌫" text) | `backspace` | 0 |
+  | settings top bar back (auto-mirrored in RTL) | `arrow_back` | 0 |
+  | palette swatch selected (tinted `onAccent`) | `check` | 0 |
+
+  If a symbol name doesn't exist upstream at the pinned commit, the closest Rounded symbol is proposed in the PR with a capture (new visual decision, owner). (020)
+  - AC1 Each key type and state (globe and emoji keys included), each `EnterAction`, and the emoji panel search and delete buttons → the registry id of the table; character keys → no icon · test: app/src/test/kotlin/io/github/acdc14/lino/theme/IconSetTest.kt "keys map to the table's icons"
+  - AC2 Captures: shift off, on, caps lock, delete, globe, emoji key, each Enter action, the emoji panel bar, the settings top bar and a selected palette swatch at 360 dp, light and dark, Lino and Graphite, and the debug gallery · manual: captures in `.evidence/020/`, owner confirms the look in the PR
+  
+- R13 Third-party record: the icon set's license and provenance live in `third_party/material-symbols/` (`LICENSE`, the upstream Apache-2.0 text; `README.md`: source URL, pinned commit, style axes, changes from upstream per Apache-2.0 §4(b), or "none"). In-app attribution and license text are shown by About (008, settings/R6, which covers bundled data). (020)
+  - AC1 `third_party/material-symbols/LICENSE` exists and is the Apache License 2.0; README names the pinned commit · test: app/src/test/kotlin/io/github/acdc14/lino/theme/IconSetTest.kt "icon license is in the repo"
+  
 
 <!--
 Living truth for one capability, in docs/specs/<capability>/spec.md.

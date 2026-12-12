@@ -46,15 +46,6 @@ class PaintSet(val theme: LinoTheme, private val density: Float, private val fon
     val stripTextHighlighted = text(ColorRole.TEXT, KeyType.STRIP_TEXT).apply { typeface = Typeface.DEFAULT_BOLD }
     val stripDivider = fill(ColorRole.SECONDARY_TEXT).apply { alpha = DIVIDER_ALPHA }
 
-    val icon = fill(ColorRole.TEXT).apply { strokeWidth = ICON_STROKE * density }
-    val iconStroke =
-        fill(ColorRole.TEXT).apply {
-            style = Paint.Style.STROKE
-            strokeWidth = ICON_STROKE * density
-            strokeJoin = Paint.Join.ROUND
-            strokeCap = Paint.Cap.ROUND
-        }
-    val onAccentIconStroke = Paint(iconStroke).apply { color = c[ColorRole.ON_ACCENT] }
     val indicator = fill(ColorRole.ACCENT)
 
     /** Shadow under popups, drawn as a blurred-free offset band to stay cheap. */
@@ -80,7 +71,6 @@ class PaintSet(val theme: LinoTheme, private val density: Float, private val fon
         const val DIVIDER_ALPHA = 90
         const val SHADOW_ALPHA = 36
         const val OUTLINE_ALPHA = 115
-        const val ICON_STROKE = 1.75f
     }
 }
 

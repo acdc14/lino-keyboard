@@ -21,6 +21,9 @@ import io.github.acdc14.lino.layout.KeyboardFrame
 import io.github.acdc14.lino.layout.KeyboardGeometry
 import io.github.acdc14.lino.layout.Layer
 import io.github.acdc14.lino.layout.Layout
+import io.github.acdc14.lino.theme.Icon
+import io.github.acdc14.lino.theme.Icons
+import io.github.acdc14.lino.theme.KeyIcons
 import io.github.acdc14.lino.theme.KeyKind
 import io.github.acdc14.lino.theme.KeyboardPainter
 import io.github.acdc14.lino.theme.LinoTheme
@@ -60,6 +63,9 @@ class KeyboardView(context: Context) : View(context) {
 
     private val density = resources.displayMetrics.density
     private val painter = KeyboardPainter(density)
+
+    /** Inflated once per view, tinted on theme change (theme/R11). */
+    internal val icons = KeyIcons(context)
     private val bounds = RectF()
     private val labelPadding = Spacing.XS * density
     private val tracker = TouchTracker(::commit)
@@ -132,6 +138,7 @@ class KeyboardView(context: Context) : View(context) {
             field = value
             paints = value?.let { PaintSet(it, density, resources.configuration.fontScale) }
             weave = value?.let { Weave(it, density) }
+            value?.let(icons::tint)
             fitLabels()
             invalidate()
         }
@@ -416,21 +423,10 @@ class KeyboardView(context: Context) : View(context) {
             } else {
                 painter.keyPlate(canvas, placed.plate, kind(key), tracker.isPressed(i), p)
             }
+            val icon = Icons.forKey(key.type, shift, enterAction.icon)
             when {
-                key.type == Key.Type.SHIFT -> {
-                    painter.shift(canvas, placed.plate, shift, p)
-                }
-
-                key.type == Key.Type.ENTER -> {
-                    painter.enter(canvas, placed.plate, enterAction.icon, p)
-                }
-
-                key.type == Key.Type.LANGUAGE -> {
-                    painter.globe(canvas, placed.plate, p)
-                }
-
-                key.type == Key.Type.EMOJI -> {
-                    painter.emojiKey(canvas, placed.plate, p)
+                icon != null -> {
+                    painter.icon(canvas, placed.plate, icons[icon])
                 }
 
                 key.type == Key.Type.SPACE -> {

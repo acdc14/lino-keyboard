@@ -2,19 +2,16 @@ package io.github.acdc14.lino.theme
 
 import android.graphics.Canvas
 import android.graphics.Paint
-import android.graphics.Path
+import android.graphics.Rect
 import android.graphics.RectF
+import android.graphics.drawable.Drawable
+import kotlin.math.ceil
+import kotlin.math.floor
 
 enum class KeyKind { CHARACTER, FUNCTION, ACTION }
 
-/** Shift glyphs differ by shape, so shift on and caps lock never rely on color alone. */
-enum class ShiftGlyph { OUTLINE, FILLED, FILLED_WITH_BAR }
-
-enum class ShiftState(val glyph: ShiftGlyph) {
-    OFF(ShiftGlyph.OUTLINE),
-    ON(ShiftGlyph.FILLED),
-    CAPS_LOCK(ShiftGlyph.FILLED_WITH_BAR)
-}
+/** Shift states draw three different icons of the set, so they differ by shape, not color alone (theme/R6). */
+enum class ShiftState { OFF, ON, CAPS_LOCK }
 
 enum class SuggestionState { NORMAL, PRESSED, HIGHLIGHTED }
 
@@ -26,9 +23,10 @@ enum class EnterIcon { RETURN, GO, SEARCH, SEND, NEXT, PREVIOUS, DONE }
  * Scratch geometry is preallocated: nothing is allocated while drawing.
  */
 class KeyboardPainter(private val density: Float) {
-    private val path = Path()
     private val rect = RectF()
     private val keyRadius = Radius.KEY * density
+    private val iconSize = IconSize.KEY * density
+    private val iconRect = Rect()
     private val popupRadius = Radius.POPUP * density
     private val edge = KeyGeometry.EDGE * density
     private val shadowOffset = Elevation.POPUP * density / 2
@@ -63,144 +61,26 @@ class KeyboardPainter(private val density: Float) {
         canvas.drawText(text, bounds.centerX(), y, paint)
     }
 
-    fun shift(canvas: Canvas, bounds: RectF, state: ShiftState, p: PaintSet) {
-        val s = minOf(bounds.width(), bounds.height()) * ICON_FRACTION
-        val cx = bounds.centerX()
-        val top = bounds.centerY() - s / 2
-        path.reset()
-        path.moveTo(cx, top)
-        path.lineTo(cx + s / 2, top + s * ARROW_HEAD)
-        path.lineTo(cx + s / 4, top + s * ARROW_HEAD)
-        path.lineTo(cx + s / 4, top + s * ARROW_STEM)
-        path.lineTo(cx - s / 4, top + s * ARROW_STEM)
-        path.lineTo(cx - s / 4, top + s * ARROW_HEAD)
-        path.lineTo(cx - s / 2, top + s * ARROW_HEAD)
-        path.close()
-        when (state.glyph) {
-            ShiftGlyph.OUTLINE -> canvas.drawPath(path, p.iconStroke)
-
-            ShiftGlyph.FILLED -> canvas.drawPath(path, p.icon)
-
-            ShiftGlyph.FILLED_WITH_BAR -> {
-                canvas.drawPath(path, p.icon)
-                rect.set(cx - s / 4, top + s * BAR_TOP, cx + s / 4, top + s)
-                canvas.drawRect(rect, p.icon)
-            }
-        }
+    /**
+     * Draws [icon] centered on [bounds] at the key icon size, smaller only if the plate is
+     * (theme/R11). The drawable is already tinted (KeyIcons).
+     */
+    fun icon(canvas: Canvas, bounds: RectF, icon: Drawable) {
+        iconBounds(bounds, iconRect)
+        icon.bounds = iconRect
+        icon.draw(canvas)
     }
 
-    /** The globe key's glyph (languages/R2): an outlined globe with a meridian and the equator. */
-    fun globe(canvas: Canvas, bounds: RectF, p: PaintSet) {
-        val r = minOf(bounds.width(), bounds.height()) * ICON_FRACTION / 2
-        val cx = bounds.centerX()
-        val cy = bounds.centerY()
-        canvas.drawCircle(cx, cy, r, p.iconStroke)
-        rect.set(cx - r * MERIDIAN, cy - r, cx + r * MERIDIAN, cy + r)
-        canvas.drawOval(rect, p.iconStroke)
-        canvas.drawLine(cx - r, cy, cx + r, cy, p.iconStroke)
-    }
-
-    /** A smiling face: the emoji key (emoji/R2). */
-    fun emojiKey(canvas: Canvas, bounds: RectF, p: PaintSet) {
-        val r = minOf(bounds.width(), bounds.height()) * ICON_FRACTION / 2
-        val cx = bounds.centerX()
-        val cy = bounds.centerY()
-        canvas.drawCircle(cx, cy, r, p.iconStroke)
-        val eye = r * FACE_EYE
-        canvas.drawCircle(cx - r * FACE_EYE_X, cy - r * FACE_EYE_Y, eye, p.icon)
-        canvas.drawCircle(cx + r * FACE_EYE_X, cy - r * FACE_EYE_Y, eye, p.icon)
-        rect.set(cx - r * FACE_SMILE, cy - r * FACE_SMILE, cx + r * FACE_SMILE, cy + r * FACE_SMILE)
-        canvas.drawArc(rect, SMILE_START, SMILE_SWEEP, false, p.iconStroke)
-    }
-
-    /** A magnifying glass in the text color: the panel's search button (emoji/R3). */
-    fun searchIcon(canvas: Canvas, bounds: RectF, p: PaintSet) {
-        val s = minOf(bounds.width(), bounds.height()) * ICON_FRACTION
-        val radius = s * SEARCH_RADIUS
-        val lensX = bounds.centerX() - s * SEARCH_OFFSET
-        val lensY = bounds.centerY() - s * SEARCH_OFFSET
-        canvas.drawCircle(lensX, lensY, radius, p.iconStroke)
-        canvas.drawLine(
-            lensX + radius * DIAGONAL,
-            lensY + radius * DIAGONAL,
-            bounds.centerX() + s / 2,
-            bounds.centerY() + s / 2,
-            p.iconStroke
+    /** Where an icon goes on [plate]: centered, the key icon size or the plate's, whichever is smaller. */
+    fun iconBounds(plate: RectF, out: Rect) {
+        val half = minOf(iconSize, plate.width(), plate.height()) / 2
+        // Rounded inward, so the icon never crosses the plate's edge.
+        out.set(
+            ceil(plate.centerX() - half).toInt(),
+            ceil(plate.centerY() - half).toInt(),
+            floor(plate.centerX() + half).toInt(),
+            floor(plate.centerY() + half).toInt()
         )
-    }
-
-    /** Draws [icon] centered on an action key plate, in the on-accent color. */
-    fun enter(canvas: Canvas, bounds: RectF, icon: EnterIcon, p: PaintSet) {
-        val s = minOf(bounds.width(), bounds.height()) * ICON_FRACTION
-        val cx = bounds.centerX()
-        val cy = bounds.centerY()
-        val l = cx - s / 2
-        val r = cx + s / 2
-        val t = cy - s / 2
-        val b = cy + s / 2
-        val h = s * ARROW_TIP
-        path.reset()
-        when (icon) {
-            EnterIcon.RETURN -> {
-                path.moveTo(r, t)
-                path.lineTo(r, cy)
-                path.lineTo(l, cy)
-                arrowHead(l, cy, h, -1f)
-            }
-
-            EnterIcon.GO -> {
-                path.moveTo(l, cy)
-                path.lineTo(r, cy)
-                arrowHead(r, cy, h, 1f)
-            }
-
-            EnterIcon.NEXT -> {
-                path.moveTo(l, cy)
-                path.lineTo(r - h, cy)
-                arrowHead(r - h, cy, h, 1f)
-                path.moveTo(r, t + h)
-                path.lineTo(r, b - h)
-            }
-
-            EnterIcon.PREVIOUS -> {
-                path.moveTo(r, cy)
-                path.lineTo(l + h, cy)
-                arrowHead(l + h, cy, h, -1f)
-                path.moveTo(l, t + h)
-                path.lineTo(l, b - h)
-            }
-
-            EnterIcon.SEARCH -> {
-                val radius = s * SEARCH_RADIUS
-                val lensX = cx - s * SEARCH_OFFSET
-                val lensY = cy - s * SEARCH_OFFSET
-                path.addCircle(lensX, lensY, radius, Path.Direction.CW)
-                path.moveTo(lensX + radius * DIAGONAL, lensY + radius * DIAGONAL)
-                path.lineTo(r, b)
-            }
-
-            EnterIcon.SEND -> {
-                path.moveTo(l, t)
-                path.lineTo(r, cy)
-                path.lineTo(l, b)
-                path.lineTo(l + s * SEND_NOTCH, cy)
-                path.close()
-            }
-
-            EnterIcon.DONE -> {
-                path.moveTo(l, cy)
-                path.lineTo(cx - s * DONE_KNEE, cy + s * DONE_KNEE * 2)
-                path.lineTo(r, t + s * DONE_KNEE)
-            }
-        }
-        canvas.drawPath(path, p.onAccentIconStroke)
-    }
-
-    /** Open arrow head with its tip at ([x], [y]), pointing right ([dir] 1) or left (-1). */
-    private fun arrowHead(x: Float, y: Float, h: Float, dir: Float) {
-        path.moveTo(x - dir * h, y - h)
-        path.lineTo(x, y)
-        path.lineTo(x - dir * h, y + h)
     }
 
     /** How far a press popup rises above a key plate of [plateHeight]: the room the top row needs. */
@@ -285,27 +165,10 @@ class KeyboardPainter(private val density: Float) {
     }
 
     private companion object {
-        const val ICON_FRACTION = 0.5f
-        const val ARROW_HEAD = 0.5f
-        const val ARROW_STEM = 0.78f
-        const val BAR_TOP = 0.88f
-        const val ARROW_TIP = 0.3f
-        const val SEARCH_RADIUS = 0.3f
-        const val SEARCH_OFFSET = 0.12f
-        const val DIAGONAL = 0.7071f
-        const val SEND_NOTCH = 0.25f
-        const val DONE_KNEE = 0.15f
-        const val MERIDIAN = 0.45f
         const val POPUP_WIDTH = 1.25f
         const val POPUP_RISE = 1.15f
         const val INDICATOR_DP = 2f
         const val INDICATOR_WIDTH = 0.4f
         const val DIVIDER_FRACTION = 0.5f
-        const val FACE_EYE = 0.12f
-        const val FACE_EYE_X = 0.35f
-        const val FACE_EYE_Y = 0.25f
-        const val FACE_SMILE = 0.55f
-        const val SMILE_START = 20f
-        const val SMILE_SWEEP = 140f
     }
 }

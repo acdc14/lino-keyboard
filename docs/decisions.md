@@ -34,6 +34,7 @@
 | 2026-12-10 | Enter key shows only its action icon; the action name (typing/R7 "label") is its TalkBack label, not visible text | Owner's choice; matches common keyboards and keeps the key uncluttered at 360 dp | Icon plus visible text |
 | 2026-12-11 | Preferences: our own versioned JSON store (`prefs/PrefsStore`: org.json, temp + rename, `.bak`, `version`, read synchronously at keyboard start, writes on a background thread) instead of DataStore | No new dependency; a synchronous read gives the first layout without waiting; `.bak` and validation as code.md asks | DataStore Preferences (new dependency, async-only reads, `.bak` by hand) |
 | 2026-12-11 | Only one language enabled by default: the device language if supported, else en; others are enabled by hand in settings (008) | Cycling through every supported language would be impractical as more are added | All supported languages (es, en) enabled by default |
+| 2026-12-10 | Icons: Material Symbols Rounded copied as vector drawables (020); 2026-12-12: 020 also migrates the icons of 006, 008 and 009 | One consistent set for keyboard and settings, Apache-2.0, no Gradle dependency | Hand-drawn paths (inconsistent); `material-icons-core`/`-extended` (Gradle dependency, filled style only in core) |
 
 ## Exceptions
 
