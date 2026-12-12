@@ -35,6 +35,7 @@
 | 2026-12-11 | Preferences: our own versioned JSON store (`prefs/PrefsStore`: org.json, temp + rename, `.bak`, `version`, read synchronously at keyboard start, writes on a background thread) instead of DataStore | No new dependency; a synchronous read gives the first layout without waiting; `.bak` and validation as code.md asks | DataStore Preferences (new dependency, async-only reads, `.bak` by hand) |
 | 2026-12-11 | Only one language enabled by default: the device language if supported, else en; others are enabled by hand in settings (008) | Cycling through every supported language would be impractical as more are added | All supported languages (es, en) enabled by default |
 | 2026-12-10 | Icons: Material Symbols Rounded copied as vector drawables (020); 2026-12-12: 020 also migrates the icons of 006, 008 and 009 | One consistent set for keyboard and settings, Apache-2.0, no Gradle dependency | Hand-drawn paths (inconsistent); `material-icons-core`/`-extended` (Gradle dependency, filled style only in core) |
+| 2026-12-12 | Dictionaries: AOSP LatinIME word lists for en and es (Apache-2.0), pinned at commit `127336e`, vendored in `app/dictionary-sources/`; offensive words kept as known but never suggested | Permissive license (attribution only), frequencies included, the format other open keyboards use; owner's choice (010) | Leipzig Wortschatz (CC BY 4.0, more work per corpus); FrequencyWords (CC BY-SA 4.0, share-alike) |
 
 ## Exceptions
 

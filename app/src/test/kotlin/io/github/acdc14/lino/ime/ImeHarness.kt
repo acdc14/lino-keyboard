@@ -97,6 +97,8 @@ class ImeHarness(
         service.offerSwitching = { false }
         service.headset = { false }
         service.emojiLoader = Executor(Runnable::run)
+        // Dictionaries stay unloaded unless a test runs the loader itself.
+        service.suggestionLoader = Executor {}
         service.emojiRenderable = { true }
         service.configure()
         service.onStartInputView(info, false)

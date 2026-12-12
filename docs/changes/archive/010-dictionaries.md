@@ -49,4 +49,13 @@ security ✓ third-party data · ui ✗ no visible change (strip in 011) · data
 - Risks: source licenses may force a smaller or different list.
 
 ## Result
-Pending.
+- Sources (R1 AC2): owner chose AOSP LatinIME (2026-12-12) over Leipzig Wortschatz (CC BY 4.0) and FrequencyWords (CC BY-SA 4.0); `decisions.md` row. Pinned at LatinIME `127336e`, Apache-2.0 per its `NOTICE` (vendored with the lists in `app/dictionary-sources/`).
+- Build: `.setout/run-check.sh` OK. Assets: en 1.91 MB (whole list, 165k words), es 2.00 MB (most frequent words within budget). Generated like 009's emoji data: the builder lives in test sources and `DictionaryBuilderTest` regenerates and checks the committed assets (same open wording question as emoji/R1, "Gradle task"). Non-words dropped; offensive words kept as known but never suggested.
+- Quality note for 011/013/016: the AOSP es list is encyclopedia-weighted ("hola" f=78 below "holandés" f=119), so "hol" doesn't offer "Hola"; en was tuned by hand upstream.
+- Verify (emulator, API 36): `tools/e2e.sh` E2E OK (11 instrumented tests; first show after boot in es and en, keys right above the nav bar) with the dictionary loading at keyboard start.
+- Escaped defect (bug, 024): `tools/docker/first-show-check.sh` still assumed the old normal row pitch (54 dp; 024 made it 48), so the E2E failed on main too (keys 72 px below the expected top). Fixed here, since 010's Verify needs it. Escape line for the testing lens: E2E geometry constants come from the tokens, or a token change runs the E2E.
+- Review security: CONCERNS — only the missing `/security-review` line (added below). License, pinned sums, typed parse errors with bounded reads, no words logged or stored, no permission or dependency change, notices tied to every asset.
+- Review data: CONCERNS — format, version check and writer/reader order agree. Addressed: a repeated source word now keeps its highest frequency whatever the input order (test added); the language tag length is written in UTF-8 bytes. Open: the reader ignores trailing bytes and doesn't recheck order (bundled assets only, bytes pinned by the builder test).
+- Review performance: CONCERNS — loading and lookups off the main thread, compact memory (one char buffer, no per-word objects), nothing on the key-press path. Addressed: a superseded lookup now skips its scan. Open: es fills the 2 MB budget by design (the builder trims to it); a lookup during loading returns nothing and isn't retried (the 011 strip asks again on each key); p95 measured in 016.
+- Review testing: PASS — both breaks caught: no accent folding (R4 AC1, "accent insensitive prefix") and every result delivered (R6 AC1, "stale results dropped"); files restored.
+- Security review (`/security-review`): no findings — bounded reads in the asset parser (count capped by remaining bytes, words ≤ 255 bytes, short file → TRUNCATED), malformed UTF-8 replaced, no words logged or stored, no permission, network or dependency change.

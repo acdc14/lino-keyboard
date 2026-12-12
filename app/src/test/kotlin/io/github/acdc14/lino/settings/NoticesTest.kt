@@ -1,7 +1,9 @@
 package io.github.acdc14.lino.settings
 
+import io.github.acdc14.lino.dictionary.Dictionary
 import java.io.File
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -23,6 +25,23 @@ class NoticesTest {
         val missing = runtime.filter { it !in listed }
         assertTrue("no notice for: $missing", missing.isEmpty())
         notices.licenses.values.forEach { assertTrue(it.textAsset, File(assets, it.textAsset).length() > 0) }
+    }
+
+    @Test
+    fun `every dictionary has a notice`() {
+        val notices = Notices.parse(File(assets, Notices.ASSET).readText())
+        val dictionaries = File(assets, Dictionary.DIR).listFiles { f -> f.extension == "dict" }.orEmpty()
+        assertTrue("no bundled dictionaries", dictionaries.isNotEmpty())
+        for (file in dictionaries) {
+            val component = notices.components.singleOrNull { it.id.endsWith("(${file.nameWithoutExtension})") }
+            assertNotNull("no notice for ${file.name}", component)
+            assertTrue(File(assets, notices.licenses.getValue(component!!.license).textAsset).length() > 0)
+        }
+        val repoLicense = File("dictionary-sources/NOTICE").readText()
+        assertTrue(
+            "dictionary license missing from the repo",
+            "Apache License" in repoLicense && "Android Open Source Project" in repoLicense
+        )
     }
 
     @Test

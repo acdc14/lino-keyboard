@@ -14,6 +14,7 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import android.provider.Settings
+import android.util.Log
 import android.view.HapticFeedbackConstants
 import android.view.KeyEvent
 import android.view.View
@@ -23,6 +24,7 @@ import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
 import android.view.inputmethod.InputMethodManager
 import io.github.acdc14.lino.R
+import io.github.acdc14.lino.dictionary.Dictionary
 import io.github.acdc14.lino.emoji.EmojiAsset
 import io.github.acdc14.lino.emoji.EmojiCatalog
 import io.github.acdc14.lino.emoji.EmojiRecents
@@ -41,12 +43,14 @@ import io.github.acdc14.lino.settings.Intensity
 import io.github.acdc14.lino.settings.Override
 import io.github.acdc14.lino.settings.Settings as UserSettings
 import io.github.acdc14.lino.settings.SettingsRepository
+import io.github.acdc14.lino.suggest.SuggestionEngine
 import io.github.acdc14.lino.theme.AndroidTheme
 import io.github.acdc14.lino.theme.AssetPaletteSource
 import io.github.acdc14.lino.theme.PaletteRepository
 import io.github.acdc14.lino.theme.RowPitch
 import io.github.acdc14.lino.theme.ShiftState
 import io.github.acdc14.lino.theme.ThemeChoice
+import java.io.IOException
 import java.util.concurrent.Executor
 import java.util.concurrent.Executors
 
@@ -113,6 +117,19 @@ class LinoInputMethodService : InputMethodService() {
 
     /** Whether the device font draws an emoji (emoji/R1); tests fake it. Called on the loader thread. */
     internal var emojiRenderable: (String) -> Boolean = { Paint().hasGlyph(it) }
+
+    /** Loads the dictionary and runs lookups off the main thread (suggestions/R3, R6); tests run it when they choose. */
+    internal var suggestionLoader: Executor = Executor { SUGGEST_THREAD.execute(it) }
+
+    /** A language's dictionary asset, null when missing; tests fake it. Called on the loader thread. */
+    internal var dictionarySource: (String) -> ByteArray? = ::dictionaryBytes
+
+    /** Completions for the active language (suggestions/R3); the strip that shows them comes in 011. */
+    internal val suggestions by lazy {
+        SuggestionEngine({ dictionarySource(it) }, suggestionLoader, { mainHandler.post(it) }) { language, error ->
+            Log.w(TAG, "dictionary $language rejected: $error")
+        }
+    }
 
     private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
     private var emojiCatalog: EmojiCatalog? = null
@@ -190,6 +207,7 @@ class LinoInputMethodService : InputMethodService() {
         lastSpace = NEVER
         val user = settings.load().also { current = it }
         if (user.languages != languages.enabled) activeLanguage = buildLanguages(user.languages)
+        suggestions.setLanguage(languages.current)
         applyFeedback(user)
         val config = resources.configuration
         // Before the layout, so the keyboard is placed once, globe shown or hidden.
@@ -403,6 +421,12 @@ class LinoInputMethodService : InputMethodService() {
         if (frame?.mode == ImeFrame.Mode.SEARCH) updateSearch()
     }
 
+    private fun dictionaryBytes(language: String): ByteArray? = try {
+        assets.open(Dictionary.asset(language)).use { it.readBytes() }
+    } catch (_: IOException) {
+        null
+    }
+
     private fun uiLanguage(): String = resources.configuration.locales[0].language
 
     /** Holding the globe, or space while the globe is hidden, opens the system keyboard picker (languages/R2, R6). */
@@ -445,6 +469,7 @@ class LinoInputMethodService : InputMethodService() {
     private fun onLanguageChanged(language: String) {
         val layout = layout(language)
         keyboard?.keyboardLayout = fieldLayout(language)
+        suggestions.setLanguage(language)
         updateLanguageKeys()
         announce(languageName(layout))
     }
@@ -546,6 +571,7 @@ class LinoInputMethodService : InputMethodService() {
         const val OFF = 0
         const val NEVER = Long.MIN_VALUE / 2
         const val KEY_LANGUAGE = "active_language"
+        private const val TAG = "LinoSuggest"
 
         /** Outputs only the user hears; BLE headsets exist from API 31. */
         val PRIVATE_OUTPUTS: Set<Int> =
@@ -563,6 +589,7 @@ class LinoInputMethodService : InputMethodService() {
         val PANEL_KEY = Key(Key.Type.CHARACTER, "", "", "", 1f, emptyList(), null)
 
         private val EMOJI_THREAD: Executor by lazy { Executors.newSingleThreadExecutor() }
+        private val SUGGEST_THREAD: Executor by lazy { Executors.newSingleThreadExecutor() }
 
         /** The languages to cycle through, in order, joined by [ActiveLanguage.SEPARATOR]; settings write it (languages/R1). */
         const val KEY_ENABLED = SettingsRepository.KEY_LANGUAGES

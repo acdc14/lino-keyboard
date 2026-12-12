@@ -48,4 +48,4 @@ Google Play (one-time 25 USD developer account) + signed APK in GitHub Releases.
 - License: MIT (repo private until the owner makes it public).
 
 ## Open
-- Dictionaries for es/en: source and license to be checked in the change that adds suggestions.
+- None.

@@ -20,7 +20,7 @@ LANG_CODE=${2:-en}
 TOLERANCE_PX=2
 ROWS=4
 SPACING_XS_DP=4
-ROW_PITCH_DP=54
+ROW_PITCH_DP=48  # RowPitch.NORMAL (024)
 SHOT=$(mktemp)
 trap 'rm -f "$SHOT"' EXIT
 
