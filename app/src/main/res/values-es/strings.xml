@@ -45,6 +45,7 @@
     <string name="EMOJI_CLEAR">Borrar</string>
     <string name="EMOJI_UNDO">Deshacer</string>
     <string name="EMOJI_CLEAR_RECENTS">Borrar emoji recientes</string>
+    <string name="SUGGESTION_LABEL">Sugerencia: %1$s</string>
     <string name="A11Y_SHIFT_ON">Mayúsculas activadas</string>
     <string name="A11Y_SHIFT_OFF">Mayúsculas desactivadas</string>
     <string name="A11Y_CAPS_LOCK_ON">Bloqueo de mayúsculas activado</string>

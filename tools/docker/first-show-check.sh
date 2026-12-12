@@ -21,6 +21,7 @@ TOLERANCE_PX=2
 ROWS=4
 SPACING_XS_DP=4
 ROW_PITCH_DP=48  # RowPitch.NORMAL (024)
+STRIP_DP=48      # suggestion strip above the keys, Touch.MIN_TARGET: the text field shows it (011)
 SHOT=$(mktemp)
 trap 'rm -f "$SHOT"' EXIT
 
@@ -193,12 +194,12 @@ nav_h=$(nav_height)
 [ -n "$nav_h" ] || fail "navigation bar inset not found"
 NAV=$((H - nav_h))
 density=$(adb shell wm density | grep -o '[0-9]*' | tail -1)
-top=$((NAV - (2 * SPACING_XS_DP + ROWS * ROW_PITCH_DP) * density / 160))
+top=$((NAV - (STRIP_DP + 2 * SPACING_XS_DP + ROWS * ROW_PITCH_DP) * density / 160))
 
 selected
 
-# Row [1]'s center y, counted from 0 at the top row of keys drawn from [2].
-row_y() { echo $(($2 + (SPACING_XS_DP + ROW_PITCH_DP * $1 + ROW_PITCH_DP / 2) * density / 160)); }
+# Row [1]'s center y, counted from 0 at the top row of keys, for a keyboard (strip, then keys) drawn from [2].
+row_y() { echo $(($2 + (STRIP_DP + SPACING_XS_DP + ROW_PITCH_DP * $1 + ROW_PITCH_DP / 2) * density / 160)); }
 
 typed() { # [1] expected field text, [2] what the tap was
   local deadline=$((SECONDS + TIMEOUT_S))
@@ -209,8 +210,8 @@ typed() { # [1] expected field text, [2] what the tap was
 }
 
 check_drawn() { # [1] which show
-  echo "== $1: nav bar at $NAV, keys drawn from $DRAWN, expected $top"
-  ((DRAWN - top <= TOLERANCE_PX && top - DRAWN <= TOLERANCE_PX)) || fail "$1: keys drawn from y=$DRAWN, expected y=$top, right above the nav bar (R11 AC4)"
+  echo "== $1: nav bar at $NAV, keyboard drawn from $DRAWN, expected $top"
+  ((DRAWN - top <= TOLERANCE_PX && top - DRAWN <= TOLERANCE_PX)) || fail "$1: keyboard drawn from y=$DRAWN, expected y=$top, right above the nav bar (R11 AC4)"
 }
 
 if [ "$MODE" = tap ]; then

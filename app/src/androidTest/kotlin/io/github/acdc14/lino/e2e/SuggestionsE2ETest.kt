@@ -1,0 +1,49 @@
+package io.github.acdc14.lino.e2e
+
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.Until
+import io.github.acdc14.lino.R
+import io.github.acdc14.lino.ime.LinoInputMethodService
+import io.github.acdc14.lino.prefs.AppPrefs
+import java.util.regex.Pattern
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** Pick a suggestion from the strip; a password field shows no strip (011, suggestions/R5 AC5). */
+@RunWith(AndroidJUnit4::class)
+class SuggestionsE2ETest {
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val device = UiDevice.getInstance(instrumentation)
+    private val context = instrumentation.targetContext
+    private val keyboard = KeyboardDriver(device, context)
+
+    @Test
+    fun suggestionsAndPasswordField() {
+        // Unbind the keyboard so the next one reads Spanish only, with its bundled dictionary.
+        device.executeShellCommand("ime disable $LINO_ID")
+        AppPrefs.of(context).putString(LinoInputMethodService.KEY_ENABLED, "es")
+        keyboard.open()
+
+        val c = keyboard.key("c")
+        keyboard.type("cancio")
+        keyboard.tap(context.getString(R.string.SUGGESTION_LABEL, "canción"))
+        keyboard.waitText("field_text", "canción ")
+
+        device.findObject(By.res(KeyboardDriver.PACKAGE, "field_password")).click()
+        val focused = device.wait(
+            Until.findObject(By.res(KeyboardDriver.PACKAGE, "field_password").focused(true)),
+            KeyboardDriver.TIMEOUT_MS
+        )
+        assertNotNull("password field not focused", focused)
+        // Password keys are read as a neutral word (typing/R10): tap where "c" was; the keys keep their place.
+        device.click(c.centerX(), c.centerY())
+        device.waitForIdle()
+        val anySuggestion = Pattern.compile(Pattern.quote(context.getString(R.string.SUGGESTION_LABEL, "")) + ".*")
+        assertFalse("strip shown in a password field", device.hasObject(By.pkg(KeyboardDriver.PACKAGE).desc(anySuggestion)))
+    }
+}

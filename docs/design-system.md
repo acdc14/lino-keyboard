@@ -82,7 +82,8 @@ Keyboard (Canvas, `KeyboardPainter` + `PaintSet`; paints rebuilt only when the t
 - Shift: `shift` outline (off), `shift` filled (on), `shift_lock` filled (caps lock): three icons of the set (Icons), shape, not color.
 - Key press popup: popup surface above the key, 1.25× key width, popup label; appears in the same frame, no enter animation. Dark mode adds a 1 dp outline (secondary text at 45 % alpha) so popups stand apart from key plates of a similar shade; the long-press popup too.
 - Long-press popup: row of alternatives on popup surface; selected item = accent fill with on-accent label.
-- Suggestion item: normal (text), pressed (key pressed fill), highlighted (bold + accent underline); dividers in secondary text.
+- Suggestion item: normal (text), pressed (key pressed fill), highlighted (bold + accent underline, from 012: the word autocorrect would apply); dividers in secondary text.
+- Suggestion strip (011): 48 dp band right above the keys, keyboard background with weave; three equal slots (typed word, best, second), centered strip text ending in an ellipsis when long; the two dividers show whenever a slot has a word. Hidden in fields without suggestions (the keyboard is shorter); blank above the emoji panel so the height doesn't jump; replaced by the search bar while searching emoji. The top row's press popups draw over it.
 - Number row strip (025): the digits above the letters on one full-width band (number row color, no weave) from the keyboard's top to the row's bottom; digits have no plate, number row label in text color; pressed = rounded fill (key radius) in number row pressed. Same row pitch and hit areas as the letters; only on the letters page.
 - Emoji cell: normal, pressed (key pressed fill).
 - Panel tab: selected (text + accent underline), unselected (secondary text).

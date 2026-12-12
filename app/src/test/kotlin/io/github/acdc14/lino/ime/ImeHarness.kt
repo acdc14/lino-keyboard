@@ -19,11 +19,16 @@ import java.util.concurrent.Executor
 import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
 
-/** A text field with a cursor or selection, as the app's side of the InputConnection. */
+/** A text field with a cursor or selection and a composing region, as the app's side of the InputConnection. */
 class FakeField : InputConnectionWrapper(null, false) {
     val text = StringBuilder()
     var selStart = 0
     var selEnd = 0
+
+    /** The composing region, -1 when there is none (suggestions/R7). */
+    var composingStart = -1
+    var composingEnd = -1
+    val composing: String? get() = if (composingStart < 0) null else text.substring(composingStart, composingEnd)
     val actions = mutableListOf<Int>()
     val keyEvents = mutableListOf<Int>()
 
@@ -31,14 +36,47 @@ class FakeField : InputConnectionWrapper(null, false) {
         text.clear().append(value)
         selStart = start
         selEnd = end
+        composingStart = -1
+        composingEnd = -1
+    }
+
+    /** Replaces the composing text, or else the selection, with [value]; the cursor goes after it. */
+    private fun replace(value: CharSequence): Int {
+        val start = if (composingStart >= 0) composingStart else selStart
+        val end = if (composingStart >= 0) composingEnd else selEnd
+        text.replace(start, end, value.toString())
+        selStart = start + value.length
+        selEnd = selStart
+        return start
     }
 
     override fun commitText(text: CharSequence, newCursorPosition: Int): Boolean {
-        this.text.replace(selStart, selEnd, text.toString())
-        selStart += text.length
-        selEnd = selStart
+        replace(text)
+        finishComposingText()
         return true
     }
+
+    override fun setComposingText(text: CharSequence, newCursorPosition: Int): Boolean {
+        val start = replace(text)
+        composingStart = start
+        composingEnd = start + text.length
+        if (text.isEmpty()) finishComposingText()
+        return true
+    }
+
+    override fun setComposingRegion(start: Int, end: Int): Boolean {
+        composingStart = start
+        composingEnd = end
+        return true
+    }
+
+    override fun finishComposingText(): Boolean {
+        composingStart = -1
+        composingEnd = -1
+        return true
+    }
+
+    override fun getTextAfterCursor(n: Int, flags: Int): CharSequence = text.substring(selEnd, minOf(text.length, selEnd + n))
 
     override fun getSelectedText(flags: Int): CharSequence? = if (selStart == selEnd) null else text.substring(selStart, selEnd)
 
@@ -48,6 +86,7 @@ class FakeField : InputConnectionWrapper(null, false) {
         text.delete(selStart - beforeLength, selStart)
         selStart -= beforeLength
         selEnd = selStart
+        finishComposingText()
         return true
     }
 
@@ -145,6 +184,14 @@ class ImeHarness(
         touch(MotionEvent.ACTION_DOWN, 0, x, y)
         for (i in 1..steps) touch(MotionEvent.ACTION_MOVE, 0, x + dx * i / steps, y)
         touch(MotionEvent.ACTION_UP, 0, x + dx, y)
+    }
+
+    /** Tells the service the field's selection changed, as the editor would after an edit or a tap (suggestions/R7). */
+    fun selectionChanged(start: Int = input.selStart, end: Int = start) {
+        val old = input.selStart
+        input.selStart = start
+        input.selEnd = end
+        service.onUpdateSelection(old, old, start, end, input.composingStart, input.composingEnd)
     }
 
     /** Runs what the main looper has queued (the emoji catalog arriving). */

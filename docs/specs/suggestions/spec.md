@@ -13,6 +13,16 @@
   - AC1 es "cancio" → first candidate "canción" · test: app/src/test/kotlin/io/github/acdc14/lino/suggest/SuggestionEngineTest.kt "accent insensitive prefix"
   - AC2 "Hol" → candidates capitalized ("Hola") · test: app/src/test/kotlin/io/github/acdc14/lino/suggest/SuggestionEngineTest.kt "keeps typed case"
   - AC3 Word with no match → no candidates · test: app/src/test/kotlin/io/github/acdc14/lino/suggest/SuggestionEngineTest.kt "no match no candidates"
+- R5 Strip: a row above the keys with three slots: left = the current word as typed, center = best candidate, right = second (a candidate equal to the typed word is shown once). Tap replaces the current word with the candidate plus a space. Hidden where the field policy turns suggestions off (keyboard is shorter by the strip height). Long words ellipsize. Each slot has a TalkBack label ("Suggestion: canción"). (011)
+  - AC1 Type "cancio", tap center → "canción " · test: app/src/test/kotlin/io/github/acdc14/lino/suggest/SuggestionStripTest.kt "tap commits candidate"
+  - AC2 "hola" typed and "hola" is the best candidate → shown once · test: app/src/test/kotlin/io/github/acdc14/lino/suggest/SuggestionStripTest.kt "typed word not duplicated"
+  - AC3 Password and no-suggestions fields → no strip · test: app/src/test/kotlin/io/github/acdc14/lino/suggest/SuggestionStripTest.kt "hidden when policy disables suggestions"
+  - AC4 Slot labels → localized "Suggestion: <word>" · test: app/src/test/kotlin/io/github/acdc14/lino/a11y/KeyboardAccessibilityTest.kt "suggestions are labeled"
+  - AC5 E2E: type "cancio" in the text field, tap center; then password field → field "canción ", and no strip in the password field · test: app/src/androidTest/kotlin/io/github/acdc14/lino/e2e/SuggestionsE2ETest.kt "suggestionsAndPasswordField"
+  - AC6 Captures: 360 dp, light and dark, es and en, long word · manual: `.evidence/011/`
 - R6 Speed: lookups run off the main thread and never delay key feedback; results for an older word are dropped. Lookup p95 < 10 ms and APK < 10 MB are measured in 016 (perf/R4). (010)
   - AC1 Result for "ca" arriving after "cas" was requested → discarded · test: app/src/test/kotlin/io/github/acdc14/lino/suggest/SuggestionEngineTest.kt "stale results dropped"
   - AC3 Lookup requested from the main thread → runs on the engine's background dispatcher; the call returns without waiting for it · test: app/src/test/kotlin/io/github/acdc14/lino/suggest/SuggestionEngineTest.kt "lookup runs off main thread"
+- R7 Current-word tracking: the word before the cursor is tracked as composing text; recomputed when the cursor moves or the field changes outside the keyboard; composing finished when the field loses focus. Kept in memory only. (011)
+  - AC1 Move the cursor into another word → strip shows that word's candidates · test: app/src/test/kotlin/io/github/acdc14/lino/suggest/CurrentWordTest.kt "follows cursor"
+  - AC2 Host app replaces the text → tracking resets, no stale composing region · test: app/src/test/kotlin/io/github/acdc14/lino/suggest/CurrentWordTest.kt "external change resets"

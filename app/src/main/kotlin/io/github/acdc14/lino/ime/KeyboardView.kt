@@ -455,6 +455,8 @@ class KeyboardView(context: Context) : View(context) {
     @Suppress("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
         val f = frame ?: return false
+        // A gesture that starts above the keys belongs to the suggestion strip under this view (suggestions/R5).
+        if (event.actionMasked == MotionEvent.ACTION_DOWN && event.y < keyboardTop) return false
         val changed =
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {

@@ -13,6 +13,7 @@ import io.github.acdc14.lino.ime.ALTERNATIVE_ID
 import io.github.acdc14.lino.ime.ImeHarness
 import io.github.acdc14.lino.layout.Key
 import io.github.acdc14.lino.settings.SettingsRepository
+import io.github.acdc14.lino.suggest.SuggestFixtures
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -237,5 +238,20 @@ class KeyboardAccessibilityTest {
         assertEquals(listOf(hint), ime.announcements)
         val withHeadset = ImeHarness(password()) { headset = { true } }
         assertTrue(withHeadset.announcements.none { it == hint })
+    }
+
+    @Test
+    fun `suggestions are labeled`() {
+        for ((qualifiers, prefix) in listOf("es" to "Sugerencia: ", "en" to "Suggestion: ")) {
+            RuntimeEnvironment.setQualifiers(qualifiers)
+            val ime = SuggestFixtures.harness()
+            ime.type("cancio")
+            ime.idle()
+            val provider = ime.frame.strip.accessibilityNodeProvider
+            val labels = (0 until 3).map { provider.createAccessibilityNodeInfo(it)!!.contentDescription.toString() }
+            assertEquals(listOf("cancio", "canción", "canciones").map { prefix + it }, labels)
+            assertTrue(provider.performAction(1, AccessibilityNodeInfo.ACTION_CLICK, null))
+            assertEquals("canción ", ime.text)
+        }
     }
 }

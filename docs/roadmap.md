@@ -12,7 +12,7 @@
 | 008 | Settings app | 002, 005, 006 | M | done |
 | 009 | Emoji | 004, 006, 007 | M | done |
 | 010 | Dictionaries and suggestion engine | 006, 007 | M | done |
-| 011 | Suggestion strip | 010, 004 | M | approved |
+| 011 | Suggestion strip | 010, 004 | M | done |
 | 012 | Autocorrect | 011, 008 | S | approved |
 | 013 | Word learning | 011, 008, 012 | M | approved |
 | 014 | Gestures | 004, 006, 008 | S | approved |

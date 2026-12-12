@@ -41,10 +41,14 @@ class KeyBehaviorsE2ETest {
     fun popupStripLetsTapsThrough() {
         keyboard.open()
         val q = keyboard.key("q")
-        val strip = KeyboardView.popupStrip(context.resources.displayMetrics.density, RowPitch.NORMAL)
-        // Halfway up the strip that holds the top row's popups: the app's view gets the tap.
-        device.click(q.centerX(), q.top - strip / 2)
+        // The text field shows the suggestion strip right above the keys (011); a typed letter fills a slot to find it by.
+        keyboard.type("q")
+        val strip = keyboard.key(context.getString(R.string.SUGGESTION_LABEL, "q"))
+        val density = context.resources.displayMetrics.density
+        // Halfway up what the top row's popups reach above the strip: the app's view gets the tap.
+        val band = KeyboardView.popupStrip(density, RowPitch.NORMAL) - (q.top - strip.top)
+        device.click(q.centerX(), strip.top - maxOf(1, band / 2))
         keyboard.waitText("tap_target", "1")
-        assertEquals("", device.findObject(By.res(KeyboardDriver.PACKAGE, "field_text")).text.orEmpty())
+        assertEquals("q", device.findObject(By.res(KeyboardDriver.PACKAGE, "field_text")).text.orEmpty())
     }
 }

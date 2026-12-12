@@ -124,7 +124,7 @@ class LinoInputMethodService : InputMethodService() {
     /** A language's dictionary asset, null when missing; tests fake it. Called on the loader thread. */
     internal var dictionarySource: (String) -> ByteArray? = ::dictionaryBytes
 
-    /** Completions for the active language (suggestions/R3); the strip that shows them comes in 011. */
+    /** Completions for the active language (suggestions/R3), shown in the strip (suggestions/R5). */
     internal val suggestions by lazy {
         SuggestionEngine({ dictionarySource(it) }, suggestionLoader, { mainHandler.post(it) }) { language, error ->
             Log.w(TAG, "dictionary $language rejected: $error")
@@ -132,6 +132,9 @@ class LinoInputMethodService : InputMethodService() {
     }
 
     private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
+
+    /** The word being typed, as composing text (suggestions/R7). */
+    internal val word = CurrentWord(::onWordChanged)
     private var emojiCatalog: EmojiCatalog? = null
     private var emojiLoading = false
     private var emojiSearch: EmojiSearch? = null
@@ -171,6 +174,10 @@ class LinoInputMethodService : InputMethodService() {
             onUndo = { this@LinoInputMethodService.recents.undo().also { syncRecents() } }
             onPress = { feedback.press(PANEL_KEY) }
         }
+        f.strip.apply {
+            onPick = ::pickSuggestion
+            onPress = { feedback.press(PANEL_KEY) }
+        }
         f.search.apply {
             onEmoji = ::commitEmoji
             onLetters = { showLetters() }
@@ -183,6 +190,8 @@ class LinoInputMethodService : InputMethodService() {
 
     override fun onFinishInputView(finishingInput: Boolean) {
         super.onFinishInputView(finishingInput)
+        // The field loses the keyboard: its word stays as typed (suggestions/R7).
+        word.finish(connection())
         showLetters()
     }
 
@@ -202,6 +211,7 @@ class LinoInputMethodService : InputMethodService() {
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
         field = FieldInfo.from(info)
+        word.reset()
         showLetters()
         if (!restarting) shift.reset()
         lastSpace = NEVER
@@ -232,6 +242,7 @@ class LinoInputMethodService : InputMethodService() {
             enterAction = field.action
         }
         frame?.theme = keyboard?.theme
+        frame?.suggestions = field.policy.suggestions
         updateAutoCaps()
         keyboard?.shift = shift.state
         // Once per password field while its keys are obscured (typing/R10).
@@ -253,7 +264,7 @@ class LinoInputMethodService : InputMethodService() {
         return audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).any { it.type in PRIVATE_OUTPUTS }
     }
 
-    /** The cursor moved (also after our own edits): auto caps follows it. */
+    /** The cursor moved (also after our own edits): auto caps and the current word follow it. */
     override fun onUpdateSelection(
         oldSelStart: Int,
         oldSelEnd: Int,
@@ -263,6 +274,8 @@ class LinoInputMethodService : InputMethodService() {
         candidatesEnd: Int
     ) {
         super.onUpdateSelection(oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd)
+        val ic = connection()
+        if (ic != null && composes()) word.selectionChanged(ic, newSelStart, newSelEnd, candidatesStart, candidatesEnd)
         updateAutoCaps()
     }
 
@@ -290,6 +303,7 @@ class LinoInputMethodService : InputMethodService() {
             }
 
             Key.Type.SPACE -> {
+                word.finish(ic)
                 space(ic, key.output)
             }
 
@@ -300,10 +314,11 @@ class LinoInputMethodService : InputMethodService() {
             }
 
             Key.Type.DELETE -> {
-                ic?.let(Editing::deleteBackward)
+                if (ic != null && !word.delete(ic)) Editing.deleteBackward(ic)
             }
 
             Key.Type.ENTER -> {
+                word.finish(ic)
                 val action = field.action
                 if (action == EnterAction.NONE) ic?.commitText("\n", 1) else ic?.performEditorAction(action.imeAction)
             }
@@ -330,6 +345,7 @@ class LinoInputMethodService : InputMethodService() {
     /** The emoji panel in the keys' place (emoji/R2); the catalog starts loading on the first open. */
     private fun openPanel() {
         val f = frame ?: return
+        word.finish(connection())
         loadEmoji()
         syncRecents()
         f.panel.uiLanguage = uiLanguage()
@@ -384,7 +400,9 @@ class LinoInputMethodService : InputMethodService() {
     /** An emoji from the panel or search goes to the host field and, where learning is allowed, to the recents (emoji/R4). */
     private fun commitEmoji(emoji: String) {
         lastSpace = NEVER
-        connection()?.commitText(emoji, 1)
+        val ic = connection()
+        word.finish(ic)
+        ic?.commitText(emoji, 1)
         if (field.policy.learning) {
             recents.add(emoji)
             syncRecents()
@@ -470,6 +488,8 @@ class LinoInputMethodService : InputMethodService() {
         val layout = layout(language)
         keyboard?.keyboardLayout = fieldLayout(language)
         suggestions.setLanguage(language)
+        // Queued after the new dictionary's load on the same thread.
+        onWordChanged(word.word)
         updateLanguageKeys()
         announce(languageName(layout))
     }
@@ -503,8 +523,26 @@ class LinoInputMethodService : InputMethodService() {
     }
 
     private fun type(ic: InputConnection?, text: String) {
-        ic?.commitText(text, 1)
+        if (ic != null && !(composes() && word.type(ic, text))) ic.commitText(text, 1)
         if (shift.afterCharacter()) keyboard?.shift = shift.state
+    }
+
+    /** Letters build a composing word only on the letters, where the field allows suggestions (suggestions/R5, R7). */
+    private fun composes(): Boolean = field.policy.suggestions && frame?.mode == ImeFrame.Mode.LETTERS
+
+    /** The strip follows the current word; an empty word clears it at once and drops pending lookups. */
+    private fun onWordChanged(current: String) {
+        val strip = frame?.strip
+        if (current.isEmpty()) strip?.show("", emptyList())
+        suggestions.lookup(current) { strip?.show(current, it) }
+    }
+
+    /** A strip slot was tapped: its word and a space replace the current word (suggestions/R5). */
+    private fun pickSuggestion(text: String) {
+        val ic = connection() ?: return
+        lastSpace = NEVER
+        word.replace(ic, text)
+        updateAutoCaps()
     }
 
     /** Double space → period (editing/R4): the second space within the double-tap timeout, after a letter or digit. */

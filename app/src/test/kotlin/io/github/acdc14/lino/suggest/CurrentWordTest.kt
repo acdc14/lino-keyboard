@@ -1,0 +1,112 @@
+package io.github.acdc14.lino.suggest
+
+import io.github.acdc14.lino.layout.Key
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class CurrentWordTest {
+    @Test
+    fun `follows cursor`() {
+        val ime = SuggestFixtures.harness()
+        ime.input.set("cancio y casa")
+        ime.selectionChanged(6)
+        ime.idle()
+        assertEquals("cancio", ime.service.word.word)
+        assertEquals("cancio", ime.input.composing)
+        assertEquals(listOf("cancio", "canción", "canciones"), ime.frame.strip.slots)
+        ime.selectionChanged(13)
+        ime.idle()
+        assertEquals("casa", ime.input.composing)
+        assertEquals("casa", ime.frame.strip.slots[0])
+        // Inside a word, after a space, or with a selection: no word.
+        for ((start, end) in listOf(2 to 2, 7 to 7, 0 to 6)) {
+            ime.selectionChanged(start, end)
+            ime.idle()
+            assertEquals("", ime.service.word.word)
+            assertNull(ime.input.composing)
+            assertEquals(listOf("", "", ""), ime.frame.strip.slots)
+        }
+        // Typing at the end of a word the cursor moved to extends it.
+        ime.selectionChanged(13)
+        ime.type("s")
+        assertEquals("cancio y casas", ime.text)
+        assertEquals("casas", ime.input.composing)
+    }
+
+    @Test
+    fun `external change resets`() {
+        val ime = SuggestFixtures.harness()
+        ime.type("cancio")
+        ime.idle()
+        assertEquals("cancio", ime.input.composing)
+        // The app clears the field.
+        ime.input.set("")
+        ime.selectionChanged(0)
+        ime.idle()
+        assertEquals("", ime.service.word.word)
+        assertNull(ime.input.composing)
+        assertEquals(listOf("", "", ""), ime.frame.strip.slots)
+        // The app writes other text: the word is the new one, with its own region.
+        ime.type("cancio")
+        ime.input.set("hola")
+        ime.selectionChanged(4)
+        ime.idle()
+        assertEquals("hola", ime.input.composing)
+        assertEquals(0, ime.input.composingStart)
+        assertEquals("hola", ime.frame.strip.slots[0])
+    }
+
+    @Test
+    fun `our own edits keep the word`() {
+        val ime = SuggestFixtures.harness()
+        ime.type("can")
+        ime.selectionChanged()
+        assertEquals("can", ime.service.word.word)
+        assertEquals("can", ime.input.composing)
+        ime.tap(Key.Type.DELETE)
+        assertEquals("ca", ime.input.composing)
+        ime.tap(Key.Type.DELETE)
+        ime.tap(Key.Type.DELETE)
+        assertEquals("", ime.text)
+        assertNull(ime.input.composing)
+        ime.type("hola")
+        ime.tap(Key.Type.SPACE)
+        assertEquals("hola ", ime.text)
+        assertNull(ime.input.composing)
+        ime.selectionChanged()
+        assertEquals("", ime.service.word.word)
+        // Back over the space: the word before the cursor is current again.
+        ime.tap(Key.Type.DELETE)
+        ime.selectionChanged()
+        assertEquals("hola", ime.input.composing)
+    }
+
+    @Test
+    fun `no word while the emoji panel is open`() {
+        val ime = SuggestFixtures.harness()
+        ime.type("hola")
+        ime.openEmoji()
+        // The editor reports the cursor after the finished word: it stays plain text.
+        ime.selectionChanged()
+        ime.idle()
+        assertEquals("", ime.service.word.word)
+        assertNull(ime.input.composing)
+        assertEquals(listOf("", "", ""), ime.frame.strip.slots)
+    }
+
+    @Test
+    fun `word characters`() {
+        assertEquals("don't", Words.endingAt("I don't", null))
+        assertEquals("hola", Words.endingAt("'hola", ""))
+        assertEquals("", Words.endingAt("hola ", ""))
+        assertEquals("", Words.endingAt("ho", "la"))
+        assertEquals("ho", Words.endingAt("ho", "."))
+        assertEquals(false, Words.extends("", "'"))
+        assertEquals(true, Words.extends("don", "'"))
+        assertEquals(false, Words.extends("abc", "1"))
+    }
+}

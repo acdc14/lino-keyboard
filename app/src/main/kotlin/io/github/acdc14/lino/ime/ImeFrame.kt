@@ -2,14 +2,17 @@ package io.github.acdc14.lino.ime
 
 import android.content.Context
 import android.view.ViewGroup
+import androidx.core.view.isVisible
 import io.github.acdc14.lino.emoji.EmojiPanelView
 import io.github.acdc14.lino.emoji.EmojiSearchBar
+import io.github.acdc14.lino.suggest.SuggestionStripView
 import io.github.acdc14.lino.theme.LinoTheme
 
 /**
  * The input view: the keyboard, with the emoji panel in the keys' place at their height, or the
- * search bar right above the keys (emoji/R2, R3). [contentTop] is where touches start: above it,
- * taps reach the app (typing/R8).
+ * search bar right above the keys (emoji/R2, R3). The suggestion strip sits right above the keys
+ * where the field allows suggestions (suggestions/R5); the top row's press popups draw over it.
+ * [contentTop] is where touches start: above it, taps reach the app (typing/R8).
  */
 class ImeFrame(context: Context) : ViewGroup(context) {
     enum class Mode { LETTERS, PANEL, SEARCH }
@@ -17,8 +20,11 @@ class ImeFrame(context: Context) : ViewGroup(context) {
     val keyboard = KeyboardView(context)
     val panel = EmojiPanelView(context)
     val search = EmojiSearchBar(context)
+    val strip = SuggestionStripView(context)
 
     init {
+        // Under the keyboard: popups cover the strip; touches above the keys fall through to it.
+        addView(strip)
         addView(keyboard)
         addView(panel)
         // Over the keyboard's popup strip.
@@ -34,19 +40,32 @@ class ImeFrame(context: Context) : ViewGroup(context) {
             requestLayout()
         }
 
+    /** The field allows suggestions: the strip shows, except while searching emoji. */
+    var suggestions: Boolean = false
+        set(value) {
+            if (field == value) return
+            field = value
+            apply(mode)
+            requestLayout()
+        }
+
     var theme: LinoTheme?
         get() = keyboard.theme
         set(value) {
             keyboard.theme = value
             panel.theme = value
             search.theme = value
+            strip.theme = value
         }
 
     private fun apply(mode: Mode) {
         keyboard.visibility = if (mode == Mode.PANEL) INVISIBLE else VISIBLE
         panel.visibility = if (mode == Mode.PANEL) VISIBLE else GONE
         search.visibility = if (mode == Mode.SEARCH) VISIBLE else GONE
+        strip.visibility = if (suggestions && mode != Mode.SEARCH) VISIBLE else GONE
     }
+
+    private val stripHeight: Int get() = if (strip.isVisible) strip.measuredHeight else 0
 
     /** The top of the touchable area, in px from this view's top. */
     var contentTop = 0
@@ -56,12 +75,13 @@ class ImeFrame(context: Context) : ViewGroup(context) {
         val width = MeasureSpec.getSize(widthMeasureSpec)
         val exactWidth = MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY)
         keyboard.measure(exactWidth, MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
-        val strip = keyboard.keyboardTop
-        val keys = keyboard.measuredHeight - strip
+        val popups = keyboard.keyboardTop
+        val keys = keyboard.measuredHeight - popups
         panel.bottomInset = keyboard.navigationInset
         panel.measure(exactWidth, MeasureSpec.makeMeasureSpec(keys, MeasureSpec.EXACTLY))
         search.measure(exactWidth, MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
-        val above = if (mode == Mode.SEARCH) maxOf(strip, search.measuredHeight) else strip
+        strip.measure(exactWidth, MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
+        val above = if (mode == Mode.SEARCH) maxOf(popups, search.measuredHeight) else maxOf(popups, stripHeight)
         setMeasuredDimension(width, above + keys)
     }
 
@@ -72,8 +92,9 @@ class ImeFrame(context: Context) : ViewGroup(context) {
         keyboard.layout(0, keysTop - keyboard.keyboardTop, width, height)
         panel.layout(0, keysTop, width, height)
         search.layout(0, keysTop - search.measuredHeight, width, keysTop)
+        strip.layout(0, keysTop - stripHeight, width, keysTop)
         contentTop = when (mode) {
-            Mode.LETTERS, Mode.PANEL -> keysTop
+            Mode.LETTERS, Mode.PANEL -> keysTop - stripHeight
             Mode.SEARCH -> keysTop - search.measuredHeight
         }
     }

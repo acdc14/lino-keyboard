@@ -46,6 +46,7 @@
     <string name="EMOJI_CLEAR">Clear</string>
     <string name="EMOJI_UNDO">Undo</string>
     <string name="EMOJI_CLEAR_RECENTS">Clear recent emoji</string>
+    <string name="SUGGESTION_LABEL">Suggestion: %1$s</string>
     <string name="A11Y_SHIFT_ON">Shift on</string>
     <string name="A11Y_SHIFT_OFF">Shift off</string>
     <string name="A11Y_CAPS_LOCK_ON">Caps lock on</string>
