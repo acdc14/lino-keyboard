@@ -11,6 +11,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 class SettingsApplyTest {
@@ -60,6 +61,16 @@ class SettingsApplyTest {
         ime.tap(Key.Type.SPACE)
         ime.tap(Key.Type.SPACE)
         assertEquals("a  ", ime.text)
+    }
+
+    @Test
+    @Config(qualifiers = "land")
+    fun `landscape uses normal pitch whatever the height`() {
+        val ime = ImeHarness()
+        for (height in listOf("low", "normal", "high")) {
+            ime.setting(SettingsRepository.KEY_HEIGHT, height)
+            assertEquals(height, 48f, ime.view.pitch.pitchDp)
+        }
     }
 
     @Test

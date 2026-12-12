@@ -43,3 +43,4 @@ Rules waived for this project, by the user only.
 |---|---|---|---|
 | 2026-12-09 | ui-ux.md: accessibility strict for a public audience | Accessibility mode common (base only, design width 360 px) | Owner's choice for a lightweight v1 |
 | 2026-12-09 | ui-ux.md: touch targets ≥ 48 dp | Keyboard keys: width ≥ 32 dp, height ≥ 48 dp, with a press popup; the rest of the UI keeps 48 dp | 10 keys per row at 360 dp leave ~36 dp per key; 48 dp is not feasible |
+| 2026-12-11 | ui-ux.md: touch targets ≥ 48 dp | Keyboard keys at the low height setting (024): hit height ≥ 44 dp; normal (default, landscape) and high keep 48 dp | Owner's choice: a compact option for users who want more room; opt-in only |

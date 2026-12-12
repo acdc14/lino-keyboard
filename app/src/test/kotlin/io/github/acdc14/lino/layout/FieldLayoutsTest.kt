@@ -109,7 +109,7 @@ class FieldLayoutsTest {
                 for (pitch in RowPitch.entries) {
                     val frame = KeyboardGeometry.place(pad, 360f, 1f, pitch, layer = layer)
                     assertTrue("$type $layer", frame.keys.minOf { it.hit.width() } >= MIN_WIDTH_DP)
-                    assertTrue("$type $layer", frame.keys.minOf { it.hit.height() } >= MIN_HEIGHT_DP)
+                    assertTrue("$type $layer", frame.keys.minOf { it.hit.height() } >= pitch.minHitDp)
                 }
             }
         }
@@ -117,6 +117,5 @@ class FieldLayoutsTest {
 
     private companion object {
         const val MIN_WIDTH_DP = 32f
-        const val MIN_HEIGHT_DP = 48f
     }
 }

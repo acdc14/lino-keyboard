@@ -24,13 +24,13 @@ class KeyGeometryTest {
             for (pitch in RowPitch.entries) {
                 val frame = KeyboardGeometry.place(layout, 360f, 1f, pitch)
                 assertTrue(layout.language, frame.keys.minOf { it.hit.width() } >= MIN_WIDTH_DP)
-                assertTrue(layout.language, frame.keys.minOf { it.hit.height() } >= MIN_HEIGHT_DP)
+                assertTrue(layout.language, frame.keys.minOf { it.hit.height() } >= pitch.minHitDp)
             }
         }
     }
 
     @Test
-    fun `heights and number row keep minimum size`() {
+    fun `every height and number row keep minimum size`() {
         for (letters in listOf(LayoutFixtures.ES, LayoutFixtures.EN)) {
             val layout = FieldLayouts.withNumberRow(letters, on = true)
             assertEquals(letters.rows.size + 1, layout.rows.size)
@@ -39,7 +39,7 @@ class KeyGeometryTest {
                     val frame = KeyboardGeometry.place(layout, 360f, 1f, pitch, layer = layer)
                     val where = "${layout.language} $pitch $layer"
                     assertTrue(where, frame.keys.minOf { it.hit.width() } >= MIN_WIDTH_DP)
-                    assertTrue(where, frame.keys.minOf { it.hit.height() } >= MIN_HEIGHT_DP)
+                    assertTrue(where, frame.keys.minOf { it.hit.height() } >= pitch.minHitDp)
                     // Nothing clipped, and every page as tall as the letters.
                     assertTrue(where, frame.keys.all { it.plate.left >= 0f && it.plate.right <= 360f && it.plate.bottom <= frame.height })
                     assertEquals(where, KeyboardGeometry.place(layout, 360f, 1f, pitch).height, frame.height, 0.01f)
@@ -79,6 +79,34 @@ class KeyGeometryTest {
 
     @Test
     @Config(qualifiers = "w360dp-xxhdpi", fontScale = 2f)
+    fun `labels capped inside keys at low pitch`() {
+        val context = RuntimeEnvironment.getApplication()
+        val density = context.resources.displayMetrics.density
+        for (letters in listOf(LayoutFixtures.ES, LayoutFixtures.EN)) {
+            for (layout in listOf(letters, FieldLayouts.withNumberRow(letters, on = true))) {
+                for (layer in Layer.entries) {
+                    val view =
+                        KeyboardView(context).apply {
+                            theme = ThemeFixtures.theme("lino", false)
+                            pitch = RowPitch.LOW
+                            keyboardLayout = layout
+                            this.layer = layer
+                            measure(View.MeasureSpec.makeMeasureSpec((360 * density).toInt(), View.MeasureSpec.EXACTLY), 0)
+                            layout(0, 0, measuredWidth, measuredHeight)
+                        }
+                    val label = RectF()
+                    view.frame!!.keys.forEachIndexed { i, k ->
+                        if (k.key.label.isEmpty()) return@forEachIndexed
+                        assertTrue(view.labelBounds(i, label))
+                        assertTrue("${layout.language} $layer '${k.key.label}' $label outside ${k.plate}", k.plate.contains(label))
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-xxhdpi", fontScale = 2f)
     fun `wide labels shrink to fit their key`() {
         val context = RuntimeEnvironment.getApplication()
         val density = context.resources.displayMetrics.density
@@ -99,6 +127,5 @@ class KeyGeometryTest {
 
     private companion object {
         const val MIN_WIDTH_DP = 32f
-        const val MIN_HEIGHT_DP = 48f
     }
 }

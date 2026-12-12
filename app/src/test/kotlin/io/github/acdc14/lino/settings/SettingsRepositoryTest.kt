@@ -62,6 +62,16 @@ class SettingsRepositoryTest {
     }
 
     @Test
+    fun `height names map to the new scale`() {
+        val pitches =
+            listOf("low", "normal", "high").map {
+                prefs.putString(SettingsRepository.KEY_HEIGHT, it)
+                repository().load().height.pitchDp
+            }
+        assertEquals(listOf(44f, 48f, 54f), pitches)
+    }
+
+    @Test
     fun `untouched settings are not stored`() {
         val repo = repository()
         repo.save(repo.load().copy(numberRow = true))

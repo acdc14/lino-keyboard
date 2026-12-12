@@ -30,18 +30,22 @@ object Elevation {
 
 /** Key geometry: the row pitch is the plate height plus the gap; hit areas cover the full pitch. */
 enum class RowPitch(val pitchDp: Float) {
-    LOW(48f),
-    NORMAL(54f),
-    HIGH(60f)
+    LOW(44f),
+    NORMAL(48f),
+    HIGH(54f)
     ;
 
     val plateDp: Float get() = pitchDp - KeyGeometry.GAP
+
+    /** Keys' minimum hit height at this pitch: only low goes below 48 dp (owner exception, decisions.md). */
+    val minHitDp: Float get() = if (this == LOW) KeyGeometry.MIN_HEIGHT_LOW else KeyGeometry.MIN_HEIGHT
 }
 
 object KeyGeometry {
     const val GAP = 6f
     const val MIN_WIDTH = 32f
     const val MIN_HEIGHT = 48f
+    const val MIN_HEIGHT_LOW = 44f
 
     /** Bottom edge of the matte plate, drawn as a slightly darker band. */
     const val EDGE = 1.5f

@@ -40,7 +40,7 @@ Google Play (one-time 25 USD developer account) + signed APK in GitHub Releases.
 ## Quality
 - Critical flows (E2E on the emulator): type and switch language; layouts per field type (number layout; password: no suggestions, no learning); emoji search, insert and recents; settings and themes persist after restarting the keyboard.
 - Performance: key feedback in the same frame (60 fps, no dropped frames while typing fast); keyboard shown < 150 ms with the host app loaded; emoji panel open < 150 ms and smooth scroll; IME cold start < 2 s; dictionary lookup p95 < 10 ms; APK < 10 MB. Measured once before the first release (016) on the owner's physical phone with a release-like (R8) build; the emulator is for functional tests and E2E only.
-- Accessibility: common (exception, `decisions.md`). Keys: width ≥ 32 dp, height ≥ 48 dp, press popup (exception).
+- Accessibility: common (exception, `decisions.md`). Keys: width ≥ 32 dp, height ≥ 48 dp (44 dp at the low height setting), press popup (exception).
 
 ## Ops and license
 - Environments: local (debug build on the emulator) + production (Google Play internal testing → production, signed APK in GitHub Releases). No staging.
