@@ -1,10 +1,18 @@
 package io.github.acdc14.lino.a11y
 
+import android.provider.Settings
+import android.text.InputType
 import android.view.View
+import android.view.ViewGroup
+import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityManager
 import android.view.accessibility.AccessibilityNodeInfo
+import android.view.inputmethod.EditorInfo
+import android.widget.FrameLayout
 import io.github.acdc14.lino.ime.ALTERNATIVE_ID
 import io.github.acdc14.lino.ime.ImeHarness
 import io.github.acdc14.lino.layout.Key
+import io.github.acdc14.lino.settings.SettingsRepository
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -12,6 +20,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 
 @RunWith(RobolectricTestRunner::class)
 class KeyboardAccessibilityTest {
@@ -121,5 +130,112 @@ class KeyboardAccessibilityTest {
         assertEquals("é", ime.text)
         assertFalse(ime.view.longPress.isOpen)
         assertEquals(keys, provider.createAccessibilityNodeInfo(View.NO_ID)!!.childCount)
+    }
+
+    private val passwordTypes =
+        listOf(
+            InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD,
+            InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD,
+            InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD,
+            InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
+        )
+
+    private fun field(type: Int) = EditorInfo().apply { inputType = type }
+
+    private fun password() = field(InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD)
+
+    private fun node(ime: ImeHarness, i: Int) = ime.view.accessibilityNodeProvider.createAccessibilityNodeInfo(i)!!
+
+    /** Every accessibility event the keyboard asks to send, as text. */
+    private fun recordEvents(ime: ImeHarness): MutableList<String> {
+        val events = mutableListOf<String>()
+        shadowOf(ime.view.context.getSystemService(AccessibilityManager::class.java)).setEnabled(true)
+        // A view group forwards events only when it has a parent itself.
+        FrameLayout(ime.view.context).addView(ime.frame)
+        ime.frame.accessibilityDelegate =
+            object : View.AccessibilityDelegate() {
+                override fun onRequestSendAccessibilityEvent(host: ViewGroup, child: View, event: AccessibilityEvent): Boolean {
+                    events += "${event.contentDescription} ${event.text}"
+                    return false
+                }
+            }
+        return events
+    }
+
+    @Test
+    fun `password field obscures character keys`() {
+        for ((qualifier, word, names) in listOf(
+            Triple("en", "Dot", listOf("Shift", "Delete", "Space")),
+            Triple("es", "Punto", listOf("Mayúsculas", "Borrar", "Espacio"))
+        )) {
+            RuntimeEnvironment.setQualifiers(qualifier)
+            for (type in passwordTypes) {
+                val ime = ImeHarness(field(type))
+                val keys = ime.view.frame!!.keys
+                val labels = HashMap<Key.Type, String>()
+                keys.indices.forEach { i ->
+                    val info = node(ime, i)
+                    val key = keys[i].key
+                    if (key.type == Key.Type.CHARACTER) {
+                        assertEquals("$qualifier $type '${key.output}'", word, info.contentDescription)
+                        assertFalse("$qualifier $type '${key.output}'", info.text?.contains(key.output) == true)
+                    } else {
+                        labels[key.type] = info.contentDescription.toString()
+                    }
+                }
+                val expected = listOf(Key.Type.SHIFT, Key.Type.DELETE, Key.Type.SPACE).zip(names).filter { it.first in labels }
+                expected.forEach { (type2, name) -> assertEquals("$qualifier $type", name, labels[type2]) }
+                assertTrue("$qualifier $type Enter named", labels[Key.Type.ENTER]?.isNotBlank() == true)
+            }
+        }
+    }
+
+    @Test
+    fun `obscured key still types`() {
+        val ime = ImeHarness(password())
+        val events = recordEvents(ime)
+        val provider = ime.view.accessibilityNodeProvider
+        val a = ime.index("a")
+        assertTrue(provider.performAction(a, AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null))
+        assertTrue(provider.performAction(a, AccessibilityNodeInfo.ACTION_CLICK, null))
+        assertEquals("a", ime.text)
+        assertTrue(events.isNotEmpty())
+        assertTrue(events.joinToString(), events.none { Regex("\\ba\\b").containsMatchIn(it) })
+        assertTrue(ime.announcements.none { Regex("\\ba\\b").containsMatchIn(it) })
+    }
+
+    @Test
+    fun `labels restored after leaving password field`() {
+        RuntimeEnvironment.setQualifiers("en")
+        val ime = ImeHarness(password())
+        assertEquals("Dot", node(ime, ime.index("a")).contentDescription)
+        ime.setting(SettingsRepository.KEY_POPUP, "true", ImeHarness.textField())
+        assertEquals("a", node(ime, ime.index("a")).contentDescription)
+    }
+
+    @Test
+    fun `password keys spoken with headset`() {
+        RuntimeEnvironment.setQualifiers("en")
+        val withHeadset = ImeHarness(password()) { headset = { true } }
+        assertEquals("a", node(withHeadset, withHeadset.index("a")).contentDescription)
+        val speaker = ImeHarness(password()) { headset = { false } }
+        assertEquals("Dot", node(speaker, speaker.index("a")).contentDescription)
+        // The deprecated "speak passwords" setting, forced on since API 26, doesn't unmask keys.
+        Settings.Secure.putInt(RuntimeEnvironment.getApplication().contentResolver, "speak_password", 1)
+        val setting = ImeHarness(password())
+        assertEquals("Dot", node(setting, setting.index("a")).contentDescription)
+    }
+
+    @Test
+    fun `headphones hint announced once`() {
+        RuntimeEnvironment.setQualifiers("en")
+        val hint = "Connect headphones to hear password keys spoken aloud."
+        val ime = ImeHarness(password())
+        assertEquals(listOf(hint), ime.announcements)
+        ime.tap("a")
+        ime.tap("b")
+        assertEquals(listOf(hint), ime.announcements)
+        val withHeadset = ImeHarness(password()) { headset = { true } }
+        assertTrue(withHeadset.announcements.none { it == hint })
     }
 }

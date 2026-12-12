@@ -16,18 +16,20 @@
 | 012 | Autocorrect | 011, 008 | S | approved |
 | 013 | Word learning | 011, 008, 012 | M | approved |
 | 014 | Gestures | 004, 006, 008 | S | approved |
-| 015 | First release | 001–014, 016, 018, 022 | M | approved |
+| 015 | First release | 001–014, 016, 018, 019, 020, 021, 022 | M | approved |
 | 016 | Performance pass | 003–014 | M | approved |
 | 017 | Dependency review 2026-12 | 001 | M | done |
 | 018 | First-show navigation bar inset | 003 | S | done |
+| 019 | Password key privacy | 007, 008 | S | done |
 | 022 | Keyboard shown on the first field after a boot | 018 | M | done |
 | 024 | Keyboard heights | 008 | S | done |
 | 025 | Number row style | 008, 024 | S | done |
 
 ## v1.0 (release)
-001–016, 018, 022
+001–016, 018, 019, 020, 021, 022
 
 ## Ideas
+- password-alternatives: long-press alternatives in password fields read their character in TalkBack (019 security review; out of 019 scope)
 - glide-typing: swipe across letters to type words
 - clipboard-history: recent copied items in the keyboard. Constraint for its spec: never keep items copied while a password field is focused or marked sensitive (`ClipDescription.EXTRA_IS_SENSITIVE`); items expire and stay out of backups.
 - f-droid: publish on F-Droid

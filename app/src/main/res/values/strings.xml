@@ -30,6 +30,7 @@
     <string name="KEY_NEXT_LANGUAGE">Next language: %1$s</string>
     <string name="KEY_LANGUAGE_PICKER">Choose keyboard</string>
     <string name="KEY_EMOJI">Emoji</string>
+    <string name="KEY_OBSCURED">Dot</string>
     <string name="EMOJI_TAB_RECENTS">Recent</string>
     <string name="EMOJI_TAB_SMILEYS_PEOPLE">Smileys and people</string>
     <string name="EMOJI_TAB_ANIMALS_NATURE">Animals and nature</string>
@@ -48,6 +49,7 @@
     <string name="A11Y_SHIFT_ON">Shift on</string>
     <string name="A11Y_SHIFT_OFF">Shift off</string>
     <string name="A11Y_CAPS_LOCK_ON">Caps lock on</string>
+    <string name="A11Y_PASSWORD_HEADPHONES">Connect headphones to hear password keys spoken aloud.</string>
     <!-- Settings (settings/R1–R7). -->
     <string name="SETTINGS_SETUP">Setup</string>
     <string name="SETUP_NOT_ENABLED">%1$s is not enabled yet.</string>

@@ -105,6 +105,9 @@ class KeyboardView(context: Context) : View(context) {
             place()
         }
 
+    /** Character keys are labeled with a neutral word, not their character (typing/R10, password fields). */
+    var obscureKeys = false
+
     /** The page shown (editing/R1). */
     var layer: Layer = Layer.LETTERS
         set(value) {
@@ -224,6 +227,8 @@ class KeyboardView(context: Context) : View(context) {
 
     /** What TalkBack reads for [key] (typing/R10). */
     fun describe(key: Key): String {
+        // Password fields: character keys speak one neutral word (typing/R10).
+        if (obscureKeys && key.type == Key.Type.CHARACTER) return resources.getString(R.string.KEY_OBSCURED)
         key.a11yKey?.let(::named)?.let { return it }
         return when (key.type) {
             Key.Type.SHIFT -> resources.getString(R.string.KEY_SHIFT)

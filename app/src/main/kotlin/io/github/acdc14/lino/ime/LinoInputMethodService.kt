@@ -4,6 +4,7 @@ import android.content.res.Configuration
 import android.graphics.Paint
 import android.icu.text.BreakIterator
 import android.inputmethodservice.InputMethodService
+import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.os.Build
 import android.os.Handler
@@ -26,6 +27,7 @@ import io.github.acdc14.lino.emoji.EmojiAsset
 import io.github.acdc14.lino.emoji.EmojiCatalog
 import io.github.acdc14.lino.emoji.EmojiRecents
 import io.github.acdc14.lino.emoji.EmojiSearch
+import io.github.acdc14.lino.field.LayoutKind
 import io.github.acdc14.lino.language.ActiveLanguage
 import io.github.acdc14.lino.layout.AssetLayoutSource
 import io.github.acdc14.lino.layout.FieldLayouts
@@ -74,6 +76,9 @@ class LinoInputMethodService : InputMethodService() {
 
     /** Whether the system asks the keyboard to offer switching to another input method (languages/R6); tests set it. */
     internal var offerSwitching: () -> Boolean = { shouldOfferSwitchingToNextInputMethod() }
+
+    /** A private audio output (headset, headphones, hearing aid) is connected: password keys may be spoken (typing/R10). */
+    internal var headset: () -> Boolean = ::privateAudioOutput
 
     /** The cursor-on-space gesture (gestures/R1); off until 014 adds it, so the language swipe is active (languages/R3). */
     internal var cursorGesture = false
@@ -204,12 +209,30 @@ class LinoInputMethodService : InputMethodService() {
             if (!restarting || shown !== keyboardLayout) layer = Layer.LETTERS
             keyboardLayout = shown
             pressPopups = user.keyPopup && field.policy.keyPopup
+            obscureKeys = obscured()
             emojiVisible = field.policy.emojiKey
             enterAction = field.action
         }
         frame?.theme = keyboard?.theme
         updateAutoCaps()
         keyboard?.shift = shift.state
+        // Once per password field while its keys are obscured (typing/R10).
+        if (!restarting && keyboard?.obscureKeys == true) announce(getString(R.string.A11Y_PASSWORD_HEADPHONES))
+    }
+
+    /**
+     * Password keys are spoken only through a private audio output (typing/R10). The system's
+     * "speak passwords" setting is ignored: deprecated in API 26 and forced on.
+     */
+    private fun obscured(): Boolean {
+        val kind = field.policy.kind
+        val password = kind == LayoutKind.PASSWORD || kind == LayoutKind.NUMERIC_PASSWORD
+        return password && !headset()
+    }
+
+    private fun privateAudioOutput(): Boolean {
+        val audio = getSystemService(AudioManager::class.java) ?: return false
+        return audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).any { it.type in PRIVATE_OUTPUTS }
     }
 
     /** The cursor moved (also after our own edits): auto caps follows it. */
@@ -523,6 +546,18 @@ class LinoInputMethodService : InputMethodService() {
         const val OFF = 0
         const val NEVER = Long.MIN_VALUE / 2
         const val KEY_LANGUAGE = "active_language"
+
+        /** Outputs only the user hears; BLE headsets exist from API 31. */
+        val PRIVATE_OUTPUTS: Set<Int> =
+            setOfNotNull(
+                AudioDeviceInfo.TYPE_WIRED_HEADSET,
+                AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
+                AudioDeviceInfo.TYPE_USB_HEADSET,
+                AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
+                AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
+                AudioDeviceInfo.TYPE_HEARING_AID,
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) AudioDeviceInfo.TYPE_BLE_HEADSET else null
+            )
 
         /** Panel and search buttons give a plain key's feedback (typing/R9). */
         val PANEL_KEY = Key(Key.Type.CHARACTER, "", "", "", 1f, emptyList(), null)

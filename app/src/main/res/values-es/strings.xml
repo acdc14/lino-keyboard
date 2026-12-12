@@ -29,6 +29,7 @@
     <string name="KEY_NEXT_LANGUAGE">Siguiente idioma: %1$s</string>
     <string name="KEY_LANGUAGE_PICKER">Elegir teclado</string>
     <string name="KEY_EMOJI">Emoji</string>
+    <string name="KEY_OBSCURED">Punto</string>
     <string name="EMOJI_TAB_RECENTS">Recientes</string>
     <string name="EMOJI_TAB_SMILEYS_PEOPLE">Caras y personas</string>
     <string name="EMOJI_TAB_ANIMALS_NATURE">Animales y naturaleza</string>
@@ -47,6 +48,7 @@
     <string name="A11Y_SHIFT_ON">Mayúsculas activadas</string>
     <string name="A11Y_SHIFT_OFF">Mayúsculas desactivadas</string>
     <string name="A11Y_CAPS_LOCK_ON">Bloqueo de mayúsculas activado</string>
+    <string name="A11Y_PASSWORD_HEADPHONES">Conecta unos auriculares para escuchar en voz alta las teclas de la contraseña.</string>
     <!-- Settings (settings/R1–R7). -->
     <string name="SETTINGS_SETUP">Configuración</string>
     <string name="SETUP_NOT_ENABLED">%1$s aún no está activado.</string>

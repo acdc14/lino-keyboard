@@ -95,6 +95,7 @@ class ImeHarness(
         service.showPicker = { pickerShown++ }
         service.touchExploration = { false }
         service.offerSwitching = { false }
+        service.headset = { false }
         service.emojiLoader = Executor(Runnable::run)
         service.emojiRenderable = { true }
         service.configure()

@@ -1,8 +1,11 @@
 package io.github.acdc14.lino.ime
 
 import android.graphics.RectF
+import android.text.InputType
 import android.view.MotionEvent
+import android.view.inputmethod.EditorInfo
 import io.github.acdc14.lino.layout.Key
+import io.github.acdc14.lino.settings.SettingsRepository
 import io.github.acdc14.lino.theme.KeyboardPainter
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -52,5 +55,39 @@ class PopupTest {
             painter.pressPopupBounds(key.plate, width, popup)
             assertTrue("${key.key.output}: $popup", popup.left > 0f && popup.right < width && popup.top >= 0f)
         }
+    }
+
+    @Test
+    fun `no popup in password fields even with setting on`() {
+        val variations =
+            listOf(
+                InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD,
+                InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD,
+                InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD,
+                InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
+            )
+        for (type in variations) {
+            val info = EditorInfo().apply { inputType = type }
+            val ime = ImeHarness(info)
+            ime.setting(SettingsRepository.KEY_POPUP, "true", info)
+            val key = if (type and InputType.TYPE_MASK_CLASS == InputType.TYPE_CLASS_NUMBER) "1" else "a"
+            val i = ime.index(key)
+            val (x, y) = ime.center(key)
+            ime.touch(MotionEvent.ACTION_DOWN, 0, x, y)
+            assertFalse("$type", ime.view.isPopupShown(i))
+            ime.touch(MotionEvent.ACTION_UP, 0, x, y)
+        }
+    }
+
+    @Test
+    fun `popup returns after leaving password field`() {
+        val password = EditorInfo().apply { inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD }
+        val ime = ImeHarness(password)
+        ime.setting(SettingsRepository.KEY_POPUP, "true", password)
+        ime.setting(SettingsRepository.KEY_POPUP, "true", ImeHarness.textField())
+        val (x, y) = ime.center("a")
+        ime.touch(MotionEvent.ACTION_DOWN, 0, x, y)
+        assertTrue(ime.view.isPopupShown(ime.index("a")))
+        ime.touch(MotionEvent.ACTION_UP, 0, x, y)
     }
 }
