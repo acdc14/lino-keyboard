@@ -87,7 +87,7 @@ class EmojiSearchBar(context: Context) : View(context) {
 
     private fun targets(): List<A11yTarget> {
         val out = ArrayList<A11yTarget>()
-        out += A11yTarget(letters, resources.getString(R.string.KEY_LETTERS), onLetters)
+        out += A11yTarget(letters, resources.getString(R.string.KEY_LETTERS), click = onLetters)
         val box = RectF(letters.right, 0f, width.toFloat(), row)
         out += A11yTarget(box, query.ifEmpty { resources.getString(R.string.EMOJI_SEARCH) }) {}
         if (showsNoResults) {

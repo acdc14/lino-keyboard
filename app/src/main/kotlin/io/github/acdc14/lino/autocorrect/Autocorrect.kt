@@ -64,20 +64,48 @@ object Autocorrect {
         typed.indices.all { typed[it] == word[it] || Fold.char(typed[it]) == typed[it] }
 
     /**
-     * The most frequent word within the allowed edit distance (optimal string alignment: insert,
-     * delete, substitute, swap neighbours), if it is frequent enough and clearly ahead. Walks the
+     * Whether [typed] is one edit from a word autocorrect would correct it to on frequency alone
+     * (learning/R2): such a word is likely a typo, so it needs more uses to be learned.
+     */
+    fun nearCommon(dictionary: Dictionary, typed: String): Boolean {
+        if (typed.length < MIN_LETTERS_FOR_EDITS) return false
+        var found = false
+        within(dictionary, Fold.word(typed), SHORT_DISTANCE) { i, _ -> if (dictionary.frequency(i) >= MIN_FREQUENCY_ONE_EDIT) found = true }
+        return found
+    }
+
+    /** The most frequent word within the allowed edit distance, if it is frequent enough and clearly ahead. */
+    private fun nearest(dictionary: Dictionary, key: String): String? {
+        val max = if (key.length <= SHORT_WORD) SHORT_DISTANCE else LONG_DISTANCE
+        var best = Match()
+        var second = Match()
+        within(dictionary, key, max) { i, distance ->
+            val match = Match(i, distance, dictionary.frequency(i))
+            if (match.beats(best)) {
+                second = if (best.distance == match.distance) best else Match()
+                best = match
+            } else if (match.distance == best.distance && match.beats(second)) {
+                second = match
+            }
+        }
+        if (best.index < 0) return null
+        val minimum = if (best.distance <= SHORT_DISTANCE) MIN_FREQUENCY_ONE_EDIT else MIN_FREQUENCY_TWO_EDITS
+        val clear = second.index < 0 || best.frequency - second.frequency >= CLEAR_LEAD
+        return dictionary.word(best.index).takeIf { best.frequency >= minimum && clear }
+    }
+
+    /**
+     * Calls [found] with each non-offensive word within [max] edits of [key] (optimal string
+     * alignment: insert, delete, substitute, swap neighbours) and its distance. Walks the
      * dictionary in folded order, so neighbouring words share their prefix's rows, and skips every
      * word under a prefix that is already too far.
      */
-    private fun nearest(dictionary: Dictionary, key: String): String? {
-        val max = if (key.length <= SHORT_WORD) SHORT_DISTANCE else LONG_DISTANCE
+    private inline fun within(dictionary: Dictionary, key: String, max: Int, found: (index: Int, distance: Int) -> Unit) {
         val depth = key.length + max + 1
         val rows = Array(depth + 1) { IntArray(key.length + 1) }
         for (j in 0..key.length) rows[0][j] = j
         val path = CharArray(depth)
         var valid = 0
-        var best = Match()
-        var second = Match()
         var i = 0
         while (i < dictionary.size) {
             val length = dictionary.length(i)
@@ -99,21 +127,9 @@ object Autocorrect {
             }
             valid = length
             val distance = rows[length][key.length]
-            if (distance <= max && abs(length - key.length) <= max && !dictionary.isOffensive(i)) {
-                val match = Match(i, distance, dictionary.frequency(i))
-                if (match.beats(best)) {
-                    second = if (best.distance == match.distance) best else Match()
-                    best = match
-                } else if (match.distance == best.distance && match.beats(second)) {
-                    second = match
-                }
-            }
+            if (distance <= max && abs(length - key.length) <= max && !dictionary.isOffensive(i)) found(i, distance)
             i++
         }
-        if (best.index < 0) return null
-        val minimum = if (best.distance <= SHORT_DISTANCE) MIN_FREQUENCY_ONE_EDIT else MIN_FREQUENCY_TWO_EDITS
-        val clear = second.index < 0 || best.frequency - second.frequency >= CLEAR_LEAD
-        return dictionary.word(best.index).takeIf { best.frequency >= minimum && clear }
     }
 
     /** Fills row [d] for `path[d - 1]` against [key]; returns the row's smallest value. */

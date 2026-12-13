@@ -89,7 +89,7 @@ fun ValueListItem(
 }
 
 @Composable
-fun <T> SingleChoiceList(options: List<T>, selected: T, label: (T) -> String, onSelect: (T) -> Unit) {
+fun <T> SingleChoiceList(options: List<T>, selected: T, label: (T) -> String, onSelect: (T) -> Unit, hint: ((T) -> String)? = null) {
     Column(Modifier.selectableGroup()) {
         options.forEach { option ->
             Row(
@@ -101,7 +101,12 @@ fun <T> SingleChoiceList(options: List<T>, selected: T, label: (T) -> String, on
                         .selectable(selected = option == selected, role = Role.RadioButton, onClick = { onSelect(option) })
             ) {
                 RadioButton(selected = option == selected, onClick = null)
-                Text(label(option), modifier = Modifier.padding(start = Spacing.L.dp))
+                Column(Modifier.padding(start = Spacing.L.dp, top = Spacing.S.dp, bottom = Spacing.S.dp)) {
+                    Text(label(option))
+                    hint?.let {
+                        Text(it(option), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
             }
         }
     }
@@ -115,12 +120,14 @@ fun <T> SingleChoiceDialog(
     label: (T) -> String,
     dismissLabel: String,
     onSelect: (T) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    /** A line under each option saying what it does. */
+    hint: ((T) -> String)? = null
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
-        text = { SingleChoiceList(options, selected, label, onSelect) },
+        text = { SingleChoiceList(options, selected, label, onSelect, hint) },
         confirmButton = {},
         dismissButton = { TextButton(onClick = onDismiss) { Text(dismissLabel) } }
     )

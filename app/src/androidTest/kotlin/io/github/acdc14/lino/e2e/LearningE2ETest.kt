@@ -20,19 +20,23 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Learning on: a new word typed twice is suggested; in a password field nothing shows or is learned (013, learning/R3 AC2). */
+/**
+ * Automatic: a new word typed three times is suggested; in a password field nothing shows or is
+ * learned (learning/R3 AC2). Manual: a word added from the strip is suggested and listed (learning/R6 AC6).
+ */
 @RunWith(AndroidJUnit4::class)
 class LearningE2ETest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val device = UiDevice.getInstance(instrumentation)
     private val context = instrumentation.targetContext
     private val keyboard = KeyboardDriver(device, context)
+    private val settings = SettingsDriver(device, context)
     private val words = LearnedWordsDatabase.get(context).words()
 
     @After
     fun cleanUp() {
         words.deleteAll()
-        AppPrefs.of(context).putString(SettingsRepository.KEY_LEARN_WORDS, "false")
+        AppPrefs.of(context).putString(SettingsRepository.KEY_LEARNING, "off")
     }
 
     /** Waits for [condition], up to the driver's timeout: learning writes off the main thread. */
@@ -51,18 +55,18 @@ class LearningE2ETest {
         // Unbind the keyboard so the next one reads Spanish only and learning on.
         device.executeShellCommand("ime disable $LINO_ID")
         AppPrefs.of(context).putString(LinoInputMethodService.KEY_ENABLED, "es")
-        AppPrefs.of(context).putString(SettingsRepository.KEY_LEARN_WORDS, "true")
+        AppPrefs.of(context).putString(SettingsRepository.KEY_LEARNING, "automatic")
         keyboard.open()
 
         val space = keyboard.key(context.getString(R.string.KEY_SPACE))
         val letters = WORD.associateWith { keyboard.key(it.toString()) }
         // In a text field the word is learned and then suggested.
-        repeat(2) {
+        repeat(3) {
             keyboard.type(WORD)
             keyboard.tap(context.getString(R.string.KEY_SPACE))
         }
         keyboard.type("zor")
-        assertTrue("not learned in a text field", waitFor { words.find("es", WORD)?.count == 2 })
+        assertTrue("not learned in a text field", waitFor { words.find("es", WORD)?.count == 3 })
         assertNotNull(
             "learned word not suggested",
             device.wait(Until.findObject(By.desc(context.getString(R.string.SUGGESTION_LABEL, WORD))), KeyboardDriver.TIMEOUT_MS)
@@ -87,6 +91,31 @@ class LearningE2ETest {
         device.pressBack()
         device.waitForIdle()
         assertEquals(0, words.count())
+    }
+
+    @Test
+    fun manualAddFromStrip() {
+        words.deleteAll()
+        device.executeShellCommand("ime disable $LINO_ID")
+        AppPrefs.of(context).putString(LinoInputMethodService.KEY_ENABLED, "es")
+        AppPrefs.of(context).putString(SettingsRepository.KEY_LEARNING, "manual")
+        keyboard.open()
+
+        keyboard.type(WORD)
+        keyboard.tap(context.getString(R.string.A11Y_ADD_WORD, WORD))
+        assertTrue("not added", waitFor { words.find("es", WORD)?.count == 3 })
+        keyboard.waitKey(context.getString(R.string.A11Y_REMOVE_WORD, WORD), shown = true)
+        repeat(WORD.length) { keyboard.tap(context.getString(R.string.KEY_DELETE)) }
+        keyboard.type("zorb")
+        assertNotNull(
+            "added word not suggested",
+            device.wait(Until.findObject(By.desc(context.getString(R.string.SUGGESTION_LABEL, WORD))), KeyboardDriver.TIMEOUT_MS)
+        )
+        device.pressBack()
+
+        settings.open(settings.launcherIntent())
+        settings.tap(settings.string(R.string.SETTINGS_LEARNED_WORDS))
+        settings.waitText(WORD)
     }
 
     private companion object {

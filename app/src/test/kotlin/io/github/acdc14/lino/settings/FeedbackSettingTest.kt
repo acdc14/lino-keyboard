@@ -3,6 +3,9 @@ package io.github.acdc14.lino.settings
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -35,7 +38,7 @@ class FeedbackSettingTest {
         assertEquals(Intensity.STRONG, screen.settings.intensity)
 
         rule.onNodeWithText("Vibration").performClick()
-        rule.onNodeWithText("Off").performClick()
+        rule.onNode(hasText("Off") and hasAnyAncestor(isDialog())).performClick()
         rule.onNodeWithText("Vibration intensity").assertIsNotEnabled()
     }
 }

@@ -1,6 +1,7 @@
 package io.github.acdc14.lino.settings
 
 import io.github.acdc14.lino.ime.LongPressDelay
+import io.github.acdc14.lino.learning.LearningMode
 import io.github.acdc14.lino.prefs.PrefsStore
 import io.github.acdc14.lino.theme.RowPitch
 import io.github.acdc14.lino.theme.ThemeMode
@@ -64,7 +65,9 @@ class SettingsRepositoryTest {
         prefs.putString(SettingsRepository.KEY_LANGUAGES, "xx")
         prefs.putString(SettingsRepository.KEY_HEIGHT, "high")
         prefs.putString(SettingsRepository.KEY_SOUND, "off")
+        prefs.putString(SettingsRepository.KEY_LEARNING, "always")
         val loaded = repository().load()
+        assertEquals(LearningMode.OFF, loaded.learning)
         assertEquals(ThemeMode.SYSTEM, loaded.theme)
         // Dynamic isn't offered here (below API 31): Lino.
         assertEquals("lino", loaded.palette)

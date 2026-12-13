@@ -175,17 +175,17 @@ class AutocorrectTest {
 
     @Test
     fun `learned words are not corrected`() {
-        val store = FakeLearnedWords("teh" to 2, "Lino" to 2, "tem" to 1, language = "en")
+        val store = FakeLearnedWords("teh" to 5, "Lino" to 3, "tem" to 4, language = "en")
         val ime =
             harness("en") {
                 learnedStore = { store }
-                prefs.putString(SettingsRepository.KEY_LEARN_WORDS, "true")
+                prefs.putString(SettingsRepository.KEY_LEARNING, "automatic")
             }
         ime.word("teh")
         ime.tap(Key.Type.SHIFT)
         ime.word("lino")
         assertEquals("teh Lino ", ime.text)
-        // Stored once only is not learned yet: corrected as before.
+        // Stored but under its threshold (5: one edit from "ten" and "the") is not learned yet: corrected as before.
         ime.word("tem")
         assertEquals("teh Lino ten ", ime.text)
     }

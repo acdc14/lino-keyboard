@@ -10,7 +10,7 @@ import org.json.JSONException
 import org.json.JSONObject
 
 /**
- * Small local preferences (languages/R4), one JSON file: `{"version": 1, "values": {"key": "value"}}`.
+ * Small local preferences (languages/R4), one JSON file: `{"version": 2, "values": {"key": "value"}}`.
  * Read once, synchronously, when created; each change is written on [writer] with temp + rename,
  * and the last good file is kept as `<name>.bak`. A file that fails validation is replaced by its
  * `.bak`, else by defaults. Callers validate the values they read.
@@ -48,15 +48,34 @@ class PrefsStore(private val file: File, private val writer: Executor, private v
     }
 
     companion object {
-        const val VERSION = 1
+        const val VERSION = 2
+
+        /** The learning mode (learning/R1): `off`, `manual` or `automatic`. Version 1 had the switch [KEY_LEARN_WORDS]. */
+        const val KEY_LEARNING = "learning"
+        private const val KEY_LEARN_WORDS = "learn_words"
         private const val TAG = "LinoPrefs"
         private const val BAK = ".bak"
         private const val TMP = ".tmp"
         private const val KEY_VERSION = "version"
         private const val KEY_VALUES = "values"
 
-        /** Migrations from each older version to the next; none yet. */
-        private val MIGRATIONS = emptyMap<Int, (JSONObject) -> JSONObject>()
+        /** Migrations from each older version to the next; null rejects the file. */
+        private val MIGRATIONS =
+            mapOf<Int, (JSONObject) -> JSONObject?>(
+                // Only an explicit "true" opts in: nobody is opted in by the update (learning/R1).
+                1 to { json ->
+                    (json.opt(KEY_VALUES) as? JSONObject)?.let {
+                        learningMode(it)
+                        json
+                    }
+                }
+            )
+
+        private fun learningMode(values: JSONObject) {
+            val on = values.opt(KEY_LEARN_WORDS) == "true"
+            values.remove(KEY_LEARN_WORDS)
+            values.put(KEY_LEARNING, if (on) "automatic" else "off")
+        }
 
         /** The values in [file], or null when it is missing or fails validation. */
         internal fun read(file: File): MutableMap<String, String>? {

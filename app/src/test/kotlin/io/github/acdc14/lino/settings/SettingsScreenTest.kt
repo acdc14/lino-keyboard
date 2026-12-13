@@ -1,11 +1,16 @@
 package io.github.acdc14.lino.settings
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import io.github.acdc14.lino.learning.FakeLearnedWords
+import io.github.acdc14.lino.suggest.SuggestFixtures
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -28,5 +33,22 @@ class SettingsScreenTest {
         rule.onNodeWithText("Close").performClick()
         // Still scrolled down to the feedback section.
         rule.onNodeWithText("Key sound").assertIsDisplayed()
+    }
+
+    @Test
+    fun `learning mode choice`() {
+        val row = "Learn new words"
+        rule.onNodeWithText(row).performScrollTo()
+        rule.onNode(hasText(row) and hasText("Off")).assertIsDisplayed()
+        for ((label, manualAdd) in listOf("Manual" to true, "Automatic" to true, "Off" to false)) {
+            rule.onNodeWithText(row).performScrollTo().performClick()
+            // Each option says what it does.
+            rule.onNodeWithText("Only words you add from the suggestion bar.").assertIsDisplayed()
+            rule.onNode(hasText(label) and hasAnyAncestor(isDialog())).performClick()
+            rule.onNode(hasText(row) and hasText(label)).assertIsDisplayed()
+            // The keyboard applies it at its next show: adding by hand works unless Off (learning/R1, R6).
+            val ime = SuggestFixtures.harness { learnedStore = { FakeLearnedWords() } }
+            assertEquals(label, manualAdd, ime.service.suggestions.addable("zorblat"))
+        }
     }
 }

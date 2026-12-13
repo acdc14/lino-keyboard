@@ -5,7 +5,9 @@ import android.view.inputmethod.EditorInfo
 import io.github.acdc14.lino.ime.ImeHarness
 import io.github.acdc14.lino.layout.Key
 import io.github.acdc14.lino.settings.SettingsRepository
+import io.github.acdc14.lino.suggest.AddState
 import io.github.acdc14.lino.suggest.SuggestFixtures
+import io.github.acdc14.lino.suggest.SuggestFixtures.holdStripSlot
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -15,11 +17,25 @@ import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class LearningPolicyTest {
-    private fun harness(store: FakeLearnedWords, on: Boolean = true, info: EditorInfo = ImeHarness.textField()) =
-        SuggestFixtures.harness(info, "es") {
-            learnedStore = { store }
-            if (on) prefs.putString(SettingsRepository.KEY_LEARN_WORDS, "true")
-        }
+    private fun harness(
+        store: FakeLearnedWords,
+        mode: LearningMode? = LearningMode.AUTOMATIC,
+        info: EditorInfo = ImeHarness.textField(),
+        language: String = "es"
+    ) = SuggestFixtures.harness(info, language) {
+        learnedStore = { store }
+        mode?.let { prefs.putString(SettingsRepository.KEY_LEARNING, it.name.lowercase()) }
+    }
+
+    /** Types [word] and waits for its lookup, so the strip shows it. */
+    private fun ImeHarness.typed(word: String): List<String> {
+        type(word)
+        idle()
+        return frame.strip.slots
+    }
+
+    /** Deletes the current word key by key. */
+    private fun ImeHarness.clear(word: String) = repeat(word.length) { tap(Key.Type.DELETE) }
 
     /** Types [word] and a space, then a letter it deletes: that next action shows the word wasn't undone. */
     private fun ImeHarness.commit(word: String, capitalized: Boolean = false) {
@@ -34,17 +50,29 @@ class LearningPolicyTest {
     @Test
     fun `off by default learns nothing`() {
         val store = FakeLearnedWords()
-        val ime = harness(store, on = false)
-        ime.commit("zorblat")
-        ime.commit("zorblat")
+        val ime = harness(store, mode = null)
+        repeat(3) { ime.commit("zorblat") }
         assertTrue(store.rows.isEmpty())
         // Turned off with words stored: they are kept but not suggested (learning/R1).
         val kept = FakeLearnedWords("zorblat" to 5)
-        val off = harness(kept, on = false)
-        off.type("zor")
-        off.idle()
-        assertEquals(listOf("zor", "", ""), off.frame.strip.slots)
+        val off = harness(kept, mode = LearningMode.OFF)
+        assertEquals(listOf("zor", "", ""), off.typed("zor"))
         assertEquals(5, kept.count("zorblat"))
+    }
+
+    @Test
+    fun `manual mode learns only by hand`() {
+        val store = FakeLearnedWords()
+        val ime = harness(store, mode = LearningMode.MANUAL)
+        repeat(3) { ime.commit("zorblat") }
+        assertTrue(store.rows.isEmpty())
+        // Stored words at their threshold are suggested; typing them doesn't count (learning/R1).
+        val kept = FakeLearnedWords("Lino" to 3)
+        val manual = harness(kept, mode = LearningMode.MANUAL)
+        assertEquals("Lino", manual.typed("li")[1])
+        manual.clear("li")
+        manual.commit("lino")
+        assertEquals(3, kept.count("Lino"))
     }
 
     @Test
@@ -52,27 +80,44 @@ class LearningPolicyTest {
         val store = FakeLearnedWords()
         val ime = harness(store)
         ime.commit("lino", capitalized = true)
-        assertEquals(1, store.count("Lino"))
-        // Once is not enough to suggest it.
-        ime.tap(Key.Type.SHIFT)
-        ime.type("li")
-        ime.idle()
-        assertEquals(listOf("Li", "", ""), ime.frame.strip.slots)
-        ime.tap(Key.Type.DELETE)
-        ime.tap(Key.Type.DELETE)
         ime.commit("lino", capitalized = true)
         assertEquals(2, store.count("Lino"))
+        // Twice is not enough to suggest it.
         ime.tap(Key.Type.SHIFT)
-        ime.type("li")
-        ime.idle()
-        assertEquals("Lino", ime.frame.strip.slots[1])
+        assertEquals(listOf("Li", "", ""), ime.typed("li"))
+        ime.clear("li")
+        ime.commit("lino", capitalized = true)
+        assertEquals(3, store.count("Lino"))
+        ime.tap(Key.Type.SHIFT)
+        assertEquals("Lino", ime.typed("li")[1])
         // Lowercase typing counts towards the stored form; dictionary words are never stored.
-        ime.tap(Key.Type.DELETE)
-        ime.tap(Key.Type.DELETE)
+        ime.clear("li")
         ime.commit("lino")
         ime.commit("casa")
-        assertEquals(3, store.count("Lino"))
+        assertEquals(4, store.count("Lino"))
         assertEquals(listOf("Lino"), store.rows.map { it.word })
+    }
+
+    @Test
+    fun `near typos need more uses`() {
+        // "beautifol" is one edit from "beautiful" (frequency 129): it needs 5 uses (learning/R2).
+        // No dictionary word starts with "beautifo", so only the threshold keeps it out of the strip.
+        val store = FakeLearnedWords(language = "en")
+        val ime = harness(store, language = "en")
+        repeat(3) { ime.commit("beautifol") }
+        assertEquals(listOf("beautifo", "", ""), ime.typed("beautifo"))
+        ime.clear("beautifo")
+        ime.commit("beautifol")
+        assertEquals(4, store.count("beautifol"))
+        assertEquals(listOf("beautifo", "", ""), ime.typed("beautifo"))
+        ime.clear("beautifo")
+        ime.commit("beautifol")
+        assertEquals("beautifol", ime.typed("beautifo")[1])
+        // A word near no common one needs 3.
+        val far = FakeLearnedWords()
+        val es = harness(far)
+        repeat(3) { es.commit("zorblat") }
+        assertEquals("zorblat", es.typed("zor")[1])
     }
 
     @Test
@@ -153,5 +198,43 @@ class LearningPolicyTest {
             ime.commit("zorblat")
             assertTrue(name, store.rows.isEmpty())
         }
+    }
+
+    @Test
+    fun `manual add follows field policy and word rules`() {
+        // Off: no icon, and a long-press stores nothing.
+        val store = FakeLearnedWords()
+        val off = harness(store, mode = LearningMode.OFF)
+        off.typed("zorblat")
+        assertEquals(AddState.NONE, off.frame.strip.addState)
+        off.holdStripSlot(0)
+        assertTrue(store.rows.isEmpty())
+        // Fields where learning is off (password fields show no strip at all).
+        val fields =
+            listOf(
+                EditorInfo().apply { inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS },
+                EditorInfo().apply { inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI },
+                ImeHarness.textField().apply { imeOptions = EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING }
+            )
+        for (info in fields) {
+            val ime = harness(store, mode = LearningMode.MANUAL, info = info)
+            ime.typed("zorblat")
+            assertEquals(AddState.NONE, ime.frame.strip.addState)
+            ime.holdStripSlot(0)
+            assertTrue(store.rows.isEmpty())
+        }
+        // A dictionary word (any case or accents), a word already suggested, and non-words.
+        val kept = FakeLearnedWords("zorblat" to 3)
+        val manual = harness(kept, mode = LearningMode.MANUAL)
+        for (word in listOf("casa", "cancion", "zorblat")) {
+            manual.typed(word)
+            assertEquals(word, AddState.NONE, manual.frame.strip.addState)
+            manual.holdStripSlot(0)
+            manual.clear(word)
+        }
+        assertEquals(listOf("zorblat" to 3), kept.rows.map { it.word to it.count })
+        assertFalse(manual.service.suggestions.addable("abc123"))
+        assertFalse(manual.service.suggestions.addable("q".repeat(LearningPolicy.MAX_LETTERS + 1)))
+        assertTrue(manual.service.suggestions.addable("blorf"))
     }
 }

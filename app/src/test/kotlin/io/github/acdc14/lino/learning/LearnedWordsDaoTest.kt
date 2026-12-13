@@ -38,6 +38,22 @@ class LearnedWordsDaoTest {
     }
 
     @Test
+    fun `expires single use words`() {
+        val day = LearningPolicy.DAY_MS
+        val repository = RoomLearnedWords(database().words())
+        repository.put(LearnedWord("zorb", "es", 1, 0))
+        repository.put(LearnedWord("blorf", "es", 1, 2 * day))
+        repository.put(LearnedWord("glimp", "es", 2, 0))
+        repository.put(LearnedWord("added", "en", 3, 0))
+        // Day 31: "zorb" was last used 31 days ago, "blorf" 29.
+        val now = 31 * day
+        assertEquals(1, repository.expire(now - LearningPolicy.EXPIRY_DAYS * day))
+        assertEquals(listOf("added", "blorf", "glimp"), repository.words())
+        // Idempotent.
+        assertEquals(0, repository.expire(now - LearningPolicy.EXPIRY_DAYS * day))
+    }
+
+    @Test
     fun `pages without repeat or skip`() {
         val dao = database().words()
         val repository = RoomLearnedWords(dao)

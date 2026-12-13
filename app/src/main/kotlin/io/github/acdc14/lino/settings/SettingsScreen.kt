@@ -45,6 +45,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import io.github.acdc14.lino.R
 import io.github.acdc14.lino.ime.LongPressDelay
+import io.github.acdc14.lino.learning.LearningMode
 import io.github.acdc14.lino.theme.Icon as LinoIcon
 import io.github.acdc14.lino.theme.IconSize
 import io.github.acdc14.lino.theme.RowPitch
@@ -69,7 +70,7 @@ data class SettingsCatalog(val languages: List<LanguageOption>, val palettes: Li
 
 private enum class Page { MAIN, LANGUAGES, PALETTES, LEARNED, NOTICES }
 
-private enum class Choice { THEME, HEIGHT, LONG_PRESS, SOUND, VIBRATION, INTENSITY }
+private enum class Choice { THEME, HEIGHT, LONG_PRESS, SOUND, VIBRATION, INTENSITY, LEARNING }
 
 /**
  * The settings (settings/R1): one scrolling main page and its sub-pages. Which page and dialog are
@@ -206,12 +207,7 @@ private fun MainSections(
     )
 
     SectionHeader(stringResource(R.string.SETTINGS_PRIVACY))
-    SwitchListItem(
-        stringResource(R.string.SETTINGS_LEARN_WORDS),
-        settings.learnWords,
-        { onChange(settings.copy(learnWords = it)) },
-        summary = stringResource(R.string.SETTINGS_LEARN_WORDS_HINT)
-    )
+    ValueListItem(stringResource(R.string.SETTINGS_LEARN_WORDS), learningLabel(settings.learning), onClick = { choose(Choice.LEARNING) })
     if (learnedWords) {
         ValueListItem(
             title = stringResource(R.string.SETTINGS_LEARNED_WORDS),
@@ -348,12 +344,20 @@ private fun ChoiceDialog(choice: Choice, settings: Settings, onChange: (Settings
     val dismiss = stringResource(R.string.ACTION_CLOSE)
 
     @Composable
-    fun <T> dialog(title: Int, options: List<T>, selected: T, label: @Composable (T) -> String, update: (T) -> Settings) {
+    fun <T> dialog(
+        title: Int,
+        options: List<T>,
+        selected: T,
+        label: @Composable (T) -> String,
+        hint: (@Composable (T) -> String)? = null,
+        update: (T) -> Settings
+    ) {
         val labels = options.associateWith { label(it) }
+        val hints = hint?.let { h -> options.associateWith { h(it) } }
         SingleChoiceDialog(stringResource(title), options, selected, { labels.getValue(it) }, dismiss, onSelect = {
             onChange(update(it))
             close()
-        }, onDismiss = close)
+        }, onDismiss = close, hint = hints?.let { it::getValue })
     }
     when (choice) {
         Choice.THEME -> dialog(R.string.SETTINGS_THEME, ThemeMode.entries, settings.theme, { themeLabel(it) }) { settings.copy(theme = it) }
@@ -382,6 +386,12 @@ private fun ChoiceDialog(choice: Choice, settings: Settings, onChange: (Settings
             dialog(R.string.SETTINGS_INTENSITY, Intensity.entries, settings.intensity, {
                 intensityLabel(it)
             }) { settings.copy(intensity = it) }
+        }
+
+        Choice.LEARNING -> {
+            dialog(R.string.SETTINGS_LEARN_WORDS, LearningMode.entries, settings.learning, { learningLabel(it) }, { learningHint(it) }) {
+                settings.copy(learning = it)
+            }
         }
     }
 }
@@ -419,6 +429,24 @@ internal fun PageScaffold(
         content = content
     )
 }
+
+@Composable
+private fun learningLabel(mode: LearningMode) = stringResource(
+    when (mode) {
+        LearningMode.OFF -> R.string.LEARNING_OFF
+        LearningMode.MANUAL -> R.string.LEARNING_MANUAL
+        LearningMode.AUTOMATIC -> R.string.LEARNING_AUTOMATIC
+    }
+)
+
+@Composable
+private fun learningHint(mode: LearningMode) = stringResource(
+    when (mode) {
+        LearningMode.OFF -> R.string.LEARNING_OFF_HINT
+        LearningMode.MANUAL -> R.string.LEARNING_MANUAL_HINT
+        LearningMode.AUTOMATIC -> R.string.LEARNING_AUTOMATIC_HINT
+    }
+)
 
 @Composable
 private fun themeLabel(mode: ThemeMode) = stringResource(

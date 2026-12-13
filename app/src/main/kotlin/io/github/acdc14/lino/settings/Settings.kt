@@ -1,6 +1,7 @@
 package io.github.acdc14.lino.settings
 
 import io.github.acdc14.lino.ime.LongPressDelay
+import io.github.acdc14.lino.learning.LearningMode
 import io.github.acdc14.lino.theme.Palette
 import io.github.acdc14.lino.theme.RowPitch
 import io.github.acdc14.lino.theme.ThemeMode
@@ -30,7 +31,7 @@ data class Settings(
     val height: RowPitch = RowPitch.NORMAL,
     val longPressDelay: LongPressDelay = LongPressDelay.NORMAL,
     /** Off by default: nothing is learned until the user opts in (learning/R1). */
-    val learnWords: Boolean = false
+    val learning: LearningMode = LearningMode.OFF
 ) {
     init {
         require(languages.isNotEmpty()) { "no enabled language" }

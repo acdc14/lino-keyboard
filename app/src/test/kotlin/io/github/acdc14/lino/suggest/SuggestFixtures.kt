@@ -6,6 +6,7 @@ import io.github.acdc14.lino.dictionary.DictionaryBuilder
 import io.github.acdc14.lino.dictionary.DictionaryBuilder.Entry
 import io.github.acdc14.lino.ime.ImeHarness
 import io.github.acdc14.lino.ime.LinoInputMethodService
+import io.github.acdc14.lino.ime.LongPressDelay
 import java.util.concurrent.Executor
 
 /** Small Spanish and English dictionaries, loaded and looked up synchronously; results arrive on the next [ImeHarness.idle]. */
@@ -32,7 +33,8 @@ object SuggestFixtures {
                 Entry("ten", 145, false),
                 Entry("tea", 121, false),
                 Entry("then", 169, false),
-                Entry("beautiful", 129, false)
+                Entry("beautiful", 129, false),
+                Entry("linux", 120, false)
             ),
             Dictionary.BUDGET_BYTES
         )
@@ -42,6 +44,20 @@ object SuggestFixtures {
     /** [language]'s fixture dictionary, loaded. */
     fun dictionary(language: String): Dictionary =
         (Dictionary.read(dictionaries[language], language) as Dictionary.Result.Loaded).dictionary
+
+    /** Taps strip slot [i] through the frame, so the touch must reach the strip under the keyboard's popup band. */
+    fun ImeHarness.tapStripSlot(i: Int) {
+        val slot = frame.strip.slot(i)
+        tapIn(frame, frame.strip.left + slot.centerX(), frame.strip.top + slot.centerY())
+    }
+
+    /** Long-presses strip slot [i]: held past the long-press delay. */
+    fun ImeHarness.holdStripSlot(i: Int) {
+        val slot = frame.strip.slot(i)
+        holdIn(frame, frame.strip.left + slot.centerX(), frame.strip.top + slot.centerY(), LongPressDelay.LONG.ms + HOLD_MARGIN_MS)
+    }
+
+    private const val HOLD_MARGIN_MS = 50L
 
     /** A harness typing in [language]; [configure] runs before the first show. */
     fun harness(info: EditorInfo = ImeHarness.textField(), language: String = "es", configure: LinoInputMethodService.() -> Unit = {}) =

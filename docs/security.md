@@ -20,7 +20,8 @@
 - Only normal permissions: `VIBRATE` (008, the vibration "on" setting); no runtime permissions.
 - The settings screen is the only exported activity (launcher and system keyboard settings); it takes no input from intents.
 - Typed text is never persisted or logged; only learned words, opt-in.
-- No learning or suggestions stored in password fields or when `IME_FLAG_NO_PERSONALIZED_LEARNING` is set; no learning in email or URL fields, and words with digits are never learned (013).
+- No learning or suggestions stored in password fields or when `IME_FLAG_NO_PERSONALIZED_LEARNING` is set; no learning in email or URL fields, and words with digits are never learned (013). Adding a word by hand from the strip follows the same field policy and word rules (026).
+- Learning is Off by default; the prefs migration maps only an explicit `learn_words` "true" to Automatic, so nobody is opted in by an update (026).
 - App data excluded from system and device-transfer backups.
 - Release builds minified (R8), not debuggable, no debug tooling.
 
@@ -30,7 +31,7 @@ Privacy baseline: GDPR.
 
 | Data | Why | Who can see it | Retention |
 |---|---|---|---|
-| Learned words (opt-in): word, language, use count, last use | Better suggestions | Only the user, on the device (Room database, no backup); export only to a file the user picks | Until the user deletes them (in settings) or uninstalls; turning learning off keeps them until deleted |
+| Learned words (opt-in): word, language, use count, last use | Better suggestions | Entered by typing (Automatic) or by hand from the strip (Manual and Automatic); only the user, on the device (Room database, no backup); export only to a file the user picks | Until the user deletes them (in settings) or uninstalls; words used once are deleted after 30 days without use (daily, off the main thread, no words logged); turning learning off keeps them until deleted |
 | Recent emoji (last 30) | Emoji panel recents tab (009); not recorded in incognito or password fields; emoji searches are never stored | Only the user, on the device (prefs store, no backup) | Rolling, last 30; clearable in the panel |
 | Settings | Preferences | Only the user, on the device | Until uninstall |
 

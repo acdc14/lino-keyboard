@@ -54,6 +54,13 @@ abstract class LearnedWordsDao {
     @Query("DELETE FROM learned_words")
     abstract fun deleteAll()
 
+    @Query("DELETE FROM learned_words WHERE language = :language AND word = :word")
+    abstract fun remove(language: String, word: String)
+
+    /** Words used once, last before [cutoff]: likely typos (learning/R7). */
+    @Query("DELETE FROM learned_words WHERE count = 1 AND last_used < :cutoff")
+    abstract fun expire(cutoff: Long): Int
+
     @Query("SELECT DISTINCT word FROM learned_words ORDER BY word COLLATE NOCASE, word")
     abstract fun words(): List<String>
 }

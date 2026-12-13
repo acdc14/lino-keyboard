@@ -40,6 +40,7 @@ import io.github.acdc14.lino.layout.Layout
 import io.github.acdc14.lino.layout.LayoutRepository
 import io.github.acdc14.lino.learning.LearnedStore
 import io.github.acdc14.lino.learning.LearnedWordsDatabase
+import io.github.acdc14.lino.learning.LearningMode
 import io.github.acdc14.lino.learning.RoomLearnedWords
 import io.github.acdc14.lino.prefs.AppPrefs
 import io.github.acdc14.lino.settings.AndroidSettings
@@ -47,6 +48,7 @@ import io.github.acdc14.lino.settings.Intensity
 import io.github.acdc14.lino.settings.Override
 import io.github.acdc14.lino.settings.Settings as UserSettings
 import io.github.acdc14.lino.settings.SettingsRepository
+import io.github.acdc14.lino.suggest.AddState
 import io.github.acdc14.lino.suggest.SuggestionEngine
 import io.github.acdc14.lino.suggest.Words
 import io.github.acdc14.lino.theme.AndroidTheme
@@ -149,6 +151,9 @@ class LinoInputMethodService : InputMethodService() {
      */
     private var toLearn: String? = null
 
+    /** The current word, while it is the one just added by hand: the strip shows its check (learning/R6). */
+    private var added: String? = null
+
     private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
 
     /** The word being typed, as composing text (suggestions/R7). */
@@ -215,6 +220,9 @@ class LinoInputMethodService : InputMethodService() {
         f.strip.apply {
             onPick = ::pickSuggestion
             onPress = { feedback.press(PANEL_KEY) }
+            onAdd = ::addWord
+            onRemove = ::removeWord
+            onLongPressTyped = { if (added == word.word) removeWord() else addWord() }
         }
         f.search.apply {
             onEmoji = ::commitEmoji
@@ -264,7 +272,9 @@ class LinoInputMethodService : InputMethodService() {
         val user = settings.load().also { current = it }
         if (user.languages != languages.enabled) activeLanguage = buildLanguages(user.languages)
         suggestions.setLanguage(languages.current)
-        suggestions.setLearning(user.learnWords)
+        suggestions.expire()
+        suggestions.setLearning(user.learning)
+        frame?.strip?.longPressDelay = user.longPressDelay.ms
         applyFeedback(user)
         val config = resources.configuration
         // Before the layout, so the keyboard is placed once, globe shown or hidden.
@@ -696,7 +706,7 @@ class LinoInputMethodService : InputMethodService() {
 
     /** Keeps [typed] to learn at the next action, where the user and the field allow it (learning/R1, R3). */
     private fun learnLater(typed: String) {
-        toLearn = typed.takeIf { it.isNotEmpty() && current?.learnWords == true && field.policy.learning && composes() }
+        toLearn = typed.takeIf { it.isNotEmpty() && current?.learning == LearningMode.AUTOMATIC && field.policy.learning && composes() }
     }
 
     private fun learnPending() {
@@ -711,11 +721,43 @@ class LinoInputMethodService : InputMethodService() {
     private fun onWordChanged(current: String) {
         val strip = frame?.strip
         pending = null
+        if (current != added) added = null
         if (current.isEmpty()) strip?.show("", emptyList())
         suggestions.lookup(current, corrects(current)) { candidates, correction ->
             pending = correction?.let { current to it }
-            strip?.show(current, candidates, correction)
+            strip?.show(current, candidates, correction, addState(current))
         }
+    }
+
+    /** Whether [typed] can be added by hand here, or was just added (learning/R6); the field policy as for learning (learning/R3). */
+    private fun addState(typed: String): AddState = when {
+        typed.isEmpty() -> AddState.NONE
+        typed == added -> AddState.ADDED
+        canAdd(typed) -> AddState.ADDABLE
+        else -> AddState.NONE
+    }
+
+    private fun canAdd(typed: String): Boolean =
+        current?.learning?.usesWords == true && field.policy.learning && composes() && suggestions.addable(typed)
+
+    /** Adds the current word to the learned words by hand (learning/R6); TalkBack hears it. */
+    private fun addWord() {
+        val typed = word.word
+        if (!canAdd(typed)) return
+        suggestions.add(typed)
+        added = typed
+        announce(getString(R.string.A11Y_WORD_ADDED, typed))
+        onWordChanged(typed)
+    }
+
+    /** Undoes the add of the current word (learning/R6). */
+    private fun removeWord() {
+        val typed = word.word
+        if (added != typed) return
+        suggestions.undoAdd(typed)
+        added = null
+        announce(getString(R.string.A11Y_WORD_REMOVED, typed))
+        onWordChanged(typed)
     }
 
     /** A strip slot was tapped: its word and a space replace the current word (suggestions/R5). */

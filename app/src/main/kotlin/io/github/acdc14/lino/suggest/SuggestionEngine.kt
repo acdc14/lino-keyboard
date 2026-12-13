@@ -4,14 +4,16 @@ import io.github.acdc14.lino.autocorrect.Autocorrect
 import io.github.acdc14.lino.dictionary.Dictionary
 import io.github.acdc14.lino.learning.LearnedIndex
 import io.github.acdc14.lino.learning.LearnedStore
+import io.github.acdc14.lino.learning.LearnedWord
+import io.github.acdc14.lino.learning.LearningMode
 import io.github.acdc14.lino.learning.LearningPolicy
 import java.util.concurrent.Executor
 
 /**
  * Completions for the word being typed (suggestions/R3, R4, R6). Loading and lookups run on
  * [background]; results come back through [deliver] (the main thread), and a result for a word
- * that is no longer the latest request is dropped. Words are never logged; only [learn] stores
- * one, in [store], while learning is on (learning/R2).
+ * that is no longer the latest request is dropped. Words are never logged; only [learn] (in
+ * Automatic) and [add] (Manual or Automatic) store one, in [store] (learning/R1, R2, R6).
  */
 class SuggestionEngine(
     private val source: (String) -> ByteArray?,
@@ -33,7 +35,17 @@ class SuggestionEngine(
     private var latest = 0L
 
     @Volatile
-    private var learning = false
+    private var mode = LearningMode.OFF
+
+    /** The last word added by hand and the row it replaced, for its undo (learning/R6). Background thread only. */
+    private var added: Added? = null
+
+    /** Whether a word is one edit from a common word of [nearLanguage]'s dictionary, kept across reloads. Background thread only. */
+    private val nearCache = HashMap<String, Boolean>()
+    private var nearLanguage: String? = null
+
+    /** When the last expiry ran (learning/R7). Background thread only. */
+    private var expired: Long? = null
 
     /** The active language's learned words, empty while learning is off (learning/R1). */
     @Volatile
@@ -59,36 +71,106 @@ class SuggestionEngine(
     }
 
     /**
-     * Turns learning on or off (learning/R1). On, the learned words are read again off the main
-     * thread, so deletions made in settings apply from the next show; off, they are not used.
+     * Sets the learning mode (learning/R1). Manual or Automatic: the learned words are read again
+     * off the main thread, so deletions made in settings apply from the next show; Off: they are
+     * not used.
      */
-    fun setLearning(on: Boolean) {
-        learning = on
-        if (!on) learned = LearnedIndex.EMPTY
+    fun setLearning(mode: LearningMode) {
+        this.mode = mode
+        if (!mode.usesWords) learned = LearnedIndex.EMPTY
         val language = wanted ?: return
-        if (on) background.execute { reloadLearned(language) }
+        if (mode.usesWords) background.execute { reloadLearned(language) }
     }
 
     /**
-     * One committed use of [word] (learning/R2): stored unless the dictionary knows it or it isn't
-     * a word. The caller has checked the field allows learning (learning/R3).
+     * One committed use of [word] (learning/R2), in Automatic only: stored unless the dictionary
+     * knows it or it isn't a word. The caller has checked the field allows learning (learning/R3).
      */
     fun learn(word: String) {
-        if (!learning || store == null) return
+        if (mode != LearningMode.AUTOMATIC || store == null) return
         // The language it was typed in, even if a switch comes before the task runs.
         val loaded = dictionary ?: return
         background.execute {
-            if (!learning || !LearningPolicy.accepts(word) || !loaded.exactRange(word).isEmpty()) return@execute
+            if (mode != LearningMode.AUTOMATIC || !LearningPolicy.accepts(word) || !loaded.exactRange(word).isEmpty()) return@execute
             val form = learned.takeIf { wanted == loaded.language }?.form(word) ?: word
             val count = guarded { store.learn(loaded.language, form, clock()) } ?: return@execute
-            if (learning && wanted == loaded.language) learned = learned.with(form, count)
+            if (mode.usesWords && wanted == loaded.language) learned = learned.with(form, count)
+        }
+    }
+
+    /**
+     * Whether [word] can be added by hand (learning/R6): Manual or Automatic, a word by R2's rules,
+     * unknown to the dictionary (any case or accents) and not suggested yet. The caller checks the field.
+     */
+    fun addable(word: String): Boolean {
+        val loaded = dictionary ?: return false
+        return mode.usesWords && store != null && LearningPolicy.accepts(word) && loaded.exactRange(word).isEmpty() &&
+            !learned.isLearned(word)
+    }
+
+    /** Adds [word] by hand (learning/R6): stored with the uses its threshold needs, so it is suggested at once. */
+    fun add(word: String) {
+        if (!addable(word)) return
+        val loaded = dictionary ?: return
+        background.execute {
+            val language = loaded.language
+            if (!mode.usesWords || wanted != language) return@execute
+            val form = learned.form(word) ?: word
+            guarded {
+                val before = store?.find(language, form)
+                val count = maxOf(before?.count ?: 0, LearningPolicy.threshold(near(loaded)(form)))
+                store?.put(LearnedWord(form, language, count, clock()))
+                added = Added(language, form, before)
+                if (mode.usesWords && wanted == language) learned = learned.with(form, count)
+            }
+        }
+    }
+
+    /** Undoes the last [add] of [word]: its previous row comes back, or it is removed (learning/R6). */
+    fun undoAdd(word: String) {
+        background.execute {
+            val last = added?.takeIf { it.word.equals(word, ignoreCase = true) } ?: return@execute
+            added = null
+            guarded {
+                val before = last.before
+                if (before != null) store?.put(before) else store?.remove(last.language, last.word)
+                if (mode.usesWords && wanted == last.language) {
+                    learned = if (before != null) learned.with(before.word, before.count) else learned.without(last.word)
+                }
+            }
+        }
+    }
+
+    /**
+     * Deletes single-use words unused for [LearningPolicy.EXPIRY_DAYS] (learning/R7), off the main
+     * thread and at most once a day, in every mode.
+     */
+    fun expire() {
+        val s = store ?: return
+        background.execute {
+            val now = clock()
+            val last = expired
+            if (last != null && now - last < LearningPolicy.DAY_MS) return@execute
+            expired = now
+            guarded { s.expire(now - LearningPolicy.EXPIRY_DAYS * LearningPolicy.DAY_MS) }
         }
     }
 
     private fun reloadLearned(language: String) {
-        if (!learning || store == null || wanted != language) return
+        if (!mode.usesWords || store == null || wanted != language) return
         val counts = guarded { store.counts(language) } ?: return
-        if (learning && wanted == language) learned = LearnedIndex(counts)
+        val loaded = dictionary?.takeIf { it.language == language }
+        if (mode.usesWords && wanted == language) learned = LearnedIndex(counts, near(loaded))
+    }
+
+    /** Nearness in [loaded]'s language, each word computed once (learning/R2): a reload on every show asks again for the same words. */
+    private fun near(loaded: Dictionary?): (String) -> Boolean {
+        if (loaded == null) return { false }
+        if (nearLanguage != loaded.language) {
+            nearCache.clear()
+            nearLanguage = loaded.language
+        }
+        return { word -> nearCache.getOrPut(word) { Autocorrect.nearCommon(loaded, word) } }
     }
 
     /** Store errors (Room, SQLite) never reach the keyboard: they are reported and the call is skipped. */
@@ -122,6 +204,8 @@ class SuggestionEngine(
             deliver.execute { if (id == latest) callback(candidates, correction) }
         }
     }
+
+    private class Added(val language: String, val word: String, val before: LearnedWord?)
 
     companion object {
         const val MAX_CANDIDATES = 3

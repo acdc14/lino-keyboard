@@ -4,6 +4,8 @@ import io.github.acdc14.lino.dictionary.Dictionary
 import io.github.acdc14.lino.dictionary.DictionaryBuilder
 import io.github.acdc14.lino.dictionary.DictionaryBuilder.Entry
 import io.github.acdc14.lino.ime.ImeHarness
+import io.github.acdc14.lino.learning.FakeLearnedWords
+import io.github.acdc14.lino.learning.LearningPolicy
 import java.io.File
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executor
@@ -155,6 +157,30 @@ class SuggestionEngineTest {
         assertTrue(done.await(WAIT_S, TimeUnit.SECONDS))
         assertNotEquals(Thread.currentThread(), deliveredFrom)
         worker.shutdown()
+    }
+
+    @Test
+    fun `expiry runs off main thread once a day`() {
+        val background = Queue()
+        val store = FakeLearnedWords("zorb" to 1)
+        val day = LearningPolicy.DAY_MS
+        var now = 31 * day
+        val engine = SuggestionEngine({ sources[it] }, background, Runnable::run, store = store, clock = { now })
+        engine.expire()
+        // Asked for, not run on the caller's thread.
+        assertEquals(0, store.expiries)
+        background.runAll()
+        assertEquals(1, store.expiries)
+        assertTrue(store.rows.isEmpty())
+        // Again the same day: no query.
+        now += day / 2
+        engine.expire()
+        background.runAll()
+        assertEquals(1, store.expiries)
+        now += day
+        engine.expire()
+        background.runAll()
+        assertEquals(2, store.expiries)
     }
 
     private companion object {

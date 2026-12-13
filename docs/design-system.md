@@ -84,7 +84,7 @@ Keyboard (Canvas, `KeyboardPainter` + `PaintSet`; paints rebuilt only when the t
 - Key press popup: popup surface above the key, 1.25× key width, popup label; appears in the same frame, no enter animation. Dark mode adds a 1 dp outline (secondary text at 45 % alpha) so popups stand apart from key plates of a similar shade; the long-press popup too.
 - Long-press popup: row of alternatives on popup surface; selected item = accent fill with on-accent label.
 - Suggestion item: normal (text), pressed (key pressed fill), highlighted (bold + accent underline, from 012: the word autocorrect would apply); dividers in secondary text.
-- Suggestion strip (011): 48 dp band right above the keys, keyboard background with weave; three equal slots (typed word, best, second), centered strip text ending in an ellipsis when long; the two dividers show whenever a slot has a word. Hidden in fields without suggestions (the keyboard is shorter); blank above the emoji panel so the height doesn't jump; replaced by the search bar while searching emoji. The top row's press popups draw over it.
+- Suggestion strip (011): 48 dp band right above the keys, keyboard background with weave; three equal slots (typed word, best, second), centered strip text ending in an ellipsis when long; the two dividers show whenever a slot has a word. Hidden in fields without suggestions (the keyboard is shorter); blank above the emoji panel so the height doesn't jump; replaced by the search bar while searching emoji. The top row's press popups draw over it. Manual add (026): an addable typed word with no candidates shows the add icon (24 dp, `text`) in the center slot, the whole slot its target; long-pressing the typed word's slot (long-press delay setting) adds it as well; once added, the center slot shows the check until the word ends, and tapping it (or long-pressing again) undoes the add.
 - Number row strip (025): the digits above the letters on one full-width band (number row color, no weave) from the keyboard's top to the row's bottom; digits have no plate, number row label in text color; pressed = rounded fill (key radius) in number row pressed. Same row pitch and hit areas as the letters; only on the letters page.
 - Emoji cell: normal, pressed (key pressed fill).
 - Panel tab: selected (text + accent underline), unselected (secondary text).
@@ -92,7 +92,7 @@ Keyboard (Canvas, `KeyboardPainter` + `PaintSet`; paints rebuilt only when the t
 
 Emoji (009, `emoji/`): the emoji key in the letters' bottom row (`mood` icon, function key). The panel takes the keys' place at their height: a 48 dp tab row (one emoji per category, panel tab states), a grid of emoji cells at least 48 dp wide and 48 dp tall (7 columns at 360 dp) scrolling through every group, and a 48 dp bar with ABC, search and delete icons on function plates, plus "Clear"/"Undo" text on the recents tab. Empty recents show hint text. Search: a bar above the letters with ABC and a query field (key plate, hint or text, accent caret), and one sideways-scrolling row of 48 dp results or "No emoji found".
 
-Settings (Compose M3, `SettingsComponents.kt`): section header (title small, accent), list item with switch (whole row toggles), value list item (summary row opening a picker; disabled rows dimmed to 38 % and not tappable), single-choice dialog (radio rows ≥ 48 dp), palette swatch (keyboard-background ring + accent dot; selected shows a check mark; 48 dp target; the drawing alone, `Swatch`, leads rows that carry the name and the target).
+Settings (Compose M3, `SettingsComponents.kt`): section header (title small, accent), list item with switch (whole row toggles), value list item (summary row opening a picker; disabled rows dimmed to 38 % and not tappable), single-choice dialog (radio rows ≥ 48 dp; an option can carry a hint line in body medium, on surface variant), palette swatch (keyboard-background ring + accent dot; selected shows a check mark; 48 dp target; the drawing alone, `Swatch`, leads rows that carry the name and the target).
 
 Settings screens (008, `settings/SettingsScreen.kt`): one scrolling main page with sections Setup (card, only when Lino isn't enabled or in use), Languages, Appearance, Typing, Sound and vibration, Privacy, About; sub-pages (languages, palettes, learned words, open-source notices) with a top app bar and a back arrow; single choices in dialogs. Option sets that grow (languages, palettes) show one summary row on the main page.
 
@@ -125,6 +125,8 @@ Debug gallery: `ThemeGalleryActivity` (debug builds only) renders every componen
 | BACK | `arrow_back` | 0 | `ic_arrow_back.xml` | settings top bar back |
 | CHECK | `check` | 0 | `ic_check.xml` | palette swatch selected |
 | DELETE_ITEM | `delete` | 0 | `ic_delete.xml` | learned words row delete |
+| ADD_WORD | `add` | 0 | `ic_add.xml` | strip: add the typed word to learned words |
+| WORD_ADDED | `check` | 0 | `ic_check.xml` | strip: typed word just added (tap undoes) |
 
 ## Patterns
 - Typing feedback is immediate: popups appear without animation; popup exits and panel swaps use the short token.

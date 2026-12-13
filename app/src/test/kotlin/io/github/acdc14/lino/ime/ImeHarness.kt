@@ -225,6 +225,20 @@ class ImeHarness(
         layOut(frame)
     }
 
+    /** A press at ([x], [y]) in [target]'s coordinates held for [ms] before lifting. */
+    fun holdIn(target: View, x: Float, y: Float, ms: Long) {
+        val start = SystemClock.uptimeMillis()
+        val down = MotionEvent.obtain(start, start, MotionEvent.ACTION_DOWN, x, y, 0)
+        target.dispatchTouchEvent(down)
+        down.recycle()
+        advance(ms)
+        val now = SystemClock.uptimeMillis()
+        val up = MotionEvent.obtain(start, now, MotionEvent.ACTION_UP, x, y, 0)
+        target.dispatchTouchEvent(up)
+        up.recycle()
+        layOut(frame)
+    }
+
     /** Taps [emoji] in the panel, scrolling to it first. */
     fun tapEmoji(emoji: String) {
         val cell = checkNotNull(frame.panel.cellOf(emoji)) { "$emoji not in the panel" }

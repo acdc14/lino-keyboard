@@ -22,6 +22,26 @@ class FakeLearnedWords(vararg initial: Pair<String, Int>, private val language: 
         count
     }
 
+    override fun find(language: String, word: String) = call { rows.firstOrNull { it.language == language && it.word == word } }
+
+    override fun put(word: LearnedWord) = call {
+        rows.removeAll { it.language == word.language && it.word == word.word }
+        rows += word
+    }.let { }
+
+    override fun remove(language: String, word: String) = call { rows.removeAll { it.language == language && it.word == word } }.let { }
+
+    override fun expire(cutoff: Long): Int = call {
+        val old = rows.filter { it.count == 1 && it.lastUsed < cutoff }
+        rows.removeAll(old)
+        expiries++
+        old.size
+    }
+
+    /** Times [expire] ran. */
+    var expiries = 0
+        private set
+
     override fun total() = call { rows.size }
 
     override fun page(after: LearnedWord?, limit: Int) = call {

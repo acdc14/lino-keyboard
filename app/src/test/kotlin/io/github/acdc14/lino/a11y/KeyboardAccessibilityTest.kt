@@ -12,6 +12,7 @@ import android.widget.FrameLayout
 import io.github.acdc14.lino.ime.ALTERNATIVE_ID
 import io.github.acdc14.lino.ime.ImeHarness
 import io.github.acdc14.lino.layout.Key
+import io.github.acdc14.lino.learning.FakeLearnedWords
 import io.github.acdc14.lino.settings.SettingsRepository
 import io.github.acdc14.lino.suggest.SuggestFixtures
 import org.junit.Assert.assertEquals
@@ -264,6 +265,52 @@ class KeyboardAccessibilityTest {
             assertEquals(listOf("cancio", "canción", "canciones").map { prefix + it }, labels)
             assertTrue(provider.performAction(1, AccessibilityNodeInfo.ACTION_CLICK, null))
             assertEquals("canción ", ime.text)
+        }
+    }
+
+    @Test
+    fun `manual add is labeled and announced`() {
+        val texts =
+            mapOf(
+                "en" to
+                    listOf(
+                        "Add zorblat to learned words",
+                        "zorblat added to learned words",
+                        "Remove zorblat from learned words",
+                        "zorblat removed from learned words"
+                    ),
+                "es" to listOf(
+                    "Añadir zorblat a las palabras aprendidas",
+                    "zorblat añadida a las palabras aprendidas",
+                    "Quitar zorblat de las palabras aprendidas",
+                    "zorblat quitada de las palabras aprendidas"
+                )
+            )
+        for ((qualifiers, expected) in texts) {
+            val (add, added, remove, removed) = expected
+            RuntimeEnvironment.setQualifiers(qualifiers)
+            val store = FakeLearnedWords()
+            val ime =
+                SuggestFixtures.harness {
+                    learnedStore = { store }
+                    prefs.putString(SettingsRepository.KEY_LEARNING, "manual")
+                }
+            ime.type("zorblat")
+            ime.idle()
+            val provider = ime.frame.strip.accessibilityNodeProvider
+            assertEquals(add, provider.createAccessibilityNodeInfo(1)!!.contentDescription.toString())
+            // TalkBack's long-press on the typed word adds it too, and says so.
+            val typed = provider.createAccessibilityNodeInfo(0)!!
+            val longClick = typed.actionList.first { it.id == AccessibilityNodeInfo.ACTION_LONG_CLICK }
+            assertEquals(add, longClick.label.toString())
+            assertTrue(provider.performAction(1, AccessibilityNodeInfo.ACTION_CLICK, null))
+            ime.idle()
+            assertEquals(added, ime.announcements.last())
+            assertEquals(remove, provider.createAccessibilityNodeInfo(1)!!.contentDescription.toString())
+            assertTrue(provider.performAction(0, AccessibilityNodeInfo.ACTION_LONG_CLICK, null))
+            ime.idle()
+            assertEquals(removed, ime.announcements.last())
+            assertTrue(store.rows.isEmpty())
         }
     }
 }

@@ -11,8 +11,17 @@ import android.view.accessibility.AccessibilityManager
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityNodeProvider
 
-/** Something tappable that a Canvas view draws: its bounds in the view, its TalkBack label and its action. */
-internal class A11yTarget(val bounds: RectF, val label: String, val click: () -> Unit)
+/**
+ * Something tappable that a Canvas view draws: its bounds in the view, its TalkBack label and its
+ * action; [longClick], if any, is offered as TalkBack's long-press action, read as [longClickLabel].
+ */
+internal class A11yTarget(
+    val bounds: RectF,
+    val label: String,
+    val longClickLabel: String? = null,
+    val longClick: (() -> Unit)? = null,
+    val click: () -> Unit
+)
 
 /**
  * TalkBack for the emoji panel and search bar (emoji/R5): each target is a virtual node, labeled and
@@ -46,6 +55,10 @@ internal class TargetAccessibility(private val view: View, private val targets: 
             isClickable = true
             isAccessibilityFocused = focused == virtualViewId
             addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK)
+            if (t.longClick != null) {
+                isLongClickable = true
+                addAction(AccessibilityNodeInfo.AccessibilityAction(AccessibilityNodeInfo.ACTION_LONG_CLICK, t.longClickLabel))
+            }
             addAction(
                 if (focused == virtualViewId) {
                     AccessibilityNodeInfo.AccessibilityAction.ACTION_CLEAR_ACCESSIBILITY_FOCUS
@@ -67,6 +80,13 @@ internal class TargetAccessibility(private val view: View, private val targets: 
             AccessibilityNodeInfo.ACTION_CLICK -> {
                 t.click()
                 send(virtualViewId, t.label, AccessibilityEvent.TYPE_VIEW_CLICKED)
+                true
+            }
+
+            AccessibilityNodeInfo.ACTION_LONG_CLICK -> {
+                val longClick = t.longClick ?: return false
+                longClick()
+                send(virtualViewId, t.label, AccessibilityEvent.TYPE_VIEW_LONG_CLICKED)
                 true
             }
 

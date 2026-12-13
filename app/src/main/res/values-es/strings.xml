@@ -108,7 +108,12 @@
     <string name="ACTION_BACK">Atrás</string>
     <string name="SETTINGS_PRIVACY">Privacidad</string>
     <string name="SETTINGS_LEARN_WORDS">Aprender palabras nuevas</string>
-    <string name="SETTINGS_LEARN_WORDS_HINT">Las palabras que escribes y no están en el diccionario se sugieren tras usarlas dos veces. Se guardan solo en este dispositivo.</string>
+    <string name="LEARNING_OFF">Desactivado</string>
+    <string name="LEARNING_MANUAL">Manual</string>
+    <string name="LEARNING_AUTOMATIC">Automático</string>
+    <string name="LEARNING_OFF_HINT">No se aprende ni se sugiere nada.</string>
+    <string name="LEARNING_MANUAL_HINT">Solo las palabras que añades desde la barra de sugerencias.</string>
+    <string name="LEARNING_AUTOMATIC_HINT">Las palabras que usas 3 veces, más las que añades. Las usadas una sola vez se olvidan a los 30 días.</string>
     <string name="SETTINGS_LEARNED_WORDS">Palabras aprendidas</string>
     <string name="SETTINGS_LEARNED_WORDS_SUMMARY">Consúltalas, expórtalas o bórralas</string>
     <plurals name="LEARNED_COUNT">
@@ -116,7 +121,7 @@
         <item quantity="many">%1$d palabras</item>
         <item quantity="other">%1$d palabras</item>
     </plurals>
-    <string name="LEARNED_EMPTY">Aún no hay palabras aprendidas. Activa Aprender palabras nuevas para empezar.</string>
+    <string name="LEARNED_EMPTY">Aún no hay palabras aprendidas. Elige Manual o Automático en Aprender palabras nuevas para empezar.</string>
     <string name="LEARNED_ERROR">No se pudieron leer las palabras aprendidas.</string>
     <string name="LEARNED_DELETED">Se borró «%1$s»</string>
     <string name="LEARNED_DELETE_ALL">Borrar todo</string>
@@ -125,6 +130,10 @@
     <string name="LEARNED_EXPORTED">Palabras aprendidas exportadas</string>
     <string name="LEARNED_EXPORT_FAILED">No se pudieron exportar las palabras aprendidas</string>
     <string name="A11Y_DELETE_WORD">Borrar %1$s</string>
+    <string name="A11Y_ADD_WORD">Añadir %1$s a las palabras aprendidas</string>
+    <string name="A11Y_REMOVE_WORD">Quitar %1$s de las palabras aprendidas</string>
+    <string name="A11Y_WORD_ADDED">%1$s añadida a las palabras aprendidas</string>
+    <string name="A11Y_WORD_REMOVED">%1$s quitada de las palabras aprendidas</string>
     <string name="ACTION_EXPORT">Exportar</string>
     <string name="ACTION_RETRY">Reintentar</string>
     <string name="ACTION_UNDO">Deshacer</string>

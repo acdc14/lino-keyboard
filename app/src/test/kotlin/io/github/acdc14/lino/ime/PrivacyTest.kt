@@ -36,10 +36,10 @@ class PrivacyTest {
         val ime =
             SuggestFixtures.harness(language = "es") {
                 learnedStore = { RoomLearnedWords(database.words()) }
-                prefs.putString(SettingsRepository.KEY_LEARN_WORDS, "true")
+                prefs.putString(SettingsRepository.KEY_LEARNING, "automatic")
             }
         ShadowLog.clear()
-        repeat(2) {
+        repeat(3) {
             ime.type("zorblat")
             ime.idle()
             ime.tap(Key.Type.SPACE)
@@ -47,9 +47,20 @@ class PrivacyTest {
         ime.type("zor")
         ime.idle()
         assertEquals("zorblat", ime.frame.strip.slots[1])
-        assertEquals(2, database.words().find("es", "zorblat")?.count)
+        assertEquals(3, database.words().find("es", "zorblat")?.count)
+        // Adding by hand, undoing it, and the expiry log no words either (learning/R6, R7).
+        repeat(3) { ime.tap(Key.Type.DELETE) }
+        ime.type("blorf")
+        ime.idle()
+        ime.frame.strip.onAdd()
+        assertEquals(3, database.words().find("es", "blorf")?.count)
+        ime.frame.strip.onRemove()
+        assertEquals(null, database.words().find("es", "blorf"))
+        ime.service.suggestions.expire()
+        ime.idle()
         val logs = ShadowLog.getLogs().joinToString("\n") { "${it.tag}: ${it.msg} ${it.throwable}" }
         assertFalse(logs, "zorblat" in logs.lowercase())
+        assertFalse(logs, "blorf" in logs.lowercase())
         database.close()
     }
 }

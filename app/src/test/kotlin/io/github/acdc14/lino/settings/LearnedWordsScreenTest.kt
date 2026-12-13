@@ -80,14 +80,14 @@ class LearnedWordsScreenTest {
         rule.onNodeWithText("Delete all").performClick()
         rule.onNodeWithText("Delete").performClick()
         assertTrue(store.rows.isEmpty())
-        rule.onNodeWithText("No learned words yet. Turn on Learn new words to start.").assertIsDisplayed()
+        rule.onNodeWithText("No learned words yet. Choose Manual or Automatic in Learn new words to start.").assertIsDisplayed()
         rule.onNodeWithText("Export").assertDoesNotExist()
     }
 
     @Test
     fun `empty and error states`() {
         show(FakeLearnedWords())
-        rule.onNodeWithText("No learned words yet. Turn on Learn new words to start.").assertIsDisplayed()
+        rule.onNodeWithText("No learned words yet. Choose Manual or Automatic in Learn new words to start.").assertIsDisplayed()
 
         val broken = FakeLearnedWords("Lino" to 2).apply { failing = true }
         show(broken)

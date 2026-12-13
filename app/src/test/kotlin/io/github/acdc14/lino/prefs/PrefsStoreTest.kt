@@ -62,6 +62,29 @@ class PrefsStoreTest {
         for (text in listOf("", "[]", """{"values": {}}""", """{"version": 99, "values": {}}""", """{"version": 1}""")) {
             assertNull(text, PrefsStore.decode(text))
         }
-        assertEquals(mapOf("a" to "b"), PrefsStore.decode("""{"version": 1, "values": {"a": "b"}}"""))
+        assertEquals(mapOf("a" to "b"), PrefsStore.decode("""{"version": 2, "values": {"a": "b"}}"""))
+    }
+
+    @Test
+    fun `migrates learn words to learning mode`() {
+        // Only an explicit "true" becomes Automatic (learning/R1).
+        val cases = mapOf(
+            """"learn_words": "true",""" to "automatic",
+            """"learn_words": "false",""" to "off",
+            "" to "off",
+            """"learn_words": "garbage",""" to "off"
+        )
+        for ((entry, mode) in cases) {
+            file.writeText("""{"version": 1, "values": {$entry "theme": "dark"}}""")
+            val migrated = store()
+            assertEquals(entry, mode, migrated.string(PrefsStore.KEY_LEARNING))
+            assertNull(entry, migrated.string("learn_words"))
+            assertEquals(entry, "dark", migrated.string("theme"))
+            // The next write saves version 2.
+            migrated.putString("k", "v")
+            val saved = JSONObject(file.readText())
+            assertEquals(2, saved.getInt("version"))
+            assertEquals(mapOf("theme" to "dark", "learning" to mode, "k" to "v"), PrefsStore.read(file))
+        }
     }
 }
