@@ -73,6 +73,10 @@
     <string name="SETTINGS_DOUBLE_SPACE">Doble espacio escribe un punto</string>
     <string name="SETTINGS_KEY_POPUP">Ampliar la tecla al pulsarla</string>
     <string name="SETTINGS_NUMBER_ROW">Fila de números</string>
+    <string name="SETTINGS_CURSOR_GESTURE">Mover el cursor con el espacio</string>
+    <string name="SETTINGS_CURSOR_GESTURE_HINT">Desliza sobre la barra espaciadora para mover el cursor. Si está desactivado, el deslizamiento cambia de idioma.</string>
+    <string name="SETTINGS_DELETE_GESTURE">Borrar palabras deslizando desde borrar</string>
+    <string name="SETTINGS_DELETE_GESTURE_HINT">Desliza a la izquierda desde borrar para seleccionar palabras enteras; al soltar se borran.</string>
     <string name="SETTINGS_HEIGHT">Altura del teclado</string>
     <string name="HEIGHT_LOW">Baja</string>
     <string name="HEIGHT_NORMAL">Normal</string>

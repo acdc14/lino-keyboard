@@ -23,7 +23,7 @@ class LanguageSwitchTest {
 
     @Test
     fun `globe cycles languages`() {
-        val ime = ImeHarness { cursorGesture = true }
+        val ime = ImeHarness(cursorGesture = true)
         assertEquals("es", shown(ime))
         ime.tap(Key.Type.LANGUAGE)
         assertEquals("en", shown(ime))
@@ -36,7 +36,7 @@ class LanguageSwitchTest {
 
     @Test
     fun `long press opens ime picker`() {
-        val ime = ImeHarness { cursorGesture = true }
+        val ime = ImeHarness(cursorGesture = true)
         val globe = ime.view.frame!!.keys[ime.index(Key.Type.LANGUAGE)].plate
         ime.touch(MotionEvent.ACTION_DOWN, 0, globe.centerX(), globe.centerY())
         ime.advance(LongPressDelay.NORMAL.ms + 1)
@@ -72,7 +72,7 @@ class LanguageSwitchTest {
 
     @Test
     fun `space swipe yields to cursor gesture`() {
-        val ime = ImeHarness { cursorGesture = true }
+        val ime = ImeHarness(cursorGesture = true)
         ime.swipeSpace(slop * 3)
         assertEquals("es", shown(ime))
     }

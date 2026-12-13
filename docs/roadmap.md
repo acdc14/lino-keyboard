@@ -15,7 +15,7 @@
 | 011 | Suggestion strip | 010, 004 | M | done |
 | 012 | Autocorrect | 011, 008 | S | done |
 | 013 | Word learning | 011, 008, 012 | M | approved |
-| 014 | Gestures | 004, 006, 008 | S | approved |
+| 014 | Gestures | 004, 006, 008 | S | done |
 | 015 | First release | 001–014, 016, 018, 019, 020, 021, 022 | M | approved |
 | 016 | Performance pass | 003–014 | M | approved |
 | 017 | Dependency review 2026-12 | 001 | M | done |

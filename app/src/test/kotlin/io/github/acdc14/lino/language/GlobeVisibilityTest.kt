@@ -4,6 +4,7 @@ import android.view.MotionEvent
 import io.github.acdc14.lino.ime.ImeHarness
 import io.github.acdc14.lino.ime.LongPressDelay
 import io.github.acdc14.lino.layout.Key
+import io.github.acdc14.lino.settings.SettingsRepository
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -21,14 +22,26 @@ class GlobeVisibilityTest {
     fun `globe hidden when language swipe active`() {
         val hidden = ImeHarness()
         assertEquals(-1, globe(hidden))
-        val shown = ImeHarness { cursorGesture = true }
+        val shown = ImeHarness(cursorGesture = true)
         val widened = hitWidth(hidden, Key.Type.SPACE) - hitWidth(shown, Key.Type.SPACE)
         assertEquals(hitWidth(shown, Key.Type.LANGUAGE), widened, 0.01f)
     }
 
     @Test
+    fun `globe follows cursor gesture setting`() {
+        val ime = ImeHarness(cursorGesture = true)
+        assertTrue(globe(ime) >= 0)
+        ime.setting(SettingsRepository.KEY_CURSOR_GESTURE, "false")
+        assertEquals(-1, globe(ime))
+        assertTrue(ime.view.languageSwipe)
+        ime.setting(SettingsRepository.KEY_CURSOR_GESTURE, "true")
+        assertTrue(globe(ime) >= 0)
+        assertTrue(ime.view.cursorSwipe)
+    }
+
+    @Test
     fun `globe visible with cursor gesture`() {
-        assertTrue(globe(ImeHarness { cursorGesture = true }) >= 0)
+        assertTrue(globe(ImeHarness(cursorGesture = true)) >= 0)
     }
 
     @Test
@@ -74,7 +87,7 @@ class GlobeVisibilityTest {
     fun `single language hides globe with touch exploration`() {
         RuntimeEnvironment.setQualifiers("en")
         assertEquals(-1, globe(ImeHarness(languages = null) { touchExploration = { true } }))
-        assertEquals(-1, globe(ImeHarness(languages = null) { cursorGesture = true }))
+        assertEquals(-1, globe(ImeHarness(languages = null, cursorGesture = true)))
     }
 
     private fun holdSpace(ime: ImeHarness) {
@@ -90,7 +103,7 @@ class GlobeVisibilityTest {
         holdSpace(hidden)
         assertEquals(1, hidden.pickerShown)
         assertEquals("", hidden.text)
-        val shown = ImeHarness { cursorGesture = true }
+        val shown = ImeHarness(cursorGesture = true)
         holdSpace(shown)
         assertEquals(0, shown.pickerShown)
         assertEquals(" ", shown.text)

@@ -1,0 +1,85 @@
+package io.github.acdc14.lino.gestures
+
+import io.github.acdc14.lino.ime.ImeHarness
+import io.github.acdc14.lino.layout.Key
+import io.github.acdc14.lino.settings.SettingsRepository
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class SpaceSwipeTest {
+    @Test
+    fun `space swipe moves cursor`() {
+        val ime = ImeHarness(cursorGesture = true)
+        ime.field("hola")
+        ime.drag(Key.Type.SPACE, -ime.steps(1), -ime.steps(2))
+        assertEquals("hola", ime.text)
+        assertEquals(2, ime.input.selStart)
+        assertEquals(2, ime.input.selEnd)
+        // And back to the right.
+        ime.drag(Key.Type.SPACE, ime.steps(1))
+        assertEquals(3, ime.input.selStart)
+        assertEquals("hola", ime.text)
+    }
+
+    @Test
+    fun `stops at text bounds`() {
+        val ime = ImeHarness(cursorGesture = true)
+        ime.field("hola", 0)
+        ime.drag(Key.Type.SPACE, -ime.steps(1), -ime.steps(3))
+        assertEquals(0, ime.input.selStart)
+        ime.field("hola")
+        ime.drag(Key.Type.SPACE, ime.steps(1), ime.steps(3))
+        assertEquals(4, ime.input.selStart)
+        // A grapheme of several chars is one step.
+        ime.field("a👍🏽")
+        ime.drag(Key.Type.SPACE, -ime.steps(1))
+        assertEquals(1, ime.input.selStart)
+        assertEquals("a👍🏽", ime.text)
+    }
+
+    @Test
+    fun `small move is a tap`() {
+        val ime = ImeHarness(cursorGesture = true)
+        ime.field("hola")
+        ime.drag(Key.Type.SPACE, -ime.slop / 2)
+        assertEquals("hola ", ime.text)
+    }
+
+    @Test
+    fun `setting off gives swipe to language switch`() {
+        val ime = ImeHarness(cursorGesture = false)
+        ime.field("hola")
+        val before = ime.view.keyboardLayout!!.language
+        ime.drag(Key.Type.SPACE, ime.steps(1), ime.steps(2))
+        assertEquals(4, ime.input.selStart)
+        assertEquals("hola", ime.text)
+        assertEquals(ime.service.languages.peek(0), ime.view.keyboardLayout!!.language)
+        assertTrue(before != ime.view.keyboardLayout!!.language)
+    }
+
+    @Test
+    fun `off with touch exploration`() {
+        val ime =
+            ImeHarness(cursorGesture = true) {
+                touchExploration = { true }
+                prefs.putString(SettingsRepository.KEY_DELETE_GESTURE, "true")
+            }
+        assertFalse(ime.view.cursorSwipe)
+        assertFalse(ime.view.deleteSwipe)
+        assertFalse(ime.view.languageSwipe)
+        assertTrue(ime.index(Key.Type.LANGUAGE) >= 0)
+        ime.field("uno dos")
+        ime.drag(Key.Type.SPACE, -ime.steps(2))
+        assertEquals("the swipe is a plain press of space", "uno dos ", ime.text)
+        ime.drag(Key.Type.DELETE, -ime.steps(2))
+        assertTrue("no word selection or deletion", ime.text.startsWith("uno dos"))
+        assertEquals(ime.input.selStart, ime.input.selEnd)
+    }
+
+    private val ImeHarness.slop: Float get() = android.view.ViewConfiguration.get(view.context).scaledTouchSlop.toFloat()
+}

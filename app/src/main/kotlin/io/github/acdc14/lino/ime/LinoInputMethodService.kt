@@ -30,6 +30,7 @@ import io.github.acdc14.lino.emoji.EmojiCatalog
 import io.github.acdc14.lino.emoji.EmojiRecents
 import io.github.acdc14.lino.emoji.EmojiSearch
 import io.github.acdc14.lino.field.LayoutKind
+import io.github.acdc14.lino.gestures.Gestures
 import io.github.acdc14.lino.language.ActiveLanguage
 import io.github.acdc14.lino.layout.AssetLayoutSource
 import io.github.acdc14.lino.layout.FieldLayouts
@@ -54,6 +55,7 @@ import io.github.acdc14.lino.theme.ThemeChoice
 import java.io.IOException
 import java.util.concurrent.Executor
 import java.util.concurrent.Executors
+import kotlin.math.abs
 
 /** The Lino input method: one [KeyboardView]; text goes out through the [InputConnection]. */
 class LinoInputMethodService : InputMethodService() {
@@ -84,9 +86,6 @@ class LinoInputMethodService : InputMethodService() {
 
     /** A private audio output (headset, headphones, hearing aid) is connected: password keys may be spoken (typing/R10). */
     internal var headset: () -> Boolean = ::privateAudioOutput
-
-    /** The cursor-on-space gesture (gestures/R1); off until 014 adds it, so the language swipe is active (languages/R3). */
-    internal var cursorGesture = false
 
     private val accessibilityManager by lazy { getSystemService(AccessibilityManager::class.java) }
     private val touchExplorationListener = AccessibilityManager.TouchExplorationStateChangeListener { updateLanguageKeys() }
@@ -150,6 +149,14 @@ class LinoInputMethodService : InputMethodService() {
     /** The correction just applied, undone by the next delete (autocorrect/R3). */
     private var undo: Correction? = null
 
+    /** The field's selection, as the editor last reported it (gestures/R1, R2). */
+    private var selStart = 0
+    private var selEnd = 0
+
+    /** Where the delete gesture started and the text before it; null when none is running (gestures/R2). */
+    private var deleteAnchor = -1
+    private var deleteBefore: CharSequence = ""
+
     /** Words whose correction was undone in this field; never corrected again until focus changes (autocorrect/R3). */
     private val rejected = HashSet<String>()
 
@@ -173,6 +180,9 @@ class LinoInputMethodService : InputMethodService() {
             onPress = feedback::press
             onHold = { onHold() }
             onSpaceSwipe = ::onSpaceSwipe
+            onCursorMove = ::moveCursor
+            onDeleteWords = ::selectWords
+            onDeleteWordsEnd = ::deleteWords
             id = R.id.keyboard
         }
         f.panel.apply {
@@ -221,6 +231,9 @@ class LinoInputMethodService : InputMethodService() {
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
         field = FieldInfo.from(info)
+        selStart = info?.initialSelStart?.coerceAtLeast(0) ?: 0
+        selEnd = info?.initialSelEnd?.coerceAtLeast(0) ?: selStart
+        deleteAnchor = -1
         word.reset()
         pending = null
         undo = null
@@ -287,6 +300,8 @@ class LinoInputMethodService : InputMethodService() {
         candidatesEnd: Int
     ) {
         super.onUpdateSelection(oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd)
+        selStart = newSelStart
+        selEnd = newSelEnd
         val ic = connection()
         if (ic != null && composes()) word.selectionChanged(ic, newSelStart, newSelEnd, candidatesStart, candidatesEnd)
         updateAutoCaps()
@@ -363,6 +378,52 @@ class LinoInputMethodService : InputMethodService() {
         }
         if (!space) lastSpace = NEVER
         if (key.type != Key.Type.SHIFT && key.type != Key.Type.LAYER && key.type != Key.Type.LANGUAGE) updateAutoCaps()
+    }
+
+    /** The cursor gesture moved [steps] graphemes; the cursor stops at the text bounds (gestures/R1). */
+    private fun moveCursor(steps: Int) {
+        val ic = connection() ?: return
+        lastSpace = NEVER
+        undo = null
+        word.finish(ic)
+        val reach = abs(steps) * Gestures.GRAPHEME_LOOKAROUND
+        val before = ic.getTextBeforeCursor(reach, 0) ?: ""
+        val after = ic.getTextAfterCursor(reach, 0) ?: ""
+        val from = if (steps < 0) selStart else selEnd
+        val to = from + Gestures.cursorOffset(before, after, steps)
+        ic.setSelection(to, to)
+        selStart = to
+        selEnd = to
+    }
+
+    /** The delete gesture covers [words] words: they show selected before the cursor where it started (gestures/R2). */
+    private fun selectWords(words: Int) {
+        val ic = connection() ?: return
+        if (deleteAnchor < 0) {
+            lastSpace = NEVER
+            undo = null
+            word.finish(ic)
+            deleteAnchor = selStart
+            deleteBefore = ic.getTextBeforeCursor(Gestures.WORDS_LOOKBEHIND, 0) ?: ""
+        }
+        ic.setSelection(deleteAnchor - Gestures.wordsLength(deleteBefore, words), deleteAnchor)
+    }
+
+    /** The delete gesture ended on [words] words: they are deleted; none puts the cursor back (gestures/R2). */
+    private fun deleteWords(words: Int) {
+        val ic = connection()
+        val anchor = deleteAnchor
+        val selected = Gestures.wordsLength(deleteBefore, words)
+        deleteAnchor = -1
+        deleteBefore = ""
+        if (ic == null || anchor < 0) return
+        if (selected > 0) {
+            // The selection set by selectWords: replaced with nothing.
+            ic.commitText("", 1)
+        } else {
+            ic.setSelection(anchor, anchor)
+        }
+        updateAutoCaps()
     }
 
     /** The emoji panel in the keys' place (emoji/R2); the catalog starts loading on the first open. */
@@ -527,7 +588,12 @@ class LinoInputMethodService : InputMethodService() {
     private fun updateLanguageKeys() {
         val view = keyboard ?: return
         val several = languages.enabled.size > 1
-        val swipe = several && !cursorGesture && !touchExploration()
+        val exploring = touchExploration()
+        val cursorGesture = current?.cursorGesture != false
+        // Explore-by-touch keeps every touch (gestures/R3).
+        view.cursorSwipe = cursorGesture && !exploring
+        view.deleteSwipe = current?.deleteGesture == true && !exploring
+        val swipe = several && !cursorGesture && !exploring
         view.languageSwipe = swipe
         view.globeVisible = if (several) !swipe else offerSwitching()
         view.nextLanguage = if (several) layout(languages.peek(1)) else null

@@ -9,6 +9,7 @@ import io.github.acdc14.lino.R
 import io.github.acdc14.lino.ime.LinoInputMethodService
 import io.github.acdc14.lino.language.ActiveLanguage
 import io.github.acdc14.lino.prefs.AppPrefs
+import io.github.acdc14.lino.settings.SettingsRepository
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -29,6 +30,8 @@ class LanguageSwitchE2ETest {
         device.executeShellCommand("ime disable $LINO_ID")
         // The keyboard runs in this process and shares its prefs store (settings/R4).
         AppPrefs.of(context).putString(LinoInputMethodService.KEY_ENABLED, listOf("es", "en").joinToString(ActiveLanguage.SEPARATOR))
+        // The space swipe switches language only while the cursor gesture is off (gestures/R3).
+        AppPrefs.of(context).putString(SettingsRepository.KEY_CURSOR_GESTURE, "false")
         keyboard.open()
         // Only es has ñ: start in es whatever an earlier run left active.
         if (!keyboard.has(ENYE)) keyboard.swipeSpace(space)

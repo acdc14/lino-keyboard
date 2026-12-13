@@ -159,6 +159,18 @@ private fun MainSections(
     SwitchListItem(stringResource(R.string.SETTINGS_DOUBLE_SPACE), settings.doubleSpace, { onChange(settings.copy(doubleSpace = it)) })
     SwitchListItem(stringResource(R.string.SETTINGS_KEY_POPUP), settings.keyPopup, { onChange(settings.copy(keyPopup = it)) })
     SwitchListItem(stringResource(R.string.SETTINGS_NUMBER_ROW), settings.numberRow, { onChange(settings.copy(numberRow = it)) })
+    SwitchListItem(
+        stringResource(R.string.SETTINGS_CURSOR_GESTURE),
+        settings.cursorGesture,
+        { onChange(settings.copy(cursorGesture = it)) },
+        summary = stringResource(R.string.SETTINGS_CURSOR_GESTURE_HINT)
+    )
+    SwitchListItem(
+        stringResource(R.string.SETTINGS_DELETE_GESTURE),
+        settings.deleteGesture,
+        { onChange(settings.copy(deleteGesture = it)) },
+        summary = stringResource(R.string.SETTINGS_DELETE_GESTURE_HINT)
+    )
     ValueListItem(stringResource(R.string.SETTINGS_HEIGHT), heightLabel(settings.height), onClick = { choose(Choice.HEIGHT) })
     ValueListItem(stringResource(R.string.SETTINGS_LONG_PRESS), delayLabel(settings.longPressDelay), onClick = {
         choose(Choice.LONG_PRESS)

@@ -14,6 +14,7 @@ import io.github.acdc14.lino.emoji.EmojiPanelView
 import io.github.acdc14.lino.language.ActiveLanguage
 import io.github.acdc14.lino.layout.Key
 import io.github.acdc14.lino.prefs.AppPrefs
+import io.github.acdc14.lino.settings.SettingsRepository
 import java.time.Duration
 import java.util.concurrent.Executor
 import org.robolectric.Robolectric
@@ -92,6 +93,12 @@ class FakeField : InputConnectionWrapper(null, false) {
 
     override fun getCursorCapsMode(reqModes: Int): Int = TextUtils.getCapsMode(text, selStart, reqModes)
 
+    override fun setSelection(start: Int, end: Int): Boolean {
+        selStart = start
+        selEnd = end
+        return true
+    }
+
     override fun beginBatchEdit(): Boolean = true
 
     override fun endBatchEdit(): Boolean = true
@@ -110,10 +117,12 @@ class FakeField : InputConnectionWrapper(null, false) {
 /**
  * The service with its keyboard laid out at 360 dp and a fake text field; [configure] runs before the first show.
  * [languages] are stored as the enabled list (es and en, as 006's ACs assume); null stores none (the default, languages/R1).
+ * [cursorGesture] off (stored) gives space swipes to the language switch, as 006's ACs assume (gestures/R3).
  */
 class ImeHarness(
     info: EditorInfo? = textField(),
     languages: List<String>? = BOTH_LANGUAGES,
+    cursorGesture: Boolean = false,
     configure: LinoInputMethodService.() -> Unit = {}
 ) {
     val service: LinoInputMethodService = Robolectric.buildService(LinoInputMethodService::class.java).create().get()
@@ -131,6 +140,7 @@ class ImeHarness(
         service.announce = { announcements += it }
         AppPrefs.writer = Executor(Runnable::run)
         languages?.let { service.prefs.putString(LinoInputMethodService.KEY_ENABLED, it.joinToString(ActiveLanguage.SEPARATOR)) }
+        service.prefs.putString(SettingsRepository.KEY_CURSOR_GESTURE, cursorGesture.toString())
         service.showPicker = { pickerShown++ }
         service.touchExploration = { false }
         service.offerSwitching = { false }

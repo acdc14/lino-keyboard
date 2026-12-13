@@ -21,6 +21,7 @@ import io.github.acdc14.lino.layout.KeyboardFrame
 import io.github.acdc14.lino.layout.KeyboardGeometry
 import io.github.acdc14.lino.layout.Layer
 import io.github.acdc14.lino.layout.Layout
+import io.github.acdc14.lino.theme.GestureStep
 import io.github.acdc14.lino.theme.Icon
 import io.github.acdc14.lino.theme.Icons
 import io.github.acdc14.lino.theme.KeyIcons
@@ -58,6 +59,15 @@ class KeyboardView(context: Context) : View(context) {
     /** Called once per horizontal swipe on space while [languageSwipe] is on: 1 to the right, -1 to the left (languages/R3). */
     var onSpaceSwipe: (Int) -> Unit = {}
 
+    /** The cursor gesture moved by this many steps since its last call; negative is left (gestures/R1). */
+    var onCursorMove: (Int) -> Unit = {}
+
+    /** The delete gesture now covers this many words before the cursor (gestures/R2). */
+    var onDeleteWords: (Int) -> Unit = {}
+
+    /** The delete gesture ended: its words are deleted, none when it ended at 0 or was cancelled (gestures/R2). */
+    var onDeleteWordsEnd: (Int) -> Unit = {}
+
     /** Hold time before a key's alternatives open (editing/R2). */
     var longPressDelay: Long = LongPressDelay.NORMAL.ms
 
@@ -90,6 +100,12 @@ class KeyboardView(context: Context) : View(context) {
     private var swipePointer = NONE
     private var swipeX = 0f
     private var swipeY = 0f
+
+    /** What a horizontal move of [swipePointer] does, and whether it passed the slop and took over. */
+    private var swipeKind = Swipe.LANGUAGE
+    private var swiping = false
+    private var swipeSteps = 0
+    private val gestureStep = GestureStep.DP * density
 
     /** The active language's name as the space bar shows it (languages/R2). */
     internal var spaceLabel = ""
@@ -179,6 +195,12 @@ class KeyboardView(context: Context) : View(context) {
 
     /** Whether a horizontal swipe on space switches language (languages/R3). */
     var languageSwipe: Boolean = false
+
+    /** Whether a horizontal swipe on space moves the cursor (gestures/R1); it takes space from [languageSwipe]. */
+    var cursorSwipe: Boolean = false
+
+    /** Whether sliding left from delete selects words (gestures/R2). */
+    var deleteSwipe: Boolean = false
 
     /** The layout the globe switches to, named by its TalkBack label; null when it opens the system picker (languages/R5). */
     var nextLanguage: Layout? = null
@@ -463,7 +485,7 @@ class KeyboardView(context: Context) : View(context) {
                     // Another finger while alternatives are open: they close, nothing is committed.
                     val dropped = longPress.isOpen && tracker.drop(longPressPointer)
                     closeLongPress()
-                    swipePointer = NONE
+                    endSwipe(cancel = true)
                     val i = event.actionIndex
                     val index = f.keyAt(event.getX(i), event.getY(i))
                     val down = tracker.down(event.getPointerId(i), index)
@@ -472,8 +494,9 @@ class KeyboardView(context: Context) : View(context) {
                         tracker.cancelAll()
                     } else if (index >= 0) {
                         pressed(index, event.getPointerId(i), f)
-                        if (languageSwipe && f.keys[index].key.type == Key.Type.SPACE) {
+                        swipeKind(f.keys[index].key.type)?.let { kind ->
                             swipePointer = event.getPointerId(i)
+                            swipeKind = kind
                             swipeX = event.getX(i)
                             swipeY = event.getY(i)
                         }
@@ -489,13 +512,8 @@ class KeyboardView(context: Context) : View(context) {
                             val before = longPress.selected
                             longPress.move(event.getX(i), event.getY(i))
                             any = longPress.selected != before || any
-                        } else if (id == swipePointer && swiped(event.getX(i), event.getY(i))) {
-                            // One switch per swipe; the space is not typed.
-                            swipePointer = NONE
-                            tracker.drop(id)
-                            closeLongPress()
-                            onSpaceSwipe(if (event.getX(i) > swipeX) 1 else -1)
-                            any = true
+                        } else if (id == swipePointer && (swiping || swiped(event.getX(i), event.getY(i)))) {
+                            any = swipe(id, event.getX(i)) || any
                         } else {
                             any = tracker.move(id, f.keyAt(event.getX(i), event.getY(i))) || any
                         }
@@ -506,7 +524,7 @@ class KeyboardView(context: Context) : View(context) {
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> {
                     val i = event.actionIndex
                     val id = event.getPointerId(i)
-                    if (id == swipePointer) swipePointer = NONE
+                    if (id == swipePointer) endSwipe(cancel = false)
                     if (longPress.isOpen && id == longPressPointer) {
                         tracker.drop(id)
                         val item = longPress.lift(event.getX(i), event.getY(i))
@@ -519,7 +537,7 @@ class KeyboardView(context: Context) : View(context) {
                 }
 
                 MotionEvent.ACTION_CANCEL -> {
-                    swipePointer = NONE
+                    endSwipe(cancel = true)
                     val open = longPress.isOpen
                     closeLongPress()
                     tracker.cancelAll() || open
@@ -558,7 +576,7 @@ class KeyboardView(context: Context) : View(context) {
         if (placed.key.longPress.isEmpty()) {
             // A hold action: the key is released without typing.
             tracker.drop(longPressPointer)
-            if (swipePointer == longPressPointer) swipePointer = NONE
+            if (swipePointer == longPressPointer && !swiping) swipePointer = NONE
             longPressIndex = NONE
             longPressPointer = NONE
             invalidate()
@@ -570,11 +588,65 @@ class KeyboardView(context: Context) : View(context) {
         accessibility.contentChanged()
     }
 
-    /** Whether the finger moved from where it went down on space past the touch slop, mostly sideways. */
+    /** Whether the finger moved from where it went down past the touch slop, mostly sideways; the delete gesture only goes left. */
     private fun swiped(x: Float, y: Float): Boolean {
         val dx = abs(x - swipeX)
-        return dx > touchSlop && dx >= abs(y - swipeY)
+        return dx > touchSlop && dx >= abs(y - swipeY) && (swipeKind != Swipe.DELETE || x < swipeX)
     }
+
+    /** The gesture a press on a key of [type] may start, if any (languages/R3, gestures/R1, R2). */
+    private fun swipeKind(type: Key.Type): Swipe? = when {
+        type == Key.Type.SPACE && cursorSwipe -> Swipe.CURSOR
+        type == Key.Type.SPACE && languageSwipe -> Swipe.LANGUAGE
+        type == Key.Type.DELETE && deleteSwipe -> Swipe.DELETE
+        else -> null
+    }
+
+    /** [pointer]'s swipe at [x]: the key press is dropped (nothing typed) and the gesture acts; true when the view must redraw. */
+    private fun swipe(pointer: Int, x: Float): Boolean {
+        val first = !swiping
+        if (first) {
+            swiping = true
+            tracker.drop(pointer)
+            stopRepeat()
+            closeLongPress()
+            // Steps count from where the move passed the slop, not from the touch down.
+            swipeX += if (x > swipeX) touchSlop else -touchSlop
+        }
+        when (swipeKind) {
+            Swipe.LANGUAGE -> {
+                // One switch per swipe.
+                val direction = if (x > swipeX) 1 else -1
+                endSwipe(cancel = true)
+                onSpaceSwipe(direction)
+            }
+
+            Swipe.CURSOR -> {
+                val steps = ((x - swipeX) / gestureStep).toInt()
+                if (steps != swipeSteps) onCursorMove(steps - swipeSteps)
+                swipeSteps = steps
+            }
+
+            Swipe.DELETE -> {
+                val words = ((swipeX - x) / gestureStep).toInt().coerceAtLeast(0)
+                if (words != swipeSteps || first) onDeleteWords(words)
+                swipeSteps = words
+            }
+        }
+        return first
+    }
+
+    /** Ends the swipe in progress; a delete gesture deletes its words unless [cancel]. */
+    private fun endSwipe(cancel: Boolean) {
+        val deleting = swiping && swipeKind == Swipe.DELETE
+        val words = swipeSteps
+        swipePointer = NONE
+        swiping = false
+        swipeSteps = 0
+        if (deleting) onDeleteWordsEnd(if (cancel) 0 else words)
+    }
+
+    private enum class Swipe { LANGUAGE, CURSOR, DELETE }
 
     /** Hold on delete repeats with the system timings (typing/R6); the lift after repeats types nothing. */
     private fun repeatDelete() {
@@ -597,7 +669,7 @@ class KeyboardView(context: Context) : View(context) {
     }
 
     private fun cancelTouches() {
-        swipePointer = NONE
+        endSwipe(cancel = true)
         tracker.cancelAll()
         stopRepeat()
         closeLongPress()

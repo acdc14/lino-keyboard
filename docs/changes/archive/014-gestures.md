@@ -37,4 +37,11 @@ security ✗ · ui ✓ gestures, two setting rows, globe interplay · data ✗ t
 2. Two setting rows; globe visibility wired to the cursor setting; touch exploration check.
 
 ## Result
-Pending.
+- Approval: the 016 amendment was re-approved in its own PRs (#4, #24, both `spec-approved`); the roadmap has 014 `approved`.
+- Build: `.setout/run-check.sh` OK. Gesture step token 12 dp (`GestureStep`, design-system.md), counted from where the finger went down once it passes the system touch slop. The cursor moves by graphemes (an emoji with a skin tone is one step); the delete gesture selects whole words with the spaces after them, from the cursor where it started. The keyboard tracks the field's selection from `onUpdateSelection`.
+- Tests: the harness now stores the cursor gesture setting on every show (off by default, as 006's ACs assume); the prefs store is shared between tests in one JVM, so an unwritten key leaked from the previous test.
+- Verify (reference emulator, API 36, 360 dp): `tools/e2e.sh` E2E OK (12 tests) on the second run; the first stopped in the first-show check ("text field position not published by the host"), before any test, and passed on the rerun. `LanguageSwitchE2ETest` now turns the cursor gesture off, since the space swipe switches language only then. 10 captures in `.evidence/014/`: setting rows in en and es, light and dark; cursor 4 steps left; 2 words selected from delete, then deleted. They caught a bug, fixed (the delete test now covers it): steps counted from the touch down, so the slop added one word; they now count from where the move passed the slop.
+- Review ui: PASS — rows reuse SwitchListItem with descriptions; en/es keys (the cursor hint says off changes language); GestureStep token in Tokens.kt and design-system.md; language swipe and globe follow the cursor setting; both gestures off under touch exploration.
+- Review performance: PASS — no per-event allocation in the touch path; IPC only when the step or word count changes; idle typing pays one type check. For 016: BreakIterator per cursor step and synchronous InputConnection reads under fast swipes.
+- Review testing: PASS — both breaks caught: cursor past the text bounds (R1 AC2, "stops at text bounds") and deleting the furthest words reached (R2 AC2, "returning cancels"); files restored.
+- Manual check: owner confirms the captures in `.evidence/014/` (`visual-review`).

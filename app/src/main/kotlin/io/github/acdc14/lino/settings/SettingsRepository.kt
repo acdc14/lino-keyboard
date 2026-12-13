@@ -31,6 +31,8 @@ class SettingsRepository(
             autocorrect = bool(KEY_AUTOCORRECT, defaults.autocorrect),
             doubleSpace = bool(KEY_DOUBLE_SPACE, defaults.doubleSpace),
             numberRow = bool(KEY_NUMBER_ROW, defaults.numberRow),
+            cursorGesture = bool(KEY_CURSOR_GESTURE, defaults.cursorGesture),
+            deleteGesture = bool(KEY_DELETE_GESTURE, defaults.deleteGesture),
             height = enum(KEY_HEIGHT, defaults.height),
             longPressDelay = enum(KEY_LONG_PRESS, defaults.longPressDelay)
         )
@@ -53,6 +55,8 @@ class SettingsRepository(
         put(KEY_AUTOCORRECT, current.autocorrect, settings.autocorrect)
         put(KEY_DOUBLE_SPACE, current.doubleSpace, settings.doubleSpace)
         put(KEY_NUMBER_ROW, current.numberRow, settings.numberRow)
+        put(KEY_CURSOR_GESTURE, current.cursorGesture, settings.cursorGesture)
+        put(KEY_DELETE_GESTURE, current.deleteGesture, settings.deleteGesture)
         put(KEY_HEIGHT, current.height, settings.height)
         put(KEY_LONG_PRESS, current.longPressDelay, settings.longPressDelay)
     }
@@ -87,6 +91,8 @@ class SettingsRepository(
         const val KEY_AUTOCORRECT = "autocorrect"
         const val KEY_DOUBLE_SPACE = "double_space_period"
         const val KEY_NUMBER_ROW = "number_row"
+        const val KEY_CURSOR_GESTURE = "cursor_gesture"
+        const val KEY_DELETE_GESTURE = "delete_gesture"
         const val KEY_HEIGHT = "keyboard_height"
         const val KEY_LONG_PRESS = "long_press_delay"
         private const val TRUE = "true"

@@ -43,6 +43,13 @@ class SettingsRepositoryTest {
     }
 
     @Test
+    fun `gesture defaults`() {
+        val defaults = repository().load()
+        assertEquals(true, defaults.cursorGesture)
+        assertEquals(false, defaults.deleteGesture)
+    }
+
+    @Test
     fun `autocorrect off by default`() {
         assertEquals(false, repository().load().autocorrect)
         prefs.putString(SettingsRepository.KEY_AUTOCORRECT, "true")

@@ -17,6 +17,11 @@ object Touch {
     const val SWATCH = 40f
 }
 
+/** Finger travel, in dp, per cursor move or selected word in the keyboard's swipe gestures (gestures/R1, R2). */
+object GestureStep {
+    const val DP = 12f
+}
+
 object Radius {
     const val KEY = 7f
     const val POPUP = 10f
