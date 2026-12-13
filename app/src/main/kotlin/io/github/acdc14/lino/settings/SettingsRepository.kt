@@ -28,6 +28,7 @@ class SettingsRepository(
             intensity = enum(KEY_INTENSITY, defaults.intensity),
             keyPopup = bool(KEY_POPUP, defaults.keyPopup),
             autoCaps = bool(KEY_AUTO_CAPS, defaults.autoCaps),
+            autocorrect = bool(KEY_AUTOCORRECT, defaults.autocorrect),
             doubleSpace = bool(KEY_DOUBLE_SPACE, defaults.doubleSpace),
             numberRow = bool(KEY_NUMBER_ROW, defaults.numberRow),
             height = enum(KEY_HEIGHT, defaults.height),
@@ -49,6 +50,7 @@ class SettingsRepository(
         put(KEY_INTENSITY, current.intensity, settings.intensity)
         put(KEY_POPUP, current.keyPopup, settings.keyPopup)
         put(KEY_AUTO_CAPS, current.autoCaps, settings.autoCaps)
+        put(KEY_AUTOCORRECT, current.autocorrect, settings.autocorrect)
         put(KEY_DOUBLE_SPACE, current.doubleSpace, settings.doubleSpace)
         put(KEY_NUMBER_ROW, current.numberRow, settings.numberRow)
         put(KEY_HEIGHT, current.height, settings.height)
@@ -82,6 +84,7 @@ class SettingsRepository(
         const val KEY_INTENSITY = "vibration_intensity"
         const val KEY_POPUP = "key_popup"
         const val KEY_AUTO_CAPS = "auto_capitalization"
+        const val KEY_AUTOCORRECT = "autocorrect"
         const val KEY_DOUBLE_SPACE = "double_space_period"
         const val KEY_NUMBER_ROW = "number_row"
         const val KEY_HEIGHT = "keyboard_height"

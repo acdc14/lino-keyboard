@@ -1,0 +1,168 @@
+package io.github.acdc14.lino.autocorrect
+
+import android.text.InputType
+import android.view.inputmethod.EditorInfo
+import io.github.acdc14.lino.dictionary.Dictionary
+import io.github.acdc14.lino.dictionary.DictionaryBuilder
+import io.github.acdc14.lino.dictionary.DictionaryBuilder.Entry
+import io.github.acdc14.lino.ime.ImeHarness
+import io.github.acdc14.lino.layout.Key
+import io.github.acdc14.lino.settings.SettingsRepository
+import io.github.acdc14.lino.suggest.SuggestFixtures
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class AutocorrectTest {
+    private fun harness(language: String, on: Boolean = true, info: EditorInfo = ImeHarness.textField()) =
+        SuggestFixtures.harness(info, language) {
+            if (on) prefs.putString(SettingsRepository.KEY_AUTOCORRECT, "true")
+        }
+
+    /** Types [word], lets its lookup arrive, then a space. */
+    private fun ImeHarness.word(word: String) {
+        type(word)
+        idle()
+        tap(Key.Type.SPACE)
+    }
+
+    @Test
+    fun `restores missing accent`() {
+        val ime = harness("es")
+        ime.word("cancion")
+        assertEquals("canción ", ime.text)
+        // Capitalized typing keeps its case; punctuation is a separator too.
+        ime.tap(Key.Type.SHIFT)
+        ime.type("cancion")
+        ime.idle()
+        ime.type(".")
+        assertEquals("canción Canción.", ime.text)
+    }
+
+    @Test
+    fun `fixes transposition`() {
+        val ime = harness("en")
+        ime.type("teh")
+        ime.idle()
+        // The pending correction is marked in the center slot.
+        assertEquals(listOf("teh", "the", ""), ime.frame.strip.slots)
+        assertEquals(1, ime.frame.strip.highlighted)
+        ime.tap(Key.Type.SPACE)
+        assertEquals("the ", ime.text)
+        assertEquals(-1, ime.frame.strip.highlighted)
+    }
+
+    @Test
+    fun `known word untouched`() {
+        val ime = harness("es")
+        ime.word("casa")
+        assertEquals("casa ", ime.text)
+        val en = SuggestFixtures.dictionary("en")
+        assertNull(Autocorrect.correction(en, "ten"))
+        // A typed accent the dictionary lacks still counts as the word.
+        assertNull(Autocorrect.correction(SuggestFixtures.dictionary("es"), "cása"))
+    }
+
+    @Test
+    fun `no confident candidate no change`() {
+        val ime = harness("en")
+        ime.word("xqzt")
+        assertEquals("xqzt ", ime.text)
+        val en = SuggestFixtures.dictionary("en")
+        assertNull("not only letters", Autocorrect.correction(en, "abc123"))
+        assertNull("too far for a short word", Autocorrect.correction(en, "thxy"))
+        // Before the lookup arrives there is nothing to apply.
+        val early = harness("en")
+        early.type("teh")
+        early.tap(Key.Type.SPACE)
+        assertEquals("teh ", early.text)
+    }
+
+    @Test
+    fun `off does nothing`() {
+        val ime = harness("en", on = false)
+        ime.type("teh")
+        ime.idle()
+        assertEquals(-1, ime.frame.strip.highlighted)
+        ime.tap(Key.Type.SPACE)
+        assertEquals("teh ", ime.text)
+    }
+
+    @Test
+    fun `delete undoes and sticks`() {
+        val ime = harness("en")
+        ime.word("teh")
+        assertEquals("the ", ime.text)
+        ime.tap(Key.Type.DELETE)
+        assertEquals("teh ", ime.text)
+        ime.tap(Key.Type.SPACE)
+        assertEquals("teh  ", ime.text)
+        // Back into the word: it stays as typed in this field.
+        ime.input.set("teh")
+        ime.selectionChanged()
+        ime.idle()
+        assertEquals(-1, ime.frame.strip.highlighted)
+        ime.tap(Key.Type.SPACE)
+        assertEquals("teh ", ime.text)
+        // A new field forgets it.
+        ime.service.onStartInputView(ImeHarness.textField(), false)
+        ime.input.set("")
+        ime.word("teh")
+        assertEquals("the ", ime.text)
+    }
+
+    @Test
+    fun `off in email url and no-suggestion fields`() {
+        for (variation in listOf(
+            InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS,
+            InputType.TYPE_TEXT_VARIATION_URI,
+            InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+        )) {
+            val ime = harness("en", info = EditorInfo().apply { inputType = InputType.TYPE_CLASS_TEXT or variation })
+            ime.word("teh")
+            assertEquals("teh ", ime.text)
+        }
+    }
+
+    @Test
+    fun `thresholds table`() {
+        val dictionary =
+            Dictionary.read(
+                DictionaryBuilder.build(
+                    "en",
+                    listOf(
+                        Entry("beautiful", 129, false),
+                        Entry("because", 200, false),
+                        Entry("rare", 40, false),
+                        Entry("a", 250, false),
+                        Entry("cat", 150, false),
+                        Entry("cut", 145, false),
+                        Entry("damn", 200, true),
+                        Entry("mas", 142, false),
+                        Entry("más", 186, false),
+                        Entry("solo", 155, false),
+                        Entry("sólo", 162, false)
+                    ),
+                    Dictionary.BUDGET_BYTES
+                ),
+                "en"
+            ).let { (it as Dictionary.Result.Loaded).dictionary }
+        val cases =
+            mapOf(
+                "beatiful" to "beautiful",
+                "BEAUTIFULL" to "BEAUTIFUL",
+                "becuase" to "because",
+                "rate" to null, // rare is not frequent enough
+                "cbt" to null, // cat and cut too close to choose
+                "dsmn" to null, // offensive words are never the correction
+                "mas" to "más", // the plain form is clearly rarer
+                "solo" to null, // both forms are common
+                "ca" to null, // too short for edits
+                "x" to null
+            )
+        for ((typed, expected) in cases) assertEquals(typed, expected, Autocorrect.correction(dictionary, typed))
+    }
+}

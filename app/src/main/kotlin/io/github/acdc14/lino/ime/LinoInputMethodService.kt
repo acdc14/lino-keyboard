@@ -44,6 +44,7 @@ import io.github.acdc14.lino.settings.Override
 import io.github.acdc14.lino.settings.Settings as UserSettings
 import io.github.acdc14.lino.settings.SettingsRepository
 import io.github.acdc14.lino.suggest.SuggestionEngine
+import io.github.acdc14.lino.suggest.Words
 import io.github.acdc14.lino.theme.AndroidTheme
 import io.github.acdc14.lino.theme.AssetPaletteSource
 import io.github.acdc14.lino.theme.PaletteRepository
@@ -143,6 +144,15 @@ class LinoInputMethodService : InputMethodService() {
     /** The emoji search query; it never leaves the keyboard (emoji/R3). */
     private var query = ""
 
+    /** The current word's autocorrection as the last lookup found it (autocorrect/R2); memory only. */
+    private var pending: Pair<String, String>? = null
+
+    /** The correction just applied, undone by the next delete (autocorrect/R3). */
+    private var undo: Correction? = null
+
+    /** Words whose correction was undone in this field; never corrected again until focus changes (autocorrect/R3). */
+    private val rejected = HashSet<String>()
+
     internal var field = FieldInfo.DEFAULT
         private set
 
@@ -212,6 +222,9 @@ class LinoInputMethodService : InputMethodService() {
         super.onStartInputView(info, restarting)
         field = FieldInfo.from(info)
         word.reset()
+        pending = null
+        undo = null
+        if (!restarting) rejected.clear()
         showLetters()
         if (!restarting) shift.reset()
         lastSpace = NEVER
@@ -297,14 +310,20 @@ class LinoInputMethodService : InputMethodService() {
         if (frame?.mode == ImeFrame.Mode.SEARCH && searchKey(key)) return
         val ic = connection()
         val space = key.type == Key.Type.SPACE
+        val undone = undo
+        undo = null
         when (key.type) {
             Key.Type.CHARACTER -> {
                 type(ic, if (shift.state == ShiftState.OFF) key.output else key.shiftedOutput)
             }
 
             Key.Type.SPACE -> {
-                word.finish(ic)
-                space(ic, key.output)
+                val corrected =
+                    separate(ic) {
+                        word.finish(ic)
+                        space(ic, key.output)
+                    }
+                undo = corrected?.copy(separator = key.output)
             }
 
             Key.Type.SHIFT -> {
@@ -314,13 +333,17 @@ class LinoInputMethodService : InputMethodService() {
             }
 
             Key.Type.DELETE -> {
-                if (ic != null && !word.delete(ic)) Editing.deleteBackward(ic)
+                if (ic != null && !(undone != null && undoCorrection(ic, undone)) && !word.delete(ic)) Editing.deleteBackward(ic)
             }
 
             Key.Type.ENTER -> {
-                word.finish(ic)
                 val action = field.action
-                if (action == EnterAction.NONE) ic?.commitText("\n", 1) else ic?.performEditorAction(action.imeAction)
+                val corrected =
+                    separate(ic) {
+                        word.finish(ic)
+                        if (action == EnterAction.NONE) ic?.commitText(NEWLINE, 1)
+                    }
+                if (action == EnterAction.NONE) undo = corrected?.copy(separator = NEWLINE) else ic?.performEditorAction(action.imeAction)
             }
 
             Key.Type.LAYER -> {
@@ -400,6 +423,7 @@ class LinoInputMethodService : InputMethodService() {
     /** An emoji from the panel or search goes to the host field and, where learning is allowed, to the recents (emoji/R4). */
     private fun commitEmoji(emoji: String) {
         lastSpace = NEVER
+        undo = null
         val ic = connection()
         word.finish(ic)
         ic?.commitText(emoji, 1)
@@ -455,6 +479,7 @@ class LinoInputMethodService : InputMethodService() {
 
     private fun onSpaceSwipe(step: Int) {
         lastSpace = NEVER
+        undo = null
         languages.cycle(step)
     }
 
@@ -518,13 +543,56 @@ class LinoInputMethodService : InputMethodService() {
     /** A long-press alternative was chosen (editing/R2): typed like a character. */
     private fun onAlternative(text: String) {
         lastSpace = NEVER
+        undo = null
         type(connection(), text)
         updateAutoCaps()
     }
 
     private fun type(ic: InputConnection?, text: String) {
-        if (ic != null && !(composes() && word.type(ic, text))) ic.commitText(text, 1)
+        val commit = { if (ic != null && !(composes() && word.type(ic, text))) ic.commitText(text, 1) }
+        val corrected = if (Words.isSeparator(text)) separate(ic, commit) else commit().let { null }
+        undo = corrected?.copy(separator = text)
         if (shift.afterCharacter()) keyboard?.shift = shift.state
+    }
+
+    /** Whether the current word may be corrected now (autocorrect/R1, R3, R4). */
+    private fun corrects(typed: String): Boolean =
+        current?.autocorrect == true && field.policy.autocorrect && composes() && typed.lowercase() !in rejected
+
+    /**
+     * A separator ends the word: it becomes its pending correction, if the lookup found one for
+     * this very word, and TalkBack hears it (autocorrect/R2, R5). A lookup still running corrects nothing.
+     */
+    private fun autocorrect(ic: InputConnection?): Correction? {
+        val typed = word.word
+        val (target, fixed) = pending ?: return null
+        if (ic == null || target != typed || !corrects(typed)) return null
+        word.correct(ic, fixed)
+        announce(getString(R.string.A11Y_CORRECTED, fixed))
+        return Correction(typed, fixed, "")
+    }
+
+    /** Corrects the word and types its [separator] in one batch edit, so both show in the same frame. */
+    private inline fun separate(ic: InputConnection?, separator: () -> Unit): Correction? {
+        ic?.beginBatchEdit()
+        try {
+            return autocorrect(ic).also { separator() }
+        } finally {
+            ic?.endBatchEdit()
+        }
+    }
+
+    /** Delete right after a correction puts the typed word back, keeping the separator (autocorrect/R3). */
+    private fun undoCorrection(ic: InputConnection, last: Correction): Boolean {
+        val applied = last.corrected + last.separator
+        if (ic.getTextBeforeCursor(applied.length, 0)?.toString() != applied) return false
+        ic.beginBatchEdit()
+        ic.deleteSurroundingText(applied.length, 0)
+        ic.commitText(last.typed + last.separator, 1)
+        ic.endBatchEdit()
+        rejected += last.typed.lowercase()
+        lastSpace = NEVER
+        return true
     }
 
     /** Letters build a composing word only on the letters, where the field allows suggestions (suggestions/R5, R7). */
@@ -533,14 +601,19 @@ class LinoInputMethodService : InputMethodService() {
     /** The strip follows the current word; an empty word clears it at once and drops pending lookups. */
     private fun onWordChanged(current: String) {
         val strip = frame?.strip
+        pending = null
         if (current.isEmpty()) strip?.show("", emptyList())
-        suggestions.lookup(current) { strip?.show(current, it) }
+        suggestions.lookup(current, corrects(current)) { candidates, correction ->
+            pending = correction?.let { current to it }
+            strip?.show(current, candidates, correction)
+        }
     }
 
     /** A strip slot was tapped: its word and a space replace the current word (suggestions/R5). */
     private fun pickSuggestion(text: String) {
         val ic = connection() ?: return
         lastSpace = NEVER
+        undo = null
         word.replace(ic, text)
         updateAutoCaps()
     }
@@ -609,6 +682,7 @@ class LinoInputMethodService : InputMethodService() {
         const val OFF = 0
         const val NEVER = Long.MIN_VALUE / 2
         const val KEY_LANGUAGE = "active_language"
+        const val NEWLINE = "\n"
         private const val TAG = "LinoSuggest"
 
         /** Outputs only the user hears; BLE headsets exist from API 31. */
@@ -653,3 +727,6 @@ class LinoInputMethodService : InputMethodService() {
             )
     }
 }
+
+/** An applied autocorrection: [typed] became [corrected], then [separator] was typed (autocorrect/R3). */
+internal data class Correction(val typed: String, val corrected: String, val separator: String)

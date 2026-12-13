@@ -49,6 +49,7 @@
     <string name="A11Y_SHIFT_ON">Mayúsculas activadas</string>
     <string name="A11Y_SHIFT_OFF">Mayúsculas desactivadas</string>
     <string name="A11Y_CAPS_LOCK_ON">Bloqueo de mayúsculas activado</string>
+    <string name="A11Y_CORRECTED">Corregido a %1$s</string>
     <string name="A11Y_PASSWORD_HEADPHONES">Conecta unos auriculares para escuchar en voz alta las teclas de la contraseña.</string>
     <!-- Settings (settings/R1–R7). -->
     <string name="SETTINGS_SETUP">Configuración</string>
@@ -68,6 +69,7 @@
     <string name="SETTINGS_PALETTE">Paleta</string>
     <string name="SETTINGS_TYPING">Escritura</string>
     <string name="SETTINGS_AUTO_CAPS">Mayúsculas automáticas</string>
+    <string name="SETTINGS_AUTOCORRECT">Autocorrección</string>
     <string name="SETTINGS_DOUBLE_SPACE">Doble espacio escribe un punto</string>
     <string name="SETTINGS_KEY_POPUP">Ampliar la tecla al pulsarla</string>
     <string name="SETTINGS_NUMBER_ROW">Fila de números</string>

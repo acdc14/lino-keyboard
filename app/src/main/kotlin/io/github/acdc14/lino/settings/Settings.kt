@@ -22,6 +22,7 @@ data class Settings(
     val intensity: Intensity = Intensity.MEDIUM,
     val keyPopup: Boolean = true,
     val autoCaps: Boolean = true,
+    val autocorrect: Boolean = false,
     val doubleSpace: Boolean = true,
     val numberRow: Boolean = false,
     val height: RowPitch = RowPitch.NORMAL,

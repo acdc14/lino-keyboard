@@ -51,11 +51,17 @@ class SuggestionStripView(context: Context) : View(context) {
     var slots: List<String> = Words.slots("", emptyList())
         private set
 
-    /** Shows [typed] and its [candidates]. */
-    fun show(typed: String, candidates: List<String>) {
-        val next = Words.slots(typed, candidates)
-        if (next == slots) return
+    /** The slot marked as the pending autocorrection (autocorrect/R2), or -1. */
+    var highlighted = NONE
+        private set
+
+    /** Shows [typed] and its [candidates]; a [correction] is marked in the center slot. */
+    fun show(typed: String, candidates: List<String>, correction: String? = null) {
+        val next = Words.slots(typed, candidates, correction)
+        val mark = if (correction != null && next[CENTER] == correction) CENTER else NONE
+        if (next == slots && mark == highlighted) return
         slots = next
+        highlighted = mark
         pressed = NONE
         invalidate()
         accessibility.contentChanged()
@@ -88,7 +94,12 @@ class SuggestionStripView(context: Context) : View(context) {
             slot(i, bounds)
             if (i > 0) painter.stripDivider(canvas, bounds.left, bounds, p)
             if (word.isEmpty()) return@forEachIndexed
-            val state = if (i == pressed) SuggestionState.PRESSED else SuggestionState.NORMAL
+            val state =
+                when (i) {
+                    pressed -> SuggestionState.PRESSED
+                    highlighted -> SuggestionState.HIGHLIGHTED
+                    else -> SuggestionState.NORMAL
+                }
             painter.suggestion(canvas, bounds, fit(word, bounds.width() - padding * 2, p.stripText), state, p)
         }
     }
@@ -120,6 +131,7 @@ class SuggestionStripView(context: Context) : View(context) {
 
     internal companion object {
         private const val NONE = -1
+        private const val CENTER = 1
         private const val ELLIPSIS = "…"
 
         /** [word] as drawn in [width] px: whole, or cut to end in an ellipsis. */

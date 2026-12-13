@@ -30,13 +30,19 @@ object Words {
 
     /**
      * The strip's three slots (suggestions/R5): the typed word, then the best two candidates; a
-     * candidate equal to the typed word is not repeated. Empty strings are empty slots.
+     * candidate equal to the typed word is not repeated. A pending [correction] takes the center
+     * slot (autocorrect/R2). Empty strings are empty slots.
      */
-    fun slots(typed: String, candidates: List<String>): List<String> {
+    fun slots(typed: String, candidates: List<String>, correction: String? = null): List<String> {
         if (typed.isEmpty()) return EMPTY
-        val others = candidates.filter { it != typed }
+        val others = (listOfNotNull(correction) + candidates).filter { it != typed }.distinct()
         return listOf(typed, others.getOrElse(0) { "" }, others.getOrElse(1) { "" })
     }
+
+    /** Chars that end a word and may trigger autocorrect after it (autocorrect/R2), besides space and Enter. */
+    private const val PUNCTUATION = ".,;:!?)]}\"»”…"
+
+    fun isSeparator(text: String): Boolean = text.length == 1 && text[0] in PUNCTUATION
 
     const val SLOTS = 3
     private val EMPTY = List(SLOTS) { "" }

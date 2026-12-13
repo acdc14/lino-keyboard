@@ -24,6 +24,9 @@ data class FieldPolicy(
     val signed: Boolean = false,
     val decimal: Boolean = false
 ) {
+    /** Autocorrect may change words here (autocorrect/R4): where suggestions show, but never in addresses. */
+    val autocorrect: Boolean get() = suggestions && kind != LayoutKind.EMAIL && kind != LayoutKind.URL
+
     companion object {
         val DEFAULT = FieldPolicy()
 

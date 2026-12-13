@@ -39,10 +39,15 @@ internal class CurrentWord(private val onChange: (String) -> Unit) {
     /** Replaces the word with [replacement] plus a space (suggestions/R5). */
     fun replace(ic: InputConnection, replacement: String) {
         ic.beginBatchEdit()
-        if (word.isEmpty()) ic.commitText(replacement, 1) else ic.setComposingText(replacement, 1)
-        ic.finishComposingText()
+        correct(ic, replacement)
         ic.commitText(SPACE, 1)
         ic.endBatchEdit()
+    }
+
+    /** Replaces the word with [replacement] and ends it (autocorrect/R2). */
+    fun correct(ic: InputConnection, replacement: String) {
+        if (word.isEmpty()) ic.commitText(replacement, 1) else ic.setComposingText(replacement, 1)
+        ic.finishComposingText()
         set("")
     }
 

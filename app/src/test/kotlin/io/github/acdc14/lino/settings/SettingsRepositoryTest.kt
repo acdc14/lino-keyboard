@@ -43,6 +43,13 @@ class SettingsRepositoryTest {
     }
 
     @Test
+    fun `autocorrect off by default`() {
+        assertEquals(false, repository().load().autocorrect)
+        prefs.putString(SettingsRepository.KEY_AUTOCORRECT, "true")
+        assertEquals(true, repository().load().autocorrect)
+    }
+
+    @Test
     fun `invalid value falls back per key`() {
         prefs.putString(SettingsRepository.KEY_THEME, "neon")
         prefs.putString(SettingsRepository.KEY_PALETTE, "dynamic")

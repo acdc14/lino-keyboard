@@ -1,5 +1,6 @@
 package io.github.acdc14.lino.suggest
 
+import io.github.acdc14.lino.autocorrect.Autocorrect
 import io.github.acdc14.lino.dictionary.Dictionary
 import java.util.concurrent.Executor
 
@@ -41,13 +42,18 @@ class SuggestionEngine(
     }
 
     /** Looks up [word] off the main thread; [callback] gets its candidates unless a newer lookup was asked for first. */
-    fun lookup(word: String, callback: (List<String>) -> Unit) {
+    fun lookup(word: String, callback: (List<String>) -> Unit) = lookup(word, correct = false) { candidates, _ -> callback(candidates) }
+
+    /** As [lookup]; with [correct], [callback] also gets the word's autocorrection, if any (autocorrect/R2). */
+    fun lookup(word: String, correct: Boolean, callback: (List<String>, String?) -> Unit) {
         val id = ++latest
         background.execute {
             // Superseded before it ran: skip the scan too.
             if (id != latest) return@execute
-            val candidates = dictionary?.let { candidates(it, word) }.orEmpty()
-            deliver.execute { if (id == latest) callback(candidates) }
+            val loaded = dictionary
+            val candidates = loaded?.let { candidates(it, word) }.orEmpty()
+            val correction = if (correct && loaded != null && id == latest) Autocorrect.correction(loaded, word) else null
+            deliver.execute { if (id == latest) callback(candidates, correction) }
         }
     }
 

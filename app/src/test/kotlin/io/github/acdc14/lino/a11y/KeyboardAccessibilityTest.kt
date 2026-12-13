@@ -241,6 +241,18 @@ class KeyboardAccessibilityTest {
     }
 
     @Test
+    fun `correction is announced`() {
+        for ((qualifiers, expected) in listOf("en" to "Corrected to the", "es" to "Corregido a the")) {
+            RuntimeEnvironment.setQualifiers(qualifiers)
+            val ime = SuggestFixtures.harness(language = "en") { prefs.putString(SettingsRepository.KEY_AUTOCORRECT, "true") }
+            ime.type("teh")
+            ime.idle()
+            ime.tap(Key.Type.SPACE)
+            assertEquals(expected, ime.announcements.last())
+        }
+    }
+
+    @Test
     fun `suggestions are labeled`() {
         for ((qualifiers, prefix) in listOf("es" to "Sugerencia: ", "en" to "Suggestion: ")) {
             RuntimeEnvironment.setQualifiers(qualifiers)

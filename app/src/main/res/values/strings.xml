@@ -50,6 +50,7 @@
     <string name="A11Y_SHIFT_ON">Shift on</string>
     <string name="A11Y_SHIFT_OFF">Shift off</string>
     <string name="A11Y_CAPS_LOCK_ON">Caps lock on</string>
+    <string name="A11Y_CORRECTED">Corrected to %1$s</string>
     <string name="A11Y_PASSWORD_HEADPHONES">Connect headphones to hear password keys spoken aloud.</string>
     <!-- Settings (settings/R1–R7). -->
     <string name="SETTINGS_SETUP">Setup</string>
@@ -69,6 +70,7 @@
     <string name="SETTINGS_PALETTE">Palette</string>
     <string name="SETTINGS_TYPING">Typing</string>
     <string name="SETTINGS_AUTO_CAPS">Auto-capitalization</string>
+    <string name="SETTINGS_AUTOCORRECT">Autocorrect</string>
     <string name="SETTINGS_DOUBLE_SPACE">Double space types a period</string>
     <string name="SETTINGS_KEY_POPUP">Key press popup</string>
     <string name="SETTINGS_NUMBER_ROW">Number row</string>

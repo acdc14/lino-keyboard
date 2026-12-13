@@ -23,6 +23,20 @@ class Dictionary private constructor(
 
     fun isOffensive(i: Int): Boolean = offensive[i]
 
+    fun length(i: Int): Int = starts[i + 1] - starts[i]
+
+    /** Char [k] of word [i], folded ([Fold]). */
+    fun foldedChar(i: Int, k: Int): Char = Fold.char(chars[starts[i] + k])
+
+    /** Indices of the words whose folded form equals the folded [word]: `[first, last)`. */
+    fun exactRange(word: String): IntRange {
+        val key = Fold.word(word)
+        val first = lowerBound(key)
+        var last = first
+        while (last < size && compare(last, key) == 0) last++
+        return first until last
+    }
+
     /** Indices of the words whose folded form starts with the folded [prefix]: `[first, last)`. */
     fun prefixRange(prefix: String): IntRange {
         val key = Fold.word(prefix)

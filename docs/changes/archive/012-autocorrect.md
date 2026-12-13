@@ -40,4 +40,12 @@ security ✗ no new data or boundary · ui ✓ setting, strip marking · data �
 - Tests: as listed.
 
 ## Result
-Pending.
+- Build: check passes; all listed tests added.
+- Correction is computed with each lookup (background thread) and applied on the separator only when the result for that exact word has arrived; a word ended before its lookup returns is left as typed.
+- Verify (reference emulator, API 36, 360 dp): `tools/e2e.sh` E2E OK (12 tests). 12 captures in `.evidence/012/`: settings row, en "teh" marked and corrected, es "cancion" marked, corrected and undone by delete, light and dark. They caught a bug, fixed with test rows: one edit turned 1–2 letter words into others ("ca" → "a"); words under 3 letters now get accent fixes only.
+- Known limit, for 016: right after the keyboard process starts, lookups wait behind the dictionary load (a few seconds on the emulator), so the first words typed then aren't marked or corrected.
+- Timing (JVM, real dictionaries): exact or accent cases < 0.1 ms, edit-distance search 1–5 ms per word; device p95 measured in 016.
+- Review ui: PASS — reuses the HIGHLIGHTED strip state (bold + accent underline, not color alone), SwitchListItem row, en/es strings, no new hardcoded values.
+- Review performance: CONCERNS — nothing heavy on the main thread; stale lookups skipped. Addressed: correction and separator in one batch edit (same frame); a lookup superseded after its candidate scan skips the correction search. Open for 016: on-device cost of the search per keystroke.
+- Review testing: PASS — both breaks caught: known-word path off (R2 AC3, "known word untouched", plus two accent tests on the same path) and undone word not kept (R3 AC1, "delete undoes and sticks"); files restored.
+- Manual check: owner confirms the captures in `.evidence/012/` (`visual-review`).
