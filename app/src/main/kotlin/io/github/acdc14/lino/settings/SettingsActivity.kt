@@ -7,12 +7,17 @@ import android.view.inputmethod.InputMethodManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.lifecycleScope
 import io.github.acdc14.lino.BuildConfig
 import io.github.acdc14.lino.layout.AssetLayoutSource
 import io.github.acdc14.lino.layout.LayoutRepository
+import io.github.acdc14.lino.learning.LearnedExport
+import io.github.acdc14.lino.learning.LearnedWordsDatabase
+import io.github.acdc14.lino.learning.RoomLearnedWords
 import io.github.acdc14.lino.theme.AndroidTheme
 import io.github.acdc14.lino.theme.AssetPaletteSource
 import io.github.acdc14.lino.theme.LinoComposeTheme
@@ -30,6 +35,15 @@ class SettingsActivity : ComponentActivity() {
     private val repository by lazy { AndroidSettings.repository(this, layouts, palettes) }
     private var settings by mutableStateOf<Settings?>(null)
     private var setup by mutableStateOf(SetupState.READY)
+
+    /** Learned words (learning/R5); the database opens only when its screen loads. */
+    private val learned by lazy { LearnedWordsModel(RoomLearnedWords(LearnedWordsDatabase.get(this).words()), lifecycleScope) }
+
+    /** Export goes only to a file the user picks in the system picker (learning/R5). */
+    private val exportTo =
+        registerForActivityResult(ActivityResultContracts.CreateDocument(LearnedExport.MIME)) { uri ->
+            if (uri != null) learned.export { contentResolver.openOutputStream(uri, TRUNCATE) }
+        }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -52,7 +66,9 @@ class SettingsActivity : ComponentActivity() {
                     licenseText = { license -> assets.open(license.textAsset).bufferedReader().use { it.readText() } },
                     onChange = ::update,
                     onEnable = { startActivity(Intent(SystemSettings.ACTION_INPUT_METHOD_SETTINGS)) },
-                    onChoose = { getSystemService(InputMethodManager::class.java)?.showInputMethodPicker() }
+                    onChoose = { getSystemService(InputMethodManager::class.java)?.showInputMethodPicker() },
+                    learnedWords = learned,
+                    onExport = { exportTo.launch(LearnedExport.FILE_NAME) }
                 )
             }
         }
@@ -75,4 +91,9 @@ class SettingsActivity : ComponentActivity() {
     }
 
     private fun notices(): Notices = Notices.parse(assets.open(Notices.ASSET).bufferedReader().use { it.readText() })
+
+    private companion object {
+        /** Overwrite mode: an existing file the user picked is replaced, not appended to. */
+        const val TRUNCATE = "wt"
+    }
 }

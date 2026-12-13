@@ -40,11 +40,12 @@ ADDED learning/R5 "Learned words" screen in settings: count, list sorted A–Z a
 
 ## Mockup
 ```
- ← Learned words (3)            [Export]
+ ← Learned words
    Lino                              🗑
    zorblat                           🗑
    ...
-                               [Delete all]
+ ───────────────────────────────────────
+   3 words          [Export] [Delete all]   (fixed bar)
 ```
 
 ## Lenses
@@ -66,4 +67,10 @@ security ✓ personal data · ui ✓ new screen · data ✓ new Room schema · p
 4. Tests, E2E, captures.
 
 ## Result
-Pending.
+- Check: `.setout/run-check.sh` → pass (8b82d54)
+- Security review: 0 findings (`/security-review`); osv-scanner: Room's KSP processor brought Guava 33.2.1-jre (GHSA-xxph-c9ww-hj94, build time only) → pinned to 33.8.0-jre with the tooling pins; rescan clean
+- Reviews: security CONCERNS (Result lacked the security review and osv lines; added) · ui PASS (es title wraps to two lines at 360 dp, non-blocking) · data CONCERNS (A–Z queries sort by `word COLLATE NOCASE` with no index; fine at expected sizes) · performance CONCERNS (store reads/writes share the suggestion thread; the in-memory index is rebuilt on each learn and reloaded on each show; to measure in 016) · testing PASS (R2 AC1 and R3 AC1 broken on purpose, their tests failed, restored)
+- Verify: `tools/e2e.sh` → OK (13 tests), incl. `LearningE2ETest` (text field learns and suggests "zorblat"; password field shows no strip, stores nothing) and `SettingsAccessibilityTest` now also on the learned words page
+- Manual: R5 AC6 → `.evidence/013/` (en/es × light/dark: list, dialog, empty; main page Privacy section)
+- Owner fix (2026-12-13): title alone, total + Export + Delete all in a fixed bottom bar; ui re-review CONCERNS only on timing (captures 07:08 from the same tree committed as a15ec03 at 07:11, minus the temporary capture test), otherwise PASS
+- Out of scope: settings status bar icons stay dark in dark theme (since 008)

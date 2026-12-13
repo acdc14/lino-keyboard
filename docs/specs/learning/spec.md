@@ -1,0 +1,22 @@
+# learning
+
+- R1 Setting "Learn new words" in a Privacy section, off by default. Off: nothing is learned and learned words aren't used; the stored list is kept until the user deletes it. (013)
+  - AC1 Empty store → off; type a new word twice → nothing stored · test: app/src/test/kotlin/io/github/acdc14/lino/learning/LearningPolicyTest.kt "off by default learns nothing"
+- R2 When on, a word not in the dictionary that the user commits (followed by a separator, not undone, not replaced by a suggestion) is stored with a use count. Words of 2–48 letters only (letters plus inner apostrophe or hyphen; no digits). Words with count ≥ 2 join suggestions, ranked with the dictionary, and autocorrect never changes them. (013)
+  - AC1 Commit "Lino" twice → stored with count 2; "Li" suggests "Lino" · test: app/src/test/kotlin/io/github/acdc14/lino/learning/LearningPolicyTest.kt "learned word joins suggestions"
+  - AC2 Commit "abc123", "a", or a 49-letter word → nothing stored · test: app/src/test/kotlin/io/github/acdc14/lino/learning/LearningPolicyTest.kt "rejects non-words"
+  - AC3 Learned "Lino" with autocorrect on, "Lino" + space → unchanged · test: app/src/test/kotlin/io/github/acdc14/lino/autocorrect/AutocorrectTest.kt "learned words are not corrected"
+- R3 Never learns where the field policy turns learning off: password fields, `IME_FLAG_NO_PERSONALIZED_LEARNING`, email and URL fields. (013)
+  - AC1 Each of those fields, learning on, commit a new word twice → nothing stored · test: app/src/test/kotlin/io/github/acdc14/lino/learning/LearningPolicyTest.kt "never learns in private fields"
+  - AC2 E2E (critical flow): learning on, type "zorblat " twice in the password field → no strip, learned words list empty · test: app/src/androidTest/kotlin/io/github/acdc14/lino/e2e/LearningE2ETest.kt "password field no suggestions no learning"
+- R4 Storage: Room database version 1 (table of word, language, count, last used in UTC), schema exported and committed; queries off the main thread; covered by the backup and device-transfer exclusion (project/R2). (013)
+  - AC1 Insert, restart, read → same words and counts · test: app/src/test/kotlin/io/github/acdc14/lino/learning/LearnedWordsDaoTest.kt "persists across restart"
+  - AC2 Backup rules → exclude the database · test: app/src/test/kotlin/io/github/acdc14/lino/ManifestTest.kt "excludes app data from backups and device transfer"
+  - AC3 Learn and suggest "zorblat" → no captured log line contains it · test: app/src/test/kotlin/io/github/acdc14/lino/ime/PrivacyTest.kt "learned words never logged"
+- R5 "Learned words" screen in settings: count, list sorted A–Z and paged (50 per page, no repeats or skips), delete one with Undo, "Delete all" with a confirmation dialog (immediate and irreversible), and "Export" to a text file chosen with the system file picker (one word per line, no other data). Empty → "No learned words yet. Turn on Learn new words to start." Error reading → message with retry. (013)
+  - AC1 120 words → three pages, every word once · test: app/src/test/kotlin/io/github/acdc14/lino/learning/LearnedWordsDaoTest.kt "pages without repeat or skip"
+  - AC2 Delete one, Undo → restored; delete one, dismiss → gone · test: app/src/test/kotlin/io/github/acdc14/lino/settings/LearnedWordsScreenTest.kt "delete with undo"
+  - AC3 Delete all, confirm → table empty · test: app/src/test/kotlin/io/github/acdc14/lino/settings/LearnedWordsScreenTest.kt "delete all"
+  - AC4 Export → file contains exactly the words, one per line · test: app/src/test/kotlin/io/github/acdc14/lino/learning/ExportTest.kt "export writes words only"
+  - AC5 Empty list and read error → empty state; error with retry, retry loads · test: app/src/test/kotlin/io/github/acdc14/lino/settings/LearnedWordsScreenTest.kt "empty and error states"
+  - AC6 Captures: 360 dp, en and es, light and dark, list, empty, dialog · manual: `.evidence/013/`

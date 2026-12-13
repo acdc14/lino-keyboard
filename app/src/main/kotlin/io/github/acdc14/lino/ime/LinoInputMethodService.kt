@@ -38,6 +38,9 @@ import io.github.acdc14.lino.layout.Key
 import io.github.acdc14.lino.layout.Layer
 import io.github.acdc14.lino.layout.Layout
 import io.github.acdc14.lino.layout.LayoutRepository
+import io.github.acdc14.lino.learning.LearnedStore
+import io.github.acdc14.lino.learning.LearnedWordsDatabase
+import io.github.acdc14.lino.learning.RoomLearnedWords
 import io.github.acdc14.lino.prefs.AppPrefs
 import io.github.acdc14.lino.settings.AndroidSettings
 import io.github.acdc14.lino.settings.Intensity
@@ -124,12 +127,27 @@ class LinoInputMethodService : InputMethodService() {
     /** A language's dictionary asset, null when missing; tests fake it. Called on the loader thread. */
     internal var dictionarySource: (String) -> ByteArray? = ::dictionaryBytes
 
+    /** Where learned words are kept (learning/R4); tests fake it. Read when the engine is first used. */
+    internal var learnedStore: () -> LearnedStore = { RoomLearnedWords(LearnedWordsDatabase.get(this).words()) }
+
     /** Completions for the active language (suggestions/R3), shown in the strip (suggestions/R5). */
     internal val suggestions by lazy {
-        SuggestionEngine({ dictionarySource(it) }, suggestionLoader, { mainHandler.post(it) }) { language, error ->
-            Log.w(TAG, "dictionary $language rejected: $error")
-        }
+        SuggestionEngine(
+            { dictionarySource(it) },
+            suggestionLoader,
+            { mainHandler.post(it) },
+            onError = { language, error -> Log.w(TAG, "dictionary $language rejected: $error") },
+            store = learnedStore(),
+            // The exception type only: its message may quote a word (learning/R4).
+            onStoreError = { Log.w(TAG, "learned words unavailable: ${it.javaClass.simpleName}") }
+        )
     }
+
+    /**
+     * The word just ended by a separator, learned once the next action shows it wasn't undone: a
+     * delete right after drops it (learning/R2). Memory only.
+     */
+    private var toLearn: String? = null
 
     private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
 
@@ -210,6 +228,7 @@ class LinoInputMethodService : InputMethodService() {
 
     override fun onFinishInputView(finishingInput: Boolean) {
         super.onFinishInputView(finishingInput)
+        learnPending()
         // The field loses the keyboard: its word stays as typed (suggestions/R7).
         word.finish(connection())
         showLetters()
@@ -234,6 +253,7 @@ class LinoInputMethodService : InputMethodService() {
         selStart = info?.initialSelStart?.coerceAtLeast(0) ?: 0
         selEnd = info?.initialSelEnd?.coerceAtLeast(0) ?: selStart
         deleteAnchor = -1
+        learnPending()
         word.reset()
         pending = null
         undo = null
@@ -244,6 +264,7 @@ class LinoInputMethodService : InputMethodService() {
         val user = settings.load().also { current = it }
         if (user.languages != languages.enabled) activeLanguage = buildLanguages(user.languages)
         suggestions.setLanguage(languages.current)
+        suggestions.setLearning(user.learnWords)
         applyFeedback(user)
         val config = resources.configuration
         // Before the layout, so the keyboard is placed once, globe shown or hidden.
@@ -327,6 +348,7 @@ class LinoInputMethodService : InputMethodService() {
         val space = key.type == Key.Type.SPACE
         val undone = undo
         undo = null
+        if (key.type == Key.Type.DELETE) toLearn = null else learnPending()
         when (key.type) {
             Key.Type.CHARACTER -> {
                 type(ic, if (shift.state == ShiftState.OFF) key.output else key.shiftedOutput)
@@ -385,6 +407,7 @@ class LinoInputMethodService : InputMethodService() {
         val ic = connection() ?: return
         lastSpace = NEVER
         undo = null
+        learnPending()
         word.finish(ic)
         val reach = abs(steps) * Gestures.GRAPHEME_LOOKAROUND
         val before = ic.getTextBeforeCursor(reach, 0) ?: ""
@@ -402,6 +425,8 @@ class LinoInputMethodService : InputMethodService() {
         if (deleteAnchor < 0) {
             lastSpace = NEVER
             undo = null
+            // Deleting words right after one is an undo too (learning/R2).
+            toLearn = null
             word.finish(ic)
             deleteAnchor = selStart
             deleteBefore = ic.getTextBeforeCursor(Gestures.WORDS_LOOKBEHIND, 0) ?: ""
@@ -485,6 +510,7 @@ class LinoInputMethodService : InputMethodService() {
     private fun commitEmoji(emoji: String) {
         lastSpace = NEVER
         undo = null
+        learnPending()
         val ic = connection()
         word.finish(ic)
         ic?.commitText(emoji, 1)
@@ -541,6 +567,7 @@ class LinoInputMethodService : InputMethodService() {
     private fun onSpaceSwipe(step: Int) {
         lastSpace = NEVER
         undo = null
+        learnPending()
         languages.cycle(step)
     }
 
@@ -610,6 +637,7 @@ class LinoInputMethodService : InputMethodService() {
     private fun onAlternative(text: String) {
         lastSpace = NEVER
         undo = null
+        learnPending()
         type(connection(), text)
         updateAutoCaps()
     }
@@ -642,7 +670,12 @@ class LinoInputMethodService : InputMethodService() {
     private inline fun separate(ic: InputConnection?, separator: () -> Unit): Correction? {
         ic?.beginBatchEdit()
         try {
-            return autocorrect(ic).also { separator() }
+            val typed = word.word
+            return autocorrect(ic).also {
+                // A corrected word was not the user's: only words kept as typed are learned (learning/R2).
+                if (it == null) learnLater(typed)
+                separator()
+            }
         } finally {
             ic?.endBatchEdit()
         }
@@ -659,6 +692,16 @@ class LinoInputMethodService : InputMethodService() {
         rejected += last.typed.lowercase()
         lastSpace = NEVER
         return true
+    }
+
+    /** Keeps [typed] to learn at the next action, where the user and the field allow it (learning/R1, R3). */
+    private fun learnLater(typed: String) {
+        toLearn = typed.takeIf { it.isNotEmpty() && current?.learnWords == true && field.policy.learning && composes() }
+    }
+
+    private fun learnPending() {
+        toLearn?.let(suggestions::learn)
+        toLearn = null
     }
 
     /** Letters build a composing word only on the letters, where the field allows suggestions (suggestions/R5, R7). */
@@ -680,7 +723,11 @@ class LinoInputMethodService : InputMethodService() {
         val ic = connection() ?: return
         lastSpace = NEVER
         undo = null
+        learnPending()
+        // The typed word's own slot commits it as typed; any other slot replaces it (learning/R2).
+        val typed = word.word
         word.replace(ic, text)
+        if (text == typed) learnLater(typed)
         updateAutoCaps()
     }
 

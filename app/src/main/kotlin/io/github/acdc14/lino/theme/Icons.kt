@@ -21,7 +21,8 @@ enum class Icon(@param:DrawableRes val res: Int) {
     EMOJI(R.drawable.ic_mood),
     EMOJI_SEARCH(R.drawable.ic_search),
     BACK(R.drawable.ic_arrow_back),
-    CHECK(R.drawable.ic_check)
+    CHECK(R.drawable.ic_check),
+    DELETE_ITEM(R.drawable.ic_delete)
 }
 
 /** Which icon each key state and Enter action shows (theme/R12). */

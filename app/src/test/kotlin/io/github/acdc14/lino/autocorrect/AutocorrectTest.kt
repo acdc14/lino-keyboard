@@ -6,7 +6,9 @@ import io.github.acdc14.lino.dictionary.Dictionary
 import io.github.acdc14.lino.dictionary.DictionaryBuilder
 import io.github.acdc14.lino.dictionary.DictionaryBuilder.Entry
 import io.github.acdc14.lino.ime.ImeHarness
+import io.github.acdc14.lino.ime.LinoInputMethodService
 import io.github.acdc14.lino.layout.Key
+import io.github.acdc14.lino.learning.FakeLearnedWords
 import io.github.acdc14.lino.settings.SettingsRepository
 import io.github.acdc14.lino.suggest.SuggestFixtures
 import org.junit.Assert.assertEquals
@@ -17,10 +19,15 @@ import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class AutocorrectTest {
-    private fun harness(language: String, on: Boolean = true, info: EditorInfo = ImeHarness.textField()) =
-        SuggestFixtures.harness(info, language) {
-            if (on) prefs.putString(SettingsRepository.KEY_AUTOCORRECT, "true")
-        }
+    private fun harness(
+        language: String,
+        on: Boolean = true,
+        info: EditorInfo = ImeHarness.textField(),
+        configure: LinoInputMethodService.() -> Unit = {}
+    ) = SuggestFixtures.harness(info, language) {
+        if (on) prefs.putString(SettingsRepository.KEY_AUTOCORRECT, "true")
+        configure()
+    }
 
     /** Types [word], lets its lookup arrive, then a space. */
     private fun ImeHarness.word(word: String) {
@@ -164,5 +171,22 @@ class AutocorrectTest {
                 "x" to null
             )
         for ((typed, expected) in cases) assertEquals(typed, expected, Autocorrect.correction(dictionary, typed))
+    }
+
+    @Test
+    fun `learned words are not corrected`() {
+        val store = FakeLearnedWords("teh" to 2, "Lino" to 2, "tem" to 1, language = "en")
+        val ime =
+            harness("en") {
+                learnedStore = { store }
+                prefs.putString(SettingsRepository.KEY_LEARN_WORDS, "true")
+            }
+        ime.word("teh")
+        ime.tap(Key.Type.SHIFT)
+        ime.word("lino")
+        assertEquals("teh Lino ", ime.text)
+        // Stored once only is not learned yet: corrected as before.
+        ime.word("tem")
+        assertEquals("teh Lino ten ", ime.text)
     }
 }

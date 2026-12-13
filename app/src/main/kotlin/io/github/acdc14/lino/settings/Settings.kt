@@ -28,7 +28,9 @@ data class Settings(
     val cursorGesture: Boolean = true,
     val deleteGesture: Boolean = false,
     val height: RowPitch = RowPitch.NORMAL,
-    val longPressDelay: LongPressDelay = LongPressDelay.NORMAL
+    val longPressDelay: LongPressDelay = LongPressDelay.NORMAL,
+    /** Off by default: nothing is learned until the user opts in (learning/R1). */
+    val learnWords: Boolean = false
 ) {
     init {
         require(languages.isNotEmpty()) { "no enabled language" }

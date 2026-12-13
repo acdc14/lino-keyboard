@@ -94,7 +94,7 @@ Emoji (009, `emoji/`): the emoji key in the letters' bottom row (`mood` icon, fu
 
 Settings (Compose M3, `SettingsComponents.kt`): section header (title small, accent), list item with switch (whole row toggles), value list item (summary row opening a picker; disabled rows dimmed to 38 % and not tappable), single-choice dialog (radio rows ≥ 48 dp), palette swatch (keyboard-background ring + accent dot; selected shows a check mark; 48 dp target; the drawing alone, `Swatch`, leads rows that carry the name and the target).
 
-Settings screens (008, `settings/SettingsScreen.kt`): one scrolling main page with sections Setup (card, only when Lino isn't enabled or in use), Languages, Appearance, Typing, Sound and vibration, About; sub-pages (languages, palettes, open-source notices) with a top app bar and a back arrow; single choices in dialogs. Option sets that grow (languages, palettes) show one summary row on the main page.
+Settings screens (008, `settings/SettingsScreen.kt`): one scrolling main page with sections Setup (card, only when Lino isn't enabled or in use), Languages, Appearance, Typing, Sound and vibration, Privacy, About; sub-pages (languages, palettes, learned words, open-source notices) with a top app bar and a back arrow; single choices in dialogs. Option sets that grow (languages, palettes) show one summary row on the main page.
 
 Debug gallery: `ThemeGalleryActivity` (debug builds only) renders every component and state; `--es palette <id> --es mode light|dark`.
 
@@ -124,6 +124,7 @@ Debug gallery: `ThemeGalleryActivity` (debug builds only) renders every componen
 | EMOJI_SEARCH | `search` | 0 | `ic_search.xml` | emoji panel search (`text`, unlike Enter search) |
 | BACK | `arrow_back` | 0 | `ic_arrow_back.xml` | settings top bar back |
 | CHECK | `check` | 0 | `ic_check.xml` | palette swatch selected |
+| DELETE_ITEM | `delete` | 0 | `ic_delete.xml` | learned words row delete |
 
 ## Patterns
 - Typing feedback is immediate: popups appear without animation; popup exits and panel swaps use the short token.

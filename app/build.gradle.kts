@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.ksp)
 }
 
 android {
@@ -49,6 +50,11 @@ android {
     }
 }
 
+// Room writes each database version's schema here, committed for future migrations (learning/R4).
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
+}
+
 // Robolectric's Android runtime comes through Gradle (version-locked)
 // instead of being fetched at test time.
 val robolectricRuntime: Configuration by configurations.creating
@@ -60,7 +66,11 @@ val copyRobolectricJars by tasks.registering(Copy::class) {
 
 dependencies {
     @Suppress("UNCHECKED_CAST")
-    (rootProject.extra["toolingSecurityPins"] as List<String>).forEach { constraints.add("androidLintTool", it) }
+    (rootProject.extra["toolingSecurityPins"] as List<String>).forEach {
+        constraints.add("androidLintTool", it)
+        // Room's annotation processor (KSP) brings an older Guava too; build time only (013).
+        constraints.add("ksp", it)
+    }
 
     robolectricRuntime(libs.robolectric.android.all) { isTransitive = false }
 
@@ -68,6 +78,8 @@ dependencies {
     implementation(libs.compose.ui)
     implementation(libs.compose.material3)
     implementation(libs.activity.compose)
+    implementation(libs.room.runtime)
+    ksp(libs.room.compiler)
 
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)

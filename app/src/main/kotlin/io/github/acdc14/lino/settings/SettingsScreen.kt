@@ -3,6 +3,7 @@ package io.github.acdc14.lino.settings
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -66,7 +67,7 @@ data class PaletteOption(val id: String, val name: String, val light: ThemeColor
 /** What the screens list: available languages and palettes (fakes in tests). */
 data class SettingsCatalog(val languages: List<LanguageOption>, val palettes: List<PaletteOption>)
 
-private enum class Page { MAIN, LANGUAGES, PALETTES, NOTICES }
+private enum class Page { MAIN, LANGUAGES, PALETTES, LEARNED, NOTICES }
 
 private enum class Choice { THEME, HEIGHT, LONG_PRESS, SOUND, VIBRATION, INTENSITY }
 
@@ -85,7 +86,10 @@ fun SettingsScreen(
     licenseText: (License) -> String,
     onChange: (Settings) -> Unit,
     onEnable: () -> Unit,
-    onChoose: () -> Unit
+    onChoose: () -> Unit,
+    /** The learned words screen's state; null hides its row (learning/R5). */
+    learnedWords: LearnedWordsModel? = null,
+    onExport: () -> Unit = {}
 ) {
     var page by rememberSaveable { mutableStateOf(Page.MAIN) }
     var choice by rememberSaveable { mutableStateOf<Choice?>(null) }
@@ -102,7 +106,10 @@ fun SettingsScreen(
                         .testTag(MAIN_TAG)
                 ) {
                     if (setup != SetupState.READY) SetupCard(setup, onEnable, onChoose)
-                    MainSections(settings, catalog, dark, version, onChange, open = { page = it }, choose = { choice = it })
+                    MainSections(settings, catalog, dark, version, learnedWords != null, onChange, open = { page = it }, choose = {
+                        choice =
+                            it
+                    })
                 }
             }
         }
@@ -113,6 +120,15 @@ fun SettingsScreen(
 
         Page.PALETTES -> {
             PalettesPage(settings, catalog, dark, onChange, back = { page = Page.MAIN })
+        }
+
+        Page.LEARNED -> {
+            // Reached only from its row, shown when there is a model.
+            learnedWords?.let { model ->
+                LearnedWordsPage(model, { code -> catalog.languages.firstOrNull { it.code == code }?.name ?: code }, onExport) {
+                    page = Page.MAIN
+                }
+            }
         }
 
         Page.NOTICES -> {
@@ -128,6 +144,7 @@ private fun MainSections(
     catalog: SettingsCatalog,
     dark: Boolean,
     version: String,
+    learnedWords: Boolean,
     onChange: (Settings) -> Unit,
     open: (Page) -> Unit,
     choose: (Choice) -> Unit
@@ -187,6 +204,22 @@ private fun MainSections(
         enabled = settings.intensityEnabled,
         supporting = { Text(if (settings.intensityEnabled) intensity else stringResource(R.string.SETTINGS_INTENSITY_HINT)) }
     )
+
+    SectionHeader(stringResource(R.string.SETTINGS_PRIVACY))
+    SwitchListItem(
+        stringResource(R.string.SETTINGS_LEARN_WORDS),
+        settings.learnWords,
+        { onChange(settings.copy(learnWords = it)) },
+        summary = stringResource(R.string.SETTINGS_LEARN_WORDS_HINT)
+    )
+    if (learnedWords) {
+        ValueListItem(
+            title = stringResource(R.string.SETTINGS_LEARNED_WORDS),
+            value = stringResource(R.string.SETTINGS_LEARNED_WORDS_SUMMARY),
+            onClick = { open(Page.LEARNED) },
+            modifier = Modifier.testTag(LEARNED_SUMMARY_TAG)
+        )
+    }
 
     SectionHeader(stringResource(R.string.SETTINGS_ABOUT))
     ListItem(headlineContent = { Text(stringResource(R.string.ABOUT_VERSION)) }, supportingContent = { Text(version) })
@@ -355,10 +388,12 @@ private fun ChoiceDialog(choice: Choice, settings: Settings, onChange: (Settings
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun PageScaffold(
+internal fun PageScaffold(
     title: String,
     onBack: (() -> Unit)?,
     snackbar: SnackbarHostState? = null,
+    actions: @Composable RowScope.() -> Unit = {},
+    bottomBar: @Composable () -> Unit = {},
     content: @Composable (PaddingValues) -> Unit
 ) {
     Scaffold(
@@ -375,9 +410,11 @@ private fun PageScaffold(
                             )
                         }
                     }
-                }
+                },
+                actions = actions
             )
         },
+        bottomBar = bottomBar,
         snackbarHost = { snackbar?.let { SnackbarHost(it) } },
         content = content
     )
@@ -435,3 +472,4 @@ internal const val LANGUAGES_TAG = "settings_languages"
 internal const val LANGUAGES_SUMMARY_TAG = "settings_languages_summary"
 internal const val PALETTE_SUMMARY_TAG = "settings_palette_summary"
 internal const val PALETTES_TAG = "settings_palettes"
+internal const val LEARNED_SUMMARY_TAG = "settings_learned_summary"

@@ -106,4 +106,28 @@
     <string name="ABOUT_NOTICES_SUMMARY">Bibliotecas usadas y sus licencias</string>
     <string name="ACTION_CLOSE">Cerrar</string>
     <string name="ACTION_BACK">Atrás</string>
+    <string name="SETTINGS_PRIVACY">Privacidad</string>
+    <string name="SETTINGS_LEARN_WORDS">Aprender palabras nuevas</string>
+    <string name="SETTINGS_LEARN_WORDS_HINT">Las palabras que escribes y no están en el diccionario se sugieren tras usarlas dos veces. Se guardan solo en este dispositivo.</string>
+    <string name="SETTINGS_LEARNED_WORDS">Palabras aprendidas</string>
+    <string name="SETTINGS_LEARNED_WORDS_SUMMARY">Consúltalas, expórtalas o bórralas</string>
+    <plurals name="LEARNED_COUNT">
+        <item quantity="one">%1$d palabra</item>
+        <item quantity="many">%1$d palabras</item>
+        <item quantity="other">%1$d palabras</item>
+    </plurals>
+    <string name="LEARNED_EMPTY">Aún no hay palabras aprendidas. Activa Aprender palabras nuevas para empezar.</string>
+    <string name="LEARNED_ERROR">No se pudieron leer las palabras aprendidas.</string>
+    <string name="LEARNED_DELETED">Se borró «%1$s»</string>
+    <string name="LEARNED_DELETE_ALL">Borrar todo</string>
+    <string name="LEARNED_DELETE_ALL_TITLE">¿Borrar todas las palabras aprendidas?</string>
+    <string name="LEARNED_DELETE_ALL_TEXT">Se borran al momento y no se pueden recuperar.</string>
+    <string name="LEARNED_EXPORTED">Palabras aprendidas exportadas</string>
+    <string name="LEARNED_EXPORT_FAILED">No se pudieron exportar las palabras aprendidas</string>
+    <string name="A11Y_DELETE_WORD">Borrar %1$s</string>
+    <string name="ACTION_EXPORT">Exportar</string>
+    <string name="ACTION_RETRY">Reintentar</string>
+    <string name="ACTION_UNDO">Deshacer</string>
+    <string name="ACTION_DELETE">Borrar</string>
+    <string name="ACTION_CANCEL">Cancelar</string>
 </resources>

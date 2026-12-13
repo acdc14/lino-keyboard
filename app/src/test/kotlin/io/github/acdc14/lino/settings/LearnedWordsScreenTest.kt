@@ -1,0 +1,117 @@
+package io.github.acdc14.lino.settings
+
+import android.view.ViewGroup
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
+import io.github.acdc14.lino.learning.FakeLearnedWords
+import io.github.acdc14.lino.theme.LinoComposeTheme
+import io.github.acdc14.lino.theme.ThemeFixtures
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "w360dp-h740dp-xxhdpi")
+class LearnedWordsScreenTest {
+    @get:Rule
+    val rule = createAndroidComposeRule<SettingsActivity>()
+
+    /** The page over [store], with every call run at once on the calling thread. */
+    private fun show(store: FakeLearnedWords): LearnedWordsModel {
+        val model = LearnedWordsModel(store, CoroutineScope(Dispatchers.Unconfined), Dispatchers.Unconfined)
+        rule.runOnUiThread {
+            val root = rule.activity.findViewById<ViewGroup>(android.R.id.content).getChildAt(0) as ComposeView
+            root.setContent {
+                LinoComposeTheme(ThemeFixtures.theme("lino", dark = false)) {
+                    LearnedWordsPage(model, { if (it == "es") "Español" else it }, onExport = {}, back = {})
+                }
+            }
+        }
+        rule.waitForIdle()
+        return model
+    }
+
+    @Test
+    fun `delete with undo`() {
+        val store = FakeLearnedWords("Lino" to 2, "zorblat" to 3)
+        show(store)
+        rule.onNodeWithText("Learned words").assertIsDisplayed()
+        rule.onNodeWithTag(LEARNED_COUNT_TAG).assertTextEquals("2 words")
+        rule.onNodeWithContentDescription("Delete zorblat").performClick()
+        rule.onNodeWithTag(LEARNED_COUNT_TAG).assertTextEquals("1 word")
+        assertEquals(listOf("Lino"), store.words())
+        rule.onNodeWithText("Undo").performClick()
+        rule.onNodeWithText("zorblat").assertIsDisplayed()
+        assertEquals(listOf("Lino", "zorblat"), store.words())
+        assertEquals(3, store.count("zorblat"))
+
+        // Dismissed without Undo: stays deleted.
+        rule.onNodeWithContentDescription("Delete Lino").performClick()
+        rule.mainClock.advanceTimeBy(SNACKBAR_GONE_MS)
+        rule.waitForIdle()
+        rule.onNodeWithText("Undo").assertDoesNotExist()
+        rule.onNodeWithText("Lino").assertDoesNotExist()
+        assertEquals(listOf("zorblat"), store.words())
+    }
+
+    @Test
+    fun `delete all`() {
+        val store = FakeLearnedWords("Lino" to 2, "zorblat" to 3)
+        show(store)
+        rule.onNodeWithText("Delete all").performClick()
+        rule.onNode(isDialog()).assertIsDisplayed()
+        // Cancel keeps everything.
+        rule.onNodeWithText("Cancel").performClick()
+        assertEquals(2, store.rows.size)
+        rule.onNodeWithText("Delete all").performClick()
+        rule.onNodeWithText("Delete").performClick()
+        assertTrue(store.rows.isEmpty())
+        rule.onNodeWithText("No learned words yet. Turn on Learn new words to start.").assertIsDisplayed()
+        rule.onNodeWithText("Export").assertDoesNotExist()
+    }
+
+    @Test
+    fun `empty and error states`() {
+        show(FakeLearnedWords())
+        rule.onNodeWithText("No learned words yet. Turn on Learn new words to start.").assertIsDisplayed()
+
+        val broken = FakeLearnedWords("Lino" to 2).apply { failing = true }
+        show(broken)
+        rule.onNodeWithText("Couldn't read the learned words.").assertIsDisplayed()
+        broken.failing = false
+        rule.onNodeWithText("Retry").performClick()
+        rule.onNodeWithText("Lino").assertIsDisplayed()
+    }
+
+    @Test
+    fun `scrolling loads every page`() {
+        val words = (0 until 120).map { "w%03d".format(it) to 2 }.toTypedArray()
+        val model = show(FakeLearnedWords(*words))
+        assertEquals(LearnedWordsModel.PAGE_SIZE, model.words.size)
+        rule.onNodeWithTag(LEARNED_TAG).performScrollToIndex(model.words.size)
+        rule.waitForIdle()
+        rule.onNodeWithTag(LEARNED_TAG).performScrollToIndex(model.words.size)
+        rule.waitForIdle()
+        assertEquals(words.map { it.first }, model.words.map { it.word })
+        assertTrue(model.complete)
+    }
+
+    private companion object {
+        /** Past a long snackbar's timeout. */
+        const val SNACKBAR_GONE_MS = 15_000L
+    }
+}

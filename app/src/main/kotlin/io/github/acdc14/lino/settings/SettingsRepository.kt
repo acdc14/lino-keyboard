@@ -34,7 +34,8 @@ class SettingsRepository(
             cursorGesture = bool(KEY_CURSOR_GESTURE, defaults.cursorGesture),
             deleteGesture = bool(KEY_DELETE_GESTURE, defaults.deleteGesture),
             height = enum(KEY_HEIGHT, defaults.height),
-            longPressDelay = enum(KEY_LONG_PRESS, defaults.longPressDelay)
+            longPressDelay = enum(KEY_LONG_PRESS, defaults.longPressDelay),
+            learnWords = bool(KEY_LEARN_WORDS, defaults.learnWords)
         )
     }
 
@@ -59,6 +60,7 @@ class SettingsRepository(
         put(KEY_DELETE_GESTURE, current.deleteGesture, settings.deleteGesture)
         put(KEY_HEIGHT, current.height, settings.height)
         put(KEY_LONG_PRESS, current.longPressDelay, settings.longPressDelay)
+        put(KEY_LEARN_WORDS, current.learnWords, settings.learnWords)
     }
 
     private inline fun <reified E : Enum<E>> enum(key: String, default: E): E {
@@ -95,6 +97,7 @@ class SettingsRepository(
         const val KEY_DELETE_GESTURE = "delete_gesture"
         const val KEY_HEIGHT = "keyboard_height"
         const val KEY_LONG_PRESS = "long_press_delay"
+        const val KEY_LEARN_WORDS = "learn_words"
         private const val TRUE = "true"
         private const val FALSE = "false"
     }

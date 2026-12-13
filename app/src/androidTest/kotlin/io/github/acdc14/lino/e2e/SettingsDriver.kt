@@ -29,22 +29,20 @@ class SettingsDriver(private val device: UiDevice, private val context: Context)
         return found
     }
 
-    /** Scrolls the main screen until [text] shows, then taps it. */
+    /** Scrolls the main screen down, then back up, until [text] shows, then taps it. */
     fun tap(text: String) {
         val selector = By.pkg(KeyboardDriver.PACKAGE).text(text)
-        repeat(MAX_SCROLLS) {
-            device.findObject(selector)?.let {
-                it.click()
-                return
+        val third = device.displayHeight / 4
+        for (down in listOf(true, false)) {
+            repeat(MAX_SCROLLS) {
+                device.findObject(selector)?.let {
+                    it.click()
+                    return
+                }
+                val (from, to) = if (down) third * 3 to third else third to third * 3
+                device.swipe(device.displayWidth / 2, from, device.displayWidth / 2, to, SWIPE_STEPS)
+                device.waitForIdle()
             }
-            device.swipe(
-                device.displayWidth / 2,
-                device.displayHeight * 3 / 4,
-                device.displayWidth / 2,
-                device.displayHeight / 4,
-                SWIPE_STEPS
-            )
-            device.waitForIdle()
         }
         waitText(text).click()
     }
