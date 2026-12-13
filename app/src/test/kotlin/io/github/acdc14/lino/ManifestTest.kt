@@ -99,6 +99,15 @@ class ManifestTest {
         assertTrue(requested.toString(), Manifest.permission.VIBRATE in requested)
     }
 
+    @Test
+    fun `launcher icon and round icon are set`() {
+        val info = context.applicationInfo
+        assertEquals(R.mipmap.ic_launcher, info.icon)
+        // roundIconRes is hidden API; read it the way the launcher's package manager does.
+        val round = ApplicationInfo::class.java.getField("roundIconRes").getInt(info)
+        assertEquals(R.mipmap.ic_launcher_round, round)
+    }
+
     private companion object {
         val ALL_DOMAINS =
             setOf(

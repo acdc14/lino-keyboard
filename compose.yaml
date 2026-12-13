@@ -23,5 +23,15 @@ services:
       - .:/app
       - cache:/cache
 
+  # Brand exports (021): headless Chromium renders brand/src SVGs to the Play Store PNGs.
+  playwright:
+    image: mcr.microsoft.com/playwright:v1.66.0-noble
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    environment:
+      HOME: /tmp
+    working_dir: /app
+    volumes:
+      - .:/app
+
 volumes:
   cache:

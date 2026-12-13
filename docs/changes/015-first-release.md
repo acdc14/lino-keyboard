@@ -1,7 +1,7 @@
 # 015 First release · release · M
 
 Goal: Ship v1.0.0 to Google Play internal testing and GitHub Releases with verified signing, a minified release build, a privacy notice and a TalkBack pass.
-Depends on: all requirements of project, theme, typing, editing, languages, field-layouts, settings, emoji, suggestions, autocorrect, learning, gestures (001–014); perf (016)
+Depends on: all requirements of project, theme, typing, editing, languages, field-layouts, settings, emoji, suggestions, autocorrect, learning, gestures (001–014); perf (016); brand (021)
 Out of scope: Play production rollout (after the 2 weeks of daily use in product.md's release criteria), open beta track and F-Droid (ideas), automated Play uploads.
 Verify: local (needs: KVM emulator, the owner's Play Console and keystore)
 Amended: 2026-12-10 by 016 (depends on the performance pass; no performance re-measure here). Needs `spec-approved` again.

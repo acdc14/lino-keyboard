@@ -128,6 +128,13 @@ Debug gallery: `ThemeGalleryActivity` (debug builds only) renders every componen
 | ADD_WORD | `add` | 0 | `ic_add.xml` | strip: add the typed word to learned words |
 | WORD_ADDED | `check` | 0 | `ic_check.xml` | strip: typed word just added (tap undoes) |
 
+## Brand
+Logo (021, `decisions.md` 2026-12-13): a flax flower, five interlocking petals with rounded tips and three veins each, a centre dot. No wordmark.
+- Colors: petals and centre accent, veins accent pressed (light: accent #3F63A8, veins #34558F; dark: accent #8EA9E3, veins #A6BCEB); launcher background app background #ECEDE9 with the weave in key #F1F2EE; monochrome text #22302A (themed icons use its alpha only).
+- Grid: adaptive icon 108 dp, artwork inside the centered 66 dp safe zone (petal tips reach 32.5 dp from the centre).
+- Sources: `brand/src/` hand-written SVGs: `logo-light.svg` (light surfaces), `logo-dark.svg` (dark surfaces), `logo-mono.svg`, and the launcher layers `launcher-{background,foreground,monochrome}.svg`. The launcher vector drawables `ic_launcher_{background,foreground,monochrome}` copy their path data (`LauncherIconTest`).
+- Store: `tools/brand-export.sh` renders `brand/store/icon-512.png` and `feature-graphic.png` (logo on linen, no text).
+
 ## Patterns
 - Typing feedback is immediate: popups appear without animation; popup exits and panel swaps use the short token.
 - Selection and modifier states never rely on color alone (shift glyphs, swatch check, tab and suggestion underline).

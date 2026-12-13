@@ -19,7 +19,7 @@
 | 2026-12-09 | Themes: light, dark, system (default); palettes Lino + dynamic + 3–4 extra | Owner wants a wider color range | Lino + dynamic only |
 | 2026-12-09 | Text scaling: yes; key labels capped to fit the key | ui lens default; labels must not overflow keys | No scaling |
 | 2026-12-09 | System font only, no bundled fonts | Keeps the APK small | Bundled typeface |
-| 2026-12-09 | Brand: none; generic placeholder launcher icon | Owner has no brand assets | – |
+| 2026-12-09 | ~~Brand: none; generic placeholder launcher icon~~ (superseded 2026-12-13 by the flax-flower logo, 021) | Owner has no brand assets | – |
 | 2026-12-09 | Design skill: Claude's frontend-design plugin | From the owner profile | – |
 | 2026-12-09 | Environments: local + production (Play internal testing → production, GitHub Releases) | No server; staging adds nothing | Open beta track (to Ideas) |
 | 2026-12-09 | Monitoring: Android vitals (OS-level, user-controlled) + local logs + GitHub Issues | Zero telemetry and no `INTERNET` rule out in-app reporting | Self-hosted error tool (needs network) |
@@ -47,3 +47,4 @@ Rules waived for this project, by the user only.
 | 2026-12-09 | ui-ux.md: accessibility strict for a public audience | Accessibility mode common (base only, design width 360 px) | Owner's choice for a lightweight v1 |
 | 2026-12-09 | ui-ux.md: touch targets ≥ 48 dp | Keyboard keys: width ≥ 32 dp, height ≥ 48 dp, with a press popup; the rest of the UI keeps 48 dp | 10 keys per row at 360 dp leave ~36 dp per key; 48 dp is not feasible |
 | 2026-12-11 | ui-ux.md: touch targets ≥ 48 dp | Keyboard keys at the low height setting (024): hit height ≥ 44 dp; normal (default, landscape) and high keep 48 dp | Owner's choice: a compact option for users who want more room; opt-in only |
+| 2026-12-13 | Logo: flax flower (021 concept a2): five interlocking accent-blue petals with rounded tips and darker veins, accent centre, on linen with the weave; launcher, store icon and feature graphic from `brand/src/` | Ties to the name and the Lino palette; reads at 48 dp and as a themed icon; tips without a notch and the veins keep it from reading as a cherry blossom or a camera aperture | (a) notched-tip flower (reads as a cherry blossom); (b) woven lowercase l (the over thread makes it read as a t); (c) key plate with a flower (common keyboard-app shape, small glyph at 48 dp) |
