@@ -5,6 +5,7 @@
 #   updates on|off      turn the release notice on or off
 #   check [--now]       release notice: with updates on and 14+ days since the last check,
 #                       report a newer release on GitHub (needs gh); otherwise silent.
+#                       --now checks at once, with updates on or off (Maintenance review).
 #                       The last check is kept per clone, untracked, in .git/setout-checked.
 # Needs git and sha256sum or shasum. Seed files are never touched; apply prints their upstream changes.
 set -euo pipefail
@@ -148,7 +149,7 @@ updates() {
 }
 
 check() {
-  [ "$(field "$lock" updates)" = on ] || return 0
+  [ "$(field "$lock" updates)" = on ] || [ "${1:-}" = --now ] || return 0
   local file last source current latest
   file=$(checked_file) || return 0
   last=$(cat "$file" 2>/dev/null || true)

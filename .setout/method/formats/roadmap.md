@@ -14,4 +14,5 @@
 The only place with status: draft → needs-approval → approved → building → verify → review → done, plus `blocked: NNN`.
 approved = the change's PR, or the roadmap PR that contains it, has the `spec-approved` label; done = set in the change's PR before it's ready, true once the user merges.
 Ideas have no number until promoted (the `setout-spec` agent assigns the next NNN and adds it to the table as draft); discarding one deletes the line.
+Next free NNN: after `git fetch`, 1 + the highest number in the roadmap and `docs/changes/` (archive included) on `origin/main` and in the branches of every PR, open or closed (`gh pr list --state all --json headRefName`). A draft PR's spec isn't on main until it merges, and its number is still taken; never reuse one. The `approval` check fails a PR whose number another change already uses.
 -->

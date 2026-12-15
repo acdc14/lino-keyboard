@@ -20,4 +20,5 @@ Proposed as the recommended answer; each project can answer differently.
 ## Environment
 
 - Host OS (e.g. Linux, macOS, Windows with WSL2):
+- Development hardware limits (e.g. 8 GB RAM, no virtualization for emulators; none):
 - Tools allowed on the host beyond git, gh, Docker and Claude Code (none by default):

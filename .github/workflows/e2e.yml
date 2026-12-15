@@ -12,6 +12,8 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read # push: the merged PR
+  checks: read # push: its head's e2e, and main's previous one
 
 concurrency:
   group: e2e-${{ github.ref }}
@@ -22,7 +24,7 @@ jobs:
     if: >-
       vars.SETOUT_E2E != 'local' && (
         github.event_name == 'workflow_dispatch' ||
-        (github.event.action == 'labeled' && github.event.label.name == 'e2e') ||
+        (github.event.action == 'labeled' && github.event.label.name == 'e2e' && vars.SETOUT_E2E != 'every-pr') ||
         (github.event.action != 'labeled' && (
           vars.SETOUT_E2E == 'every-pr' ||
           contains(github.event.pull_request.labels.*.name, 'e2e'))))
@@ -32,6 +34,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Already checked on its PR?
+        id: checked
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          BEFORE: ${{ github.event.before }}
+        run: bash .setout/ci-checked.sh e2e "$SHA" "$BEFORE" >> "$GITHUB_OUTPUT"
       - name: E2E
+        if: steps.checked.outputs.skip != 'true'
         run: |
           if [ -f tools/e2e.sh ]; then bash tools/e2e.sh; else echo "e2e: none in this project"; fi

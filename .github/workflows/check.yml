@@ -7,6 +7,8 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read # push: the merged PR
+  checks: read # push: its head's check, and main's previous one
 
 concurrency:
   group: check-${{ github.ref }}
@@ -21,7 +23,17 @@ jobs:
         with:
           fetch-depth: 0 # gitleaks scans the history
           persist-credentials: false
+      - name: Already checked on its PR?
+        id: checked
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          BEFORE: ${{ github.event.before }}
+        run: bash .setout/ci-checked.sh check "$SHA" "$BEFORE" >> "$GITHUB_OUTPUT"
       - name: Check
+        if: steps.checked.outputs.skip != 'true'
         env:
           BASE: ${{ github.event.pull_request.base.sha }} # empty on push: full check
         run: .setout/run-check.sh ${BASE:+--base "$BASE"}

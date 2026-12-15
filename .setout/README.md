@@ -7,7 +7,7 @@ Setout is a spec-driven development method for Claude Code. Every change starts 
 ## Requirements
 
 - Claude Code, git, the GitHub CLI (`gh`, logged in with the `workflow` scope) and Docker with Compose v2.13 or later. Nothing else is installed on the host: every project command runs in its container.
-- A GitHub account: approvals are PR labels and owner merges.
+- A GitHub account: approvals are PR labels and owner merges (or an opt-in auto-merge once nothing waits on the owner).
 - Linux or WSL2 (macOS untested).
 
 ## Start a project

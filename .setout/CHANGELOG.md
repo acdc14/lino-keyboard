@@ -2,6 +2,34 @@
 
 Semver, 0.x while in beta: patch = wording and fixes · minor = additions, and may break things (with migration notes) · 1.0 once the format is stable.
 
+## v0.2.4 (2026-12-14)
+
+- `e2e` gets the same skip as `check` (v0.2.3): with `SETOUT_E2E=every-pr`, a push to `main` already checked on its PR skips e2e. The logic moves to a new managed script, `.setout/ci-checked.sh`, used by both workflows; a run that skipped itself (any label fires `e2e`) no longer counts as the job's result. `e2e.yml` gains `pull-requests: read` and `checks: read`.
+- With `every-pr`, the `e2e` label no longer reruns e2e on a PR that already ran them.
+- Migration: nothing to do.
+
+## v0.2.3 (2026-12-14)
+
+- CI no longer runs `check` twice per change: a push to `main` whose tree is the merged PR's head, whose check passed, on a `main` whose check passed, skips the check (it was already checked on the PR). A merge onto a `main` that moved under the PR is checked again. The managed `check.yml` gains `pull-requests: read` and `checks: read`. Migration: nothing to do.
+
+## v0.2.2 (2026-12-14)
+
+- Development hardware limits are now used after Init: Init records the ones that affect the project in `decisions.md` (the profile isn't committed), and the testing lens's Spec checks them, so a Verify the machine can't run (no virtualization for an emulator, no GPU) is planned in the spec as `Verify: local` or manual steps instead of found at Verify.
+
+## v0.2.1 (2026-12-14)
+
+- Owner profile: new field "Development hardware limits", which Init's block D already took from the profile but which didn't exist, so it was asked apart. Existing profiles get it as a seed suggestion; while empty, Init asks once and writes it.
+
+## v0.2.0 (2026-12-14)
+
+- Opt-in auto-merge: Init asks merge [manual; auto] and the merge method [merge; squash, rebase], recorded in `CLAUDE.md`. With auto, the main session merges a change's PR through the new managed `.setout/merge.sh`, which refuses drafts, the roadmap and Setout updates, `needs-owner`, failed checks, and a `visual-review` PR without the new `visual-ok` label (set by the owner only). Migration: manual stays the default; to opt in, create the `visual-ok` label, add the Merge line to `CLAUDE.md` and allow `Bash(.setout/merge.sh:*)` in `.claude/settings.json`.
+- An approved spec edited only to apply a later owner decision (hand-off answer, review remark) keeps `spec-approved`, with a `- Owner decision:` line in Result citing where it was made. Edits Claude initiates still need the label again.
+- The monthly `Dependency review YYYY-MM` becomes `Maintenance review YYYY-MM`: vulnerabilities, patch and minor updates, deprecations, and a report of a newer Setout release. It isn't created in the month of Init. Migration: nothing to do; a month that already has a `Dependency review` doesn't get a second review.
+- UI lens, Spec: dense or overflowing surfaces (popups, rows, grids, menus) get their layout for the largest content in the spec, as an AC or mockup line; a layout the design system doesn't settle goes to the owner as `[!]`. New AC pattern for it.
+- Close: the PR body is rewritten from the change file before the PR is marked ready or handed to the owner, so it never shows as pending what Result has done.
+- Change numbers stay unique: the next NNN also counts change files on `main` and every PR's branch, open or closed (a draft PR's number is taken before it merges). A change's branch is its change file's name. The `approval` check fails, whatever the labels, a PR whose number another change already uses (a change file on the base with another name, or another open PR's branch); the workflow now needs `pull-requests: read`.
+- Fixed: the pristine copy of the seed `.gitignore` sat in `.setout/templates/`, where git applied it and ignored the managed `.setout/templates/.setout/profile.md`, so a new project's first commit failed `managed-files`. It's now `.setout/templates/gitignore`; updating removes the old copy (a project that added the profile copy with `git add -f` needs nothing else). The update's seed suggestions show it once as a rename.
+
 ## v0.1.8 (unreleased)
 
 - New rule, Debugging (`code.md`): a complex bug that isn't project-specific (platform, framework or OS behavior) is researched first (docs, issue trackers, open-source projects of the same kind, about 30 min); the fix it supports is proposed with sources in Result, and local trial and error comes only if nothing fits.

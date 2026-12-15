@@ -3,10 +3,27 @@
 # (process.md, Approvals): the spec-approved label on the PR, or its change (branch <NNN>-...)
 # approved in docs/roadmap.md on the base branch, as Init's roadmap PR leaves every v1 change.
 # Setout update PRs (label sync) have no spec.
-#   .setout/approval.sh <base commit> "<PR labels, space-separated>" <PR branch>
+# First, whatever the labels: a change number already used by another change (a change file on
+# the base with another name, or another open PR's branch) fails, so numbers stay unique.
+#   .setout/approval.sh <base commit> "<PR labels, space-separated>" <PR branch> ["<other open PR branches>"]
 set -euo pipefail
-[ $# -eq 3 ] || { echo "usage: .setout/approval.sh <base commit> \"<labels>\" <branch>" >&2; exit 2; }
-base=$1 branch=$3
+[ $# -eq 3 ] || [ $# -eq 4 ] || { echo "usage: .setout/approval.sh <base commit> \"<labels>\" <branch> [\"<other branches>\"]" >&2; exit 2; }
+base=$1 branch=$3 others=${4:-}
+if [[ $branch =~ ^([0-9]{3})- ]]; then
+  nnn=${BASH_REMATCH[1]} used=""
+  while IFS= read -r f; do
+    name=${f##*/}
+    [ "${name%.md}" = "$branch" ] || used="$used $f"
+  done < <(git ls-tree --name-only "$base" docs/changes/ docs/changes/archive/ 2>/dev/null | grep -E "/$nnn-[^/]*\.md$" || true)
+  for o in $others; do
+    if [[ $o == "$nnn"-* && $o != "$branch" ]]; then used="$used branch:$o"; fi
+  done
+  if [ -n "$used" ]; then
+    echo "approval: change number $nnn is already used by:$used" >&2
+    echo "  renumber this change to the next free NNN (branch = change file name)" >&2
+    exit 1
+  fi
+fi
 case " $2 " in
   *" spec-approved "*) echo "approval: spec approved"; exit 0 ;;
   *" sync "*) echo "approval: Setout update, no spec needed"; exit 0 ;;

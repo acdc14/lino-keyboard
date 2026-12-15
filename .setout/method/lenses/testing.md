@@ -19,6 +19,7 @@ Always. Sub-areas by what the change touches: logic · data/API · UI · mobile 
 - External services? [fakes in unit tests; real container in integration; never a real third party in the check]
 - Time or randomness? [injected clock and seed]
 - Verify scenario? [from the ACs: Playwright for UI, curl for API, emulator for mobile, real run for CLI]
+- Can the development machine run it? [check the hardware limits in `decisions.md`: a Verify that needs what's missing (virtualization for an emulator, a GPU, RAM) is planned in the spec, as `Verify: local (<needs>)` for a machine that has it or as manual steps for the owner, not found at Verify]
 
 Rules without a question:
 - Bug fix → regression test that fails on the parent commit and passes after.

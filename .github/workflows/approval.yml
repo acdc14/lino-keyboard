@@ -6,6 +6,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read # other open PRs' branches: change numbers stay unique
 
 # Opening a PR with a label fires opened and labeled at once: keep only the newest run.
 concurrency:
@@ -26,4 +27,8 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha }}
           LABELS: ${{ join(github.event.pull_request.labels.*.name, ' ') }}
           BRANCH: ${{ github.head_ref }}
-        run: .setout/approval.sh "$BASE" "$LABELS" "$BRANCH"
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          others=$(gh pr list --repo "$REPO" --state open --limit 1000 --json headRefName --jq '.[].headRefName' | grep -vxF -- "$BRANCH" || true)
+          .setout/approval.sh "$BASE" "$LABELS" "$BRANCH" "$others"

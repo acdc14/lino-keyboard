@@ -11,6 +11,7 @@ Managed files (the check fails if edited): listed in `.setout/setout.lock`. Usag
 - Lenses: `.setout/method/lenses/` · formats: `.setout/method/formats/`
 - Stack: <language/framework/db + versions>
 - License: <license>
+- Merge: <manual | auto> · method: <merge | squash | rebase> (`process.md`, Merge)
 - Design (UI projects): `docs/design-system.md`
 - Check (pre-commit and CI), from the host: `.setout/run-check.sh` (runs `tools/check.sh` in the container)
 - Run: `docker compose run --rm app <cmd>`

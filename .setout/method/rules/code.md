@@ -46,5 +46,5 @@
 
 - Before adding one: active maintenance, license (Principles above), known vulnerabilities, and size. Ask first (Autonomy).
 - Lockfiles are committed (Gradle: dependency locking).
-- Monthly `Dependency review YYYY-MM` change per active project, created at the month's first session (`process.md`, Method updates): `osv-scanner` (pinned), then patch and minor updates. Each major update gets its own change.
+- Monthly `Maintenance review YYYY-MM` change per active project, created at the month's first session (`process.md`, Method updates), in order: `osv-scanner` (pinned) for vulnerabilities; patch and minor updates; deprecation warnings from the build, the tools and the platform, fixed or listed with the version that removes them; and `.setout/sync.sh check --now`, whose newer release is only reported (it's adopted through its own sync PR). Each major update gets its own change.
 - A critical vulnerability in a used code path is fixed right away, outside the monthly review.

@@ -23,6 +23,7 @@ The change creates or modifies something the user sees or operates: screens, com
 - Screens and states? [loading, empty (says what to do), error with retry, success; offline and permission denied where they apply]
 - Mockup? [new screen or flow: ASCII sketch in the change file; a quick local HTML page for complex layouts; small changes skip it]
 - Components? [the design system's; if one is missing, this change adds it to the system first]
+- Dense or overflowing surfaces (popups, rows of keys or chips, grids, menus)? [layout for the largest expected content: items per row, number of rows, wrapping, behavior at the screen edges; written as an AC or a mockup line; a layout the design system doesn't settle is a new visual decision: `[!]` for the owner]
 - Option sets that can grow? [summary row + own screen with a list (`ui-ux.md`, UI); inline only for fixed sets of up to 4]
 - What animates, with which pattern? [the system's patterns; "none" needs a reason]
 - Navigation? [system back on Android; on web the URL reflects state and back works]
@@ -39,6 +40,7 @@ The change creates or modifies something the user sees or operates: screens, com
 - Components read duration and easing from tokens · test: theme.
 - With reduced motion on, <transition> is a fade or nothing · test: UI.
 - <screen> is fully operable by keyboard · test: E2E or manual.
+- <popup or row> with its largest content → at most <K> items per row, inside the screen edges · manual: capture.
 
 ## Review
 - Follows the design system: no loose styles, colors, sizes or animations; everything from tokens and components.
@@ -57,3 +59,4 @@ The change creates or modifies something the user sees or operates: screens, com
 - Changes with new screens: the agent adds the `visual-review` label to the PR (the user checks the captures on PC before merging) and describes each capture in Result, since media stays local.
 
 ## Escapes
+- 2026-12 · a long-press popup · its layout for the largest content was left to the build and changed at review · Spec question on dense or overflowing surfaces, AC pattern.
