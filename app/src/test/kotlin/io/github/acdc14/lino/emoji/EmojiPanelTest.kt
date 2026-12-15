@@ -127,4 +127,18 @@ class EmojiPanelTest {
         assertEquals(1, loads)
         assertNotNull(ime.frame.panel.catalog)
     }
+
+    @Test
+    fun `panel follows strip visibility`() {
+        val ime = SuggestFixtures.harness()
+        ime.openEmoji()
+        assertEquals(View.GONE, ime.frame.strip.visibility)
+        ime.frame.mode = ImeFrame.Mode.LETTERS
+        ime.type("cancio")
+        ime.idle()
+        ime.openEmoji()
+        ime.idle()
+        assertEquals(View.VISIBLE, ime.frame.strip.visibility)
+        assertEquals(listOf("", "", ""), ime.frame.strip.slots)
+    }
 }

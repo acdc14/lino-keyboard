@@ -2,6 +2,7 @@ package io.github.acdc14.lino.ime
 
 import android.graphics.Insets
 import android.view.WindowInsets
+import io.github.acdc14.lino.suggest.SuggestFixtures
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -35,5 +36,24 @@ class InsetsTest {
         )
         ImeHarness.layOut(ime.view)
         assertEquals(keyboard + nav, ime.view.measuredHeight)
+    }
+
+    @Test
+    fun `strip appears without moving the keys`() {
+        val ime = SuggestFixtures.harness()
+        // Distances from the window's bottom, where the keyboard is anchored.
+        val keys = ime.frame.height - ime.frame.keysTop
+        assertEquals(keys, ime.frame.height - ime.frame.contentTop)
+        ime.type("cancio")
+        ime.idle()
+        // The touchable and visible area grows up by the strip once; the keys stay put (suggestions/R9).
+        val strip = ime.frame.strip.height
+        assertEquals(true, strip > 0)
+        assertEquals(keys, ime.frame.height - ime.frame.keysTop)
+        assertEquals(keys + strip, ime.frame.height - ime.frame.contentTop)
+        ime.tap(" ")
+        ime.type("hola")
+        ime.idle()
+        assertEquals(keys + strip, ime.frame.height - ime.frame.contentTop)
     }
 }

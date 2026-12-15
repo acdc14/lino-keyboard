@@ -356,4 +356,19 @@ class KeyboardAccessibilityTest {
         assertTrue(provider.performAction(id, AccessibilityNodeInfo.ACTION_CLICK, null))
         assertEquals("kitty 🐱 ", ime.text)
     }
+
+    @Test
+    fun `hidden strip exposes no nodes`() {
+        RuntimeEnvironment.setQualifiers("en")
+        val ime = SuggestFixtures.harness()
+        // Hidden: out of the accessibility tree.
+        assertEquals(View.GONE, ime.frame.strip.visibility)
+        ime.type("cancio")
+        ime.idle()
+        assertEquals(View.VISIBLE, ime.frame.strip.visibility)
+        val provider = ime.frame.strip.accessibilityNodeProvider
+        assertEquals("Suggestion: canción", provider.createAccessibilityNodeInfo(1)!!.contentDescription.toString())
+        // Appearing is not announced.
+        assertTrue(ime.announcements.toString(), ime.announcements.isEmpty())
+    }
 }

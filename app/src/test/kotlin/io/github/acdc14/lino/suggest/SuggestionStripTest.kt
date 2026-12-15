@@ -61,6 +61,8 @@ class SuggestionStripTest {
     @Test
     fun `hidden when policy disables suggestions`() {
         val text = SuggestFixtures.harness()
+        // Shown once a word has candidates (suggestions/R9).
+        text.typeAndWait("cancio")
         val stripHeight = text.frame.strip.height
         assertEquals(View.VISIBLE, text.frame.strip.visibility)
         assertEquals(text.frame.keysTop - stripHeight, text.frame.contentTop)
@@ -192,7 +194,11 @@ class SuggestionStripTest {
         )
         assertEquals(View.GONE, password.frame.strip.visibility)
         // A strip without the emoji slot: three equal word slots, and an emoji is never shown.
-        val strip = SuggestFixtures.harness().frame.strip
+        val plain = SuggestFixtures.harness().apply {
+            frame.stripShown = true
+            idle()
+        }
+        val strip = plain.frame.strip
         strip.emojiSlot = false
         strip.show("pizza", emptyList(), emoji = "🍕")
         assertNull(strip.emoji)
@@ -204,6 +210,8 @@ class SuggestionStripTest {
     @Test
     fun `emoji slot keeps word slots in place`() {
         val ime = SuggestFixtures.harness()
+        ime.frame.stripShown = true
+        ime.idle()
         val strip = ime.frame.strip
         val density = strip.resources.displayMetrics.density
         val long = "extraordinariamente"

@@ -204,8 +204,11 @@ class ImeHarness(
         service.onUpdateSelection(old, old, start, end, input.composingStart, input.composingEnd)
     }
 
-    /** Runs what the main looper has queued (the emoji catalog arriving). */
-    fun idle() = shadowOf(Looper.getMainLooper()).idle()
+    /** Runs what the main looper has queued (the emoji catalog arriving), then lays the frame out as the next pass would (the strip appearing, suggestions/R9). */
+    fun idle() {
+        shadowOf(Looper.getMainLooper()).idle()
+        layOut(frame)
+    }
 
     /** Taps the emoji key and lays out the panel (emoji/R2). */
     fun openEmoji() {

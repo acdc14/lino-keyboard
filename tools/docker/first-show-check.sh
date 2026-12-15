@@ -21,7 +21,7 @@ TOLERANCE_PX=2
 ROWS=4
 SPACING_XS_DP=4
 ROW_PITCH_DP=48  # RowPitch.NORMAL (024)
-STRIP_DP=48      # suggestion strip above the keys, Touch.MIN_TARGET: the text field shows it (011)
+STRIP_DP=0       # the suggestion strip starts hidden at each show until it has something to offer (028)
 SHOT=$(mktemp)
 trap 'rm -f "$SHOT"' EXIT
 

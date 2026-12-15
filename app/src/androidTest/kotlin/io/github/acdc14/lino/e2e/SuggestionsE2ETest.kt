@@ -46,4 +46,17 @@ class SuggestionsE2ETest {
         val anySuggestion = Pattern.compile(Pattern.quote(context.getString(R.string.SUGGESTION_LABEL, "")) + ".*")
         assertFalse("strip shown in a password field", device.hasObject(By.pkg(KeyboardDriver.PACKAGE).desc(anySuggestion)))
     }
+
+    @Test
+    fun stripAppearsWhenNeeded() {
+        device.executeShellCommand("ime disable $LINO_ID")
+        AppPrefs.of(context).putString(LinoInputMethodService.KEY_ENABLED, "es")
+        keyboard.open()
+        // Hidden while it has nothing to offer (suggestions/R9).
+        val anySuggestion = Pattern.compile(Pattern.quote(context.getString(R.string.SUGGESTION_LABEL, "")) + ".*")
+        assertFalse("strip shown at open", device.hasObject(By.pkg(KeyboardDriver.PACKAGE).desc(anySuggestion)))
+        keyboard.type("cancio")
+        keyboard.tap(context.getString(R.string.SUGGESTION_LABEL, "canción"))
+        keyboard.waitText("field_text", "canción ")
+    }
 }

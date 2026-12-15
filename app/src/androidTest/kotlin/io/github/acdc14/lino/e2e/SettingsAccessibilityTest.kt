@@ -7,6 +7,7 @@ import com.google.android.apps.common.testing.accessibility.framework.Accessibil
 import com.google.android.apps.common.testing.accessibility.framework.AccessibilityCheckResult.AccessibilityCheckResultType
 import com.google.android.apps.common.testing.accessibility.framework.uielement.AccessibilityHierarchyAndroid
 import io.github.acdc14.lino.R
+import java.util.Locale
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -53,6 +54,11 @@ class SettingsAccessibilityTest {
         val checks = AccessibilityCheckPreset.getAccessibilityHierarchyChecksForPreset(AccessibilityCheckPreset.LATEST)
         checks.flatMap { it.runCheckOnHierarchy(hierarchy) }
             .filter { it.type == AccessibilityCheckResultType.ERROR }
-            .forEach { errors += "$where: ${it.sourceCheckClass.simpleName}: ${it.getMessage(null)}" }
+            .forEach {
+                errors +=
+                    "$where: ${it.sourceCheckClass.simpleName}: ${it.getMessage(
+                        Locale.ENGLISH
+                    )} (${it.element?.resourceName ?: it.element?.className})"
+            }
     }
 }
