@@ -8,7 +8,8 @@ import org.json.JSONObject
 /**
  * Parses and validates one layout file (docs/layouts.md). Allowlist: known key types only,
  * every row non-empty, widths finite and > 0, characters need an output, layer keys a known page
- * the layout has, and every page as many rows as the letters.
+ * the layout has, every page as many rows as the letters, currency keys on the symbol pages only
+ * and shortcuts known ids on character keys without alternatives.
  */
 object LayoutParser {
     fun parse(language: String, text: String): LayoutResult = try {
@@ -60,6 +61,8 @@ object LayoutParser {
             rows.flatten().all { it.target == null || it.target == Layer.LETTERS || it.target in layers }
         }
         if (!targetsKnown) return LayoutResult.Invalid(LayoutError.UNKNOWN_LAYER)
+        // The region's currency belongs to the symbol pages (editing/R5).
+        if (letters.flatten().any { it.type == Key.Type.CURRENCY }) return LayoutResult.Invalid(LayoutError.BAD_CURRENCY)
         return LayoutResult.Valid(Layout(language, name, letters, layers, shortName))
     }
 
@@ -109,6 +112,16 @@ object LayoutParser {
         val width = if (obj.has(WIDTH)) (obj.opt(WIDTH) as? Number)?.toFloat() else DEFAULT_WIDTH
         if (width == null || !width.isFinite() || width <= 0f) return KeyOrError.Error(LayoutError.BAD_WIDTH)
         val longPress = longPress(obj) ?: return KeyOrError.Error(LayoutError.BAD_LONG_PRESS)
+        val shortcuts = shortcuts(obj) ?: return KeyOrError.Error(LayoutError.BAD_SHORTCUT)
+        if (shortcuts.isNotEmpty() && (type != Key.Type.CHARACTER || longPress.isNotEmpty())) {
+            return KeyOrError.Error(LayoutError.BAD_SHORTCUT)
+        }
+        val slot = if (obj.has(SLOT)) (obj.opt(SLOT) as? Int) else 0
+        if (slot == null || slot !in 0..MAX_SLOT ||
+            (slot != 0 && type != Key.Type.CURRENCY)
+        ) {
+            return KeyOrError.Error(LayoutError.BAD_CURRENCY)
+        }
         val target =
             if (type == Key.Type.LAYER) {
                 (obj.opt(TO) as? String)?.let(Layer::fromJson) ?: return KeyOrError.Error(LayoutError.UNKNOWN_LAYER)
@@ -124,7 +137,9 @@ object LayoutParser {
                 width = width,
                 longPress = longPress,
                 a11yKey = obj.opt(A11Y) as? String,
-                target = target
+                target = target,
+                shortcuts = shortcuts,
+                slot = slot
             )
         )
     }
@@ -133,6 +148,13 @@ object LayoutParser {
         if (!obj.has(LONG_PRESS)) return emptyList()
         val array = obj.opt(LONG_PRESS) as? JSONArray ?: return null
         return (0 until array.length()).map { (array.opt(it) as? String)?.takeIf(String::isNotEmpty) ?: return null }
+    }
+
+    private fun shortcuts(obj: JSONObject): List<Shortcut>? {
+        if (!obj.has(SHORTCUTS)) return emptyList()
+        val array = obj.opt(SHORTCUTS) as? JSONArray ?: return null
+        val ids = (0 until array.length()).map { (array.opt(it) as? String)?.let(Shortcut::fromJson) ?: return null }
+        return ids.takeIf { it.isNotEmpty() && it.distinct().size == it.size }
     }
 
     private const val LANGUAGE = "language"
@@ -149,6 +171,11 @@ object LayoutParser {
     private const val A11Y = "a11y"
     private const val LAYERS = "layers"
     private const val TO = "to"
+    private const val SHORTCUTS = "shortcuts"
+    private const val SLOT = "slot"
+
+    /** Currency keys show the main currency (0) or one of the three others (editing/R5). */
+    private const val MAX_SLOT = 3
     private const val SPACE = " "
     private const val DEFAULT_WIDTH = 1f
 }

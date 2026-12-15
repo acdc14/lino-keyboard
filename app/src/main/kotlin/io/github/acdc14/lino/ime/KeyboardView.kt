@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
+import android.graphics.drawable.Drawable
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -21,6 +22,7 @@ import io.github.acdc14.lino.layout.KeyboardFrame
 import io.github.acdc14.lino.layout.KeyboardGeometry
 import io.github.acdc14.lino.layout.Layer
 import io.github.acdc14.lino.layout.Layout
+import io.github.acdc14.lino.layout.Shortcut
 import io.github.acdc14.lino.theme.GestureStep
 import io.github.acdc14.lino.theme.Icon
 import io.github.acdc14.lino.theme.Icons
@@ -52,6 +54,12 @@ class KeyboardView(context: Context) : View(context) {
 
     /** Called when a long-press alternative commits (editing/R2). */
     var onAlternative: (String) -> Unit = {}
+
+    /** Called when a long-press shortcut is chosen (editing/R6). */
+    var onShortcut: (Shortcut) -> Unit = {}
+
+    /** Which of a key's shortcuts are offered now (globe hidden, device locked: editing/R6); the service decides. */
+    var availableShortcuts: (List<Shortcut>) -> List<Shortcut> = { it }
 
     /** Called when a key without alternatives is held: the globe, and space while the globe is hidden (languages/R2, R6). */
     var onHold: (Key) -> Unit = {}
@@ -88,6 +96,9 @@ class KeyboardView(context: Context) : View(context) {
     internal val longPress = LongPressPopup(density, touchSlop)
     private val longPressTimer = Runnable(::openLongPress)
     private val cellOf: (Int) -> RectF = longPress::cell
+    private val popupIcon: (Int, Boolean) -> Drawable? = { i, selected ->
+        longPress.shortcuts.getOrNull(i)?.let { if (selected) icons.onAccent(Icons.shortcut(it)) else icons[Icons.shortcut(it)] }
+    }
     private var longPressIndex = NONE
     private var longPressPointer = NONE
     private var paints: PaintSet? = null
@@ -220,20 +231,41 @@ class KeyboardView(context: Context) : View(context) {
         return pressPopups && f.keys[index].key.type == Key.Type.CHARACTER && tracker.isPressed(index) && longPress.key != index
     }
 
-    /** Opens [index]'s alternatives without a touch (accessibility long click); false if it has none. */
+    /** Opens [index]'s alternatives or shortcuts without a touch (accessibility long click); false if it has none. */
     internal fun openAlternatives(index: Int): Boolean {
         val placed = frame?.keys?.getOrNull(index) ?: return false
-        if (placed.key.longPress.isEmpty()) return false
-        longPress.open(index, cased(placed.key.longPress), placed.plate, placed.hit, width.toFloat())
+        if (!openPopup(index, placed.key, placed.plate, placed.hit)) return false
         invalidate()
         return true
     }
 
+    /** Opens [key]'s popup: its alternatives, else the shortcuts offered now; false when there is neither. */
+    private fun openPopup(index: Int, key: Key, plate: RectF, hit: RectF): Boolean {
+        if (key.longPress.isNotEmpty()) {
+            longPress.open(index, cased(key.longPress), plate, hit, width.toFloat())
+            return true
+        }
+        val shortcuts = shortcuts(key)
+        if (shortcuts.isEmpty()) return false
+        longPress.open(index, shortcuts.map(::shortcutLabel), plate, hit, width.toFloat(), shortcuts = shortcuts)
+        return true
+    }
+
+    private fun shortcuts(key: Key): List<Shortcut> = if (key.shortcuts.isEmpty()) emptyList() else availableShortcuts(key.shortcuts)
+
+    /** The name TalkBack reads for [shortcut]; the popup draws its icon. */
+    private fun shortcutLabel(shortcut: Shortcut): String = when (shortcut) {
+        Shortcut.SETTINGS -> resources.getString(R.string.SHORTCUT_SETTINGS, resources.getString(R.string.APP_NAME))
+        Shortcut.LANGUAGE -> resources.getString(R.string.SHORTCUT_SWITCH_LANGUAGE)
+    }
+
     /** Commits alternative [i] of the open popup and closes it. */
     internal fun commitAlternative(i: Int) {
-        val item = longPress.items.getOrNull(i) ?: return
+        if (i !in longPress.items.indices) return
+        val item = longPress.items[i]
+        val shortcut = longPress.shortcuts.getOrNull(i)
         closeLongPress()
-        onAlternative(item)
+        if (shortcut != null) onShortcut(shortcut) else onAlternative(item)
     }
 
     internal fun closeLongPress() {
@@ -268,7 +300,7 @@ class KeyboardView(context: Context) : View(context) {
 
             Key.Type.ENTER -> resources.getString(enterAction.label)
 
-            Key.Type.CHARACTER -> displayLabel(key)
+            Key.Type.CHARACTER, Key.Type.CURRENCY -> displayLabel(key)
 
             Key.Type.LAYER -> resources.getString(
                 when (key.target) {
@@ -297,6 +329,10 @@ class KeyboardView(context: Context) : View(context) {
         onHold(key)
         return true
     }
+
+    /** Whether a long press on [index] opens a popup: alternatives, or shortcuts offered now. */
+    internal fun hasPopup(index: Int): Boolean =
+        frame?.keys?.getOrNull(index)?.key?.let { it.longPress.isNotEmpty() || shortcuts(it).isNotEmpty() } == true
 
     internal fun hasHoldAction(index: Int): Boolean = frame?.keys?.getOrNull(index)?.key?.let(::holds) == true
 
@@ -469,7 +505,7 @@ class KeyboardView(context: Context) : View(context) {
             if (isPopupShown(i)) painter.pressPopup(canvas, keys[i].plate, displayLabel(keys[i].key), p)
         }
         if (longPress.isOpen) {
-            painter.longPressPopup(canvas, longPress.bounds, longPress.items, longPress.selected, cellOf, p)
+            painter.longPressPopup(canvas, longPress.bounds, longPress.items, longPress.selected, cellOf, p, popupIcon)
         }
     }
 
@@ -527,9 +563,13 @@ class KeyboardView(context: Context) : View(context) {
                     if (id == swipePointer) endSwipe(cancel = false)
                     if (longPress.isOpen && id == longPressPointer) {
                         tracker.drop(id)
+                        val shortcuts = longPress.shortcuts
+                        val items = longPress.items
                         val item = longPress.lift(event.getX(i), event.getY(i))
                         closeLongPress()
-                        item?.let(onAlternative)
+                        if (item != null) {
+                            if (shortcuts.isEmpty()) onAlternative(item) else onShortcut(shortcuts[items.indexOf(item)])
+                        }
                         true
                     } else {
                         tracker.up(id)
@@ -559,7 +599,7 @@ class KeyboardView(context: Context) : View(context) {
             repeatIndex = index
             repeatHandler.postDelayed(repeat, ViewConfiguration.getKeyRepeatTimeout().toLong())
         }
-        if (key.longPress.isNotEmpty() || holds(key)) {
+        if (key.longPress.isNotEmpty() || holds(key) || shortcuts(key).isNotEmpty()) {
             repeatHandler.removeCallbacks(longPressTimer)
             longPressIndex = index
             longPressPointer = pointer
@@ -573,19 +613,20 @@ class KeyboardView(context: Context) : View(context) {
         val index = longPressIndex
         if (index == NONE || !tracker.isPressed(index)) return
         val placed = f.keys[index]
-        if (placed.key.longPress.isEmpty()) {
-            // A hold action: the key is released without typing.
-            tracker.drop(longPressPointer)
-            if (swipePointer == longPressPointer && !swiping) swipePointer = NONE
-            longPressIndex = NONE
-            longPressPointer = NONE
+        if (openPopup(index, placed.key, placed.plate, placed.hit)) {
             invalidate()
-            onHold(placed.key)
+            accessibility.contentChanged()
             return
         }
-        longPress.open(index, cased(placed.key.longPress), placed.plate, placed.hit, width.toFloat())
+        // Shortcuts gone since the press (e.g. the device locked): the key types as a tap would.
+        if (!holds(placed.key)) return
+        // A hold action: the key is released without typing.
+        tracker.drop(longPressPointer)
+        if (swipePointer == longPressPointer && !swiping) swipePointer = NONE
+        longPressIndex = NONE
+        longPressPointer = NONE
         invalidate()
-        accessibility.contentChanged()
+        onHold(placed.key)
     }
 
     /** Whether the finger moved from where it went down past the touch slop, mostly sideways; the delete gesture only goes left. */
@@ -676,7 +717,7 @@ class KeyboardView(context: Context) : View(context) {
     }
 
     private fun kind(key: Key) = when (key.type) {
-        Key.Type.CHARACTER, Key.Type.SPACE -> KeyKind.CHARACTER
+        Key.Type.CHARACTER, Key.Type.SPACE, Key.Type.CURRENCY -> KeyKind.CHARACTER
         Key.Type.SHIFT, Key.Type.DELETE, Key.Type.LAYER, Key.Type.LANGUAGE, Key.Type.EMOJI, Key.Type.SPACER -> KeyKind.FUNCTION
         Key.Type.ENTER -> KeyKind.ACTION
     }

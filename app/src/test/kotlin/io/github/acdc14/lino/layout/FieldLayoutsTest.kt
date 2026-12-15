@@ -86,6 +86,19 @@ class FieldLayoutsTest {
     }
 
     @Test
+    fun `email and url key has no comma popup`() {
+        for (variation in listOf(InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS, InputType.TYPE_TEXT_VARIATION_URI)) {
+            val ime = ImeHarness(field(InputType.TYPE_CLASS_TEXT or variation))
+            val output = if (variation == InputType.TYPE_TEXT_VARIATION_URI) "/" else "@"
+            val bottom = ime.view.frame!!.keys.maxOf { it.hit.bottom }
+            val key = ime.view.frame!!.keys.single { it.hit.bottom == bottom && it.key.output == output }.key
+            assertEquals(emptyList<String>(), key.longPress)
+            assertEquals(emptyList<Shortcut>(), key.shortcuts)
+            assertFalse(ime.view.hasPopup(ime.view.frame!!.keys.indexOfFirst { it.key === key }))
+        }
+    }
+
+    @Test
     fun `numeric password uses number pad`() {
         val ime = ImeHarness(field(InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD))
         assertEquals(digits.sorted(), outputs(ime).sorted())

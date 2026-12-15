@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "default": "$",
+  "currencies": [
+    {
+      "symbol": "$",
+      "name": "CURRENCY_DOLLAR"
+    },
+    {
+      "symbol": "€",
+      "name": "CURRENCY_EURO"
+    },
+    {
+      "symbol": "£",
+      "name": "CURRENCY_POUND"
+    },
+    {
+      "symbol": "¥",
+      "name": "CURRENCY_YEN"
+    }
+  ],
+  "regions": {
+    "AD": "€",
+    "AT": "€",
+    "BE": "€",
+    "BG": "€",
+    "CY": "€",
+    "DE": "€",
+    "EE": "€",
+    "ES": "€",
+    "FI": "€",
+    "FR": "€",
+    "GB": "£",
+    "GG": "£",
+    "GR": "€",
+    "HR": "€",
+    "IE": "€",
+    "IM": "£",
+    "IT": "€",
+    "JE": "£",
+    "LT": "€",
+    "LU": "€",
+    "LV": "€",
+    "MC": "€",
+    "ME": "€",
+    "MT": "€",
+    "NL": "€",
+    "PT": "€",
+    "SI": "€",
+    "SK": "€",
+    "SM": "€",
+    "VA": "€",
+    "XK": "€"
+  }
+}

@@ -1,6 +1,7 @@
 package io.github.acdc14.lino.ime
 
 import android.graphics.RectF
+import io.github.acdc14.lino.layout.Shortcut
 import io.github.acdc14.lino.theme.KeyGeometry
 import io.github.acdc14.lino.theme.Spacing
 import kotlin.math.abs
@@ -14,6 +15,7 @@ enum class LongPressDelay(val ms: Long) {
 
 /**
  * The long-press popup (editing/R2): where it and its items go, and which item is selected.
+ * It holds characters, or shortcuts (editing/R6) drawn as icons in 48 dp cells, with [items] as their labels.
  * Items fill rows left to right, the first row next to the key; rows hold at most [MAX_COLUMNS]
  * items and wrap sooner when the keyboard is narrower, and the popup is kept inside the view. Allocation-free after [open].
  */
@@ -27,6 +29,10 @@ class LongPressPopup(density: Float, private val touchSlop: Float) {
         private set
 
     var items: List<String> = emptyList()
+        private set
+
+    /** The shortcut behind each item, or empty when the items are characters. */
+    var shortcuts: List<Shortcut> = emptyList()
         private set
 
     /** Selected item, or -1 when the finger is outside the popup. */
@@ -57,11 +63,14 @@ class LongPressPopup(density: Float, private val touchSlop: Float) {
         hit: RectF,
         width: Float,
         x: Float = plate.centerX(),
-        y: Float = plate.centerY()
+        y: Float = plate.centerY(),
+        shortcuts: List<Shortcut> = emptyList()
     ) {
         key = index
         this.items = items
-        itemWidth = maxOf(minWidth, hit.width())
+        this.shortcuts = shortcuts
+        // Shortcut cells are full touch targets, not character cells (ui-ux.md).
+        itemWidth = maxOf(if (shortcuts.isEmpty()) minWidth else minHeight, hit.width())
         itemHeight = maxOf(minHeight, plate.height())
         val perRow = ((width - inset * 4) / itemWidth).toInt().coerceIn(1, MAX_COLUMNS)
         columns = minOf(items.size, perRow)
@@ -105,6 +114,7 @@ class LongPressPopup(density: Float, private val touchSlop: Float) {
     fun close() {
         key = NONE
         items = emptyList()
+        shortcuts = emptyList()
         selected = NONE
     }
 

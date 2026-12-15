@@ -15,6 +15,12 @@ class KeyIcons(context: Context) {
             checkNotNull(context.getDrawable(icon.res)) { "missing icon ${icon.name}" }.mutate()
         }
 
+    /** `onAccent` copies of the shortcut icons, for the selected long-press item (editing/R6). */
+    private val selected: Map<Icon, Drawable> =
+        Icons.SHORTCUTS.associateWithTo(EnumMap(Icon::class.java)) { icon ->
+            checkNotNull(context.getDrawable(icon.res)) { "missing icon ${icon.name}" }.mutate()
+        }
+
     private var tinted: LinoTheme? = null
 
     /** Times the icons were tinted; tests check a theme shown twice isn't tinted again. */
@@ -23,6 +29,9 @@ class KeyIcons(context: Context) {
 
     operator fun get(icon: Icon): Drawable = drawables.getValue(icon)
 
+    /** [icon] tinted `onAccent`; shortcut icons only. */
+    fun onAccent(icon: Icon): Drawable = selected.getValue(icon)
+
     fun tint(theme: LinoTheme) {
         if (theme == tinted) return
         tinted = theme
@@ -30,5 +39,6 @@ class KeyIcons(context: Context) {
         val text = theme.colors[ColorRole.TEXT]
         val onAccent = theme.colors[ColorRole.ON_ACCENT]
         drawables.forEach { (icon, d) -> d.setTint(if (icon in Icons.ON_ACCENT) onAccent else text) }
+        selected.values.forEach { it.setTint(onAccent) }
     }
 }

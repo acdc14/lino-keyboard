@@ -1,6 +1,7 @@
 package io.github.acdc14.lino.ime
 
 import io.github.acdc14.lino.layout.Key
+import io.github.acdc14.lino.layout.Layer
 import io.github.acdc14.lino.settings.Intensity
 import io.github.acdc14.lino.settings.SettingsRepository
 import io.github.acdc14.lino.theme.RowPitch
@@ -88,5 +89,18 @@ class SettingsApplyTest {
         ime.setting(SettingsRepository.KEY_LANGUAGES, "es")
         assertTrue(ime.view.globeVisible)
         assertTrue(ime.index(Key.Type.LANGUAGE) >= 0)
+    }
+
+    @Test
+    fun `currency follows region on show`() {
+        var region = "ES"
+        val ime = ImeHarness { this.region = { region } }
+        ime.view.layer = Layer.SYMBOLS
+        assertTrue(ime.view.keyboardLayout!!.rows(Layer.SYMBOLS).flatten().any { it.output == "€" })
+        region = "MX"
+        ime.service.onStartInputView(ImeHarness.textField(), false)
+        val page = ime.view.keyboardLayout!!.rows(Layer.SYMBOLS).flatten().map { it.output }
+        assertTrue("$" in page)
+        assertFalse("€" in page)
     }
 }

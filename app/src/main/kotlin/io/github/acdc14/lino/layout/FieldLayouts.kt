@@ -72,7 +72,14 @@ class FieldLayouts(private val pads: LayoutSource, private val log: (String) -> 
             val bottom = letters.rows.last()
             val comma = bottom.indexOfFirst { it.type == Key.Type.CHARACTER && it.output == COMMA }
             if (comma < 0) return letters
-            val key = bottom[comma].copy(label = output, output = output, shiftedOutput = output, longPress = emptyList(), a11yKey = null)
+            val key = bottom[comma].copy(
+                label = output,
+                output = output,
+                shiftedOutput = output,
+                longPress = emptyList(),
+                a11yKey = null,
+                shortcuts = emptyList()
+            )
             return letters.copy(rows = letters.rows.dropLast(1) + listOf(bottom.toMutableList().also { it[comma] = key }))
         }
 

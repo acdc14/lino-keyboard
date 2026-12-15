@@ -103,19 +103,31 @@ class KeyboardPainter(private val density: Float) {
 
     /**
      * Long-press alternatives: [bounds] is the popup, [cell] gives each item's rect; [selected]
-     * is highlighted with the accent (-1: none).
+     * is highlighted with the accent (-1: none). An item with an [icon] (a shortcut, editing/R6) draws it instead of its label.
      */
-    fun longPressPopup(canvas: Canvas, bounds: RectF, items: List<String>, selected: Int, cell: (Int) -> RectF, p: PaintSet) {
+    fun longPressPopup(
+        canvas: Canvas,
+        bounds: RectF,
+        items: List<String>,
+        selected: Int,
+        cell: (Int) -> RectF,
+        p: PaintSet,
+        icon: (Int, Boolean) -> Drawable? = NO_ICON
+    ) {
         rect.set(bounds)
         popupSurface(canvas, rect, p)
         for (i in items.indices) {
             val r = cell(i)
-            if (i == selected) {
+            val chosen = i == selected
+            if (chosen) {
                 rect.set(r.left + inset / 2, r.top + inset / 2, r.right - inset / 2, r.bottom - inset / 2)
                 canvas.drawRoundRect(rect, keyRadius, keyRadius, p.accent)
-                label(canvas, r, items[i], p.popupItemSelectedLabel)
-            } else {
-                label(canvas, r, items[i], p.popupItemLabel)
+            }
+            val drawable = icon(i, chosen)
+            when {
+                drawable != null -> icon(canvas, r, drawable)
+                chosen -> label(canvas, r, items[i], p.popupItemSelectedLabel)
+                else -> label(canvas, r, items[i], p.popupItemLabel)
             }
         }
     }
@@ -170,5 +182,6 @@ class KeyboardPainter(private val density: Float) {
         const val INDICATOR_DP = 2f
         const val INDICATOR_WIDTH = 0.4f
         const val DIVIDER_FRACTION = 0.5f
+        val NO_ICON: (Int, Boolean) -> Drawable? = { _, _ -> null }
     }
 }

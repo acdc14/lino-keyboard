@@ -41,7 +41,11 @@ data class Key(
     /** String key read by TalkBack (004); null means the label is spoken. */
     val a11yKey: String?,
     /** The page a [Type.LAYER] key opens; null for other keys. */
-    val target: Layer? = null
+    val target: Layer? = null,
+    /** Shortcuts its long-press offers instead of characters (editing/R6). */
+    val shortcuts: List<Shortcut> = emptyList(),
+    /** Which currency a [Type.CURRENCY] key shows: 0 the region's main one, 1–3 the others in order (editing/R5). */
+    val slot: Int = 0
 ) {
     enum class Type(val json: String) {
         CHARACTER("character"),
@@ -58,12 +62,26 @@ data class Key(
         EMOJI("emoji"),
 
         /** An empty slot that keeps a pad's columns aligned: not placed, drawn or touchable (field-layouts/R2). */
-        SPACER("spacer")
+        SPACER("spacer"),
+
+        /** A currency of the device region, resolved into a character before it is shown (editing/R5); symbol pages only. */
+        CURRENCY("currency")
         ;
 
         companion object {
             fun fromJson(value: String): Type? = entries.firstOrNull { it.json == value }
         }
+    }
+}
+
+/** What a long-press shortcut does (editing/R6). */
+enum class Shortcut(val json: String) {
+    SETTINGS("settings"),
+    LANGUAGE("language")
+    ;
+
+    companion object {
+        fun fromJson(value: String): Shortcut? = entries.firstOrNull { it.json == value }
     }
 }
 
@@ -78,7 +96,9 @@ enum class LayoutError {
     BAD_WIDTH,
     BAD_LONG_PRESS,
     UNKNOWN_LAYER,
-    LAYER_ROWS
+    LAYER_ROWS,
+    BAD_SHORTCUT,
+    BAD_CURRENCY
 }
 
 sealed interface LayoutResult {

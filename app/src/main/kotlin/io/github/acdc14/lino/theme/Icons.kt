@@ -3,6 +3,7 @@ package io.github.acdc14.lino.theme
 import androidx.annotation.DrawableRes
 import io.github.acdc14.lino.R
 import io.github.acdc14.lino.layout.Key
+import io.github.acdc14.lino.layout.Shortcut
 
 /** Semantic icon ids of the one icon set (theme/R10); keyboard and settings resolve icons only here. */
 enum class Icon(@param:DrawableRes val res: Int) {
@@ -24,7 +25,8 @@ enum class Icon(@param:DrawableRes val res: Int) {
     CHECK(R.drawable.ic_check),
     DELETE_ITEM(R.drawable.ic_delete),
     ADD_WORD(R.drawable.ic_add),
-    WORD_ADDED(R.drawable.ic_check)
+    WORD_ADDED(R.drawable.ic_check),
+    SETTINGS(R.drawable.ic_settings)
 }
 
 /** Which icon each key state and Enter action shows (theme/R12). */
@@ -54,6 +56,15 @@ object Icons {
         Key.Type.EMOJI -> Icon.EMOJI
         else -> null
     }
+
+    /** A long-press shortcut's icon (editing/R6). */
+    fun shortcut(shortcut: Shortcut): Icon = when (shortcut) {
+        Shortcut.SETTINGS -> Icon.SETTINGS
+        Shortcut.LANGUAGE -> Icon.GLOBE
+    }
+
+    /** Shortcut icons also get an `onAccent` copy for the selected popup item. */
+    val SHORTCUTS: Set<Icon> = Shortcut.entries.mapTo(HashSet(), ::shortcut)
 
     /** Icons drawn on the accent plate take `onAccent`; every other keyboard icon takes `text` (theme/R11). */
     val ON_ACCENT: Set<Icon> = EnterIcon.entries.mapTo(HashSet(), ::enter)

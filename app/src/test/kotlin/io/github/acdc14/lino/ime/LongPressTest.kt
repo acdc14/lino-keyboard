@@ -168,7 +168,7 @@ class LongPressTest {
         assertEquals(PERIOD_ALTERNATIVES, popup.items.size)
         assertEquals(MAX_PER_ROW, popup.columns)
         assertEquals(2, popup.rows)
-        // The row of five sits next to the key, below the row of four.
+        // The row of five sits next to the key, below the row of three.
         assertTrue(popup.cell(0).top > popup.cell(MAX_PER_ROW).top)
         assertTrue(popup.bounds.left >= 0f && popup.bounds.right <= width && popup.bounds.top >= 0f)
     }
@@ -178,7 +178,7 @@ class LongPressTest {
 
     private companion object {
         const val LONG_LIST = 14
-        const val PERIOD_ALTERNATIVES = 9
+        const val PERIOD_ALTERNATIVES = 8
         const val MAX_PER_ROW = 5
         const val MIN_WIDTH_DP = 32f
         const val MIN_HEIGHT_DP = 48f

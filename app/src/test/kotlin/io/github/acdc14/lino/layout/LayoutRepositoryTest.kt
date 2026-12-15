@@ -59,7 +59,13 @@ class LayoutRepositoryTest {
                 "malformed" to "{\"language\": ",
                 "unknown layer" to es.replaceFirst("\"to\": \"symbols\"", "\"to\": \"emoji\""),
                 "layer row count" to es.replaceFirst("\"symbols\": [\n      [", "\"symbols\": [\n      [{\"type\": \"space\"}],\n      ["),
-                "language mismatch" to en
+                "language mismatch" to en,
+                "unknown shortcut" to es.replace("\"shortcuts\": [\"settings\", \"language\"]", "\"shortcuts\": [\"clipboard\"]"),
+                "shortcut on alternatives" to
+                    es.replaceFirst("\"output\": \"q\"", "\"output\": \"q\", \"longPress\": [\"1\"], \"shortcuts\": [\"settings\"]"),
+                "currency on letters" to es.replaceFirst("{\"type\": \"character\", \"output\": \"q\"}", "{\"type\": \"currency\"}"),
+                "currency slot out of range" to es.replace("\"slot\": 3", "\"slot\": 4"),
+                "slot on a character" to es.replaceFirst("\"output\": \"q\"", "\"output\": \"q\", \"slot\": 1")
             )
         cases.forEach { (case, text) ->
             val skipped = mutableListOf<String>()
@@ -86,6 +92,32 @@ class LayoutRepositoryTest {
                 }
             }
         }
+    }
+
+    @Test
+    fun `currency key and table are validated`() {
+        // Layout side: covered by the cases of `invalid layout is rejected` above.
+        val table = CurrencyFixtures.TABLE.readText()
+        val broken =
+            mapOf(
+                "malformed" to "{",
+                "unknown version" to table.replace("\"version\": 1", "\"version\": 2"),
+                "default not listed" to table.replace("\"default\": \"$\"", "\"default\": \"₹\""),
+                "region to unlisted symbol" to table.replace("\"GB\": \"£\"", "\"GB\": \"₹\""),
+                "bad region code" to table.replace("\"GB\": \"£\"", "\"GBR\": \"£\""),
+                "three currencies" to table.replace(",\n    {\n      \"symbol\": \"¥\",\n      \"name\": \"CURRENCY_YEN\"\n    }", "")
+            )
+        broken.forEach { (case, text) ->
+            val logged = mutableListOf<String>()
+            val currencies = Currencies({ text }, { logged += it })
+            assertEquals(case, CurrencyTable.DEFAULT, currencies.table)
+            assertEquals(case, "$", currencies.table.main("ES"))
+            assertEquals(case, 1, logged.size)
+        }
+        val logged = mutableListOf<String>()
+        assertEquals(CurrencyTable.DEFAULT, Currencies({ null }, { logged += it }).table)
+        assertEquals(1, logged.size)
+        assertEquals("€", CurrencyFixtures.shipped { error(it) }.table.main("ES"))
     }
 
     @Test

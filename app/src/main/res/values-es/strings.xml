@@ -29,6 +29,12 @@
     <string name="KEY_NEXT_LANGUAGE">Siguiente idioma: %1$s</string>
     <string name="KEY_LANGUAGE_PICKER">Elegir teclado</string>
     <string name="KEY_EMOJI">Emoji</string>
+    <string name="SHORTCUT_SETTINGS">Ajustes de %1$s</string>
+    <string name="SHORTCUT_SWITCH_LANGUAGE">Cambiar idioma</string>
+    <string name="CURRENCY_DOLLAR">Dólar</string>
+    <string name="CURRENCY_EURO">Euro</string>
+    <string name="CURRENCY_POUND">Libra</string>
+    <string name="CURRENCY_YEN">Yen</string>
     <string name="KEY_OBSCURED">Punto</string>
     <string name="EMOJI_TAB_RECENTS">Recientes</string>
     <string name="EMOJI_TAB_SMILEYS_PEOPLE">Caras y personas</string>

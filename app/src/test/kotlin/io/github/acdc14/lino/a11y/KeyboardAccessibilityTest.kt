@@ -134,6 +134,36 @@ class KeyboardAccessibilityTest {
         assertEquals(keys, provider.createAccessibilityNodeInfo(View.NO_ID)!!.childCount)
     }
 
+    @Test
+    fun `comma shortcuts reachable by long click`() {
+        RuntimeEnvironment.setQualifiers("es")
+        // Language swipe on: both shortcuts.
+        val ime = ImeHarness()
+        val provider = ime.view.accessibilityNodeProvider
+        val comma = ime.index(",")
+        assertTrue(
+            provider.createAccessibilityNodeInfo(comma)!!.actionList.contains(AccessibilityNodeInfo.AccessibilityAction.ACTION_LONG_CLICK)
+        )
+        val before = ime.view.keyboardLayout!!.language
+        assertTrue(provider.performAction(comma, AccessibilityNodeInfo.ACTION_LONG_CLICK, null))
+        val labels = (0 until 2).map { provider.createAccessibilityNodeInfo(ALTERNATIVE_ID + it)!!.contentDescription.toString() }
+        assertEquals(listOf("Ajustes de Lino Keyboard", "Cambiar idioma"), labels)
+        assertTrue(provider.performAction(ALTERNATIVE_ID + 1, AccessibilityNodeInfo.ACTION_CLICK, null))
+        assertTrue(ime.view.keyboardLayout!!.language != before)
+        assertEquals("", ime.text)
+    }
+
+    @Test
+    fun `currency key is labeled`() {
+        RuntimeEnvironment.setQualifiers("es")
+        val ime = ImeHarness { region = { "ES" } }
+        ime.tapLabel("?123")
+        assertEquals("Euro", node(ime, ime.index("€")).contentDescription)
+        ime.tapLabel("=\\<")
+        assertEquals("Dólar", node(ime, ime.index("$")).contentDescription)
+        assertEquals("Libra", node(ime, ime.index("£")).contentDescription)
+    }
+
     private val passwordTypes =
         listOf(
             InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD,

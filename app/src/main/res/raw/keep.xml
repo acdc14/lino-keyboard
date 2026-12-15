@@ -1,3 +1,3 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Palette and language names and pad key names are looked up by name from assets/palettes, assets/layouts and assets/pads. -->
-<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@string/PALETTE_*,@string/LANGUAGE_NAME_*,@string/KEY_DIGITS" />
+<!-- Palette, language, pad key and currency names are looked up by name from assets/palettes, assets/layouts, assets/pads and assets/currency.json. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@string/PALETTE_*,@string/LANGUAGE_NAME_*,@string/KEY_DIGITS,@string/CURRENCY_*" />

@@ -12,7 +12,7 @@ import android.view.accessibility.AccessibilityNodeProvider
 /**
  * TalkBack basics (typing/R10): each key is a virtual node with a localized label; a click on a
  * node types its key; with touch exploration on, a key types when the finger lifts on it.
- * Keys with alternatives take a long click that opens them as nodes of their own (editing/R2);
+ * Keys with alternatives or shortcuts take a long click that opens them as nodes of their own (editing/R2, R6);
  * keys with a hold action (globe, space without globe) take one that performs it (languages/R2, R6).
  */
 class KeyboardAccessibility(private val view: KeyboardView) : AccessibilityNodeProvider() {
@@ -44,7 +44,7 @@ class KeyboardAccessibility(private val view: KeyboardView) : AccessibilityNodeP
             isVisibleToUser = true
             isAccessibilityFocused = focused == virtualViewId
             addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK)
-            val longClick = placed.key.longPress.isNotEmpty() || view.hasHoldAction(virtualViewId)
+            val longClick = view.hasPopup(virtualViewId) || view.hasHoldAction(virtualViewId)
             if (longClick) addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_LONG_CLICK)
             addAction(
                 if (focused == virtualViewId) {

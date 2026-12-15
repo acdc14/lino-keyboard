@@ -22,7 +22,10 @@ class EditorInfoTest {
         for (info in listOf(unknown, null, EditorInfo())) {
             val ime = ImeHarness(info)
             assertEquals(FieldInfo.DEFAULT, ime.service.field)
-            assertEquals(ime.service.layouts.forLocale(Locale.getDefault()), ime.view.keyboardLayout)
+            // The shown layout has its currency resolved (editing/R5); the letters are the device language's.
+            val expected = ime.service.layouts.forLocale(Locale.getDefault())
+            assertEquals(expected.language, ime.view.keyboardLayout!!.language)
+            assertEquals(expected.rows, ime.view.keyboardLayout!!.rows)
             ime.type("ok")
             assertEquals("ok", ime.text)
         }

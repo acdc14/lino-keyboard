@@ -1,6 +1,9 @@
 package io.github.acdc14.lino.ime
 
+import android.app.KeyguardManager
+import android.content.Intent
 import android.content.res.Configuration
+import android.content.res.Resources
 import android.graphics.Paint
 import android.icu.text.BreakIterator
 import android.inputmethodservice.InputMethodService
@@ -33,11 +36,13 @@ import io.github.acdc14.lino.field.LayoutKind
 import io.github.acdc14.lino.gestures.Gestures
 import io.github.acdc14.lino.language.ActiveLanguage
 import io.github.acdc14.lino.layout.AssetLayoutSource
+import io.github.acdc14.lino.layout.Currencies
 import io.github.acdc14.lino.layout.FieldLayouts
 import io.github.acdc14.lino.layout.Key
 import io.github.acdc14.lino.layout.Layer
 import io.github.acdc14.lino.layout.Layout
 import io.github.acdc14.lino.layout.LayoutRepository
+import io.github.acdc14.lino.layout.Shortcut
 import io.github.acdc14.lino.learning.LearnedStore
 import io.github.acdc14.lino.learning.LearnedWordsDatabase
 import io.github.acdc14.lino.learning.LearningMode
@@ -47,6 +52,7 @@ import io.github.acdc14.lino.settings.AndroidSettings
 import io.github.acdc14.lino.settings.Intensity
 import io.github.acdc14.lino.settings.Override
 import io.github.acdc14.lino.settings.Settings as UserSettings
+import io.github.acdc14.lino.settings.SettingsActivity
 import io.github.acdc14.lino.settings.SettingsRepository
 import io.github.acdc14.lino.suggest.AddState
 import io.github.acdc14.lino.suggest.SuggestionEngine
@@ -67,6 +73,16 @@ class LinoInputMethodService : InputMethodService() {
     private val palettes by lazy { PaletteRepository(AssetPaletteSource(assets)) }
     internal val layouts by lazy { LayoutRepository(AssetLayoutSource(assets)) }
     private val fieldLayouts by lazy { FieldLayouts(AssetLayoutSource(assets, FieldLayouts.DIR)) }
+    private val currencies by lazy { Currencies(::readCurrencyTable) }
+
+    /** The device region (first system locale's country, not the app's UI language) decides the currency key (editing/R5); tests set it. */
+    internal var region: () -> String? = { Resources.getSystem().configuration.locales[0]?.country }
+
+    /** The region read at the last show. */
+    private var shownRegion: String? = null
+
+    /** Whether the device is locked: the settings shortcut is then not offered (editing/R6); tests set it. */
+    internal var keyguardLocked: () -> Boolean = { getSystemService(KeyguardManager::class.java)?.isKeyguardLocked == true }
 
     /** Tests swap in a fake connection. */
     internal var connection: () -> InputConnection? = { currentInputConnection }
@@ -200,6 +216,8 @@ class LinoInputMethodService : InputMethodService() {
         f.keyboard.apply {
             onKey = ::onKey
             onAlternative = ::onAlternative
+            onShortcut = ::onShortcut
+            availableShortcuts = ::offeredShortcuts
             onPress = feedback::press
             onHold = { onHold() }
             onSpaceSwipe = ::onSpaceSwipe
@@ -277,6 +295,7 @@ class LinoInputMethodService : InputMethodService() {
         frame?.strip?.longPressDelay = user.longPressDelay.ms
         applyFeedback(user)
         val config = resources.configuration
+        shownRegion = region()
         // Before the layout, so the keyboard is placed once, globe shown or hidden.
         updateLanguageKeys()
         keyboard?.apply {
@@ -405,8 +424,8 @@ class LinoInputMethodService : InputMethodService() {
                 openPanel()
             }
 
-            // Never placed, so never pressed (field-layouts/R2).
-            Key.Type.SPACER -> Unit
+            // Never placed, so never pressed (field-layouts/R2); currency keys are characters once resolved (editing/R5).
+            Key.Type.SPACER, Key.Type.CURRENCY -> Unit
         }
         if (!space) lastSpace = NEVER
         if (key.type != Key.Type.SHIFT && key.type != Key.Type.LAYER && key.type != Key.Type.LANGUAGE) updateAutoCaps()
@@ -639,7 +658,36 @@ class LinoInputMethodService : InputMethodService() {
     private fun layout(language: String): Layout = layouts.find(language) ?: layouts.fallback
 
     /** What the focused field shows in [language]: its letters, or a pad (field-layouts/R1). */
-    private fun fieldLayout(language: String): Layout = fieldLayouts.select(field.policy, layout(language), current?.numberRow == true)
+    private fun fieldLayout(language: String): Layout =
+        currencies.resolve(fieldLayouts.select(field.policy, layout(language), current?.numberRow == true), shownRegion)
+
+    private fun readCurrencyTable(): String? = try {
+        assets.open(CURRENCY_TABLE).bufferedReader().use { it.readText() }
+    } catch (e: IOException) {
+        Log.w(TAG, "currency table unreadable", e)
+        null
+    }
+
+    /** The shortcuts a long-press offers now (editing/R6): settings unless locked, language only while the globe is hidden. */
+    private fun offeredShortcuts(shortcuts: List<Shortcut>): List<Shortcut> = shortcuts.filter {
+        when (it) {
+            Shortcut.SETTINGS -> !keyguardLocked()
+
+            // The language swipe hides the globe, and is only on with several languages (languages/R6).
+            Shortcut.LANGUAGE -> keyboard?.languageSwipe == true
+        }
+    }
+
+    /** A long-press shortcut was chosen (editing/R6): nothing is typed. */
+    private fun onShortcut(shortcut: Shortcut) {
+        lastSpace = NEVER
+        when (shortcut) {
+            // Only the app's own screen, and nothing from the field goes into the intent.
+            Shortcut.SETTINGS -> startActivity(Intent(this, SettingsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+
+            Shortcut.LANGUAGE -> if (languages.enabled.size > 1) languages.cycle(1)
+        }
+    }
 
     private fun languageName(layout: Layout): String = namedString(layout.nameKey) ?: layout.language
 
@@ -824,8 +872,8 @@ class LinoInputMethodService : InputMethodService() {
 
                     Key.Type.SPACE -> AudioManager.FX_KEYPRESS_SPACEBAR
 
-                    Key.Type.CHARACTER, Key.Type.SHIFT, Key.Type.LAYER, Key.Type.LANGUAGE, Key.Type.EMOJI, Key.Type.SPACER ->
-                        AudioManager.FX_KEYPRESS_STANDARD
+                    Key.Type.CHARACTER, Key.Type.SHIFT, Key.Type.LAYER, Key.Type.LANGUAGE, Key.Type.EMOJI, Key.Type.SPACER,
+                    Key.Type.CURRENCY -> AudioManager.FX_KEYPRESS_STANDARD
                 }
             // The volume variant plays even while the system's touch sounds are off.
             if (forced) audio?.playSoundEffect(effect, SYSTEM_VOLUME) else audio?.playSoundEffect(effect)
@@ -839,6 +887,7 @@ class LinoInputMethodService : InputMethodService() {
         const val KEY_LANGUAGE = "active_language"
         const val NEWLINE = "\n"
         private const val TAG = "LinoSuggest"
+        private const val CURRENCY_TABLE = "currency.json"
 
         /** Outputs only the user hears; BLE headsets exist from API 31. */
         val PRIVATE_OUTPUTS: Set<Int> =

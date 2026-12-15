@@ -77,20 +77,61 @@ class LayoutsTest {
 
     @Test
     fun `es symbols page has spanish marks`() {
-        val page = outputs(LayoutFixtures.ES, Layer.SYMBOLS)
-        assertTrue(page.containsAll(listOf("¿", "¡", "€")))
-        assertTrue(page.containsAll((0..9).map(Int::toString)))
-        assertFalse("$" in page)
+        val page = LayoutFixtures.ES.rows(Layer.SYMBOLS).flatten()
+        assertFalse(page.any { it.output == "¿" || it.output == "¡" })
+        assertTrue(page.map { it.output }.containsAll((0..9).map(Int::toString)))
+        val byOutput = page.associateBy { it.output }
+        assertEquals(listOf("¿"), byOutput.getValue("?").longPress)
+        assertEquals(listOf("¡"), byOutput.getValue("!").longPress)
     }
 
     @Test
-    fun `en symbols page has dollar and both currencies on page 2`() {
-        val en = LayoutFixtures.EN
-        assertTrue("$" in outputs(en, Layer.SYMBOLS))
-        assertFalse("¿" in outputs(en, Layer.SYMBOLS))
-        for (layout in listOf(LayoutFixtures.ES, en)) {
-            assertTrue(outputs(layout, Layer.SYMBOLS_2).containsAll(listOf("€", "$")))
-            assertEquals(layout.rows.size, layout.rows(Layer.SYMBOLS).size)
+    fun `symbol pages match across languages`() {
+        for (layer in listOf(Layer.SYMBOLS, Layer.SYMBOLS_2)) {
+            assertEquals(layer.name, LayoutFixtures.EN.rows(layer), LayoutFixtures.ES.rows(layer))
+            assertEquals(LayoutFixtures.ES.rows.size, LayoutFixtures.ES.rows(layer).size)
+        }
+    }
+
+    @Test
+    fun `no symbol on both symbol pages`() {
+        val currencies = CurrencyFixtures.shipped()
+        for (layout in listOf(LayoutFixtures.ES, LayoutFixtures.EN)) {
+            for (region in CurrencyFixtures.REGIONS) {
+                val resolved = currencies.resolve(layout, region)
+
+                // The bottom row (ABC, comma, space, period, Enter) is the pages' shared navigation row.
+                fun page(layer: Layer) =
+                    resolved.rows(layer).dropLast(1).flatten().filter { it.type == Key.Type.CHARACTER }.map { it.output }
+                val first = page(Layer.SYMBOLS)
+                val second = page(Layer.SYMBOLS_2)
+                assertEquals("${layout.language} $region", emptySet<String>(), first.toSet() intersect second.toSet())
+                assertEquals("${layout.language} $region: one key per output", first.size + second.size, (first + second).toSet().size)
+            }
+        }
+    }
+
+    @Test
+    fun `period popup on every page`() {
+        val expected = listOf(";", ":", "!", "?", "'", "\"", "-", "…")
+        for (layout in listOf(LayoutFixtures.ES, LayoutFixtures.EN)) {
+            for (layer in Layer.entries) {
+                val periods = layout.rows(layer).flatten().filter { it.output == "." }
+                assertEquals("${layout.language} $layer", 1, periods.size)
+                assertEquals("${layout.language} $layer", expected, periods.single().longPress)
+            }
+        }
+    }
+
+    @Test
+    fun `letters comma offers shortcuts only`() {
+        for (layout in listOf(LayoutFixtures.ES, LayoutFixtures.EN)) {
+            val commas = Layer.entries.associateWith { layer -> layout.rows(layer).flatten().single { it.output == "," } }
+            assertEquals(listOf(Shortcut.SETTINGS, Shortcut.LANGUAGE), commas.getValue(Layer.LETTERS).shortcuts)
+            commas.forEach { (layer, comma) ->
+                assertEquals("$layer", emptyList<String>(), comma.longPress)
+                if (layer != Layer.LETTERS) assertEquals("$layer", emptyList<Shortcut>(), comma.shortcuts)
+            }
         }
     }
 
@@ -100,7 +141,7 @@ class LayoutsTest {
         for (layout in listOf(LayoutFixtures.ES, LayoutFixtures.EN)) {
             val keys = layout.rows.flatten().associateBy { it.output }
             sets.forEach { (k, alts) -> assertEquals("${layout.language} $k", alts.map(Char::toString), keys.getValue(k).longPress) }
-            assertEquals(listOf(",", ";", ":", "!", "?", "'", "\"", "-", "…"), keys.getValue(".").longPress)
+            assertEquals(listOf(";", ":", "!", "?", "'", "\"", "-", "…"), keys.getValue(".").longPress)
             val symbols = layout.rows(Layer.SYMBOLS).flatten().associateBy { it.output }
             assertEquals(listOf("¿"), symbols.getValue("?").longPress)
             assertEquals(listOf("¡"), symbols.getValue("!").longPress)
