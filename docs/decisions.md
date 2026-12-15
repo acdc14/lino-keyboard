@@ -37,6 +37,8 @@
 | 2026-12-10 | Icons: Material Symbols Rounded copied as vector drawables (020); 2026-12-12: 020 also migrates the icons of 006, 008 and 009 | One consistent set for keyboard and settings, Apache-2.0, no Gradle dependency | Hand-drawn paths (inconsistent); `material-icons-core`/`-extended` (Gradle dependency, filled style only in core) |
 | 2026-12-12 | Dictionaries: AOSP LatinIME word lists for en and es (Apache-2.0), pinned at commit `127336e`, vendored in `app/dictionary-sources/`; offensive words kept as known but never suggested | Permissive license (attribution only), frequencies included, the format other open keyboards use; owner's choice (010) | Leipzig Wortschatz (CC BY 4.0, more work per corpus); FrequencyWords (CC BY-SA 4.0, share-alike) |
 | 2026-12-12 | Learned words in Room 2.8 (`androidx.room`, KSP 2.3) with blocking DAO calls on the suggestion thread; not Room 3 (`androidx.room3`) | Room 2.8 is the stable, Android-only line the stack named; Room 3 needs a SQLite driver and coroutine-only DAOs for no gain here; moving to it is a major update for a later dependency review | Room 3.0; our own file store |
+| 2026-12-15 | Merge: auto, squash (Setout v0.2.0): the main session merges a change's PR through `.setout/merge.sh` once it is ready, CI is green, no `needs-owner`, and UI PRs carry the owner's `visual-ok` | Owner's choice: fewer manual steps; the script refuses anything still waiting on the owner. Squash keeps one commit per PR on `main`, as the history already has | Manual merge (previous default) |
+| 2026-12-15 | Development hardware limits: none (WSL2, 16 cores, 15 GB RAM, KVM available) | The reference emulator runs locally; cloud sessions leave `Verify: local` changes in `verify` (CLAUDE.md) | – |
 
 ## Exceptions
 
