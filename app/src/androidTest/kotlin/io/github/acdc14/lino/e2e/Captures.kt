@@ -1,0 +1,85 @@
+package io.github.acdc14.lino.e2e
+
+import android.os.SystemClock
+import android.view.InputDevice
+import android.view.MotionEvent
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.UiDevice
+import io.github.acdc14.lino.ime.LinoInputMethodService
+import io.github.acdc14.lino.ime.LongPressDelay
+import io.github.acdc14.lino.prefs.AppPrefs
+import io.github.acdc14.lino.settings.SettingsRepository
+import java.io.File
+import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
+
+/**
+ * Verify captures on the real keyboard, on request only: the instrumentation argument `captures`
+ * (`-e captures true`). Screenshots go to the app's external files dir, `captures/`.
+ */
+class Captures {
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    val device: UiDevice = UiDevice.getInstance(instrumentation)
+    val context = instrumentation.targetContext!!
+    val keyboard = KeyboardDriver(device, context)
+    private val out = File(context.getExternalFilesDir(null), DIR)
+
+    init {
+        assumeTrue("captures only on request", InstrumentationRegistry.getArguments().getString(ARG) != null)
+        out.mkdirs()
+    }
+
+    /**
+     * Rebinds the keyboard so it reads [theme], [language] and [prefs]; both languages stay enabled and
+     * the cursor gesture is off, so the language swipe hides the globe.
+     */
+    fun open(theme: String, language: String, prefs: Map<String, String> = emptyMap()) {
+        device.executeShellCommand("ime disable $LINO_ID")
+        AppPrefs.of(context).apply {
+            putString(SettingsRepository.KEY_THEME, theme)
+            putString(LinoInputMethodService.KEY_ENABLED, "es,en")
+            putString(LinoInputMethodService.KEY_LANGUAGE, language)
+            putString(SettingsRepository.KEY_CURSOR_GESTURE, "false")
+            prefs.forEach { (key, value) -> putString(key, value) }
+        }
+        keyboard.open()
+    }
+
+    fun shot(name: String) {
+        device.waitForIdle()
+        assertTrue("screenshot $name", device.takeScreenshot(File(out, "$name.png")))
+    }
+
+    /** Holds [label] past the long-press delay, captures [name], then lifts outside the popup so nothing runs. */
+    fun hold(label: String, name: String) {
+        val key = keyboard.key(label)
+        val down = SystemClock.uptimeMillis()
+        inject(down, down, MotionEvent.ACTION_DOWN, key.centerX(), key.centerY())
+        SystemClock.sleep(HOLD_MS)
+        shot(name)
+        val now = SystemClock.uptimeMillis()
+        inject(down, now, MotionEvent.ACTION_MOVE, OUTSIDE, OUTSIDE)
+        inject(down, now, MotionEvent.ACTION_UP, OUTSIDE, OUTSIDE)
+        device.waitForIdle()
+    }
+
+    private fun inject(down: Long, time: Long, action: Int, x: Int, y: Int) {
+        val event = MotionEvent.obtain(down, time, action, x.toFloat(), y.toFloat(), 0).apply { source = InputDevice.SOURCE_TOUCHSCREEN }
+        try {
+            assertTrue("inject $action", instrumentation.uiAutomation.injectInputEvent(event, true))
+        } finally {
+            event.recycle()
+        }
+    }
+
+    private companion object {
+        const val ARG = "captures"
+        const val DIR = "captures"
+
+        // A hold, not a wait: well past the slowest long-press delay setting, so the popup is open.
+        val HOLD_MS = LongPressDelay.LONG.ms * 3
+
+        // Lift far from the keyboard and its popups.
+        const val OUTSIDE = 5
+    }
+}

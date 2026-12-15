@@ -30,6 +30,7 @@ import io.github.acdc14.lino.R
 import io.github.acdc14.lino.dictionary.Dictionary
 import io.github.acdc14.lino.emoji.EmojiAsset
 import io.github.acdc14.lino.emoji.EmojiCatalog
+import io.github.acdc14.lino.emoji.EmojiMatcher
 import io.github.acdc14.lino.emoji.EmojiRecents
 import io.github.acdc14.lino.emoji.EmojiSearch
 import io.github.acdc14.lino.field.LayoutKind
@@ -170,6 +171,9 @@ class LinoInputMethodService : InputMethodService() {
     /** The current word, while it is the one just added by hand: the strip shows its check (learning/R6). */
     private var added: String? = null
 
+    /** The word a space just ended, as committed: its emoji stays offered until the next key or cursor move (suggestions/R8). Memory only. */
+    private var justTyped: String? = null
+
     private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
 
     /** The word being typed, as composing text (suggestions/R7). */
@@ -241,6 +245,8 @@ class LinoInputMethodService : InputMethodService() {
             onAdd = ::addWord
             onRemove = ::removeWord
             onLongPressTyped = { if (added == word.word) removeWord() else addWord() }
+            onEmoji = ::pickEmoji
+            describe = { emojiCatalog?.name(it, uiLanguage()) ?: it }
         }
         f.search.apply {
             onEmoji = ::commitEmoji
@@ -281,6 +287,7 @@ class LinoInputMethodService : InputMethodService() {
         deleteAnchor = -1
         learnPending()
         word.reset()
+        justTyped = null
         pending = null
         undo = null
         if (!restarting) rejected.clear()
@@ -319,6 +326,7 @@ class LinoInputMethodService : InputMethodService() {
         }
         frame?.theme = keyboard?.theme
         frame?.suggestions = field.policy.suggestions
+        frame?.strip?.emojiSlot = emojiSuggestions()
         updateAutoCaps()
         keyboard?.shift = shift.state
         // Once per password field while its keys are obscured (typing/R10).
@@ -354,6 +362,7 @@ class LinoInputMethodService : InputMethodService() {
         selEnd = newSelEnd
         val ic = connection()
         if (ic != null && composes()) word.selectionChanged(ic, newSelStart, newSelEnd, candidatesStart, candidatesEnd)
+        justTyped?.let { if (newSelStart != newSelEnd || ic?.getTextBeforeCursor(it.length + 1, 0)?.toString() != "$it ") dropJustTyped() }
         updateAutoCaps()
     }
 
@@ -377,6 +386,7 @@ class LinoInputMethodService : InputMethodService() {
         val space = key.type == Key.Type.SPACE
         val undone = undo
         undo = null
+        dropJustTyped()
         if (key.type == Key.Type.DELETE) toLearn = null else learnPending()
         when (key.type) {
             Key.Type.CHARACTER -> {
@@ -384,12 +394,14 @@ class LinoInputMethodService : InputMethodService() {
             }
 
             Key.Type.SPACE -> {
+                val typed = word.word
                 val corrected =
                     separate(ic) {
                         word.finish(ic)
                         space(ic, key.output)
                     }
                 undo = corrected?.copy(separator = key.output)
+                offerEmojiFor(corrected?.corrected ?: typed)
             }
 
             Key.Type.SHIFT -> {
@@ -483,6 +495,7 @@ class LinoInputMethodService : InputMethodService() {
     /** The emoji panel in the keys' place (emoji/R2); the catalog starts loading on the first open. */
     private fun openPanel() {
         val f = frame ?: return
+        dropJustTyped()
         word.finish(connection())
         loadEmoji()
         syncRecents()
@@ -565,14 +578,23 @@ class LinoInputMethodService : InputMethodService() {
         emojiLoader.execute {
             val catalog = EmojiCatalog.load(source, names, renderable)
             val search = EmojiSearch(catalog).apply { prepare(language) }
-            mainHandler.post { onEmojiLoaded(catalog, search) }
+            val matcher = EmojiMatcher(catalog).apply { prepare(language) }
+            mainHandler.post { onEmojiLoaded(catalog, search, matcher) }
         }
     }
 
-    private fun onEmojiLoaded(catalog: EmojiCatalog, search: EmojiSearch) {
+    private fun onEmojiLoaded(catalog: EmojiCatalog, search: EmojiSearch, matcher: EmojiMatcher) {
         emojiCatalog = catalog
         emojiSearch = search
         emojiLoading = false
+        suggestions.emoji = matcher
+        // The word on screen gets its emoji now (suggestions/R8).
+        val ended = justTyped
+        if (ended != null) {
+            offerEmojiFor(ended)
+        } else if (word.word.isNotEmpty()) {
+            onWordChanged(word.word)
+        }
         recents.keepOnly(catalog::contains)
         frame?.panel?.catalog = catalog
         syncRecents()
@@ -771,10 +793,57 @@ class LinoInputMethodService : InputMethodService() {
         pending = null
         if (current != added) added = null
         if (current.isEmpty()) strip?.show("", emptyList())
-        suggestions.lookup(current, corrects(current)) { candidates, correction ->
+        val withEmoji = current.isNotEmpty() && emojiSuggestions()
+        if (withEmoji) loadEmoji()
+        suggestions.lookup(current, corrects(current), withEmoji) { candidates, correction, emoji ->
             pending = correction?.let { current to it }
-            strip?.show(current, candidates, correction, addState(current))
+            strip?.show(current, candidates, correction, addState(current), emoji)
         }
+    }
+
+    /** Emoji suggestions follow the emoji key: where the field shows both the strip and the key (suggestions/R8). */
+    private fun emojiSuggestions(): Boolean = field.policy.suggestions && field.policy.emojiKey && frame?.mode == ImeFrame.Mode.LETTERS
+
+    /** After a space ends [committed], its emoji is offered until the next key or cursor move (suggestions/R8). */
+    private fun offerEmojiFor(committed: String) {
+        if (committed.isEmpty() || !emojiSuggestions()) return
+        justTyped = committed
+        loadEmoji()
+        suggestions.emojiFor(committed) { emoji ->
+            if (justTyped == committed && word.word.isEmpty()) frame?.strip?.show("", emptyList(), emoji = emoji)
+        }
+    }
+
+    private fun dropJustTyped() {
+        if (justTyped == null) return
+        justTyped = null
+        if (word.word.isEmpty()) frame?.strip?.show("", emptyList())
+    }
+
+    /**
+     * The emoji slot was tapped (suggestions/R8): the word being typed is kept as typed (no
+     * autocorrect) and the emoji and a space follow it; recents follow the learning policy (emoji/R4).
+     */
+    private fun pickEmoji(emoji: String) {
+        val ic = connection() ?: return
+        lastSpace = NEVER
+        undo = null
+        justTyped = null
+        learnPending()
+        val typed = word.word
+        ic.beginBatchEdit()
+        if (typed.isNotEmpty()) {
+            word.replace(ic, typed)
+            learnLater(typed)
+        }
+        ic.commitText(emoji + EMOJI_SEPARATOR, 1)
+        ic.endBatchEdit()
+        if (field.policy.learning) {
+            recents.add(emoji)
+            syncRecents()
+        }
+        frame?.strip?.show("", emptyList())
+        updateAutoCaps()
     }
 
     /** Whether [typed] can be added by hand here, or was just added (learning/R6); the field policy as for learning (learning/R3). */
@@ -813,6 +882,7 @@ class LinoInputMethodService : InputMethodService() {
         val ic = connection() ?: return
         lastSpace = NEVER
         undo = null
+        justTyped = null
         learnPending()
         // The typed word's own slot commits it as typed; any other slot replaces it (learning/R2).
         val typed = word.word
@@ -886,6 +956,9 @@ class LinoInputMethodService : InputMethodService() {
         const val NEVER = Long.MIN_VALUE / 2
         const val KEY_LANGUAGE = "active_language"
         const val NEWLINE = "\n"
+
+        /** Follows an emoji inserted from the strip (suggestions/R8). */
+        const val EMOJI_SEPARATOR = " "
         private const val TAG = "LinoSuggest"
         private const val CURRENCY_TABLE = "currency.json"
 

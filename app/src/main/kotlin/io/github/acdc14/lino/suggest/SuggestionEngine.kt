@@ -2,6 +2,7 @@ package io.github.acdc14.lino.suggest
 
 import io.github.acdc14.lino.autocorrect.Autocorrect
 import io.github.acdc14.lino.dictionary.Dictionary
+import io.github.acdc14.lino.emoji.EmojiMatcher
 import io.github.acdc14.lino.learning.LearnedIndex
 import io.github.acdc14.lino.learning.LearnedStore
 import io.github.acdc14.lino.learning.LearnedWord
@@ -51,6 +52,10 @@ class SuggestionEngine(
     @Volatile
     private var learned = LearnedIndex.EMPTY
 
+    /** Matches words to emoji (suggestions/R8); null until the emoji catalog has loaded. */
+    @Volatile
+    var emoji: EmojiMatcher? = null
+
     /** The language whose dictionary is loaded, if any. */
     val language: String? get() = dictionary?.language
 
@@ -67,6 +72,8 @@ class SuggestionEngine(
                 is Dictionary.Result.Failed -> onError(language, result.error)
             }
             reloadLearned(language)
+            // The new language's emoji index, before its first word (suggestions/R8).
+            if (wanted == language) emoji?.prepare(language)
         }
     }
 
@@ -185,7 +192,11 @@ class SuggestionEngine(
     fun lookup(word: String, callback: (List<String>) -> Unit) = lookup(word, correct = false) { candidates, _ -> callback(candidates) }
 
     /** As [lookup]; with [correct], [callback] also gets the word's autocorrection, if any (autocorrect/R2). */
-    fun lookup(word: String, correct: Boolean, callback: (List<String>, String?) -> Unit) {
+    fun lookup(word: String, correct: Boolean, callback: (List<String>, String?) -> Unit) =
+        lookup(word, correct, withEmoji = false) { candidates, correction, _ -> callback(candidates, correction) }
+
+    /** As [lookup]; [withEmoji] also matches the word's emoji (suggestions/R8), null for none. */
+    fun lookup(word: String, correct: Boolean, withEmoji: Boolean, callback: (List<String>, String?, String?) -> Unit) {
         val id = ++latest
         background.execute {
             // Superseded before it ran: skip the scan too.
@@ -201,8 +212,24 @@ class SuggestionEngine(
             } else {
                 null
             }
-            deliver.execute { if (id == latest) callback(candidates, correction) }
+            val emoji = if (withEmoji && id == latest) match(word) else null
+            deliver.execute { if (id == latest) callback(candidates, correction, emoji) }
         }
+    }
+
+    /** The emoji for a word just committed (suggestions/R8), off the main thread; dropped if a newer lookup was asked for. */
+    fun emojiFor(word: String, callback: (String?) -> Unit) {
+        val id = ++latest
+        background.execute {
+            if (id != latest) return@execute
+            val emoji = match(word)
+            deliver.execute { if (id == latest) callback(emoji) }
+        }
+    }
+
+    private fun match(word: String): String? {
+        val language = wanted ?: return null
+        return if (word.isEmpty()) null else emoji?.match(word, language)
     }
 
     private class Added(val language: String, val word: String, val before: LearnedWord?)

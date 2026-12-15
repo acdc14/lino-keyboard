@@ -343,4 +343,17 @@ class KeyboardAccessibilityTest {
             assertTrue(store.rows.isEmpty())
         }
     }
+
+    @Test
+    fun `emoji suggestion is labeled`() {
+        RuntimeEnvironment.setQualifiers("es")
+        val ime = SuggestFixtures.harness()
+        ime.type("kitty")
+        ime.idle()
+        val provider = ime.frame.strip.accessibilityNodeProvider
+        val id = (0..3).single { provider.createAccessibilityNodeInfo(it)?.contentDescription?.startsWith("Emoji") == true }
+        assertEquals("Emoji: cara de gato", provider.createAccessibilityNodeInfo(id)!!.contentDescription.toString())
+        assertTrue(provider.performAction(id, AccessibilityNodeInfo.ACTION_CLICK, null))
+        assertEquals("kitty 🐱 ", ime.text)
+    }
 }

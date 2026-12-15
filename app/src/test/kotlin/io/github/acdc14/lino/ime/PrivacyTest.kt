@@ -63,4 +63,23 @@ class PrivacyTest {
         assertFalse(logs, "blorf" in logs.lowercase())
         database.close()
     }
+
+    @Test
+    fun `emoji matching never logs typed text`() {
+        val ime = SuggestFixtures.harness()
+        ShadowLog.clear()
+        ime.type("gato")
+        ime.idle()
+        ime.tap(Key.Type.SPACE)
+        ime.idle()
+        assertEquals("🐈", ime.frame.strip.emoji)
+        val logs = ShadowLog.getLogs()
+        assertFalse(
+            logs.joinToString { "${it.tag}: ${it.msg}" },
+            logs.any {
+                "gato" in it.msg.orEmpty() ||
+                    "gato" in it.throwable?.message.orEmpty()
+            }
+        )
+    }
 }

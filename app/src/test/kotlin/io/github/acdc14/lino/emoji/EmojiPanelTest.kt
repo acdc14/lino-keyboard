@@ -8,9 +8,11 @@ import android.view.inputmethod.EditorInfo
 import io.github.acdc14.lino.ime.ImeFrame
 import io.github.acdc14.lino.ime.ImeHarness
 import io.github.acdc14.lino.layout.Key
+import io.github.acdc14.lino.suggest.SuggestFixtures
 import java.util.concurrent.Executor
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -106,5 +108,23 @@ class EmojiPanelTest {
         assertTrue(cells.isNotEmpty())
         // Rows cut by the grid's edges are partly hidden; widths are never cut.
         assertTrue(cells.all { it.bounds.width() >= 48 * density - 0.5f })
+    }
+
+    @Test
+    fun `catalog loads once for strip and panel`() {
+        var loads = 0
+        val ime = SuggestFixtures.harness {
+            emojiLoader = Executor {
+                loads++
+                it.run()
+            }
+        }
+        ime.type("gato")
+        ime.idle()
+        assertEquals(1, loads)
+        ime.openEmoji()
+        ime.idle()
+        assertEquals(1, loads)
+        assertNotNull(ime.frame.panel.catalog)
     }
 }

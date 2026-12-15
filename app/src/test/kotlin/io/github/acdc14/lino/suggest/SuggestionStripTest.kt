@@ -163,4 +163,64 @@ class SuggestionStripTest {
         assertEquals(AddState.NONE, ime.frame.strip.addState)
         assertEquals(3, store.count("blorf"))
     }
+
+    @Test
+    fun `tap inserts the emoji after the word`() {
+        val ime = SuggestFixtures.harness()
+        // While composing: the word is kept as typed, then the emoji and a space.
+        ime.typeAndWait("pizza")
+        ime.tapSlot(SuggestionStripView.EMOJI)
+        assertEquals("pizza 🍕 ", ime.text)
+        assertNull(ime.input.composing)
+        assertNull(ime.frame.strip.emoji)
+        // After a space: the emoji and a space.
+        ime.typeAndWait("pizza")
+        ime.tap(Key.Type.SPACE)
+        ime.idle()
+        ime.tapSlot(SuggestionStripView.EMOJI)
+        assertEquals("pizza 🍕 pizza 🍕 ", ime.text)
+    }
+
+    @Test
+    fun `no emoji slot where policy hides emoji`() {
+        // Password fields show no strip at all.
+        val password = SuggestFixtures.harness(
+            EditorInfo().apply {
+                inputType =
+                    InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+            }
+        )
+        assertEquals(View.GONE, password.frame.strip.visibility)
+        // A strip without the emoji slot: three equal word slots, and an emoji is never shown.
+        val strip = SuggestFixtures.harness().frame.strip
+        strip.emojiSlot = false
+        strip.show("pizza", emptyList(), emoji = "🍕")
+        assertNull(strip.emoji)
+        val third = strip.width / 3f
+        for (i in 0 until 3) assertEquals(third, strip.slot(i).width(), 0.5f)
+        assertEquals(strip.width.toFloat(), strip.slot(2).right, 0.5f)
+    }
+
+    @Test
+    fun `emoji slot keeps word slots in place`() {
+        val ime = SuggestFixtures.harness()
+        val strip = ime.frame.strip
+        val density = strip.resources.displayMetrics.density
+        val long = "extraordinariamente"
+        strip.show(long, listOf(long + "s", long + "x"))
+        val without = (0 until 3).map { strip.slot(it) }
+        strip.show(long, listOf(long + "s", long + "x"), emoji = "🏳️‍🌈")
+        assertEquals("🏳️‍🌈", strip.emoji)
+        assertEquals(without, (0 until 3).map { strip.slot(it) })
+        val emoji = strip.slot(SuggestionStripView.EMOJI)
+        assertEquals(48f * density, emoji.width(), 0.5f)
+        assertEquals(48f * density, emoji.height(), 0.5f)
+        assertEquals(strip.width.toFloat(), emoji.right, 0.5f)
+        // 360 dp: 104 dp per word slot, side by side, the last ending where the emoji slot starts.
+        for (i in 0 until 3) {
+            assertEquals(104f * density, without[i].width(), 0.5f)
+            assertTrue(without[i].height() >= 48f * density)
+        }
+        assertEquals(emoji.left, without[2].right, 0.5f)
+    }
 }

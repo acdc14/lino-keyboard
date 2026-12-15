@@ -27,6 +27,7 @@
 | 024 | Keyboard heights | 008 | S | done |
 | 025 | Number row style | 008, 024 | S | done |
 | 026 | Learning modes | 013 | M | done |
+| 027 | Emoji suggestions | 009, 011, 026 | M | done |
 | 029 | Symbols, currency and comma shortcuts | 005, 007, 008, 014, 020 | M | done |
 
 ## v1.0 (release)

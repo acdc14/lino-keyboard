@@ -5,6 +5,9 @@ import android.view.inputmethod.EditorInfo
 import io.github.acdc14.lino.ime.ImeHarness
 import io.github.acdc14.lino.prefs.AppPrefs
 import io.github.acdc14.lino.prefs.PrefsStore
+import io.github.acdc14.lino.suggest.SuggestFixtures
+import io.github.acdc14.lino.suggest.SuggestFixtures.tapStripSlot
+import io.github.acdc14.lino.suggest.SuggestionStripView
 import java.io.File
 import java.util.concurrent.Executor
 import org.junit.Assert.assertEquals
@@ -99,5 +102,33 @@ class RecentsTest {
         ime.tapPanel(EmojiPanelView.Kind.LETTERS)
         assertTrue(ime.service.recents.items.isEmpty())
         assertFalse(ime.service.recents.canUndo)
+    }
+
+    @Test
+    fun `strip insert follows learning policy`() {
+        val text = SuggestFixtures.harness()
+        text.type("pizza")
+        text.idle()
+        text.tapStripSlot(SuggestionStripView.EMOJI)
+        assertEquals("🍕", text.service.recents.items.first())
+        val noLearning =
+            listOf(
+                InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS,
+                InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+            ).map { type -> EditorInfo().apply { inputType = type } } +
+                EditorInfo().apply {
+                    inputType = InputType.TYPE_CLASS_TEXT
+                    imeOptions = EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
+                }
+        for (info in noLearning) {
+            val ime = SuggestFixtures.harness(info)
+            ime.service.recents.add("🐱")
+            val before = ime.service.recents.items
+            ime.type("pizza")
+            ime.idle()
+            ime.tapStripSlot(SuggestionStripView.EMOJI)
+            assertTrue(ime.text, ime.text.endsWith("🍕 "))
+            assertEquals(before, ime.service.recents.items)
+        }
     }
 }

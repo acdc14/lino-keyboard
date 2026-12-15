@@ -30,7 +30,9 @@ enum class AddState { NONE, ADDABLE, ADDED }
  * The suggestion strip above the keys (suggestions/R5): three equal slots, the typed word, the
  * best candidate and the second; long words end in an ellipsis. Content changes without
  * animation. Words shown here are never stored or logged. An addable word with no candidates
- * shows an add icon in the center; a word just added shows a check there (learning/R6).
+ * shows an add icon in the center; a word just added shows a check there (learning/R6). Where the
+ * field allows emoji, a fixed square slot at the right end shows the word's emoji, if any, and the
+ * word slots share the rest (suggestions/R8).
  */
 class SuggestionStripView(context: Context) : View(context) {
     /** A slot was tapped: its word replaces the current one. */
@@ -39,6 +41,12 @@ class SuggestionStripView(context: Context) : View(context) {
 
     /** The add icon was tapped (learning/R6). */
     var onAdd: () -> Unit = {}
+
+    /** The emoji slot was tapped (suggestions/R8). */
+    var onEmoji: (String) -> Unit = {}
+
+    /** An emoji's name for TalkBack (suggestions/R8). */
+    var describe: (String) -> String = { it }
 
     /** The check was tapped: the add is undone (learning/R6). */
     var onRemove: () -> Unit = {}
@@ -81,6 +89,20 @@ class SuggestionStripView(context: Context) : View(context) {
     var addState = AddState.NONE
         private set
 
+    /** The emoji the emoji slot offers, if any (suggestions/R8). */
+    var emoji: String? = null
+        private set
+
+    /** Whether the field allows emoji: the emoji slot is laid out, empty or not (suggestions/R8). */
+    var emojiSlot = false
+        set(value) {
+            if (field == value) return
+            field = value
+            if (!value) emoji = null
+            invalidate()
+            accessibility.contentChanged()
+        }
+
     // A handler of its own: a view's postDelayed waits for the window, and runs nothing before it.
     private val timer = Handler(Looper.getMainLooper())
 
@@ -91,15 +113,17 @@ class SuggestionStripView(context: Context) : View(context) {
         onLongPressTyped()
     }
 
-    /** Shows [typed] and its [candidates]; a [correction] is marked in the center slot. */
-    fun show(typed: String, candidates: List<String>, correction: String? = null, add: AddState = AddState.NONE) {
+    /** Shows [typed] and its [candidates]; a [correction] is marked in the center slot; [emoji] goes to the emoji slot. */
+    fun show(typed: String, candidates: List<String>, correction: String? = null, add: AddState = AddState.NONE, emoji: String? = null) {
         val next = Words.slots(typed, candidates, correction)
         val state = if (typed.isEmpty()) AddState.NONE else add
         val mark = if (correction != null && next[CENTER] == correction && state != AddState.ADDED) CENTER else NONE
-        if (next == slots && mark == highlighted && state == addState) return
+        val offered = emoji.takeIf { emojiSlot }
+        if (next == slots && mark == highlighted && state == addState && offered == this.emoji) return
         slots = next
         highlighted = mark
         addState = state
+        this.emoji = offered
         pressed = NONE
         timer.removeCallbacks(longPress)
         invalidate()
@@ -118,27 +142,43 @@ class SuggestionStripView(context: Context) : View(context) {
         setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), (Touch.MIN_TARGET * density).toInt())
     }
 
-    /** Slot [i]'s bounds in this view, into [out]. */
+    /** Slot [i]'s bounds in this view, into [out]: the word slots, then [EMOJI] at the right end. */
     internal fun slot(i: Int, out: RectF = RectF()): RectF {
-        val w = width / slots.size.toFloat()
+        val square = if (emojiSlot) Touch.MIN_TARGET * density else 0f
+        if (i == EMOJI) {
+            out.set(width - square, 0f, width.toFloat(), height.toFloat())
+            return out
+        }
+        val w = (width - square) / slots.size
         out.set(i * w, 0f, (i + 1) * w, height.toFloat())
         return out
     }
 
-    private fun active(i: Int): Boolean = slots[i].isNotEmpty() || (i == CENTER && centerIcon != null)
+    // Cached ranges: read in onDraw and on every touch, so nothing is allocated there.
+    private val wordSlots = 0 until Words.SLOTS
+    private val allSlots = 0..EMOJI
+    private val indices get() = if (emojiSlot) allSlots else wordSlots
 
-    private fun slotAt(x: Float, y: Float): Int = slots.indices.firstOrNull { active(it) && slot(it).contains(x, y) } ?: NONE
+    private fun active(i: Int): Boolean = when (i) {
+        EMOJI -> emoji != null
+        CENTER -> slots[i].isNotEmpty() || centerIcon != null
+        else -> slots[i].isNotEmpty()
+    }
+
+    private fun slotAt(x: Float, y: Float): Int = indices.firstOrNull { active(it) && slot(it).contains(x, y) } ?: NONE
 
     private fun tap(i: Int) = when {
+        i == EMOJI -> emoji?.let(onEmoji) ?: Unit
         i != CENTER || centerIcon == null -> onPick(slots[i])
         centerIcon == Icon.WORD_ADDED -> onRemove()
         else -> onAdd()
     }
 
-    private fun targets(): List<A11yTarget> = slots.indices.filter(::active).map { i ->
+    private fun targets(): List<A11yTarget> = indices.filter(::active).map { i ->
         val typed = slots[TYPED]
         val label =
             when {
+                i == EMOJI -> resources.getString(R.string.SUGGESTION_EMOJI, describe(emoji.orEmpty()))
                 i == CENTER && centerIcon == Icon.WORD_ADDED -> resources.getString(R.string.A11Y_REMOVE_WORD, typed)
                 i == CENTER && centerIcon == Icon.ADD_WORD -> resources.getString(R.string.A11Y_ADD_WORD, typed)
                 else -> resources.getString(R.string.SUGGESTION_LABEL, slots[i])
@@ -156,19 +196,23 @@ class SuggestionStripView(context: Context) : View(context) {
         val p = paints ?: return
         rect.set(0f, 0f, width.toFloat(), height.toFloat())
         weave?.let { painter.background(canvas, rect, it) }
-        if (slots.all(String::isEmpty)) return
+        if (indices.none { active(it) }) return
         val icon = centerIcon
-        slots.forEachIndexed { i, word ->
+        indices.forEach { i ->
             slot(i, bounds)
             if (i > 0) painter.stripDivider(canvas, bounds.left, bounds, p)
-            if (!active(i)) return@forEachIndexed
+            if (!active(i)) return@forEach
             val state =
                 when (i) {
                     pressed -> SuggestionState.PRESSED
                     highlighted -> SuggestionState.HIGHLIGHTED
                     else -> SuggestionState.NORMAL
                 }
-            if (i == CENTER && icon != null) {
+            val word = if (i == EMOJI) "" else slots[i]
+            if (i == EMOJI) {
+                painter.suggestion(canvas, bounds, "", state, p)
+                painter.emojiCell(canvas, bounds, emoji.orEmpty(), false, p)
+            } else if (i == CENTER && icon != null) {
                 painter.suggestion(canvas, bounds, "", state, p)
                 painter.icon(canvas, bounds, icons[icon])
             } else {
@@ -213,6 +257,9 @@ class SuggestionStripView(context: Context) : View(context) {
         private const val NONE = -1
         private const val TYPED = 0
         private const val CENTER = 1
+
+        /** The emoji slot's index, after the word slots (suggestions/R8). */
+        const val EMOJI = Words.SLOTS
         private const val ELLIPSIS = "…"
 
         /** [word] as drawn in [width] px: whole, or cut to end in an ellipsis. */

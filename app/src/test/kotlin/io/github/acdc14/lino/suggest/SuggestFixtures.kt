@@ -19,6 +19,7 @@ object SuggestFixtures {
                 Entry("canciones", 151, false),
                 Entry("canciller", 110, false),
                 Entry("casa", 180, false),
+                Entry("gato", 150, false),
                 Entry("hola", 170, false),
                 Entry("holanda", 60, false)
             ),
