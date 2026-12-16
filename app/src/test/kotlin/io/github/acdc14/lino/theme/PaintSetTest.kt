@@ -99,4 +99,13 @@ class PaintSetTest {
         const val ICON_PX = 192
         const val OPAQUE = 255
     }
+
+    @Test
+    fun `emoji glyph size`() {
+        val theme = ThemeFixtures.theme(Palette.LINO_ID, dark = false)
+        val density = 3f
+        assertEquals(26f * density, PaintSet(theme, density, 1f).emojiGlyph.textSize, 0.01f)
+        assertEquals(26f * 1.3f * density, PaintSet(theme, density, 2f).emojiGlyph.textSize, 0.01f)
+        assertEquals(22f * density, PaintSet(theme, density, 1f).popupItemLabel.textSize, 0.01f)
+    }
 }

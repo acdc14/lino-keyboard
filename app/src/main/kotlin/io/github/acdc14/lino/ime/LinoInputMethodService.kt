@@ -574,15 +574,25 @@ class LinoInputMethodService : InputMethodService() {
         val ic = connection()
         word.finish(ic)
         ic?.commitText(emoji, 1)
-        if (field.policy.learning) {
-            recents.add(emoji)
+        if (field.policy.learning) recordEmoji(emoji)
+    }
+
+    /** Stored at once; the panel keeps the order it opened with until it closes (emoji/R4). */
+    private fun recordEmoji(emoji: String) {
+        recents.add(emoji)
+        val panel = frame?.panel ?: return
+        if (frame?.mode == ImeFrame.Mode.LETTERS) {
             syncRecents()
+        } else {
+            panel.hasRecents = true
+            panel.canUndo = recents.canUndo
         }
     }
 
     private fun syncRecents() {
         val panel = frame?.panel ?: return
         panel.recents = recents.items
+        panel.hasRecents = recents.items.isNotEmpty()
         panel.canUndo = recents.canUndo
     }
 
@@ -614,8 +624,9 @@ class LinoInputMethodService : InputMethodService() {
             onWordChanged(word.word)
         }
         recents.keepOnly(catalog::contains)
-        frame?.panel?.catalog = catalog
-        syncRecents()
+        val panel = frame?.panel
+        panel?.catalog = catalog
+        if (frame?.mode == ImeFrame.Mode.LETTERS) syncRecents() else panel?.let { it.recents = it.recents.filter(catalog::contains) }
         if (frame?.mode == ImeFrame.Mode.SEARCH) updateSearch()
     }
 
@@ -862,10 +873,7 @@ class LinoInputMethodService : InputMethodService() {
         }
         ic.commitText(emoji + EMOJI_SEPARATOR, 1)
         ic.endBatchEdit()
-        if (field.policy.learning) {
-            recents.add(emoji)
-            syncRecents()
-        }
+        if (field.policy.learning) recordEmoji(emoji)
         frame?.strip?.show("", emptyList())
         updateAutoCaps()
     }

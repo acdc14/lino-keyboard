@@ -151,7 +151,7 @@ class KeyboardPainter(private val density: Float) {
 
     fun emojiCell(canvas: Canvas, bounds: RectF, emoji: String, pressed: Boolean, p: PaintSet) {
         if (pressed) canvas.drawRoundRect(bounds, keyRadius, keyRadius, p.keyPressed)
-        label(canvas, bounds, emoji, p.popupItemLabel)
+        label(canvas, bounds, emoji, p.emojiGlyph)
     }
 
     fun panelTab(canvas: Canvas, bounds: RectF, icon: String, selected: Boolean, p: PaintSet) {

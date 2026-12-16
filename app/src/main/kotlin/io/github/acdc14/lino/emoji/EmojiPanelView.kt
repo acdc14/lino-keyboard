@@ -56,6 +56,8 @@ class EmojiPanelView(context: Context) : View(context) {
     private val cellHeight = Touch.MIN_TARGET * density
     private val cellMinWidth = CELL_MIN_WIDTH * density
     private val padding = Spacing.XS * density
+    private val separatorBand = Spacing.S * density
+    private val separatorInset = Spacing.L * density
     private val rect = RectF()
     private var paints: PaintSet? = null
     private var weave: Weave? = null
@@ -85,6 +87,15 @@ class EmojiPanelView(context: Context) : View(context) {
             rebuild()
         }
 
+    /** Whether the stored recents have entries, also ones this opening added but doesn't show yet: Clear is offered (emoji/R4). */
+    var hasRecents: Boolean = false
+        set(value) {
+            if (field == value) return
+            field = value
+            invalidate()
+            accessibility.contentChanged()
+        }
+
     /** Whether the last clear can be undone: the bar offers undo instead of clear. */
     var canUndo: Boolean = false
         set(value) {
@@ -107,6 +118,9 @@ class EmojiPanelView(context: Context) : View(context) {
 
     private var rows: List<Row> = emptyList()
     private var groupStart = IntArray(0)
+
+    /** The row after the recents separator band (emoji/R7), or -1 while the catalog loads. */
+    private var separatorRow = -1
     private var columns = 1
     private var scroll = 0f
 
@@ -120,14 +134,24 @@ class EmojiPanelView(context: Context) : View(context) {
     internal val gridTop get() = tabHeight
     internal val gridBottom get() = height - bottomInset - barHeight
     private val gridHeight get() = (gridBottom - gridTop).coerceAtLeast(0f)
-    private val contentHeight get() = rows.size * cellHeight
+    private val contentHeight get() = rows.size * cellHeight + if (separatorRow >= 0) separatorBand else 0f
+
+    /** [row]'s top in content coordinates: rows after the separator start below its band. */
+    private fun rowTop(row: Int) = row * cellHeight + if (separatorRow in 0..row) separatorBand else 0f
+
+    /** The row at content [y]; inside the separator band, the recents row above it. */
+    private fun rowAt(y: Float): Int {
+        val band = if (separatorRow >= 0) separatorRow * cellHeight else Float.MAX_VALUE
+        val row = if (y < band) y / cellHeight else (y - separatorBand) / cellHeight
+        return row.toInt().coerceIn(0, (rows.size - 1).coerceAtLeast(0))
+    }
     private val maxScroll get() = (contentHeight - gridHeight).coerceAtLeast(0f)
 
     /** Scrolls to [group]'s first row (emoji/R2). */
     fun showTab(group: EmojiGroup) {
         scroller.forceFinished(true)
         val row = groupStart.getOrNull(group.ordinal)?.takeIf { it >= 0 } ?: return
-        scroll = (row * cellHeight).coerceIn(0f, maxScroll)
+        scroll = rowTop(row).coerceIn(0f, maxScroll)
         invalidate()
         accessibility.contentChanged()
     }
@@ -154,6 +178,7 @@ class EmojiPanelView(context: Context) : View(context) {
                     Row(EmojiGroup.RECENTS, it)
             }
         }
+        separatorRow = if (catalog != null) out.size else -1
         catalog?.groups?.forEach { (group, emoji) ->
             starts[group.ordinal] = out.size
             emoji.chunked(columns).forEach { chunk -> out += Row(group, chunk.map { it.text }) }
@@ -165,7 +190,7 @@ class EmojiPanelView(context: Context) : View(context) {
         accessibility.contentChanged()
     }
 
-    private fun firstVisibleRow() = (scroll / cellHeight).toInt().coerceIn(0, (rows.size - 1).coerceAtLeast(0))
+    private fun firstVisibleRow() = rowAt(scroll)
 
     private val cellWidth get() = (width - padding * 2) / columns
 
@@ -182,8 +207,11 @@ class EmojiPanelView(context: Context) : View(context) {
             rows[r].items.forEachIndexed { c, emoji ->
                 val left = padding + c * cellWidth
                 val cell = RectF(left, top, left + cellWidth, top + cellHeight)
-                cell.intersect(0f, gridTop, width.toFloat(), gridBottom)
-                out += Target(Kind.CELL, cell, emoji = emoji, group = rows[r].group)
+                // A row just below the grid's edge has no visible part: it takes no tap.
+                if (cell.intersect(0f, gridTop, width.toFloat(), gridBottom)) {
+                    out +=
+                        Target(Kind.CELL, cell, emoji = emoji, group = rows[r].group)
+                }
             }
         }
         out += chrome.bar
@@ -196,7 +224,7 @@ class EmojiPanelView(context: Context) : View(context) {
 
     /** Tabs and bar buttons, rebuilt only when their layout changes: onDraw allocates nothing for them. */
     private fun chrome(): Chrome {
-        val showsClear = selectedTab == EmojiGroup.RECENTS && (recents.isNotEmpty() || canUndo)
+        val showsClear = selectedTab == EmojiGroup.RECENTS && (recents.isNotEmpty() || hasRecents || canUndo)
         val cached = chromeCache
         if (cached != null &&
             cached.key[0] == width &&
@@ -227,8 +255,8 @@ class EmojiPanelView(context: Context) : View(context) {
     private inline fun visibleRows(each: (row: Int, top: Float) -> Unit) {
         if (rows.isEmpty() || gridHeight <= 0f) return
         val first = firstVisibleRow()
-        val last = ((scroll + gridHeight) / cellHeight).toInt().coerceAtMost(rows.lastIndex)
-        for (r in first..last) each(r, gridTop + r * cellHeight - scroll)
+        val last = rowAt(scroll + gridHeight - 1f)
+        for (r in first..last) each(r, gridTop + rowTop(r) - scroll)
     }
 
     /** What TalkBack reads for [target] (emoji/R5). */
@@ -257,8 +285,20 @@ class EmojiPanelView(context: Context) : View(context) {
         targets().firstOrNull { it.kind == Kind.CELL && it.emoji == emoji }?.let { return it }
         val r = rows.indexOfFirst { emoji in it.items && (group == null || it.group == group) }
         if (r < 0) return null
-        scroll = (r * cellHeight).coerceIn(0f, maxScroll)
+        scroll = rowTop(r).coerceIn(0f, maxScroll)
         return targets().firstOrNull { it.kind == Kind.CELL && it.emoji == emoji }
+    }
+
+    private val separator = RectF()
+
+    /** The recents separator line (emoji/R7), 1 dp centered in its band, into [out]; false when it isn't on screen. */
+    internal fun separatorBounds(out: RectF): Boolean {
+        if (separatorRow <= 0) return false
+        val bandTop = gridTop + separatorRow * cellHeight - scroll
+        if (bandTop >= gridBottom || bandTop + separatorBand <= gridTop) return false
+        val y = bandTop + (separatorBand - density) / 2
+        out.set(separatorInset, y, width - separatorInset, y + density)
+        return true
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -271,6 +311,7 @@ class EmojiPanelView(context: Context) : View(context) {
         for (t in chrome.bar) drawChrome(canvas, t, selected, p)
         var drawn = 0
         canvas.withClip(0f, gridTop, width.toFloat(), gridBottom) {
+            if (separatorBounds(separator)) canvas.drawRect(separator, p.stripDivider)
             visibleRows { r, top ->
                 drawn++
                 val row = rows[r]

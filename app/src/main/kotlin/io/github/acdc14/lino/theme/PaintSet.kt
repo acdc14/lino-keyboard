@@ -41,6 +41,7 @@ class PaintSet(val theme: LinoTheme, private val density: Float, private val fon
     val tabUnselected = text(ColorRole.SECONDARY_TEXT, KeyType.KEY_LABEL)
     val popupLabel = text(ColorRole.TEXT, KeyType.POPUP_LABEL)
     val popupItemLabel = text(ColorRole.TEXT, KeyType.KEY_LABEL)
+    val emojiGlyph = text(ColorRole.TEXT, KeyType.EMOJI_GLYPH)
     val popupItemSelectedLabel = text(ColorRole.ON_ACCENT, KeyType.KEY_LABEL)
     val stripText = text(ColorRole.TEXT, KeyType.STRIP_TEXT)
     val stripTextHighlighted = text(ColorRole.TEXT, KeyType.STRIP_TEXT).apply { typeface = Typeface.DEFAULT_BOLD }

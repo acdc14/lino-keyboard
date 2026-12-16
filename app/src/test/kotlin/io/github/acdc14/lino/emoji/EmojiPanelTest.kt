@@ -2,6 +2,7 @@ package io.github.acdc14.lino.emoji
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.RectF
 import android.text.InputType
 import android.view.View
 import android.view.inputmethod.EditorInfo
@@ -9,6 +10,8 @@ import io.github.acdc14.lino.ime.ImeFrame
 import io.github.acdc14.lino.ime.ImeHarness
 import io.github.acdc14.lino.layout.Key
 import io.github.acdc14.lino.suggest.SuggestFixtures
+import io.github.acdc14.lino.theme.KeyType
+import io.github.acdc14.lino.theme.Spacing
 import java.util.concurrent.Executor
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -18,6 +21,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 class EmojiPanelTest {
@@ -140,5 +144,88 @@ class EmojiPanelTest {
         ime.idle()
         assertEquals(View.VISIBLE, ime.frame.strip.visibility)
         assertEquals(listOf("", "", ""), ime.frame.strip.slots)
+    }
+
+    private fun cells(panel: EmojiPanelView) = panel.targets().filter { it.kind == EmojiPanelView.Kind.CELL }
+
+    @Test
+    fun `separator after recents`() {
+        val ime = ImeHarness()
+        listOf("🐱", "😀").forEach(ime.service.recents::add)
+        ime.openEmoji()
+        val panel = ime.frame.panel
+        panel.showTab(EmojiGroup.RECENTS)
+        val density = panel.resources.displayMetrics.density
+        val recents = cells(panel).filter { it.group == EmojiGroup.RECENTS }
+        val smileys = cells(panel).first { it.group == EmojiGroup.SMILEYS_PEOPLE }
+        assertEquals(listOf("😀", "🐱"), recents.map { it.emoji })
+        assertEquals(recents.first().bounds.bottom + Spacing.S * density, smileys.bounds.top, 0.5f)
+        // The line: 1 dp, centered in the band, inset 16 dp each side.
+        val line = RectF()
+        assertTrue(panel.separatorBounds(line))
+        assertEquals(density, line.height(), 0.01f)
+        assertEquals((recents.first().bounds.bottom + smileys.bounds.top) / 2, line.centerY(), 0.5f)
+        assertEquals(Spacing.L * density, line.left, 0.01f)
+        assertEquals(panel.width - Spacing.L * density, line.right, 0.01f)
+    }
+
+    @Test
+    fun `separator with empty recents and while loading`() {
+        val ime = ImeHarness()
+        ime.openEmoji()
+        val panel = ime.frame.panel
+        panel.showTab(EmojiGroup.RECENTS)
+        val density = panel.resources.displayMetrics.density
+        // The hint row, then the band, then the first group.
+        assertEquals(panel.gridTop + (48 + Spacing.S) * density, cells(panel).first().bounds.top, 0.5f)
+
+        val pending = mutableListOf<Runnable>()
+        val loading = ImeHarness(configure = { emojiLoader = Executor { pending += it } })
+        loading.service.recents.add("🐱")
+        loading.openEmoji()
+        val only = cells(loading.frame.panel)
+        assertEquals(listOf("🐱"), only.map { it.emoji })
+        assertFalse(loading.frame.panel.separatorBounds(RectF()))
+        pending.single().run()
+        loading.idle()
+        ImeHarness.layOut(loading.frame)
+        val first = cells(loading.frame.panel).first { it.group == EmojiGroup.SMILEYS_PEOPLE }
+        assertEquals(only.single().bounds.bottom + Spacing.S * density, first.bounds.top, 0.5f)
+    }
+
+    @Test
+    fun `separator takes no touch and keeps tab jumps`() {
+        val ime = ImeHarness()
+        ime.service.recents.add("🐱")
+        ime.openEmoji()
+        val panel = ime.frame.panel
+        panel.showTab(EmojiGroup.RECENTS)
+        val cat = cells(panel).first { it.group == EmojiGroup.RECENTS }.bounds
+        val bandY = cat.bottom + Spacing.S * panel.resources.displayMetrics.density / 2
+        assertNull(panel.targets().firstOrNull { it.bounds.contains(cat.centerX(), bandY) })
+        ime.tapIn(panel, cat.centerX(), bandY)
+        assertEquals("", ime.text)
+        ime.tapPanel(EmojiPanelView.Kind.TAB, EmojiGroup.SMILEYS_PEOPLE)
+        assertEquals(EmojiGroup.SMILEYS_PEOPLE, panel.selectedTab)
+        assertEquals(panel.gridTop, cells(panel).first().bounds.top, 0.5f)
+        ime.tapPanel(EmojiPanelView.Kind.TAB, EmojiGroup.TRAVEL_PLACES)
+        assertEquals(EmojiGroup.TRAVEL_PLACES, panel.selectedTab)
+        assertEquals(panel.gridTop, cells(panel).first { it.group == EmojiGroup.TRAVEL_PLACES }.bounds.top, 0.5f)
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-xxhdpi", fontScale = 2f)
+    fun `bigger glyphs keep seven columns`() {
+        val ime = ImeHarness()
+        ime.openEmoji()
+        val panel = ime.frame.panel
+        val density = panel.resources.displayMetrics.density
+        val row = cells(panel).filter { it.group == EmojiGroup.SMILEYS_PEOPLE }.groupBy { it.bounds.top }.values.first()
+        assertEquals(7, row.size)
+        val glyph = KeyType.scaled(KeyType.EMOJI_GLYPH, 2f) * density
+        for (cell in row) {
+            assertTrue(cell.bounds.width() >= 48 * density - 0.5f)
+            assertTrue(glyph < cell.bounds.width() && glyph < 48 * density)
+        }
     }
 }
