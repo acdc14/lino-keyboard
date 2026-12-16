@@ -87,17 +87,19 @@ class KeyboardPainter(private val density: Float) {
     fun pressPopupRise(plateHeight: Float) = plateHeight * POPUP_RISE + shadowOffset
 
     /** Where the press popup of [key] goes: centered on it, shifted to keep an XS margin from the edges. */
-    fun pressPopupBounds(key: RectF, width: Float, out: RectF) {
-        val w = key.width() * POPUP_WIDTH
-        val left = (key.centerX() - w / 2).coerceIn(inset, maxOf(inset, width - w - inset))
-        out.set(left, key.top - key.height() * POPUP_RISE, left + w, key.bottom - edge)
+    fun pressPopupBounds(plate: RectF, hit: RectF, width: Float, out: RectF) {
+        // Clamped at the key's hit edges (mid-gap) and the screen inset, never shifted toward a neighbour (typing/R8).
+        val half = plate.width() * POPUP_WIDTH / 2
+        val left = maxOf(plate.centerX() - half, hit.left, inset)
+        val right = minOf(plate.centerX() + half, hit.right, width - inset)
+        out.set(left, plate.top - plate.height() * POPUP_RISE, right, plate.bottom - edge)
     }
 
-    /** Press popup above [key], shown in the same frame as the touch (no enter animation). */
-    fun pressPopup(canvas: Canvas, key: RectF, text: String, p: PaintSet) {
-        pressPopupBounds(key, canvas.width.toFloat(), rect)
+    /** Press popup above [plate], shown in the same frame as the touch (no enter animation). */
+    fun pressPopup(canvas: Canvas, plate: RectF, hit: RectF, text: String, p: PaintSet) {
+        pressPopupBounds(plate, hit, canvas.width.toFloat(), rect)
         popupSurface(canvas, rect, p)
-        rect.bottom = key.top
+        rect.bottom = plate.top
         label(canvas, rect, text, p.popupLabel)
     }
 

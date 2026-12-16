@@ -31,6 +31,7 @@
 | 028 | Suggestion strip on demand | 011, 018, 024, 025, 026 | M | done |
 | 029 | Symbols, currency and comma shortcuts | 005, 007, 008, 014, 020 | M | done |
 | 030 | Number pad comma | 007 | S | done |
+| 033 | Key press popup width | 019, 030 | S | done |
 
 ## v1.0 (release)
 001–016, 018, 019, 020, 021, 022

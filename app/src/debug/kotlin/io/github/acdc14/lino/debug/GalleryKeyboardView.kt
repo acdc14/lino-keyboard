@@ -8,6 +8,7 @@ import io.github.acdc14.lino.ime.LongPressPopup
 import io.github.acdc14.lino.theme.EnterIcon
 import io.github.acdc14.lino.theme.Icon
 import io.github.acdc14.lino.theme.Icons
+import io.github.acdc14.lino.theme.KeyGeometry
 import io.github.acdc14.lino.theme.KeyIcons
 import io.github.acdc14.lino.theme.KeyKind
 import io.github.acdc14.lino.theme.KeyboardPainter
@@ -34,6 +35,7 @@ class GalleryKeyboardView(context: Context) : View(context) {
     private val icons = KeyIcons(context)
     private val r = RectF()
     private val anchor = RectF()
+    private val anchorHit = RectF()
     private val bounds = RectF()
     private val pitch = RowPitch.NORMAL.pitchDp * density
     private val plate = RowPitch.NORMAL.plateDp * density
@@ -84,7 +86,9 @@ class GalleryKeyboardView(context: Context) : View(context) {
         painter.keyPlate(canvas, r, KeyKind.CHARACTER, true, p)
         painter.label(canvas, r, "q", p.keyLabel)
         anchor.set(r)
-        painter.pressPopup(canvas, anchor, "Q", p)
+        anchorHit.set(r)
+        anchorHit.inset(-KeyGeometry.GAP * density / 2, 0f)
+        painter.pressPopup(canvas, anchor, anchorHit, "Q", p)
 
         // Row 2: long-press popup with a selected item.
         top += pitch + popupSpace

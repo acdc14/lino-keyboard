@@ -4,9 +4,17 @@ import android.graphics.RectF
 import android.text.InputType
 import android.view.MotionEvent
 import android.view.inputmethod.EditorInfo
+import io.github.acdc14.lino.layout.FieldLayouts
 import io.github.acdc14.lino.layout.Key
+import io.github.acdc14.lino.layout.KeyboardFrame
+import io.github.acdc14.lino.layout.KeyboardGeometry
+import io.github.acdc14.lino.layout.Layer
+import io.github.acdc14.lino.layout.LayoutFixtures
 import io.github.acdc14.lino.settings.SettingsRepository
 import io.github.acdc14.lino.theme.KeyboardPainter
+import io.github.acdc14.lino.theme.RowPitch
+import io.github.acdc14.lino.theme.Spacing
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -52,7 +60,7 @@ class PopupTest {
         val popup = RectF()
         val width = ime.view.width.toFloat()
         for (key in ime.view.frame!!.keys.filter { it.key.type == Key.Type.CHARACTER }) {
-            painter.pressPopupBounds(key.plate, width, popup)
+            painter.pressPopupBounds(key.plate, key.hit, width, popup)
             assertTrue("${key.key.output}: $popup", popup.left > 0f && popup.right < width && popup.top >= 0f)
         }
     }
@@ -89,5 +97,84 @@ class PopupTest {
         ime.touch(MotionEvent.ACTION_DOWN, 0, x, y)
         assertTrue(ime.view.isPopupShown(ime.index("a")))
         ime.touch(MotionEvent.ACTION_UP, 0, x, y)
+    }
+
+    private val painter = KeyboardPainter(1f)
+
+    private fun bounds(plate: RectF, hit: RectF, width: Float = SCREEN) = RectF().also { painter.pressPopupBounds(plate, hit, width, it) }
+
+    @Test
+    fun `popup width is clamped at the mid gap`() {
+        val plate = RectF(100f, 50f, 130f, 90f)
+        val wide = bounds(plate, RectF(80f, 47f, 150f, 93f))
+        assertEquals(37.5f, wide.width(), EPS)
+        assertEquals(plate.centerX(), wide.centerX(), EPS)
+        for (gap in listOf(6f, 2f)) {
+            val hit = RectF(plate.left - gap / 2, 47f, plate.right + gap / 2, 93f)
+            val popup = bounds(plate, hit)
+            assertEquals("gap $gap", hit.left, popup.left, EPS)
+            assertEquals("gap $gap", hit.right, popup.right, EPS)
+            assertEquals("gap $gap", wide.top, popup.top, EPS)
+            assertEquals("gap $gap", wide.bottom, popup.bottom, EPS)
+        }
+    }
+
+    @Test
+    fun `edge key popup is clamped, not shifted`() {
+        val inset = Spacing.XS
+        val left = bounds(RectF(3f, 50f, 33f, 90f), RectF(0f, 47f, 36f, 93f))
+        assertTrue("$left", left.left >= inset && left.right <= 36f)
+        assertEquals(36f, left.right, EPS)
+        val right = bounds(RectF(SCREEN - 33f, 50f, SCREEN - 3f, 90f), RectF(SCREEN - 36f, 47f, SCREEN, 93f))
+        assertTrue("$right", right.right <= SCREEN - inset && right.left >= SCREEN - 36f)
+    }
+
+    @Test
+    fun `no popup covers a neighbouring key`() {
+        val frames = mutableListOf<Pair<String, KeyboardFrame>>()
+        for (letters in LayoutFixtures.bundled()) {
+            for (numberRow in listOf(false, true)) {
+                val layout = FieldLayouts.withNumberRow(letters, numberRow)
+                for (layer in Layer.entries) {
+                    val frame = KeyboardGeometry.place(layout, SCREEN, 1f, RowPitch.NORMAL, layer = layer)
+                    frames += "${letters.language} row=$numberRow $layer" to frame
+                }
+            }
+        }
+        val number = InputType.TYPE_CLASS_NUMBER
+        val pads =
+            listOf(
+                number,
+                number or InputType.TYPE_NUMBER_FLAG_DECIMAL,
+                number or InputType.TYPE_NUMBER_FLAG_SIGNED,
+                number or InputType.TYPE_NUMBER_FLAG_SIGNED or InputType.TYPE_NUMBER_FLAG_DECIMAL,
+                InputType.TYPE_CLASS_PHONE
+            )
+        val padPainter = KeyboardPainter(ImeHarness().view.resources.displayMetrics.density)
+        for (type in pads) {
+            val ime = ImeHarness(EditorInfo().apply { inputType = type })
+            frames += "pad $type" to ime.view.frame!!
+            if (type == InputType.TYPE_CLASS_PHONE) {
+                ime.tap(Key.Type.LAYER)
+                frames += "phone symbols" to ime.view.frame!!
+            }
+        }
+        val popup = RectF()
+        for ((where, frame) in frames) {
+            val p = if (where.startsWith("p")) padPainter else painter
+            for (key in frame.keys.filter { it.key.type == Key.Type.CHARACTER }) {
+                p.pressPopupBounds(key.plate, key.hit, frame.width, popup)
+                for (other in frame.keys) {
+                    if (other === key || other.plate.top != key.plate.top) continue
+                    val covers = popup.left < other.plate.right && popup.right > other.plate.left
+                    assertFalse("$where: ${key.key.output} covers ${other.key.output}", covers)
+                }
+            }
+        }
+    }
+
+    private companion object {
+        const val SCREEN = 360f
+        const val EPS = 0.01f
     }
 }

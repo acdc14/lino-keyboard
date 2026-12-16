@@ -502,7 +502,7 @@ class KeyboardView(context: Context) : View(context) {
         }
         // Popups last, over the neighbouring keys.
         for (i in keys.indices) {
-            if (isPopupShown(i)) painter.pressPopup(canvas, keys[i].plate, displayLabel(keys[i].key), p)
+            if (isPopupShown(i)) painter.pressPopup(canvas, keys[i].plate, keys[i].hit, displayLabel(keys[i].key), p)
         }
         if (longPress.isOpen) {
             painter.longPressPopup(canvas, longPress.bounds, longPress.items, longPress.selected, cellOf, p, popupIcon)
