@@ -20,9 +20,8 @@ data class FieldPolicy(
     val learning: Boolean = true,
     val emojiKey: Boolean = true,
     val keyPopup: Boolean = true,
-    /** Number pad keys (field-layouts/R2): `-` when signed, `.` when decimal. */
-    val signed: Boolean = false,
-    val decimal: Boolean = false
+    /** Number pad key (field-layouts/R2): `-` when signed. */
+    val signed: Boolean = false
 ) {
     /** Autocorrect may change words here (autocorrect/R4): where suggestions show, but never in addresses. */
     val autocorrect: Boolean get() = suggestions && kind != LayoutKind.EMAIL && kind != LayoutKind.URL
@@ -72,10 +71,7 @@ data class FieldPolicy(
             if (inputType and InputType.TYPE_MASK_VARIATION == InputType.TYPE_NUMBER_VARIATION_PASSWORD) {
                 return pad(LayoutKind.NUMERIC_PASSWORD, learning = false).copy(keyPopup = false)
             }
-            return pad(LayoutKind.NUMBER, !noLearning).copy(
-                signed = inputType and InputType.TYPE_NUMBER_FLAG_SIGNED != 0,
-                decimal = inputType and InputType.TYPE_NUMBER_FLAG_DECIMAL != 0
-            )
+            return pad(LayoutKind.NUMBER, !noLearning).copy(signed = inputType and InputType.TYPE_NUMBER_FLAG_SIGNED != 0)
         }
 
         /** Pads: no suggestions, auto caps, double-space period or emoji key. */

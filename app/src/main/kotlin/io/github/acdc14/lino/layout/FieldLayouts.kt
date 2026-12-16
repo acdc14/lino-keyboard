@@ -15,18 +15,12 @@ class FieldLayouts(private val pads: LayoutSource, private val log: (String) -> 
     private val cache = HashMap<Variant, Layout>()
 
     /** Letters layouts are one instance per language (LayoutRepository), so the language names them. */
-    private data class Variant(
-        val language: String,
-        val kind: LayoutKind,
-        val signed: Boolean,
-        val decimal: Boolean,
-        val numberRow: Boolean
-    )
+    private data class Variant(val language: String, val kind: LayoutKind, val signed: Boolean, val numberRow: Boolean)
 
     fun select(policy: FieldPolicy, letters: Layout, numberRow: Boolean = false): Layout {
         val plain = policy.kind == LayoutKind.TEXT || policy.kind == LayoutKind.PASSWORD
         if (plain && !numberRow) return letters
-        val variant = Variant(letters.language, policy.kind, policy.signed, policy.decimal, numberRow)
+        val variant = Variant(letters.language, policy.kind, policy.signed, numberRow)
         return cache.getOrPut(variant) { build(variant, letters) }
     }
 
@@ -34,8 +28,8 @@ class FieldLayouts(private val pads: LayoutSource, private val log: (String) -> 
         LayoutKind.TEXT, LayoutKind.PASSWORD -> withNumberRow(letters, v.numberRow)
         LayoutKind.EMAIL -> withNumberRow(withBottomKey(letters, EMAIL_KEY), v.numberRow)
         LayoutKind.URL -> withNumberRow(withBottomKey(letters, URL_KEY), v.numberRow)
-        LayoutKind.NUMBER -> pad(NUMBER)?.let { numberPad(it, v.signed, v.decimal) } ?: letters
-        LayoutKind.NUMERIC_PASSWORD -> pad(NUMBER)?.let { numberPad(it, signed = false, decimal = false) } ?: letters
+        LayoutKind.NUMBER -> pad(NUMBER)?.let { numberPad(it, v.signed, separators = true) } ?: letters
+        LayoutKind.NUMERIC_PASSWORD -> pad(NUMBER)?.let { numberPad(it, signed = false, separators = false) } ?: letters
         LayoutKind.DATETIME -> pad(DATETIME) ?: letters
         LayoutKind.PHONE -> pad(PHONE) ?: letters
     }
@@ -90,11 +84,15 @@ class FieldLayouts(private val pads: LayoutSource, private val log: (String) -> 
             return letters.copy(rows = listOf(digits) + letters.rows, numberRow = true)
         }
 
-        /** The number pad with `-` only when [signed] and `.` only when [decimal] (field-layouts/R2); their slots stay empty. */
-        internal fun numberPad(pad: Layout, signed: Boolean, decimal: Boolean): Layout {
+        /**
+         * The number pad with `-` only when [signed] and `,` `.` only with [separators] (field-layouts/R2); their slots stay empty.
+         * Separators show whatever the decimal flag says: many amount fields parse the text themselves, and the platform's
+         * number filter drops what its field rejects.
+         */
+        internal fun numberPad(pad: Layout, signed: Boolean, separators: Boolean): Layout {
             fun allowed(key: Key) = key.type != Key.Type.CHARACTER || when (key.output) {
                 MINUS -> signed
-                POINT -> decimal
+                POINT, COMMA -> separators
                 else -> true
             }
             val spacer = Key(Key.Type.SPACER, "", "", "", 1f, emptyList(), null)

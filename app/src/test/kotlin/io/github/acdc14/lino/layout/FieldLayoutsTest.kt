@@ -34,20 +34,33 @@ class FieldLayoutsTest {
     fun `number pad keys follow flags`() {
         val number = InputType.TYPE_CLASS_NUMBER
         val full = ImeHarness(field(number or InputType.TYPE_NUMBER_FLAG_SIGNED or InputType.TYPE_NUMBER_FLAG_DECIMAL))
-        assertEquals((digits + listOf("-", ".")).sorted(), outputs(full).sorted())
+        assertEquals((digits + listOf("-", ",", ".")).sorted(), outputs(full).sorted())
         val plain = ImeHarness(field(number))
-        assertEquals(digits.sorted(), outputs(plain).sorted())
-        for (ime in listOf(full, plain)) {
+        val decimal = ImeHarness(field(number or InputType.TYPE_NUMBER_FLAG_DECIMAL))
+        val signed = ImeHarness(field(number or InputType.TYPE_NUMBER_FLAG_SIGNED))
+        for (ime in listOf(plain, decimal)) assertEquals((digits + listOf(",", ".")).sorted(), outputs(ime).sorted())
+        assertEquals((digits + listOf("-", ",", ".")).sorted(), outputs(signed).sorted())
+        for (ime in listOf(full, plain, decimal, signed)) {
             assertTrue(ime.index(Key.Type.DELETE) >= 0 && ime.index(Key.Type.ENTER) >= 0)
             assertEquals(-1, ime.index(Key.Type.SPACE))
+            val keys = ime.view.frame!!.keys
+            val bottom = keys.filter { it.hit.bottom == keys.maxOf { k -> k.hit.bottom } && it.key.type == Key.Type.CHARACTER }
+            assertEquals(listOf(",", "0", "."), bottom.sortedBy { it.hit.left }.map { it.key.output })
+            // The empty slots take no touch and keep the digits in place.
+            for (d in digits) assertEquals(full.center(d), ime.center(d))
         }
-        // The empty slots take no touch and keep the digits in place.
-        assertEquals(full.center("8"), plain.center("8"))
         val minus = full.view.frame!!.keys[full.index("-")].plate
         assertEquals(-1, plain.view.frame!!.keyAt(minus.centerX(), minus.centerY()))
         plain.tap("4")
         plain.tap("2")
         assertEquals("42", plain.text)
+    }
+
+    @Test
+    fun `number pad types comma and point`() {
+        val ime = ImeHarness(field(InputType.TYPE_CLASS_NUMBER))
+        listOf("4", ",", "5", ".", "0").forEach(ime::tap)
+        assertEquals("4,5.0", ime.text)
     }
 
     @Test
@@ -102,6 +115,12 @@ class FieldLayoutsTest {
     fun `numeric password uses number pad`() {
         val ime = ImeHarness(field(InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD))
         assertEquals(digits.sorted(), outputs(ime).sorted())
+        // The separator slots take no touch.
+        val pad = ImeHarness(field(InputType.TYPE_CLASS_NUMBER))
+        for (separator in listOf(",", ".")) {
+            val slot = pad.view.frame!!.keys[pad.index(separator)].plate
+            assertEquals(-1, ime.view.frame!!.keyAt(slot.centerX(), slot.centerY()))
+        }
     }
 
     @Test
@@ -111,6 +130,7 @@ class FieldLayoutsTest {
         val kinds =
             listOf(
                 InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_SIGNED or InputType.TYPE_NUMBER_FLAG_DECIMAL,
+                InputType.TYPE_CLASS_NUMBER,
                 InputType.TYPE_CLASS_PHONE,
                 InputType.TYPE_CLASS_DATETIME
             )

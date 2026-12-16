@@ -3,6 +3,8 @@ package io.github.acdc14.lino.field
 import android.text.InputType
 import android.view.inputmethod.EditorInfo
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class FieldPolicyTest {
@@ -48,9 +50,8 @@ class FieldPolicyTest {
             )
         for ((name, actual, expected) in rows) assertEquals(name, expected, actual)
         val signed = FieldPolicy.from(number or InputType.TYPE_NUMBER_FLAG_SIGNED or InputType.TYPE_NUMBER_FLAG_DECIMAL, 0)
-        assertEquals(true to true, signed.signed to signed.decimal)
-        val plain = FieldPolicy.from(number, 0)
-        assertEquals(false to false, plain.signed to plain.decimal)
+        assertTrue(signed.signed)
+        assertFalse(FieldPolicy.from(number, 0).signed)
     }
 
     @Test

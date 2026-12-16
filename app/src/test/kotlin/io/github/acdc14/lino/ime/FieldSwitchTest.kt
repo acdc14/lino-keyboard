@@ -27,7 +27,7 @@ class FieldSwitchTest {
         // The next frame is drawn from this state: the number pad, on its first page.
         ime.view.draw(Canvas(Bitmap.createBitmap(ime.view.width, ime.view.height, Bitmap.Config.ARGB_8888)))
         assertEquals(Layer.LETTERS, ime.view.layer)
-        assertEquals((0..9).map(Int::toString).sorted(), outputs(ime).sorted())
+        assertEquals(((0..9).map(Int::toString) + listOf(",", ".")).sorted(), outputs(ime).sorted())
         // Back to text: the letters again.
         ime.service.onStartInputView(ImeHarness.textField(), false)
         assertTrue("q" in outputs(ime))

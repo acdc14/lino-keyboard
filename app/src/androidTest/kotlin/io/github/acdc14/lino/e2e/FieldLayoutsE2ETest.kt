@@ -23,7 +23,10 @@ class FieldLayoutsE2ETest {
         keyboard.waitKey("q", shown = false)
         keyboard.waitKey("4", shown = true)
         assertFalse("letters on the number pad", keyboard.has("a"))
-        keyboard.type("42")
+        keyboard.waitKey(",", shown = true)
+        // A plain number field's platform filter drops the comma (030).
+        keyboard.type("4,2")
         keyboard.waitText("field_number", "42")
+        keyboard.waitKey("4", shown = true)
     }
 }
