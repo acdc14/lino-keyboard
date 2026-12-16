@@ -54,4 +54,22 @@ class HitTestTest {
         assertEquals(-1, frame.keyAt(10f, frame.height))
         assertEquals(-1, frame.keyAt(frame.width, 10f))
     }
+
+    @Test
+    fun `freed row under the number row takes no touch`() {
+        val symbols = KeyboardGeometry.place(
+            FieldLayouts.withNumberRow(LayoutFixtures.ES, on = true),
+            360f * density,
+            density,
+            RowPitch.NORMAL,
+            layer = Layer.SYMBOLS
+        )
+        val first = symbols.keys[0].hit
+        val freedY = (symbols.top + first.top) / 2
+        for (x in listOf(1f, symbols.width / 2, symbols.width - 1f)) {
+            assertEquals("x=$x", -1, symbols.keyAt(x, freedY))
+            assertEquals("x=$x", -1, symbols.keyAt(x, first.top - 1f))
+        }
+        assertEquals("1", symbols.keys[symbols.keyAt(first.centerX(), first.top + 1f)].key.output)
+    }
 }

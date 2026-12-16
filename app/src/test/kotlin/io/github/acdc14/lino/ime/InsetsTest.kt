@@ -2,6 +2,8 @@ package io.github.acdc14.lino.ime
 
 import android.graphics.Insets
 import android.view.WindowInsets
+import io.github.acdc14.lino.layout.Layer
+import io.github.acdc14.lino.settings.SettingsRepository
 import io.github.acdc14.lino.suggest.SuggestFixtures
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -55,5 +57,25 @@ class InsetsTest {
         ime.type("hola")
         ime.idle()
         assertEquals(keys + strip, ime.frame.height - ime.frame.contentTop)
+    }
+
+    @Test
+    fun `layer switch keeps height and insets`() {
+        val ime = SuggestFixtures.harness()
+        ime.setting(SettingsRepository.KEY_NUMBER_ROW, "true")
+        ImeHarness.layOut(ime.frame)
+        ime.type("cancio")
+        ime.idle()
+        val height = ime.view.measuredHeight
+        val content = ime.frame.height - ime.frame.contentTop
+        val keys = ime.frame.height - ime.frame.keysTop
+        for (label in listOf("?123", "=\\<", "ABC")) {
+            ime.tapLabel(label)
+            ImeHarness.layOut(ime.frame)
+            assertEquals(label, height, ime.view.measuredHeight)
+            assertEquals(label, content, ime.frame.height - ime.frame.contentTop)
+            assertEquals(label, keys, ime.frame.height - ime.frame.keysTop)
+        }
+        assertEquals(Layer.LETTERS, ime.view.layer)
     }
 }

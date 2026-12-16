@@ -49,4 +49,4 @@ Pads are language-independent, in `app/src/main/assets/pads/<pad>.json`: `number
 
 ## Number row (008)
 
-With the number row setting on, letter layouts (text, password, email, URL) show the first row of the `symbols` page above the letters; it must be all character keys (the digits). Pages with fewer rows than the letters stretch to the same height, so switching pages never changes the keyboard's height. Pads never get the number row.
+With the number row setting on, letter layouts (text, password, email, URL) show the first row of the `symbols` page above the letters; it must be all character keys (the digits). Every page keeps the letters' key size and height: a page with fewer rows (the symbols pages under the number row) leaves the missing rows empty at the top, where the number row sits, so switching pages never moves the bottom rows or changes the keyboard's height (031). Pads never get the number row.

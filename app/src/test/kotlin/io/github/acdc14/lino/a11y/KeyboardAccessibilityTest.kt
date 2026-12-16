@@ -1,5 +1,6 @@
 package io.github.acdc14.lino.a11y
 
+import android.graphics.Rect
 import android.provider.Settings
 import android.text.InputType
 import android.view.View
@@ -370,5 +371,27 @@ class KeyboardAccessibilityTest {
         assertEquals("Suggestion: canción", provider.createAccessibilityNodeInfo(1)!!.contentDescription.toString())
         // Appearing is not announced.
         assertTrue(ime.announcements.toString(), ime.announcements.isEmpty())
+    }
+
+    @Test
+    fun `freed row exposes no node`() {
+        val ime = ImeHarness()
+        ime.setting(SettingsRepository.KEY_NUMBER_ROW, "true")
+        ime.tapLabel("?123")
+        val frame = ime.view.frame!!
+        val provider = ime.view.accessibilityNodeProvider
+        val bounds = Rect()
+        val expected = Rect()
+        val location = IntArray(2)
+        ime.view.getLocationOnScreen(location)
+        val freedBottom = frame.keys.minOf { it.hit.top }
+        assertTrue(freedBottom > frame.top)
+        frame.keys.indices.forEach { i ->
+            provider.createAccessibilityNodeInfo(i)!!.getBoundsInScreen(bounds)
+            frame.keys[i].hit.roundOut(expected)
+            expected.offset(location[0], location[1])
+            assertEquals("key $i", expected, bounds)
+            assertTrue("key $i $bounds in the freed row", bounds.top >= location[1] + freedBottom.toInt())
+        }
     }
 }

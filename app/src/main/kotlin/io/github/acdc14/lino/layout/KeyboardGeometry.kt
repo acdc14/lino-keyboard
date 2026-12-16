@@ -20,12 +20,14 @@ class KeyboardFrame(
     val height: Float,
     val top: Float,
     private val padding: Float,
-    private val pitch: Float
+    private val pitch: Float,
+    private val freed: Float = 0f
 ) {
     /** Index of the key under (x, y), or -1 outside the keyboard. Allocation-free. */
     fun keyAt(x: Float, y: Float): Int {
-        if (x < 0f || y < top || x >= width || y >= height || keys.isEmpty()) return -1
-        val row = ((y - top - padding) / pitch).toInt().coerceIn(0, rowStarts.size - 1)
+        // The freed rows of a page shorter than the letters belong to no key (typing/R15).
+        if (x < 0f || y < top + freed || x >= width || y >= height || keys.isEmpty()) return -1
+        val row = ((y - top - freed - padding) / pitch).toInt().coerceIn(0, rowStarts.size - 1)
         val end = if (row + 1 < rowStarts.size) rowStarts[row + 1] else keys.size
         for (i in rowStarts[row] until end) {
             // A spacer's slot belongs to no key (field-layouts/R2).
@@ -48,17 +50,19 @@ object KeyboardGeometry {
     ): KeyboardFrame {
         val hidden = listOfNotNull(Key.Type.LANGUAGE.takeUnless { globe }, Key.Type.EMOJI.takeUnless { emoji })
         val rows = layout.rows(layer).let { if (hidden.isEmpty()) it else without(it, hidden) }
-        // Every page fills the letters' height: a page with fewer rows (symbols under the number row) gets taller keys.
-        val pitchPx = pitch.pitchDp * density * layout.rows.size / rows.size
+        // Every page keeps the letters' key size and height; a page with fewer rows (symbols under the
+        // number row) leaves the missing rows empty at the top, where the number row sits (typing/R15).
+        val pitchPx = pitch.pitchDp * density
+        val freed = pitchPx * (layout.rows.size - rows.size).coerceAtLeast(0)
         val padding = Spacing.XS * density
         val halfGap = KeyGeometry.GAP * density / 2
-        val height = topPx + padding * 2 + pitchPx * rows.size
+        val height = topPx + freed + padding * 2 + pitchPx * rows.size
         val unit = widthPx / rows.maxOf { row -> row.sumOf { it.width.toDouble() } }.toFloat()
         val keys = ArrayList<PlacedKey>()
         val rowStarts = IntArray(rows.size)
         rows.forEachIndexed { r, row ->
             rowStarts[r] = keys.size
-            val top = topPx + padding + r * pitchPx
+            val top = topPx + freed + padding + r * pitchPx
             val bottom = top + pitchPx
             var left = (widthPx - unit * row.sumOf { it.width.toDouble() }.toFloat()) / 2
             row.forEachIndexed { k, key ->
@@ -67,7 +71,7 @@ object KeyboardGeometry {
                     val hit =
                         RectF(
                             if (k == 0) 0f else left,
-                            if (r == 0) topPx else top,
+                            if (r == 0) topPx + freed else top,
                             if (k == row.lastIndex) widthPx else right,
                             if (r == rows.lastIndex) height else bottom
                         )
@@ -76,7 +80,7 @@ object KeyboardGeometry {
                 left = right
             }
         }
-        return KeyboardFrame(keys.toTypedArray(), rowStarts, widthPx, height, topPx, padding, pitchPx)
+        return KeyboardFrame(keys.toTypedArray(), rowStarts, widthPx, height, topPx, padding, pitchPx, freed)
     }
 
     /** Rows without [hidden] keys (globe, emoji); a row's space takes their width (languages/R6, emoji/R2). */

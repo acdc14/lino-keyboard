@@ -7,10 +7,12 @@ import io.github.acdc14.lino.ime.KeyboardView
 import io.github.acdc14.lino.theme.EnterIcon
 import io.github.acdc14.lino.theme.IconSize
 import io.github.acdc14.lino.theme.Icons
+import io.github.acdc14.lino.theme.KeyGeometry
 import io.github.acdc14.lino.theme.KeyType
 import io.github.acdc14.lino.theme.KeyboardPainter
 import io.github.acdc14.lino.theme.RowPitch
 import io.github.acdc14.lino.theme.ShiftState
+import io.github.acdc14.lino.theme.Spacing
 import io.github.acdc14.lino.theme.ThemeFixtures
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -200,5 +202,98 @@ class KeyGeometryTest {
         const val MIN_WIDTH_DP = 32f
         const val MIN_PLATE_W = 26f
         const val MIN_PLATE_H = 42f
+    }
+
+    private fun rows(frame: KeyboardFrame) = frame.keys.groupBy { it.plate.top }.toSortedMap().values.toList()
+
+    @Test
+    fun `every page keeps the letters' key size`() {
+        val gap = KeyGeometry.GAP
+        for (letters in listOf(LayoutFixtures.ES, LayoutFixtures.EN)) {
+            for (on in listOf(false, true)) {
+                val layout = FieldLayouts.withNumberRow(letters, on)
+                for (pitch in RowPitch.entries) {
+                    val height = KeyboardGeometry.place(layout, 360f, 1f, pitch).height
+                    for (layer in Layer.entries) {
+                        val frame = KeyboardGeometry.place(layout, 360f, 1f, pitch, layer = layer)
+                        val where = "${layout.language} row=$on $pitch $layer"
+                        assertEquals(where, height, frame.height, 0.01f)
+                        frame.keys.forEach { assertEquals(where, pitch.pitchDp - gap, it.plate.height(), 0.01f) }
+                        rows(frame).drop(1).dropLast(1).forEach { row -> assertEquals(where, pitch.pitchDp, row[0].hit.height(), 0.01f) }
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `symbols pages line up with the letters' bottom rows`() {
+        for (letters in listOf(LayoutFixtures.ES, LayoutFixtures.EN)) {
+            val layout = FieldLayouts.withNumberRow(letters, on = true)
+            for (pitch in RowPitch.entries) {
+                val lettersRows = rows(KeyboardGeometry.place(layout, 360f, 1f, pitch))
+                for (layer in listOf(Layer.SYMBOLS, Layer.SYMBOLS_2)) {
+                    val frame = KeyboardGeometry.place(layout, 360f, 1f, pitch, layer = layer)
+                    val pageRows = rows(frame)
+                    val where = "${layout.language} $pitch $layer"
+                    assertEquals(where, lettersRows.size - 1, pageRows.size)
+                    pageRows.forEachIndexed { r, row ->
+                        assertEquals(where, lettersRows[r + 1][0].plate.top, row[0].plate.top, 0.01f)
+                        assertEquals(where, lettersRows[r + 1][0].plate.bottom, row[0].plate.bottom, 0.01f)
+                    }
+                    // The freed area: one pitch from the keyboard top to the first row's hit area.
+                    assertEquals(where, pitch.pitchDp, pageRows[0][0].hit.top - frame.top, 0.01f)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `number row off pages unchanged`() {
+        val padding = Spacing.XS
+        val half = KeyGeometry.GAP / 2
+        for (letters in listOf(LayoutFixtures.ES, LayoutFixtures.EN)) {
+            for (pitch in RowPitch.entries) {
+                for (layer in Layer.entries) {
+                    val frame = KeyboardGeometry.place(letters, 360f, 1f, pitch, layer = layer)
+                    val where = "${letters.language} $pitch $layer"
+                    val pageRows = rows(frame)
+                    assertEquals(where, padding * 2 + pitch.pitchDp * pageRows.size, frame.height, 0.01f)
+                    pageRows.forEachIndexed { r, row ->
+                        assertEquals(where, padding + r * pitch.pitchDp + half, row[0].plate.top, 0.01f)
+                    }
+                    assertEquals(where, 0f, pageRows[0][0].hit.top, 0.01f)
+                }
+            }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-xxhdpi", fontScale = 2f)
+    fun `symbols labels capped inside keys with the number row`() {
+        val context = RuntimeEnvironment.getApplication()
+        val density = context.resources.displayMetrics.density
+        for (letters in listOf(LayoutFixtures.ES, LayoutFixtures.EN)) {
+            val layout = FieldLayouts.withNumberRow(letters, on = true)
+            for (pitch in RowPitch.entries) {
+                for (layer in listOf(Layer.SYMBOLS, Layer.SYMBOLS_2)) {
+                    val view =
+                        KeyboardView(context).apply {
+                            theme = ThemeFixtures.theme("lino", false)
+                            this.pitch = pitch
+                            keyboardLayout = layout
+                            this.layer = layer
+                            measure(View.MeasureSpec.makeMeasureSpec((360 * density).toInt(), View.MeasureSpec.EXACTLY), 0)
+                            layout(0, 0, measuredWidth, measuredHeight)
+                        }
+                    val label = RectF()
+                    view.frame!!.keys.forEachIndexed { i, k ->
+                        if (k.key.label.isEmpty()) return@forEachIndexed
+                        assertTrue(view.labelBounds(i, label))
+                        assertTrue("${layout.language} $pitch $layer '${k.key.label}' $label outside ${k.plate}", k.plate.contains(label))
+                    }
+                }
+            }
+        }
     }
 }
