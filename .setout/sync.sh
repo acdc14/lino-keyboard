@@ -7,7 +7,7 @@
 #                       report a newer release on GitHub (needs gh); otherwise silent.
 #                       --now checks at once, with updates on or off (Maintenance review).
 #                       The last check is kept per clone, untracked, in .git/setout-checked.
-# Needs git and sha256sum or shasum. Seed files are never touched; apply prints their upstream changes.
+# Needs git and sha256sum. Seed files are never touched; apply prints their upstream changes.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -19,8 +19,8 @@ field() { # <lock> <name>: value of a "<name> <value>" line, empty if absent
   sed -n "s/^$2 //p" "$1" | head -n 1
 }
 
-sha256() { # <file>: its SHA-256 (sha256sum on Linux, shasum on macOS)
-  if command -v sha256sum >/dev/null; then sha256sum -- "$1"; else shasum -a 256 -- "$1"; fi | cut -d' ' -f1
+sha256() { # <file>: its SHA-256
+  sha256sum -- "$1" | cut -d' ' -f1
 }
 
 checked_file() { # where the last check is kept; empty before git init

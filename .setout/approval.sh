@@ -9,7 +9,8 @@
 set -euo pipefail
 [ $# -eq 3 ] || [ $# -eq 4 ] || { echo "usage: .setout/approval.sh <base commit> \"<labels>\" <branch> [\"<other branches>\"]" >&2; exit 2; }
 base=$1 branch=$3 others=${4:-}
-if [[ $branch =~ ^([0-9]{3})- ]]; then
+change='^(0[0-9]{2}|[1-9][0-9]{2,})-' # <NNN>-: 3 digits with leading zeros, 4 or more from 1000
+if [[ $branch =~ $change ]]; then
   nnn=${BASH_REMATCH[1]} used=""
   while IFS= read -r f; do
     name=${f##*/}
@@ -29,7 +30,7 @@ case " $2 " in
   *" sync "*) echo "approval: Setout update, no spec needed"; exit 0 ;;
 esac
 status=""
-if [[ $branch =~ ^([0-9]{3})- ]]; then
+if [[ $branch =~ $change ]]; then
   nnn=${BASH_REMATCH[1]}
   status=$(git show "$base:docs/roadmap.md" 2>/dev/null | awk -F'|' -v n="$nnn" '
     { gsub(/^ +| +$/, "", $2); gsub(/^ +| +$/, "", $6) } $2 == n { print $6; exit }') || true

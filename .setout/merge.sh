@@ -21,7 +21,7 @@ labels=$(val labels)
 [ "$(val state)" = OPEN ] || die "PR #$pr is not open"
 [ "$(val draft)" = false ] || die "PR #$pr is a draft"
 branch=$(val branch)
-[[ $branch =~ ^[0-9]{3}- ]] && [[ $branch != 000-* ]] \
+[[ $branch =~ ^(0[0-9]{2}|[1-9][0-9]{2,})- ]] && [[ $branch != 000-* ]] \
   || die "$branch is not a change's branch: the roadmap and Setout updates are merged by the owner"
 [[ $labels != *" needs-owner "* ]] || die "PR #$pr waits on the owner (needs-owner)"
 [[ $labels != *" visual-review "* || $labels == *" visual-ok "* ]] \

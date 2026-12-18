@@ -9,7 +9,7 @@ Spec ✋ → Build → Verify → Review → Close → ✋ merge.
 3. **Verify:** run the real product (Playwright, curl, emulator) per each triggered lens's Verify section; when the E2E doesn't run in CI on every PR, a change that touches a critical flow runs `tools/e2e.sh` here; text evidence goes in Result, media in `.evidence/NNN/` (gitignored). Before handing captures to a reviewer, check they are newer than the last code commit.
 4. **Review:** UI changes with new screens first get the design skill's reviewer, if it has one (`ui-ux.md`). Then one `setout-reviewer` per triggered lens, in parallel, and testing always, after the others (it breaks code on purpose): its prompt names the 1–2 logic ACs to break, or says there are none. Once it returns, the main session checks `git status` is clean, restores any file it left changed, and checks it broke only the named ACs; any extra break goes in Result as out of scope. Each reviewer returns one line and the main session writes them into Result. FAIL → fix → review again, up to the fix cap.
 5. **Close:** before marking the PR ready, the `setout-tracker` closes the change in the same PR: applies the delta to `docs/specs/`, archives the change file and sets `done` in the roadmap (the merge makes it true). Nothing is left for after the merge. Then the PR body is rewritten from the change file (what changed, Verify and review lines from Result), with nothing left as pending that Result shows as done; the same before any hand-off that asks the owner to look at the PR. Mark the PR ready only once CI is green on its last commit: CI starts from empty dependency volumes and catches what local caches hide.
-6. **Merge:** the user merges, unless the project chose auto-merge at Init (its `CLAUDE.md`, Merge): then the main session runs `.setout/merge.sh <PR> <method>` once the PR is ready, which merges only when nothing waits on the owner (no `needs-owner`, `visual-ok` when it has `visual-review`, every check passed). The roadmap PR and Setout updates are always the user's merge. `.evidence/NNN/` is deleted only after the user confirms the visual review (with auto-merge, the `visual-ok` label).
+6. **Merge:** the user merges, unless the project chose auto-merge at Init (its `CLAUDE.md`, Merge): then the main session runs `.setout/merge.sh <PR> <method>` once the PR is ready, without asking again, which merges only when nothing waits on the owner (no `needs-owner`, `visual-ok` when it has `visual-review`, every check passed). The roadmap PR and Setout updates are always the user's merge. `.evidence/NNN/` is deleted only after the user confirms the visual review (with auto-merge, the `visual-ok` label).
 
 Fix cap: every fix loop (failing tests or check in Build, a failed Verify, a reviewer FAIL, red CI) stops after 3 fix attempts that leave the same failure. Then the main session hands the change to the owner (Owner hand-off), with what fails and what was tried, and stops work on it.
 
@@ -19,7 +19,8 @@ Roadmap status updates ride along with the change's next commit; a commit of the
 
 GitHub doesn't let a PR's author approve it, so approvals are signals:
 
-- Spec = label `spec-approved` on the PR. The user adds it, or says so in a session; Claude then checks the label and, if missing, asks before adding it. Never on its own.
+- Spec = label `spec-approved` on the PR. The user adds it, or approves the spec in a session: Claude then adds it without asking again, and says in a PR comment where it was approved (session and date). The approval must be explicit and about that spec; a yes to something else doesn't count, and when in doubt Claude asks. Never on its own.
+- The label goes on before any code is pushed: when the PR is opened, if the spec is already approved by then. Otherwise the `approval` check fails until it's added.
 - At session start, Claude checks the open PRs with `spec-approved` whose changes aren't `approved` in `roadmap.md` yet (labeled on GitHub without telling the session) and brings their statuses up to date in those PRs.
 - Final = the user's merge. Claude never merges, except through `.setout/merge.sh` in a project with auto-merge (Merge): there the final approvals are `spec-approved` and, for UI changes, `visual-ok`.
 - CI enforces it: the `approval` workflow fails a PR that changes anything outside `docs/` unless it has `spec-approved` or its change (branch `<NNN>-…`) is already `approved` or later in `docs/roadmap.md` on the base branch, as the roadmap PR leaves every v1 change. Setout update PRs (label `sync`) are exempt. Whatever the labels, it also fails a change whose number another change already uses (a change file on the base branch with another name, or another open PR's branch): renumber the newer one.
@@ -35,7 +36,7 @@ Labels help the user filter PRs and see what needs them. Status stays in `roadma
 
 | Label | Set by | Meaning |
 |---|---|---|
-| `spec-approved` | the user (or Claude when the user says so) | the spec is approved (Approvals) |
+| `spec-approved` | the user (or Claude once the user approves the spec in a session) | the spec is approved (Approvals) |
 | `visual-review` | main session | UI change: the user checks the captures before merging |
 | `visual-ok` | the user only | the captures are checked; with auto-merge, it lets a `visual-review` PR merge |
 | `needs-owner` | main session | the PR waits on a user answer or decision (Owner hand-off); the user removes it once answered |

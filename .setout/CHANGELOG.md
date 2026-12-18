@@ -2,6 +2,24 @@
 
 Semver, 0.x while in beta: patch = wording and fixes · minor = additions, and may break things (with migration notes) · 1.0 once the format is stable.
 
+## v0.3.1 (2026-12-18)
+
+- A spec the user approves in a session gets `spec-approved` from Claude without asking again, with a PR comment saying where it was approved; two rules disagreed. The approval must be explicit and about that spec.
+- The label goes on before any code is pushed, so the `approval` check doesn't fail on a change that is already approved. With auto-merge, `.setout/merge.sh` runs without asking again.
+- Setout supports Linux and Windows with WSL2 only: macOS was never tested, and `sync.sh` drops its `shasum` fallback.
+- Migration: nothing to do.
+
+## v0.3.0 (2026-12-18)
+
+- Setout's license changes from MIT to Apache-2.0, with a new managed file, `.setout/NOTICE`. Releases up to v0.2.5 stay MIT. It covers Setout only: a project keeps its own license, and the seed files and `docs/` Setout starts in it can be used under any terms (`README.md`, License).
+- Change numbers can pass 999: `approval.sh` and `merge.sh` only took 3 digits, so change `1000` lost its roadmap approval, its duplicate check and auto-merge. Numbers keep their zeros up to 3 digits (`007`) and are compared as numbers.
+- `README.md` says which release files to download: the "Source code" archives can't be installed.
+- Migration: nothing to do.
+
+## v0.2.5 (2026-12-18)
+
+- Documentation only. `README.md`: logo, badges, how it works, roadmap, contributing and how to report a vulnerability. `LICENSE` names the copyright holder, and the v0.1.x changelog entries have their dates. Migration: nothing to do.
+
 ## v0.2.4 (2026-12-14)
 
 - `e2e` gets the same skip as `check` (v0.2.3): with `SETOUT_E2E=every-pr`, a push to `main` already checked on its PR skips e2e. The logic moves to a new managed script, `.setout/ci-checked.sh`, used by both workflows; a run that skipped itself (any label fires `e2e`) no longer counts as the job's result. `e2e.yml` gains `pull-requests: read` and `checks: read`.
@@ -30,24 +48,24 @@ Semver, 0.x while in beta: patch = wording and fixes · minor = additions, and m
 - Change numbers stay unique: the next NNN also counts change files on `main` and every PR's branch, open or closed (a draft PR's number is taken before it merges). A change's branch is its change file's name. The `approval` check fails, whatever the labels, a PR whose number another change already uses (a change file on the base with another name, or another open PR's branch); the workflow now needs `pull-requests: read`.
 - Fixed: the pristine copy of the seed `.gitignore` sat in `.setout/templates/`, where git applied it and ignored the managed `.setout/templates/.setout/profile.md`, so a new project's first commit failed `managed-files`. It's now `.setout/templates/gitignore`; updating removes the old copy (a project that added the profile copy with `git add -f` needs nothing else). The update's seed suggestions show it once as a rename.
 
-## v0.1.8 (unreleased)
+## v0.1.8 (2026-12-10)
 
 - New rule, Debugging (`code.md`): a complex bug that isn't project-specific (platform, framework or OS behavior) is researched first (docs, issue trackers, open-source projects of the same kind, about 30 min); the fix it supports is proposed with sources in Result, and local trial and error comes only if nothing fits.
 
-## v0.1.7 (unreleased)
+## v0.1.7 (2026-12-10)
 
 - Testing lens, Verify: use the cheapest environment that shows the behavior; a real device only tells an emulator artifact from a real failure and confirms the fix, since it takes the owner's time.
 - Testing lens, Verify: a reachable real device is driven over adb like the emulator; an unreachable one (the owner working remotely) gets short manual steps with the reason.
 
-## v0.1.6 (unreleased)
+## v0.1.6 (2026-12-10)
 
 - CI skips `tools/check.sh` on a PR whose changes are all under `docs/` (a spec, the roadmap) and runs gitleaks in the app container instead; `.setout/run-check.sh --base <commit>` decides from the PR's diff. Sync PRs and pushes to `main` keep the full check.
 
-## v0.1.5 (unreleased)
+## v0.1.5 (2026-12-10)
 
 - The `approval` workflow cancels an older run on the same PR, so a PR opened with a label (`sync`, `spec-approved`) no longer shows a failed run from before the label was added.
 
-## v0.1.4 (unreleased)
+## v0.1.4 (2026-12-10)
 
 - The E2E in CI defaults to `on-demand`: without the `SETOUT_E2E` variable it runs only with the label `e2e`, from Run workflow, or on the release PR. `every-pr` must be set explicitly.
 - Init sets `SETOUT_E2E` right after creating the repo, before the first push.
@@ -58,16 +76,16 @@ Semver, 0.x while in beta: patch = wording and fixes · minor = additions, and m
 - Fix cap: every fix loop (Build, Verify, Review, CI) stops after 3 attempts that leave the same failure; the PR gets `needs-owner`, so the queue skips it and moves on instead of retrying it every run.
 - Owner hand-off (`process.md`): when a change needs the owner, the PR gets `needs-owner`, the question goes in Result (`Needs owner:`) and as a PR comment, and the owner answers there and removes the label; new design decisions in the queue use it too.
 
-## v0.1.3 (unreleased)
+## v0.1.3 (2026-12-09)
 
 - When the E2E runs in CI is a project choice (testing lens, Init block E), kept in the repo variable `SETOUT_E2E`: `every-pr` (default when unset), `on-demand` (label `e2e` on a PR, Run workflow, always on the release PR) or `local`. Recommended `on-demand` when the E2E needs an emulator or hardware. It moves to its own `e2e` workflow; `check` no longer runs it. When it isn't on every PR, Verify runs `tools/e2e.sh` for changes that touch a critical flow.
 - Existing projects: create the `e2e` label, set the variable (`gh variable set SETOUT_E2E --body on-demand`, for example) and record the choice in `docs/decisions.md`; without the variable the E2E keeps running on every PR.
 
-## v0.1.2 (unreleased)
+## v0.1.2 (2026-12-09)
 
 - The `approval` check accepts a change already approved in `docs/roadmap.md` on the base branch (branch `<NNN>-…`), so v1 changes approved through the roadmap PR don't need the label again on their own PRs. The workflow passes the PR branch to `.setout/approval.sh`.
 
-## v0.1.1 (unreleased)
+## v0.1.1 (2026-12-09)
 
 - The owner profile (`.setout/profile.md`) is no longer committed: the template `.gitignore` ignores it, and Init records the values a project uses in its docs (mobile app id in `decisions.md`). Existing projects: add `.setout/profile.md` to `.gitignore` and run `git rm --cached .setout/profile.md`.
 - UI: controls fit how the option set can grow (fixed sets of up to 4 inline; growable sets get their own screen with a list); the ui lens asks it in every spec.
