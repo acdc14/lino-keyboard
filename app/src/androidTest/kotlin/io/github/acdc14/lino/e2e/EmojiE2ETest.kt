@@ -53,6 +53,26 @@ class EmojiE2ETest {
         )
     }
 
+    /** Rotating recreates the keyboard's view, which must get the catalog the service already loaded (034, emoji/R6 AC6). */
+    @Test
+    fun panelKeepsItsCategoriesAfterRotation() {
+        val food = context.getString(R.string.EMOJI_TAB_FOOD_DRINK)
+        val emojiKey = context.getString(R.string.KEY_EMOJI)
+        keyboard.open()
+        keyboard.tap(emojiKey)
+        keyboard.waitKey(food, shown = true)
+        try {
+            device.setOrientationLeft()
+            // The rotated keyboard opens on the letters.
+            keyboard.waitKey("q", shown = true)
+            keyboard.tap(emojiKey)
+            keyboard.waitKey(food, shown = true)
+        } finally {
+            device.setOrientationNatural()
+            device.unfreezeRotation()
+        }
+    }
+
     private fun topmost(label: String) = device.findObjects(By.pkg(KeyboardDriver.PACKAGE).desc(label))
         .map { it.visibleBounds }
         .minBy { it.top }

@@ -234,6 +234,8 @@ class LinoInputMethodService : InputMethodService() {
             id = R.id.keyboard
         }
         f.panel.apply {
+            // A view recreated after the load (rotation, system theme) gets no other chance to receive it (emoji/R6).
+            catalog = emojiCatalog
             onEmoji = ::commitEmoji
             onLetters = { showLetters() }
             onSearch = { openSearch() }

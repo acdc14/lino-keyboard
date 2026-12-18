@@ -17,6 +17,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -79,6 +80,16 @@ class EmojiPanelTest {
         pending.single().run()
         ime.idle()
         assertTrue(ime.frame.panel.catalog!!.emoji.size > 1000)
+    }
+
+    @Test
+    fun `new input view keeps the loaded catalog`() {
+        val ime = ImeHarness()
+        ime.openEmoji()
+        val catalog = checkNotNull(ime.frame.panel.catalog)
+        // Rotating or switching the system theme recreates the view; the catalog lives in the service.
+        val recreated = ime.service.onCreateInputView() as ImeFrame
+        assertSame(catalog, recreated.panel.catalog)
     }
 
     @Test
