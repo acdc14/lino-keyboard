@@ -45,10 +45,23 @@ class Captures {
         keyboard.open()
     }
 
+    /** Turns the screen and waits until it has turned. Call it with the test host open: the home screen stays in portrait. */
+    fun rotate(landscape: Boolean) {
+        val end = SystemClock.uptimeMillis() + KeyboardDriver.TIMEOUT_MS
+        do {
+            if (landscape) device.setOrientationLeft() else device.setOrientationNatural()
+            if (device.wait({ it.displayWidth > it.displayHeight == landscape }, ROTATE_MS)) return
+        } while (SystemClock.uptimeMillis() < end)
+        throw AssertionError("the screen didn't turn, landscape=$landscape")
+    }
+
     fun shot(name: String) {
         device.waitForIdle()
         assertTrue("screenshot $name", device.takeScreenshot(File(out, "$name.png")))
     }
+
+    /** Writes [text] next to the captures, as [name].txt. */
+    fun note(name: String, text: String) = File(out, "$name.txt").writeText(text)
 
     /** Holds [label] past the long-press delay, captures [name], then lifts outside the popup so nothing runs. */
     fun hold(label: String, name: String) {
@@ -81,5 +94,8 @@ class Captures {
 
         // Lift far from the keyboard and its popups.
         const val OUTSIDE = 5
+
+        // One try's wait for the screen to turn.
+        const val ROTATE_MS = 2_000L
     }
 }

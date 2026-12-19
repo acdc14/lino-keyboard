@@ -6,18 +6,10 @@ Out of scope: going back to letters from symbols automatically, strip always vis
 Verify: local (needs: KVM emulator)
 
 ## Open questions
-- Q1 [NEEDS CLARIFICATION: which keys open the menu, besides the comma on letters? Email and URL fields show `@` or `/` instead of the comma, so without the language key they would have no way to switch while "Move cursor with space" is on.]
-  - (a, recommended) The comma on every page, and the `@` or `/` key that takes its place: same spot and same menu everywhere; those keys have nothing on hold today.
-  - (b) The comma on every page only: in email and URL fields, `?123` first, then hold the comma.
-  - (c) Only the comma on letters, as today: no switching in email and URL fields unless the swipe is on.
-- Q2 [NEEDS CLARIFICATION: with "Move cursor with space" off, does swiping on space still switch the language?]
-  - (a, recommended) Yes, as today: it's opt-in, needs no key, and the setting's hint already says so. The comma menu works in both cases.
-  - (b) No, only the comma menu: the swipe would do nothing with the setting off, and its hint changes.
-- Q3 [NEEDS CLARIFICATION: what does holding space do with two or more languages and "Move cursor with space" on? Today it types a space, because the language key opens the system keyboard picker.]
-  - (a, recommended) Opens the picker, as it already does with one language: one rule for everyone. A finger that rests on space before sliding gets the picker instead of the cursor.
-  - (b) Nothing special, as today: the cursor gesture is never interrupted, but the keyboard no longer offers the picker in that case.
-
-The requirements below are written with (a) in all three.
+None. Answered by the owner (2026-12-19), the recommended option in each:
+- Q1 The menu opens from the comma on every page, and from the `@` or `/` key that takes its place in email and URL fields.
+- Q2 With "Move cursor with space" off, swiping on space still switches the language, as today.
+- Q3 Holding space opens the system keyboard picker with any number of languages. A finger that rests on space before sliding gets the picker instead of the cursor.
 
 ## Requirements
 
@@ -122,3 +114,4 @@ security ✗ same shortcuts on more keys; the lock screen rule and the explicit 
 - Risks: a finger that rests on space past the long-press delay before sliding now gets the picker instead of the cursor (two languages; already so with one); people used to hold and lift for settings will switch language instead.
 
 ## Result
+- Owner decision: option (a) in Q1, Q2 and Q3; spec approved · session 2026-12-19, PR #6 comment
