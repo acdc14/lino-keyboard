@@ -1,5 +1,7 @@
 package io.github.acdc14.lino.e2e
 
+import android.content.Context
+import android.graphics.Bitmap
 import android.os.SystemClock
 import android.view.InputDevice
 import android.view.MotionEvent
@@ -85,17 +87,24 @@ class Captures {
         }
     }
 
-    private companion object {
-        const val ARG = "captures"
-        const val DIR = "captures"
+    companion object {
+        /** Keeps [screen] with the other captures when they were asked for. */
+        fun save(context: Context, name: String, screen: Bitmap) {
+            if (InstrumentationRegistry.getArguments().getString(ARG) == null) return
+            val out = File(context.getExternalFilesDir(null), DIR).apply { mkdirs() }
+            File(out, "$name.png").outputStream().use { screen.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+
+        private const val ARG = "captures"
+        private const val DIR = "captures"
 
         // A hold, not a wait: well past the slowest long-press delay setting, so the popup is open.
-        val HOLD_MS = LongPressDelay.LONG.ms * 3
+        private val HOLD_MS = LongPressDelay.LONG.ms * 3
 
         // Lift far from the keyboard and its popups.
-        const val OUTSIDE = 5
+        private const val OUTSIDE = 5
 
         // One try's wait for the screen to turn.
-        const val ROTATE_MS = 2_000L
+        private const val ROTATE_MS = 2_000L
     }
 }

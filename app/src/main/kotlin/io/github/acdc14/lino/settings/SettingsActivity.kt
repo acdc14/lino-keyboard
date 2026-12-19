@@ -1,13 +1,16 @@
 package io.github.acdc14.lino.settings
 
 import android.content.Intent
+import android.graphics.Color
 import android.os.Bundle
 import android.provider.Settings as SystemSettings
 import android.view.inputmethod.InputMethodManager
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -55,6 +58,10 @@ class SettingsActivity : ComponentActivity() {
         setContent {
             val current = settings ?: return@setContent
             val theme = resolver.resolve(ThemeChoice(current.theme, current.palette), AndroidTheme.isNight(this))
+            DisposableEffect(theme.isDark) {
+                applyBars(theme.isDark)
+                onDispose {}
+            }
             LinoComposeTheme(theme) {
                 SettingsScreen(
                     settings = current,
@@ -73,6 +80,12 @@ class SettingsActivity : ComponentActivity() {
                 )
             }
         }
+    }
+
+    /** Transparent bars whose icons follow the resolved theme, not the system's mode (settings/R10). */
+    private fun applyBars(dark: Boolean) {
+        val style = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
+        enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
     }
 
     /** The setup card follows the system: re-checked on resume and when the picker closes (settings/R2). */
