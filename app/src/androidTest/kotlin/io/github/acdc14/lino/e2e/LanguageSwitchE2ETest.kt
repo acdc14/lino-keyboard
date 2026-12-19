@@ -53,6 +53,24 @@ class LanguageSwitchE2ETest {
         keyboard.waitText("field_text", "holahi")
     }
 
+    /** The way to switch with the default settings (037, languages/R2 AC5). */
+    @Test
+    fun switchLanguageFromCommaMenu() {
+        device.executeShellCommand("ime disable $LINO_ID")
+        AppPrefs.of(context).apply {
+            putString(LinoInputMethodService.KEY_ENABLED, listOf("es", "en").joinToString(ActiveLanguage.SEPARATOR))
+            putString(LinoInputMethodService.KEY_LANGUAGE, "es")
+            putString(SettingsRepository.KEY_CURSOR_GESTURE, "true")
+        }
+        keyboard.open()
+        keyboard.waitKey(ENYE, shown = true)
+        keyboard.type("hola")
+        keyboard.hold(",")
+        keyboard.waitKey(ENYE, shown = false)
+        keyboard.type("hi")
+        keyboard.waitText("field_text", "holahi")
+    }
+
     private companion object {
         const val ENYE = "ñ"
     }

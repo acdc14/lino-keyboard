@@ -6,6 +6,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
+import io.github.acdc14.lino.ime.LongPressDelay
 import java.util.regex.Pattern
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -32,6 +33,12 @@ class KeyboardDriver(private val device: UiDevice, private val context: Context)
     fun tap(label: String) {
         val bounds = key(label)
         device.click(bounds.centerX(), bounds.centerY())
+    }
+
+    /** Holds the key read as [label] well past the slowest long-press delay and lifts in place: its first item is chosen. */
+    fun hold(label: String) {
+        val bounds = key(label)
+        device.swipe(bounds.centerX(), bounds.centerY(), bounds.centerX(), bounds.centerY(), HOLD_STEPS)
     }
 
     fun type(text: String) = text.forEach { tap(it.toString()) }
@@ -61,5 +68,8 @@ class KeyboardDriver(private val device: UiDevice, private val context: Context)
         const val PACKAGE = "io.github.acdc14.lino"
         const val TIMEOUT_MS = 10_000L
         const val SWIPE_STEPS = 10
+
+        // UiAutomator moves every 5 ms.
+        private val HOLD_STEPS = (LongPressDelay.LONG.ms * 3 / 5).toInt()
     }
 }

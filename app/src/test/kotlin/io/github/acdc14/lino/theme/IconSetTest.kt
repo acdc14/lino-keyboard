@@ -3,6 +3,7 @@ package io.github.acdc14.lino.theme
 import android.graphics.drawable.VectorDrawable
 import io.github.acdc14.lino.emoji.EmojiPanelView
 import io.github.acdc14.lino.layout.Key
+import io.github.acdc14.lino.layout.Shortcut
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -67,7 +68,7 @@ class IconSetTest {
         assertEquals(Icon.SHIFT_ON, Icons.forKey(Key.Type.SHIFT, ShiftState.ON, ret))
         assertEquals(Icon.CAPS_LOCK, Icons.forKey(Key.Type.SHIFT, ShiftState.CAPS_LOCK, ret))
         assertEquals(Icon.DELETE, Icons.forKey(Key.Type.DELETE, off, ret))
-        assertEquals(Icon.GLOBE, Icons.forKey(Key.Type.LANGUAGE, off, ret))
+        assertEquals(Icon.GLOBE, Icons.shortcut(Shortcut.LANGUAGE))
         assertEquals(Icon.EMOJI, Icons.forKey(Key.Type.EMOJI, off, ret))
         val enter =
             mapOf(

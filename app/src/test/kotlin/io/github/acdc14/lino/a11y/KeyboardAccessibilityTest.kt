@@ -10,9 +10,12 @@ import android.view.accessibility.AccessibilityManager
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.inputmethod.EditorInfo
 import android.widget.FrameLayout
+import io.github.acdc14.lino.R
 import io.github.acdc14.lino.ime.ALTERNATIVE_ID
 import io.github.acdc14.lino.ime.ImeHarness
+import io.github.acdc14.lino.ime.LinoInputMethodService
 import io.github.acdc14.lino.layout.Key
+import io.github.acdc14.lino.layout.Layer
 import io.github.acdc14.lino.learning.FakeLearnedWords
 import io.github.acdc14.lino.settings.SettingsRepository
 import io.github.acdc14.lino.suggest.SuggestFixtures
@@ -103,7 +106,13 @@ class KeyboardAccessibilityTest {
         val ime = ImeHarness()
         ime.tapLabel("?123")
         assertEquals(
-            mapOf(Key.Type.DELETE to "Borrar", Key.Type.SPACE to "Espacio", Key.Type.ENTER to "Intro", Key.Type.LAYER to "Letras"),
+            mapOf(
+                Key.Type.DELETE to "Borrar",
+                Key.Type.SPACE to "Espacio",
+                Key.Type.ENTER to "Intro",
+                Key.Type.LAYER to "Letras",
+                Key.Type.EMOJI to "Emoji"
+            ),
             labels(ime)
         )
         val provider = ime.view.accessibilityNodeProvider
@@ -138,7 +147,6 @@ class KeyboardAccessibilityTest {
     @Test
     fun `comma shortcuts reachable by long click`() {
         RuntimeEnvironment.setQualifiers("es")
-        // Language swipe on: both shortcuts.
         val ime = ImeHarness()
         val provider = ime.view.accessibilityNodeProvider
         val comma = ime.index(",")
@@ -148,10 +156,43 @@ class KeyboardAccessibilityTest {
         val before = ime.view.keyboardLayout!!.language
         assertTrue(provider.performAction(comma, AccessibilityNodeInfo.ACTION_LONG_CLICK, null))
         val labels = (0 until 2).map { provider.createAccessibilityNodeInfo(ALTERNATIVE_ID + it)!!.contentDescription.toString() }
-        assertEquals(listOf("Ajustes de Lino Keyboard", "Cambiar idioma"), labels)
-        assertTrue(provider.performAction(ALTERNATIVE_ID + 1, AccessibilityNodeInfo.ACTION_CLICK, null))
+        assertEquals(listOf("Cambiar idioma", "Ajustes de Lino Keyboard"), labels)
+        assertTrue(provider.performAction(ALTERNATIVE_ID, AccessibilityNodeInfo.ACTION_CLICK, null))
         assertTrue(ime.view.keyboardLayout!!.language != before)
         assertEquals("", ime.text)
+    }
+
+    @Test
+    fun `space offers the next language action`() {
+        RuntimeEnvironment.setQualifiers("en")
+        fun space(ime: ImeHarness) = node(ime, ime.index(Key.Type.SPACE)).actionList
+
+        fun pick(ime: ImeHarness) = space(ime).single { it.id == AccessibilityNodeInfo.ACTION_LONG_CLICK }.label.toString()
+        val email = field(InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS)
+        for (info in listOf(ImeHarness.textField(), email, password())) {
+            for (layer in listOf(Layer.LETTERS, Layer.SYMBOLS)) {
+                val ime =
+                    ImeHarness(info) {
+                        touchExploration = { true }
+                        prefs.putString(LinoInputMethodService.KEY_LANGUAGE, "es")
+                    }
+                ime.view.layer = layer
+                assertEquals("es", ime.view.keyboardLayout!!.language)
+                assertEquals("Next language: English", space(ime).single { it.id == R.id.action_next_language }.label.toString())
+                assertEquals("Choose keyboard", pick(ime))
+                val provider = ime.view.accessibilityNodeProvider
+                assertTrue(provider.performAction(ime.index(Key.Type.SPACE), R.id.action_next_language, null))
+                assertEquals("en", ime.view.keyboardLayout!!.language)
+                assertEquals("", ime.text)
+                assertFalse("only on space", provider.performAction(ime.index("."), R.id.action_next_language, null))
+            }
+        }
+        val single = ImeHarness(languages = listOf("es")) { touchExploration = { true } }
+        assertTrue(space(single).none { it.id == R.id.action_next_language })
+        assertFalse(
+            single.view.accessibilityNodeProvider.performAction(single.index(Key.Type.SPACE), R.id.action_next_language, null)
+        )
+        assertEquals("Choose keyboard", pick(single))
     }
 
     @Test

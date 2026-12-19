@@ -143,7 +143,6 @@ class ImeHarness(
         service.prefs.putString(SettingsRepository.KEY_CURSOR_GESTURE, cursorGesture.toString())
         service.showPicker = { pickerShown++ }
         service.touchExploration = { false }
-        service.offerSwitching = { false }
         service.headset = { false }
         service.emojiLoader = Executor(Runnable::run)
         // Dictionaries stay unloaded unless a test runs the loader itself.
@@ -194,6 +193,34 @@ class ImeHarness(
         touch(MotionEvent.ACTION_DOWN, 0, x, y)
         for (i in 1..steps) touch(MotionEvent.ACTION_MOVE, 0, x + dx * i / steps, y)
         touch(MotionEvent.ACTION_UP, 0, x + dx, y)
+    }
+
+    /** Holds the first key of [type] past the long-press delay and lifts. */
+    fun hold(type: Key.Type) {
+        val key = view.frame!!.keys[index(type)].plate
+        touch(MotionEvent.ACTION_DOWN, 0, key.centerX(), key.centerY())
+        advance(LongPressDelay.NORMAL.ms + 1)
+        touch(MotionEvent.ACTION_UP, 0, key.centerX(), key.centerY())
+    }
+
+    /** Holds the key typing [output] in the bottom row until its popup opens, and chooses item [i] of it; returns the items. */
+    fun chooseHeld(output: String, i: Int = 0): List<String> {
+        val bottom = view.frame!!.keys.last { it.key.output == output }.plate
+        touch(MotionEvent.ACTION_DOWN, 0, bottom.centerX(), bottom.centerY())
+        advance(LongPressDelay.NORMAL.ms)
+        val items = view.longPress.items.toList()
+        var x = bottom.centerX()
+        var y = bottom.centerY()
+        // The first item is preselected: choosing it takes no move.
+        if (i > 0) {
+            val cell = view.longPress.cell(i)
+            x = cell.centerX()
+            y = cell.centerY()
+            touch(MotionEvent.ACTION_MOVE, 0, x, y)
+        }
+        touch(MotionEvent.ACTION_UP, 0, x, y)
+        layOut(frame)
+        return items
     }
 
     /** Tells the service the field's selection changed, as the editor would after an edit or a tap (suggestions/R7). */

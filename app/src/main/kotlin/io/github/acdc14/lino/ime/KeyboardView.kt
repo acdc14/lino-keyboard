@@ -58,11 +58,14 @@ class KeyboardView(context: Context) : View(context) {
     /** Called when a long-press shortcut is chosen (editing/R6). */
     var onShortcut: (Shortcut) -> Unit = {}
 
-    /** Which of a key's shortcuts are offered now (globe hidden, device locked: editing/R6); the service decides. */
+    /** Which of a key's shortcuts are offered now (several languages, device unlocked: editing/R6); the service decides. */
     var availableShortcuts: (List<Shortcut>) -> List<Shortcut> = { it }
 
-    /** Called when a key without alternatives is held: the globe, and space while the globe is hidden (languages/R2, R6). */
-    var onHold: (Key) -> Unit = {}
+    /** Called when space is held (languages/R6). */
+    var onHold: () -> Unit = {}
+
+    /** Called for TalkBack's action on space (languages/R5). */
+    var onNextLanguage: () -> Unit = {}
 
     /** Called once per horizontal swipe on space while [languageSwipe] is on: 1 to the right, -1 to the left (languages/R3). */
     var onSpaceSwipe: (Int) -> Unit = {}
@@ -184,17 +187,7 @@ class KeyboardView(context: Context) : View(context) {
             invalidate()
         }
 
-    /** Whether the letters page shows the globe key; when hidden, the space takes its width (languages/R6). */
-    var globeVisible: Boolean = true
-        set(value) {
-            if (field == value) return
-            field = value
-            cancelTouches()
-            place()
-            accessibility.contentChanged()
-        }
-
-    /** Whether the letters page shows the emoji key (the field policy, emoji/R2); when hidden, the space takes its width. */
+    /** Whether the bottom row shows the emoji key (the field policy, emoji/R2); when hidden, the space takes its width. */
     var emojiVisible: Boolean = true
         set(value) {
             if (field == value) return
@@ -213,7 +206,7 @@ class KeyboardView(context: Context) : View(context) {
     /** Whether sliding left from delete selects words (gestures/R2). */
     var deleteSwipe: Boolean = false
 
-    /** The layout the globe switches to, named by its TalkBack label; null when it opens the system picker (languages/R5). */
+    /** The layout a switch goes to, named by TalkBack's action on space; null with one language (languages/R5). */
     var nextLanguage: Layout? = null
 
     init {
@@ -310,23 +303,26 @@ class KeyboardView(context: Context) : View(context) {
                 }
             )
 
-            Key.Type.LANGUAGE -> nextLanguage?.let { resources.getString(R.string.KEY_NEXT_LANGUAGE, named(it.nameKey) ?: it.language) }
-                ?: resources.getString(R.string.KEY_LANGUAGE_PICKER)
-
             Key.Type.EMOJI -> resources.getString(R.string.KEY_EMOJI)
 
             Key.Type.SPACER -> ""
         }
     }
 
-    /** Whether holding [key] acts without alternatives: opens the system picker (languages/R2, R6). */
-    private fun holds(key: Key) = key.type == Key.Type.LANGUAGE || (key.type == Key.Type.SPACE && !globeVisible)
+    /** What TalkBack's action on [index] reads: the next language, on space with several enabled; else null (languages/R5). */
+    internal fun nextLanguageAction(index: Int): String? {
+        if (frame?.keys?.getOrNull(index)?.key?.type != Key.Type.SPACE) return null
+        return nextLanguage?.let { resources.getString(R.string.KEY_NEXT_LANGUAGE, named(it.nameKey) ?: it.language) }
+    }
+
+    /** Whether holding [key] acts without alternatives: space opens the system picker (languages/R6). */
+    private fun holds(key: Key) = key.type == Key.Type.SPACE
 
     /** Holds [index] as a long press would, for an accessibility long click; false if holding it does nothing. */
     internal fun hold(index: Int): Boolean {
         val key = frame?.keys?.getOrNull(index)?.key ?: return false
         if (!holds(key)) return false
-        onHold(key)
+        onHold()
         return true
     }
 
@@ -408,7 +404,7 @@ class KeyboardView(context: Context) : View(context) {
         val l = keyboardLayout
         frame =
             if (l != null && width > 0) {
-                KeyboardGeometry.place(l, width.toFloat(), density, pitch, keyboardTop.toFloat(), layer, globeVisible, emojiVisible)
+                KeyboardGeometry.place(l, width.toFloat(), density, pitch, keyboardTop.toFloat(), layer, emojiVisible)
             } else {
                 null
             }
@@ -626,7 +622,7 @@ class KeyboardView(context: Context) : View(context) {
         longPressIndex = NONE
         longPressPointer = NONE
         invalidate()
-        onHold(placed.key)
+        onHold()
     }
 
     /** Whether the finger moved from where it went down past the touch slop, mostly sideways; the delete gesture only goes left. */
@@ -718,7 +714,7 @@ class KeyboardView(context: Context) : View(context) {
 
     private fun kind(key: Key) = when (key.type) {
         Key.Type.CHARACTER, Key.Type.SPACE, Key.Type.CURRENCY -> KeyKind.CHARACTER
-        Key.Type.SHIFT, Key.Type.DELETE, Key.Type.LAYER, Key.Type.LANGUAGE, Key.Type.EMOJI, Key.Type.SPACER -> KeyKind.FUNCTION
+        Key.Type.SHIFT, Key.Type.DELETE, Key.Type.LAYER, Key.Type.EMOJI, Key.Type.SPACER -> KeyKind.FUNCTION
         Key.Type.ENTER -> KeyKind.ACTION
     }
 

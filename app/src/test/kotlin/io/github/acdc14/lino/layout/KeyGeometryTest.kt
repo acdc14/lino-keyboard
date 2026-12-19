@@ -214,6 +214,7 @@ class KeyGeometryTest {
 
     private companion object {
         const val MIN_WIDTH_DP = 32f
+        const val LANDSCAPE_DP = 800f
         const val MIN_PLATE_W = 26f
         const val MIN_PLATE_H = 42f
     }
@@ -257,6 +258,37 @@ class KeyGeometryTest {
                     }
                     // The freed area: one pitch from the keyboard top to the first row's hit area.
                     assertEquals(where, pitch.pitchDp, pageRows[0][0].hit.top - frame.top, 0.01f)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `bottom row keeps its place on every page`() {
+        // The emoji key is hidden in password fields; email and URL swap the letters' comma.
+        val fields: Map<String, Pair<(Layout) -> Layout, Boolean>> =
+            mapOf(
+                "text" to ({ l: Layout -> l } to true),
+                "password" to ({ l: Layout -> l } to false),
+                "email" to ({ l: Layout -> FieldLayouts.withBottomKey(l, "@") } to true),
+                "url" to ({ l: Layout -> FieldLayouts.withBottomKey(l, "/") } to true)
+            )
+        for (letters in listOf(LayoutFixtures.ES, LayoutFixtures.EN)) {
+            for ((name, field) in fields) {
+                val (build, emoji) = field
+                for (on in listOf(false, true)) {
+                    val layout = FieldLayouts.withNumberRow(build(letters), on)
+                    for (pitch in RowPitch.entries) {
+                        for (width in listOf(360f, LANDSCAPE_DP)) {
+                            val (first, second, third) = Layer.entries.map { layer ->
+                                rows(KeyboardGeometry.place(layout, width, 1f, pitch, layer = layer, emoji = emoji)).last()
+                                    .map { it.hit to it.plate }
+                            }
+                            val where = "${layout.language} $name row=$on $pitch $width"
+                            assertEquals(where, first, second)
+                            assertEquals(where, first, third)
+                        }
+                    }
                 }
             }
         }

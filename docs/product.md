@@ -6,7 +6,7 @@ A lightweight Android keyboard with only what's essential today, for people who 
 ## Scope
 - In v1:
   - Layouts per language: es, en (adding a language is data, not code).
-  - Explicit language switch (globe key or swipe on space) that changes layout and dictionary.
+  - Explicit language switch (the comma's menu, or swipe on space) that changes layout and dictionary.
   - Long-press for accents and symbols; symbols/number layer; auto-capitalization; double space → period.
   - Layouts per field type: text, number, phone, email, URL, password.
   - Enter key follows the field's action (send, search, next…).
@@ -14,7 +14,7 @@ A lightweight Android keyboard with only what's essential today, for people who 
   - Suggestions; autocorrect opt-in (off by default).
   - Word learning: local only, off by default, viewable and deletable, never in password or incognito fields.
   - Themes: light, dark, system (default) plus color palettes; dynamic color on Android 12+.
-  - Utility gestures, one toggle each: swipe on space moves the cursor (on by default; when off, the swipe switches language and the globe key is hidden), swipe left from delete removes words (off by default).
+  - Utility gestures, one toggle each: swipe on space moves the cursor (on by default; when off, the swipe switches language), swipe left from delete removes words (off by default).
   - Haptic and sound feedback following system settings.
   - Basic TalkBack support: labeled keys and emoji, announced on touch.
   - No `INTERNET` permission.

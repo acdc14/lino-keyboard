@@ -61,7 +61,7 @@ class FieldLayouts(private val pads: LayoutSource, private val log: (String) -> 
         private const val MINUS = "-"
         private const val POINT = "."
 
-        /** The letters with the bottom row's comma replaced by [output] (field-layouts/R4); unchanged without one. */
+        /** The letters with the bottom row's comma replaced by [output], its shortcuts kept (field-layouts/R4); unchanged without one. */
         internal fun withBottomKey(letters: Layout, output: String): Layout {
             val bottom = letters.rows.last()
             val comma = bottom.indexOfFirst { it.type == Key.Type.CHARACTER && it.output == COMMA }
@@ -71,8 +71,7 @@ class FieldLayouts(private val pads: LayoutSource, private val log: (String) -> 
                 output = output,
                 shiftedOutput = output,
                 longPress = emptyList(),
-                a11yKey = null,
-                shortcuts = emptyList()
+                a11yKey = null
             )
             return letters.copy(rows = letters.rows.dropLast(1) + listOf(bottom.toMutableList().also { it[comma] = key }))
         }

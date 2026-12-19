@@ -4,6 +4,8 @@ import android.graphics.Paint
 import io.github.acdc14.lino.ime.ImeFrame
 import io.github.acdc14.lino.ime.ImeHarness
 import io.github.acdc14.lino.layout.DirLayoutSource
+import io.github.acdc14.lino.layout.Key
+import io.github.acdc14.lino.layout.Layer
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -64,6 +66,20 @@ class EmojiSearchTest {
         // ABC leaves search.
         ime.tapIn(ime.frame.search, 10f, 10f)
         assertEquals(ImeFrame.Mode.LETTERS, ime.frame.mode)
+    }
+
+    @Test
+    fun `emoji key on symbols returns to the panel`() {
+        val ime = searching()
+        ime.type("gato")
+        ime.tapLabel("?123")
+        ime.tap(Key.Type.EMOJI)
+        assertEquals(ImeFrame.Mode.PANEL, ime.frame.mode)
+        assertEquals("", ime.text)
+        assertEquals("gato", ime.frame.search.query.lowercase())
+        ImeHarness.layOut(ime.frame)
+        ime.tapPanel(EmojiPanelView.Kind.LETTERS)
+        assertEquals(Layer.LETTERS, ime.view.layer)
     }
 
     @Test

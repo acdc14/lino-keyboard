@@ -3,8 +3,8 @@ package io.github.acdc14.lino.language
 import android.view.MotionEvent
 import android.view.ViewConfiguration
 import io.github.acdc14.lino.ime.ImeHarness
-import io.github.acdc14.lino.ime.LongPressDelay
 import io.github.acdc14.lino.layout.Key
+import io.github.acdc14.lino.layout.Layer
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
@@ -22,27 +22,58 @@ class LanguageSwitchTest {
     private val slop get() = ViewConfiguration.get(RuntimeEnvironment.getApplication()).scaledTouchSlop.toFloat()
 
     @Test
-    fun `globe cycles languages`() {
+    fun `comma menu cycles languages`() {
         val ime = ImeHarness(cursorGesture = true)
         assertEquals("es", shown(ime))
-        ime.tap(Key.Type.LANGUAGE)
+        ime.chooseHeld(",")
         assertEquals("en", shown(ime))
         assertEquals("English", ime.view.spaceLabel)
-        ime.tap(Key.Type.LANGUAGE)
+        ime.chooseHeld(",")
         assertEquals("es", shown(ime))
         assertEquals("Español", ime.view.spaceLabel)
         assertEquals("", ime.text)
     }
 
     @Test
-    fun `long press opens ime picker`() {
-        val ime = ImeHarness(cursorGesture = true)
-        val globe = ime.view.frame!!.keys[ime.index(Key.Type.LANGUAGE)].plate
-        ime.touch(MotionEvent.ACTION_DOWN, 0, globe.centerX(), globe.centerY())
-        ime.advance(LongPressDelay.NORMAL.ms + 1)
-        ime.touch(MotionEvent.ACTION_UP, 0, globe.centerX(), globe.centerY())
-        assertEquals(1, ime.pickerShown)
-        assertEquals("es", shown(ime))
+    fun `no language key in any case`() {
+        for (languages in listOf(listOf("es", "en"), listOf("es"))) {
+            for (cursor in listOf(true, false)) {
+                for (exploring in listOf(true, false)) {
+                    val ime = ImeHarness(languages = languages, cursorGesture = cursor) { touchExploration = { exploring } }
+                    val where = "$languages cursor=$cursor exploring=$exploring"
+                    val keys = ime.view.frame!!.keys
+                    val bottom = keys.filter { it.hit.bottom == keys.maxOf { k -> k.hit.bottom } }
+                    assertEquals(
+                        where,
+                        listOf(Key.Type.LAYER, Key.Type.CHARACTER, Key.Type.EMOJI, Key.Type.SPACE, Key.Type.CHARACTER, Key.Type.ENTER),
+                        bottom.map { it.key.type }
+                    )
+                    keys.indices.filter { keys[it].key.type != Key.Type.EMOJI && keys[it].key.type != Key.Type.LAYER }.forEach { i ->
+                        ime.touch(MotionEvent.ACTION_DOWN, 0, keys[i].plate.centerX(), keys[i].plate.centerY())
+                        ime.touch(MotionEvent.ACTION_UP, 0, keys[i].plate.centerX(), keys[i].plate.centerY())
+                    }
+                    assertEquals(where, "es", shown(ime))
+                    assertEquals(where, 0, ime.pickerShown)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `long press space opens ime picker`() {
+        for (languages in listOf(listOf("es", "en"), listOf("es"))) {
+            for (cursor in listOf(true, false)) {
+                for (layer in listOf(Layer.LETTERS, Layer.SYMBOLS)) {
+                    val ime = ImeHarness(languages = languages, cursorGesture = cursor)
+                    ime.view.layer = layer
+                    ime.hold(Key.Type.SPACE)
+                    val where = "$languages cursor=$cursor $layer"
+                    assertEquals(where, 1, ime.pickerShown)
+                    assertEquals(where, "", ime.text)
+                    assertEquals(where, "es", shown(ime))
+                }
+            }
+        }
     }
 
     @Test

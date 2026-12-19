@@ -45,11 +45,9 @@ object KeyboardGeometry {
         pitch: RowPitch,
         topPx: Float = 0f,
         layer: Layer = Layer.LETTERS,
-        globe: Boolean = true,
         emoji: Boolean = true
     ): KeyboardFrame {
-        val hidden = listOfNotNull(Key.Type.LANGUAGE.takeUnless { globe }, Key.Type.EMOJI.takeUnless { emoji })
-        val rows = layout.rows(layer).let { if (hidden.isEmpty()) it else without(it, hidden) }
+        val rows = layout.rows(layer).let { if (emoji) it else withoutEmoji(it) }
         // Every page keeps the letters' key size and height; a page with fewer rows (symbols under the
         // number row) leaves the missing rows empty at the top, where the number row sits (typing/R15).
         val pitchPx = pitch.pitchDp * density
@@ -83,14 +81,14 @@ object KeyboardGeometry {
         return KeyboardFrame(keys.toTypedArray(), rowStarts, widthPx, height, topPx, padding, pitchPx, freed)
     }
 
-    /** Rows without [hidden] keys (globe, emoji); a row's space takes their width (languages/R6, emoji/R2). */
-    private fun without(rows: List<List<Key>>, hidden: List<Key.Type>): List<List<Key>> = rows.map { row ->
-        val freed = row.filter { it.type in hidden }.sumOf { it.width.toDouble() }.toFloat()
+    /** Rows without the emoji key; a row's space takes its width (emoji/R2). */
+    private fun withoutEmoji(rows: List<List<Key>>): List<List<Key>> = rows.map { row ->
+        val freed = row.filter { it.type == Key.Type.EMOJI }.sumOf { it.width.toDouble() }.toFloat()
         if (freed == 0f) return@map row
         val space = row.indexOfFirst { it.type == Key.Type.SPACE }
         row.mapIndexedNotNull { i, key ->
             when {
-                key.type in hidden -> null
+                key.type == Key.Type.EMOJI -> null
                 i == space -> key.copy(width = key.width + freed)
                 else -> key
             }

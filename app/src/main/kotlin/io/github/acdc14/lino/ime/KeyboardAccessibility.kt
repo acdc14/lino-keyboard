@@ -8,12 +8,13 @@ import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityManager
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityNodeProvider
+import io.github.acdc14.lino.R
 
 /**
  * TalkBack basics (typing/R10): each key is a virtual node with a localized label; a click on a
  * node types its key; with touch exploration on, a key types when the finger lifts on it.
  * Keys with alternatives or shortcuts take a long click that opens them as nodes of their own (editing/R2, R6);
- * keys with a hold action (globe, space without globe) take one that performs it (languages/R2, R6).
+ * space takes one that opens the system keyboard picker, and an action for the next language (languages/R5, R6).
  */
 class KeyboardAccessibility(private val view: KeyboardView) : AccessibilityNodeProvider() {
     private val manager = view.context.getSystemService(AccessibilityManager::class.java)
@@ -44,8 +45,15 @@ class KeyboardAccessibility(private val view: KeyboardView) : AccessibilityNodeP
             isVisibleToUser = true
             isAccessibilityFocused = focused == virtualViewId
             addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK)
-            val longClick = view.hasPopup(virtualViewId) || view.hasHoldAction(virtualViewId)
-            if (longClick) addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_LONG_CLICK)
+            if (view.hasPopup(virtualViewId)) {
+                addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_LONG_CLICK)
+            } else if (view.hasHoldAction(virtualViewId)) {
+                val label = view.resources.getString(R.string.KEY_LANGUAGE_PICKER)
+                addAction(AccessibilityNodeInfo.AccessibilityAction(AccessibilityNodeInfo.ACTION_LONG_CLICK, label))
+            }
+            view.nextLanguageAction(virtualViewId)?.let {
+                addAction(AccessibilityNodeInfo.AccessibilityAction(R.id.action_next_language, it))
+            }
             addAction(
                 if (focused == virtualViewId) {
                     AccessibilityNodeInfo.AccessibilityAction.ACTION_CLEAR_ACCESSIBILITY_FOCUS
@@ -88,6 +96,12 @@ class KeyboardAccessibility(private val view: KeyboardView) : AccessibilityNodeP
                 if (!opened && !view.hold(virtualViewId)) return false
                 send(virtualViewId, AccessibilityEvent.TYPE_VIEW_LONG_CLICKED)
                 if (opened) contentChanged()
+                true
+            }
+
+            R.id.action_next_language -> {
+                if (view.nextLanguageAction(virtualViewId) == null) return false
+                view.onNextLanguage()
                 true
             }
 

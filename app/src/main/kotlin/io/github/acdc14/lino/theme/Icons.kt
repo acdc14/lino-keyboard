@@ -52,7 +52,6 @@ object Icons {
         Key.Type.SHIFT -> shift(shift)
         Key.Type.ENTER -> enter(enter)
         Key.Type.DELETE -> Icon.DELETE
-        Key.Type.LANGUAGE -> Icon.GLOBE
         Key.Type.EMOJI -> Icon.EMOJI
         else -> null
     }

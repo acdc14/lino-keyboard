@@ -25,7 +25,7 @@ One JSON file per language in `app/src/main/assets/layouts/<language>.json` (ISO
 | `shortName` | no | – | string key of a shorter name, used when `name` doesn't fit the space bar (then it is cut with "…") |
 | `rows` | yes | – | non-empty rows of keys: the letters page |
 | `layers` | no | – | other pages by name: `symbols`, `symbols2`; each has as many rows as `rows` (005) |
-| `type` | yes | – | `character`, `space`, `shift`, `delete`, `enter`, `layer`, `language` (the globe: next language, hold for the system keyboard picker; hidden while the swipe on space switches language, and the row's space takes its width), `emoji` (opens the emoji panel; hidden where the field allows no emoji, like passwords, and the row's space takes its width), `spacer` (an empty slot: keeps a pad's columns aligned, not drawn, takes no touch), `currency` (symbol pages only: the device region's currency, see below) |
+| `type` | yes | – | `character`, `space`, `shift`, `delete`, `enter`, `layer`, `emoji` (opens the emoji panel; hidden where the field allows no emoji, like passwords, and the row's space takes its width), `spacer` (an empty slot: keeps a pad's columns aligned, not drawn, takes no touch), `currency` (symbol pages only: the device region's currency, see below) |
 | `to` | `layer` | – | page the key opens: `letters` or a page in `layers` |
 | `output` | `character` | – | text committed on tap |
 | `label` | no | `output` (characters), empty | drawn on the key |
@@ -33,16 +33,16 @@ One JSON file per language in `app/src/main/assets/layouts/<language>.json` (ISO
 | `width` | no | 1 | key units, > 0; the widest row spans the keyboard, shorter rows are centered |
 | `longPress` | no | `[]` | non-empty strings: alternatives shown on hold, first one preselected (005) |
 | `a11y` | no | label | string key read by TalkBack (004) |
-| `shortcuts` | no | `[]` | `character` keys without `longPress`: shortcut ids offered on hold instead of characters, `settings` (the app's settings) and `language` (next language, only while the globe is hidden) (029) |
+| `shortcuts` | no | `[]` | `character` keys without `longPress`: shortcut ids offered on hold instead of characters, `language` (next language, only with several enabled) and `settings` (the app's settings), in the order shown (029, 037) |
 | `slot` | `currency` | 0 | 0 = the region's main currency, with the others on long-press; 1–3 = the others in order (029) |
 
 Currency (029): `app/src/main/assets/currency.json` lists the currencies in order (`symbol` and its TalkBack string key `name`), the `default` one, and `regions` (ISO 3166 code → symbol). The region is the first system locale's country, read on every show; an unknown region gets `default`. Validated on load (version 1, four currencies, known symbols, two-letter codes); an invalid table gives the dollar everywhere, logged. Adding a region = one entry, no code.
 
-Validated on load: an invalid file is skipped and logged, and `en` is used; `en` itself must be valid. Every bundled layout must keep each key's hit area ≥ 32 × 48 dp at 360 dp, on every page (the build's tests check it): a language that needs more keys per row moves letters to long-press.
+Validated on load: an invalid file is skipped and logged, and `en` is used; `en` itself must be valid. Every bundled layout must keep each key's hit area ≥ 32 × 48 dp at 360 dp, on every page, and the same bottom row on every page (the build's tests check both): a language that needs more keys per row moves letters to long-press.
 
 ## Field pads and variants (007)
 
-The focused field picks what is shown (`field/FieldPolicy`): letters of the active language for text and passwords; for email and URL the same letters with the bottom row's `,` replaced by `@` or `/` (a layout without that comma is shown unchanged); a pad for number, numeric password, datetime and phone fields.
+The focused field picks what is shown (`field/FieldPolicy`): letters of the active language for text and passwords; for email and URL the same letters with the bottom row's `,` replaced by `@` or `/`, which keeps its shortcuts (a layout without that comma is shown unchanged); a pad for number, numeric password, datetime and phone fields.
 
 Pads are language-independent, in `app/src/main/assets/pads/<pad>.json`: `number`, `datetime`, `phone`. Same format as a layout, with `"pad": "<pad>"` instead of `language` and `name`, and the same row count as the letters (no height jump between fields). A 4 × 4 grid: digits in place, a right column for delete, symbols and Enter. On the number pad, `-` shows only in signed fields and `.` only in decimal ones; otherwise their slot is left empty.
 

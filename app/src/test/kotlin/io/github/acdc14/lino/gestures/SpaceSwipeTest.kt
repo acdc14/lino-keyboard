@@ -1,6 +1,8 @@
 package io.github.acdc14.lino.gestures
 
+import android.view.MotionEvent
 import io.github.acdc14.lino.ime.ImeHarness
+import io.github.acdc14.lino.ime.LongPressDelay
 import io.github.acdc14.lino.layout.Key
 import io.github.acdc14.lino.settings.SettingsRepository
 import org.junit.Assert.assertEquals
@@ -63,6 +65,34 @@ class SpaceSwipeTest {
     }
 
     @Test
+    fun `setting changes the swipe, not the row`() {
+        val ime = ImeHarness(cursorGesture = true)
+        val row = ime.view.frame!!.keys.map { it.key.type to it.hit }
+        assertTrue(ime.view.cursorSwipe)
+        ime.setting(SettingsRepository.KEY_CURSOR_GESTURE, "false")
+        assertTrue(ime.view.languageSwipe)
+        assertFalse(ime.view.cursorSwipe)
+        assertEquals(row, ime.view.frame!!.keys.map { it.key.type to it.hit })
+        ime.setting(SettingsRepository.KEY_CURSOR_GESTURE, "true")
+        assertTrue(ime.view.cursorSwipe)
+        assertFalse(ime.view.languageSwipe)
+    }
+
+    @Test
+    fun `swipe longer than the hold opens no picker`() {
+        val ime = ImeHarness(cursorGesture = true)
+        ime.field("hola")
+        ime.drag(Key.Type.SPACE, -ime.steps(1), lift = false)
+        ime.advance(LongPressDelay.LONG.ms * 2)
+        val space = ime.view.frame!!.keys[ime.index(Key.Type.SPACE)].plate
+        ime.touch(MotionEvent.ACTION_MOVE, 0, space.centerX() - ime.steps(2), space.centerY())
+        ime.touch(MotionEvent.ACTION_UP, 0, space.centerX() - ime.steps(2), space.centerY())
+        assertEquals(0, ime.pickerShown)
+        assertEquals(2, ime.input.selStart)
+        assertEquals("hola", ime.text)
+    }
+
+    @Test
     fun `off with touch exploration`() {
         val ime =
             ImeHarness(cursorGesture = true) {
@@ -72,7 +102,6 @@ class SpaceSwipeTest {
         assertFalse(ime.view.cursorSwipe)
         assertFalse(ime.view.deleteSwipe)
         assertFalse(ime.view.languageSwipe)
-        assertTrue(ime.index(Key.Type.LANGUAGE) >= 0)
         ime.field("uno dos")
         ime.drag(Key.Type.SPACE, -ime.steps(2))
         assertEquals("the swipe is a plain press of space", "uno dos ", ime.text)
