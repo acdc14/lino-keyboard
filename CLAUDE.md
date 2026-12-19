@@ -8,7 +8,7 @@ Managed files (the check fails if edited): listed in `.setout/setout.lock`. Usag
 - Product: `docs/product.md` · status and plan: `docs/roadmap.md` · changes: `docs/changes/`
 - Lenses: `.setout/method/lenses/` · formats: `.setout/method/formats/`
 - Stack: Kotlin 2.5, AGP 9.5 (built-in Kotlin), Gradle 9.9 with version catalog and strict dependency locking, JDK 21; Android minSdk 29, compile/target 36. Custom Canvas keyboard view; Jetpack Compose Material 3 (settings, 008); own JSON preferences store (`prefs/PrefsStore`, decisions.md); Room. Versions pinned in `Dockerfile` and `gradle/libs.versions.toml`.
-- License: MIT
+- License: Apache-2.0
 - Merge: auto · method: squash (`process.md`, Merge)
 - Design (UI projects): `docs/design-system.md`
 - Check (pre-commit and CI), from the host: `.setout/run-check.sh` (runs `tools/check.sh` in the container)

@@ -43,8 +43,10 @@
 - AC1 Every new key in en and es; no literals · test: app/src/test/kotlin/io/github/acdc14/lino/i18n/StringsTest.kt "every key exists in every language"
 - AC2 `locales_config` → en, es · test: app/src/test/kotlin/io/github/acdc14/lino/ManifestTest.kt "locales config lists en and es"
 
-- R6 About: app version, MIT license, a short privacy statement (no internet access; nothing typed leaves the device), and open-source notices for every runtime dependency and bundled data (from a notices asset). (008)
+- R6 About: app version, author credit ("acdc14", with `github.com/acdc14` as plain text, not a link), Apache-2.0 license (the row opens the notice and the full text of release/R10), the privacy notice (the row shows the short statement, no internet access and nothing typed leaves the device, and opens the full notice of release/R6), and open-source notices for every runtime dependency and bundled data (from a notices asset). (008, 015)
 - AC1 Every runtime dependency in the lockfile → has an entry in the notices asset · test: app/src/test/kotlin/io/github/acdc14/lino/settings/NoticesTest.kt "every dependency has a notice"
+- AC2 About → shows the author row, the license row opens the notice and the Apache-2.0 text, the privacy row opens the full notice; system back returns to About · test: app/src/androidTest/kotlin/io/github/acdc14/lino/e2e/SettingsAboutTest.kt "about shows author, license and privacy"
+- AC3 About, license and privacy screens at 360 dp, en and es, light and dark, no clipping · manual: captures in `.evidence/015/`
 
 - R7 Accessibility and look: every control labeled, touch targets ≥ 48 dp, palette swatches show selection with a check mark, Android accessibility checks pass; screens at 360 dp in en and es, light and dark, without clipping. (008)
 - AC1 Settings screens under the accessibility test framework checks → no errors · test: app/src/androidTest/kotlin/io/github/acdc14/lino/e2e/SettingsAccessibilityTest.kt "settings pass accessibility checks"

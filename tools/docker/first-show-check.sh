@@ -152,6 +152,12 @@ pixel() {
 
 # Height of the bottom navigation bar inset (3-button navigation on the reference AVD).
 nav_height() {
+  if [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = 29 ]; then
+    # API 29 prints the bar's frame, [left,top][right,bottom], not an inset.
+    adb shell dumpsys window displays | sed -nE 's/.*type=TYPE_SIDE_BAR_1 frame=\[0,([0-9]+)\]\[[0-9]+,([0-9]+)\].*/\1 \2/p' |
+      head -1 | { read -r from to && echo $((to - from)); } || true
+    return
+  fi
   adb shell dumpsys window windows |
     grep -o 'type=navigationBars, source=FRAME[^}]*insetsSize=Insets{left=0, top=0, right=0, bottom=[0-9]*' |
     head -1 | grep -o '[0-9]*$' || true

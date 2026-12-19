@@ -23,6 +23,15 @@ services:
       - .:/app
       - cache:/cache
 
+  # The same on minSdk (API 29), for the release E2E (tools/e2e.sh --benchmark).
+  emulator29:
+    extends: emulator
+    build:
+      context: .
+      target: emulator29
+    environment:
+      E2E_API: "29"
+
   # Brand exports (021): headless Chromium renders brand/src SVGs to the Play Store PNGs.
   playwright:
     image: mcr.microsoft.com/playwright:v1.66.0-noble

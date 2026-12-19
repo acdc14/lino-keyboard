@@ -4,16 +4,19 @@
 - What the user types, including passwords and private messages.
 - Learned words (opt-in): reveal vocabulary, names, habits.
 - Recent emoji and settings (low sensitivity).
+- The release signing key (015): whoever has it can sign an APK that updates Lino; if it is lost, users can't update.
 
 ## Attackers
 - Other apps on the device trying to read keyboard data.
 - Someone with a device backup or a lost phone wanting typed history.
-- A compromised dependency trying to exfiltrate keystrokes.
+- A compromised dependency trying to exfiltrate keystrokes, or to take the signing key during a release build.
+- Someone handing out a modified APK under Lino's name.
 
 ## Trust boundaries
 - The host app's input field: `EditorInfo` (input type, flags, action) is untrusted input.
 - Dictionaries and layout files bundled in the APK (built from third-party word lists).
 - Build-time dependencies (Gradle, Maven).
+- The public repo: issues and pull requests from anyone; only the owner merges and publishes.
 
 ## Controls
 - No `INTERNET` permission: nothing can leave the device, even a compromised dependency.
@@ -24,6 +27,7 @@
 - Learning is Off by default; the prefs migration maps only an explicit `learn_words` "true" to Automatic, so nobody is opted in by an update (026).
 - App data excluded from system and device-transfer backups.
 - Release builds minified (R8), not debuggable, no debug tooling.
+- Signing: keystore and passwords outside the repo, the keystore with an offline backup; `.env` only has the path of the signing file; Gradle runs in a container without the key or its passwords, and a second one only signs and checks, after making sure the build left the repo unchanged (`tools/release.sh`). Limit: Gradle can write to the repo folder, `.git` included, so a build dependency attacking this script on purpose could hide the change; dependencies are locked. Each release publishes the SHA-256 of the APK and of the certificate.
 
 ## Personal data
 

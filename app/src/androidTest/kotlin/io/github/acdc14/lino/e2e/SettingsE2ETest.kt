@@ -51,9 +51,9 @@ class SettingsE2ETest {
         settings.open(settings.launcherIntent())
         settings.tap(settings.string(R.string.SETTINGS_THEME))
         settings.tap(settings.string(R.string.THEME_DARK))
-        settings.tap(settings.string(R.string.SETTINGS_PALETTE))
+        settings.openPage(settings.string(R.string.SETTINGS_PALETTE))
         settings.tap(settings.string(R.string.PALETTE_GRAPHITE))
-        device.pressBack()
+        settings.closePage()
         settings.waitText(settings.string(R.string.PALETTE_GRAPHITE))
         device.pressHome()
 

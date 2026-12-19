@@ -47,6 +47,7 @@ class ScreenFixture(
                     version = "1.0",
                     notices = { Notices(emptyMap(), emptyList()) },
                     licenseText = { "" },
+                    appLicense = { "" },
                     onChange = {
                         state = it
                         settings = it

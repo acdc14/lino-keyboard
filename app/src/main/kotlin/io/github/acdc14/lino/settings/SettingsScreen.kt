@@ -41,6 +41,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import io.github.acdc14.lino.R
@@ -68,7 +70,7 @@ data class PaletteOption(val id: String, val name: String, val light: ThemeColor
 /** What the screens list: available languages and palettes (fakes in tests). */
 data class SettingsCatalog(val languages: List<LanguageOption>, val palettes: List<PaletteOption>)
 
-private enum class Page { MAIN, LANGUAGES, PALETTES, LEARNED, NOTICES }
+private enum class Page { MAIN, LANGUAGES, PALETTES, LEARNED, LICENSE, PRIVACY, NOTICES }
 
 private enum class Choice { THEME, HEIGHT, LONG_PRESS, SOUND, VIBRATION, INTENSITY, LEARNING }
 
@@ -85,6 +87,8 @@ fun SettingsScreen(
     version: String,
     notices: () -> Notices,
     licenseText: (License) -> String,
+    /** Lino's copyright notice and license (release/R10). */
+    appLicense: () -> String,
     onChange: (Settings) -> Unit,
     onEnable: () -> Unit,
     onChoose: () -> Unit,
@@ -130,6 +134,15 @@ fun SettingsScreen(
                     page = Page.MAIN
                 }
             }
+        }
+
+        Page.LICENSE -> {
+            val text = remember { appLicense() }
+            TextPage(stringResource(R.string.ABOUT_LICENSE), listOf(TextSection(null, text)), back = { page = Page.MAIN })
+        }
+
+        Page.PRIVACY -> {
+            TextPage(stringResource(R.string.PRIVACY_NOTICE), privacyNotice(), back = { page = Page.MAIN })
         }
 
         Page.NOTICES -> {
@@ -220,12 +233,19 @@ private fun MainSections(
     SectionHeader(stringResource(R.string.SETTINGS_ABOUT))
     ListItem(headlineContent = { Text(stringResource(R.string.ABOUT_VERSION)) }, supportingContent = { Text(version) })
     ListItem(
-        headlineContent = { Text(stringResource(R.string.ABOUT_LICENSE)) },
-        supportingContent = { Text(stringResource(R.string.ABOUT_LICENSE_VALUE)) }
+        headlineContent = { Text(stringResource(R.string.ABOUT_AUTHOR)) },
+        supportingContent = { Text(stringResource(R.string.ABOUT_AUTHOR_VALUE)) }
     )
-    ListItem(
-        headlineContent = { Text(stringResource(R.string.ABOUT_PRIVACY)) },
-        supportingContent = { Text(stringResource(R.string.ABOUT_PRIVACY_TEXT)) }
+    ValueListItem(
+        title = stringResource(R.string.ABOUT_LICENSE),
+        value = stringResource(R.string.ABOUT_LICENSE_VALUE),
+        onClick = { open(Page.LICENSE) }
+    )
+    ValueListItem(
+        title = stringResource(R.string.ABOUT_PRIVACY),
+        value = stringResource(R.string.ABOUT_PRIVACY_TEXT),
+        onClick = { open(Page.PRIVACY) },
+        modifier = Modifier.testTag(PRIVACY_SUMMARY_TAG)
     )
     ValueListItem(
         title = stringResource(R.string.ABOUT_NOTICES),
@@ -318,6 +338,38 @@ private fun PalettesPage(settings: Settings, catalog: SettingsCatalog, dark: Boo
     }
 }
 
+/** One block of a text page, under an optional heading. */
+private data class TextSection(val title: String?, val text: String)
+
+/** A page of plain text: Lino's license and the privacy notice (settings/R6). */
+@Composable
+private fun TextPage(title: String, sections: List<TextSection>, back: () -> Unit) {
+    PageScaffold(title, onBack = back) { padding ->
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
+            items(sections) { TextBlock(it) }
+        }
+    }
+}
+
+@Composable
+private fun TextBlock(section: TextSection) {
+    Column(Modifier.padding(Spacing.L.dp)) {
+        section.title?.let { Text(it, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() }) }
+        Text(section.text, style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
+/** The privacy notice (release/R6); `PRIVACY.md` carries the same text. */
+@Composable
+private fun privacyNotice(): List<TextSection> = listOf(
+    TextSection(null, stringResource(R.string.PRIVACY_SUMMARY)),
+    TextSection(stringResource(R.string.PRIVACY_TYPED_TITLE), stringResource(R.string.PRIVACY_TYPED)),
+    TextSection(stringResource(R.string.PRIVACY_STORED_TITLE), stringResource(R.string.PRIVACY_STORED)),
+    TextSection(stringResource(R.string.PRIVACY_DELETE_TITLE), stringResource(R.string.PRIVACY_DELETE)),
+    TextSection(stringResource(R.string.PRIVACY_RIGHTS_TITLE), stringResource(R.string.PRIVACY_RIGHTS)),
+    TextSection(stringResource(R.string.PRIVACY_CONTACT_TITLE), stringResource(R.string.PRIVACY_CONTACT))
+)
+
 @Composable
 private fun NoticesPage(notices: () -> Notices, licenseText: (License) -> String, back: () -> Unit) {
     val loaded = remember { notices() }
@@ -330,10 +382,7 @@ private fun NoticesPage(notices: () -> Notices, licenseText: (License) -> String
                 )
             }
             items(loaded.licenses.values.toList(), key = { it.id }) { license ->
-                Column(Modifier.padding(Spacing.L.dp)) {
-                    Text(license.name, style = MaterialTheme.typography.titleMedium)
-                    Text(licenseText(license), style = MaterialTheme.typography.bodySmall)
-                }
+                TextBlock(TextSection(license.name, licenseText(license)))
             }
         }
     }
@@ -501,3 +550,4 @@ internal const val LANGUAGES_SUMMARY_TAG = "settings_languages_summary"
 internal const val PALETTE_SUMMARY_TAG = "settings_palette_summary"
 internal const val PALETTES_TAG = "settings_palettes"
 internal const val LEARNED_SUMMARY_TAG = "settings_learned_summary"
+internal const val PRIVACY_SUMMARY_TAG = "settings_privacy_summary"

@@ -1,6 +1,7 @@
 # Toolchain for Lino Keyboard. Every download is pinned and verified with SHA-256.
 # Target `app`: JDK, Android SDK (build pieces), ktlint, gitleaks. Target `emulator`: adds the emulator and the
 # reference system image (AOSP `default`: no Google services needed, and it fits the CI runner's disk).
+# Target `emulator29`: adds the minSdk system image, for the release E2E only (tools/e2e.sh --benchmark).
 FROM eclipse-temurin:21-jdk-noble@sha256:43151467884a80872f6b3683c08969a8d07188ce3d0c357da52bb7e931c350c1 AS app
 
 ARG GITLEAKS_VERSION=8.30.1
@@ -54,3 +55,12 @@ RUN apt-get update \
  && fetch "$R/sys-img/android/$SYSTEM_IMAGE_ZIP" "$SYSTEM_IMAGE_SHA256" && unzip -q /tmp/dl -d "$ANDROID_HOME/system-images/android-36/default" \
  && rm -f /tmp/dl
 ENV PATH=$PATH:$ANDROID_HOME/emulator
+
+FROM emulator AS emulator29
+ARG SYSTEM_IMAGE_29_ZIP=x86_64-29_r08-linux.zip
+ARG SYSTEM_IMAGE_29_SHA256=b5c3fda1f4b4931c30518d342e4ad5f7464945e0cdced3538d4ff2e12f7bf201
+RUN mkdir -p "$ANDROID_HOME/system-images/android-29/default" \
+ && fetch "https://dl.google.com/android/repository/sys-img/android/$SYSTEM_IMAGE_29_ZIP" "$SYSTEM_IMAGE_29_SHA256" \
+ && unzip -q /tmp/dl -d "$ANDROID_HOME/system-images/android-29/default" \
+ && chmod -R a+rX "$ANDROID_HOME/system-images/android-29" \
+ && rm -f /tmp/dl

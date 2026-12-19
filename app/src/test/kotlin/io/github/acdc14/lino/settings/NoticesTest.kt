@@ -51,6 +51,19 @@ class NoticesTest {
         assertEquals("Apache-2.0", icons.license)
     }
 
+    @Test
+    fun `app license matches LICENSE`() {
+        val license = File("../LICENSE").readText()
+        assertTrue("Apache License" in license && "Version 2.0, January 2004" in license)
+        // The asset is unwrapped for the phone: same words, other line breaks.
+        assertEquals(words(license), words(File(assets, "licenses/Apache-2.0.txt").readText()))
+        val notice = File("../NOTICE").readText()
+        assertTrue("Copyright 2026 acdc14" in notice)
+        assertEquals(notice, File(assets, "licenses/NOTICE.txt").readText())
+    }
+
+    private fun words(text: String) = text.split(Regex("\\s+")).filter { it.isNotEmpty() }
+
     private companion object {
         const val RUNTIME = "releaseRuntimeClasspath"
     }

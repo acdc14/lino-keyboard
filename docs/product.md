@@ -35,17 +35,17 @@ No auth · single user, not multi-tenant · data only on the device, excluded fr
 Kotlin, custom Canvas keyboard view, Jetpack Compose Material 3 for settings, a small JSON preferences store of our own, Room, Gradle (version catalog + dependency locking), JDK + Android SDK + emulator pinned in Docker, Android Lint + ktlint, JUnit + Robolectric, UiAutomator. Exact versions pinned in 001. (Options and why in `decisions.md`.)
 
 ## Distribution
-Google Play (one-time 25 USD developer account) + signed APK in GitHub Releases. No server.
+Signed APK in GitHub Releases, public repo. Betas `v0.N.M` (`v0.N.0` adds features, `v0.N.M` only fixes) until the v1.0 release criteria are met. Google Play later (idea `play-open-beta`). No server.
 
 ## Quality
 - Critical flows (E2E on the emulator): type and switch language; layouts per field type (number layout; password: no suggestions, no learning); emoji search, insert and recents; settings and themes persist after restarting the keyboard.
-- Performance: key feedback in the same frame (60 fps, no dropped frames while typing fast); keyboard shown < 150 ms with the host app loaded; emoji panel open < 150 ms and smooth scroll; IME cold start < 2 s; dictionary lookup p95 < 10 ms; APK < 10 MB. Measured once before the first release (016) on the owner's physical phone with a release-like (R8) build; the emulator is for functional tests and E2E only.
+- Performance: key feedback in the same frame (60 fps, no dropped frames while typing fast); keyboard shown < 150 ms with the host app loaded; emoji panel open < 150 ms and smooth scroll; IME cold start < 2 s; dictionary lookup p95 < 10 ms; APK < 10 MB. Measured once before v1.0 (016) on the owner's physical phone with a release-like (R8) build; the emulator is for functional tests and E2E only.
 - Accessibility: common (exception, `decisions.md`). Keys: width ≥ 32 dp, height ≥ 48 dp (44 dp at the low height setting), press popup (exception).
 
 ## Ops and license
-- Environments: local (debug build on the emulator) + production (Google Play internal testing → production, signed APK in GitHub Releases). No staging.
-- Monitoring: no in-app reporting (zero telemetry, no `INTERNET`). Crashes via Android vitals in Play Console (sent by the OS only if the user allows it), local logs without personal data, GitHub Issues.
-- License: MIT (repo private until the owner makes it public).
+- Environments: local (debug build on the emulator) + production (signed APK in GitHub Releases, published by `tools/release.sh`). No staging.
+- Monitoring: no in-app reporting (zero telemetry, no `INTERNET`). GitHub Issues and local logs without personal data; each release attaches its R8 mapping to read stack traces.
+- License: Apache-2.0 (`LICENSE`, `NOTICE`), repo public from v0.1.0.
 
 ## Open
 - None.

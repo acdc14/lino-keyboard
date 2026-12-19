@@ -11,12 +11,16 @@ class StringsTest {
     private val res = File("src/main/res")
     private val sources = File("src/main/kotlin")
 
-    private fun keys(dir: File): Set<String> {
+    private fun keys(dir: File): Set<String> = strings(dir).keys
+
+    private fun strings(dir: File): Map<String, String> {
         val file = File(dir, "strings.xml")
-        if (!file.exists()) return emptySet()
+        if (!file.exists()) return emptyMap()
         val doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file)
         val nodes = doc.getElementsByTagName("string")
-        return (0 until nodes.length).map { nodes.item(it).attributes.getNamedItem("name").nodeValue }.toSet()
+        return (0 until nodes.length).associate {
+            nodes.item(it).attributes.getNamedItem("name").nodeValue to nodes.item(it).textContent
+        }
     }
 
     @Test
@@ -42,7 +46,33 @@ class StringsTest {
         assertTrue(offenders.joinToString("\n"), offenders.isEmpty())
     }
 
+    @Test
+    fun `app name only in resources`() {
+        val name = strings(File(res, "values")).getValue("APP_NAME")
+        val offenders =
+            File("src/main").walkTopDown()
+                // NOTICE.txt credits the product by name (release/R10).
+                .filter { it.isFile && it.extension in TEXT_FILES && it.name !in setOf("strings.xml", "NOTICE.txt") }
+                .filter { name in it.readText() }
+                .map { it.path }
+                .toList()
+        assertTrue(offenders.joinToString("\n"), offenders.isEmpty())
+    }
+
+    @Test
+    fun `PRIVACY md matches the privacy notice in the app`() {
+        val published = File("../PRIVACY.md").readText()
+        for (dir in listOf("values") + SUPPORTED.map { "values-$it" }) {
+            val notice = strings(File(res, dir)).filterKeys { it.startsWith("PRIVACY_") }
+            assertTrue("no privacy notice in $dir", notice.isNotEmpty())
+            notice.filterKeys { it != "PRIVACY_NOTICE" }.forEach { (key, text) ->
+                assertTrue("$dir $key not in PRIVACY.md", text.replace("\\n", "\n") in published)
+            }
+        }
+    }
+
     private companion object {
+        val TEXT_FILES = setOf("kt", "xml", "json", "txt")
         val SUPPORTED = listOf("es")
         val KEY = Regex("^[A-Z][A-Z0-9]*_[A-Z0-9_]+$")
         val LITERAL = Regex("\"(?:[^\"\\\\\\n]|\\\\.)*\"")

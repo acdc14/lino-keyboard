@@ -2,12 +2,16 @@ package io.github.acdc14.lino.e2e
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.Rect
+import android.os.SystemClock
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import io.github.acdc14.lino.R
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 
 /** Drives the settings screen by its visible texts (settings/R1). */
 class SettingsDriver(private val device: UiDevice, private val context: Context) {
@@ -35,7 +39,7 @@ class SettingsDriver(private val device: UiDevice, private val context: Context)
         val third = device.displayHeight / 4
         for (down in listOf(true, false)) {
             repeat(MAX_SCROLLS) {
-                device.findObject(selector)?.let {
+                settled(selector)?.let {
                     it.click()
                     return
                 }
@@ -44,10 +48,50 @@ class SettingsDriver(private val device: UiDevice, private val context: Context)
                 device.waitForIdle()
             }
         }
-        waitText(text).click()
+        assertNotNull("\"$text\" not shown", settled(selector)?.also { it.click() })
+    }
+
+    /** Taps the row [title] and waits for its page, the only place with a back arrow. */
+    fun openPage(title: String) {
+        tap(title)
+        assertTrue("\"$title\" didn't open its page", device.wait(Until.hasObject(backArrow()), KeyboardDriver.TIMEOUT_MS))
+    }
+
+    /** System back from a page to the main screen. */
+    fun closePage() {
+        device.pressBack()
+        assertTrue("the page didn't close", device.wait(Until.gone(backArrow()), KeyboardDriver.TIMEOUT_MS))
+    }
+
+    private fun backArrow() = By.pkg(KeyboardDriver.PACKAGE).desc(string(R.string.ACTION_BACK))
+
+    /**
+     * The object once it has stopped moving, or null if not on screen: a tap on a list still scrolling
+     * lands on another row. Compose reports positions to accessibility with a delay, so the bounds must
+     * hold for [STABLE_MS], not just between two reads.
+     */
+    private fun settled(selector: BySelector): UiObject2? {
+        val end = SystemClock.uptimeMillis() + KeyboardDriver.TIMEOUT_MS
+        var last: Rect? = null
+        var since = 0L
+        while (SystemClock.uptimeMillis() < end) {
+            val found = device.findObject(selector) ?: return null
+            val bounds = runCatching { found.visibleBounds }.getOrNull()
+            val now = SystemClock.uptimeMillis()
+            if (bounds == null || bounds != last) {
+                last = bounds
+                since = now
+            } else if (now - since >= STABLE_MS) {
+                return found
+            }
+            SystemClock.sleep(POLL_MS)
+        }
+        return null
     }
 
     private companion object {
+        const val POLL_MS = 50L
+        const val STABLE_MS = 500L
         const val MAX_SCROLLS = 8
         const val SWIPE_STEPS = 20
     }

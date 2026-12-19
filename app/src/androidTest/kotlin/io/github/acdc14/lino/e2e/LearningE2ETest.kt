@@ -114,7 +114,7 @@ class LearningE2ETest {
         device.pressBack()
 
         settings.open(settings.launcherIntent())
-        settings.tap(settings.string(R.string.SETTINGS_LEARNED_WORDS))
+        settings.openPage(settings.string(R.string.SETTINGS_LEARNED_WORDS))
         settings.waitText(WORD)
     }
 

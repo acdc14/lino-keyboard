@@ -1,7 +1,22 @@
+import com.android.build.api.variant.HostTestBuilder
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
+}
+
+// version.properties is the only source of the version; the code is derived, so every release has a higher one (release/R4).
+val appVersion: String =
+    Properties().apply { rootProject.file("version.properties").inputStream().use(::load) }.getProperty("version").orEmpty()
+fun versionCodeOf(version: String): Int {
+    val parts =
+        requireNotNull(Regex("""(0|[1-9]\d*)\.(0|[1-9]\d?)\.(0|[1-9]\d?)""").matchEntire(version)) {
+            "version.properties: \"$version\" is not MAJOR.MINOR.PATCH (MINOR and PATCH at most 99)"
+        }
+    val (major, minor, patch) = parts.destructured
+    return major.toInt() * 10_000 + minor.toInt() * 100 + patch.toInt()
 }
 
 android {
@@ -13,9 +28,36 @@ android {
         applicationId = "io.github.acdc14.lino"
         minSdk = 29
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = versionCodeOf(appVersion)
+        versionName = appVersion
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+        }
+        // What ships plus the E2E host screen, signed with the debug key; never distributed (release/R2).
+        create("benchmark") {
+            initWith(getByName("release"))
+            matchingFallbacks += "release"
+            signingConfig = signingConfigs.getByName("debug")
+            proguardFiles("proguard-benchmark.pro")
+            testProguardFiles("proguard-benchmark-test.pro")
+        }
+    }
+    // The build type the E2E runs on: debug, or benchmark with -Plino.testBuildType=benchmark (tools/e2e.sh).
+    testBuildType = providers.gradleProperty("lino.testBuildType").getOrElse("debug")
+
+    sourceSets {
+        listOf("debug", "benchmark").forEach {
+            getByName(it) {
+                kotlin.directories += "src/testHost/kotlin"
+                res.directories += "src/testHost/res"
+            }
+        }
     }
 
     buildFeatures {
@@ -44,9 +86,20 @@ android {
                 it.maxParallelForks = (Runtime.getRuntime().availableProcessors() / 2).coerceAtLeast(1)
                 it.systemProperty("robolectric.offline", "true")
                 it.systemProperty("robolectric.dependency.dir", robolectricJars.get().asFile.absolutePath)
+                // VersionTest checks the build's own derivation.
+                listOf(appVersion, "0.1.0", "0.2.3", "1.0.0").forEach { v ->
+                    it.systemProperty("lino.versionCode.$v", versionCodeOf(v))
+                }
                 it.dependsOn(copyRobolectricJars)
             }
         }
+    }
+}
+
+// benchmark is release plus the test host: its unit tests would only repeat release's.
+androidComponents {
+    beforeVariants(selector().withBuildType("benchmark")) {
+        it.hostTests[HostTestBuilder.UNIT_TEST_TYPE]?.enable = false
     }
 }
 

@@ -1,12 +1,13 @@
 # 016 Performance pass · perf · M
 
 Goal: Measure every product.md performance target once, on the owner's physical phone with a release-like (R8) build of the finished keyboard, and fix or file whatever misses.
-Depends on: all requirements of typing, editing, languages, field-layouts, settings, emoji, suggestions, autocorrect, learning, gestures (003–014); project/R4 (test host)
+Depends on: all requirements of typing, editing, languages, field-layouts, settings, emoji, suggestions, autocorrect, learning, gestures (003–014); project/R4 (test host); release/R2 (015: `benchmark` build type)
 Out of scope: performance numbers on any emulator (the Docker emulator is for functional tests and E2E, `decisions.md` 2026-12-10); automated performance regression checks in CI; more than one phone; release signing, Play and GitHub release (015); fixes larger than S (filed as their own change, R5).
 Verify: local (needs: the owner's physical phone)
+Amended: 2026-12-16, owner decision (v0.1.0 ships before 016, option b): depends on 015 and extends its `benchmark` build type (R1); filed misses block v1.0, not 015 (R5).
 
 ## Requirements
-ADDED perf/R1 Benchmark build: a `benchmark` build type initialized from `release` with the same R8 and resource-shrinking rules (so 015 ships what was measured), not debuggable, `profileable` by the shell, signed with the debug key, never distributed. It also contains the test host activity (project/R4) and the stats collector (R2); `release` contains neither and is not profileable.
+ADDED perf/R1 Benchmark build: 015's `benchmark` build type (release/R2: same R8 and resource-shrinking rules as `release`, not debuggable, debug-signed, test host, never distributed) is made `profileable` by the shell and gets the stats collector (R2); `release` has neither and is not profileable.
 - AC1 Benchmark APK → minified, not debuggable, profileable, test host present · test: tools/perf.sh "benchmark build checks"
 - AC2 Release APK → no stats collector classes, no test host, not profileable · test: tools/perf.sh "release build has no perf tooling"
 
@@ -27,14 +28,14 @@ ADDED perf/R4 Targets (product.md Quality), measured with `tools/perf.sh` on the
 - AC6 Dictionary lookup during AC1 → p95 < 10 ms · manual: perf.sh output in Result
 - AC7 APK size → < 10 MB (benchmark APK; 015's `tools/release.sh` re-checks the shipped one) · test: tools/perf.sh "apk size budget"
 
-ADDED perf/R5 Misses: every target in R4 ends as PASS, FIXED (fixed in this change and re-measured), FILED NNN (a new change in the roadmap that 015 waits on) or ACCEPTED (the owner accepts the miss; row in `decisions.md`). Only S-sized fixes are done here.
+ADDED perf/R5 Misses: every target in R4 ends as PASS, FIXED (fixed in this change and re-measured), FILED NNN (a new change in the roadmap that v1.0.0 waits on) or ACCEPTED (the owner accepts the miss; row in `decisions.md`). Only S-sized fixes are done here.
 - AC1 Result has one line per R4 target with its number and outcome · manual: Result table
 
 ## Lenses
 security ✗ no new data, permission or network; the stats hold no text (R2 AC2) and the benchmark build is never distributed · ui ✗ · data ✗ · performance ✓ the project's measurement pass · ops ✗ build type for measurement only, no deploy · testing ✓
 
 ## Assumptions
-- performance: critical flow → every product.md target measured here, once, before 015 (owner, 2026-12-10).
+- performance: critical flow → every product.md target measured here, once, after v0.1.0 (015) and before v1.0 (owner, 2026-12-16, replacing "before 015" of 2026-12-10).
 - performance: data volume → dictionaries at reference size (product.md); learned words → 1000 learned words generated with fake data, loaded before the run.
 - performance: long lists → the emoji grid draws only visible rows (009 emoji/R2, R6); no other long list in the typing path.
 - performance: heavy work → off the main thread, by design in each feature (typing/R12, emoji/R6, suggestions/R6, learning/R4); this pass shows whether it holds on a real phone.
@@ -48,7 +49,7 @@ security ✗ no new data, permission or network; the stats hold no text (R2 AC2)
 - Reference phone: the owner's phone (owner, 2026-12-10); wireless debugging available; recorded in `decisions.md` as the performance reference device.
 
 ## Plan
-1. `benchmark` build type and shared test-host source set; R8 rules checked on the benchmark build.
+1. Extend 015's `benchmark` build type: profileable, stats collector source set.
 2. Stats collector in the benchmark source set; no-op in main.
 3. `tools/perf.sh`: build checks, device checks, scenarios, table, restore on exit.
 4. Run on the phone; fix S misses, file the rest; record numbers in Result.
@@ -56,4 +57,4 @@ security ✗ no new data, permission or network; the stats hold no text (R2 AC2)
 - Risks: R8 can break reflection-based code (Room, DataStore) only visible in this build; janky-frame counts on a phone include system noise, so each frame scenario runs 3 times and Result reports all three.
 
 ## Result
-Pending.
+- Owner decision: ship v0.1.0 (015) before 016 (option b); 016 depends on 015 and reuses its `benchmark` build type · session 2026-12-16

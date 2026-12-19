@@ -63,7 +63,8 @@ class SettingsActivity : ComponentActivity() {
                     dark = theme.isDark,
                     version = BuildConfig.VERSION_NAME,
                     notices = ::notices,
-                    licenseText = { license -> assets.open(license.textAsset).bufferedReader().use { it.readText() } },
+                    licenseText = { license -> text(license.textAsset) },
+                    appLicense = { text(APP_NOTICE) + "\n" + text(APP_LICENSE) },
                     onChange = ::update,
                     onEnable = { startActivity(Intent(SystemSettings.ACTION_INPUT_METHOD_SETTINGS)) },
                     onChoose = { getSystemService(InputMethodManager::class.java)?.showInputMethodPicker() },
@@ -90,10 +91,16 @@ class SettingsActivity : ComponentActivity() {
         settings = repository.load()
     }
 
-    private fun notices(): Notices = Notices.parse(assets.open(Notices.ASSET).bufferedReader().use { it.readText() })
+    private fun notices(): Notices = Notices.parse(text(Notices.ASSET))
+
+    private fun text(asset: String): String = assets.open(asset).bufferedReader().use { it.readText() }
 
     private companion object {
         /** Overwrite mode: an existing file the user picked is replaced, not appended to. */
         const val TRUNCATE = "wt"
+
+        /** Lino's credit, the same as the repo's NOTICE, and the text of its license (release/R10). */
+        const val APP_NOTICE = "licenses/NOTICE.txt"
+        const val APP_LICENSE = "licenses/Apache-2.0.txt"
     }
 }

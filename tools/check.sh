@@ -19,5 +19,8 @@ echo "$GRADLE_WRAPPER_JAR_SHA256  gradle/wrapper/gradle-wrapper.jar" | sha256sum
 echo "== ktlint"
 ktlint --relative "**/*.kt" "**/*.kts" "!**/build/**"
 
+echo "== release script tests"
+tools/test/release-test.sh
+
 echo "== lint and unit tests"
 ./gradlew --no-daemon --console=plain lint testDebugUnitTest testReleaseUnitTest
