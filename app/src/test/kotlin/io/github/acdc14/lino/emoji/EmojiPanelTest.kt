@@ -4,12 +4,15 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Rect
 import android.graphics.RectF
+import android.inputmethodservice.InputMethodService
 import android.text.InputType
+import android.view.KeyEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import io.github.acdc14.lino.ime.ImeFrame
 import io.github.acdc14.lino.ime.ImeHarness
 import io.github.acdc14.lino.layout.Key
+import io.github.acdc14.lino.layout.Layer
 import io.github.acdc14.lino.suggest.SuggestFixtures
 import io.github.acdc14.lino.suggest.SuggestionStripView
 import io.github.acdc14.lino.theme.PaintSet
@@ -28,6 +31,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.util.ReflectionHelpers
 
 @RunWith(RobolectricTestRunner::class)
 class EmojiPanelTest {
@@ -62,10 +66,33 @@ class EmojiPanelTest {
     }
 
     @Test
+    fun `panel opened from symbols returns to letters`() {
+        val leave: List<(ImeHarness) -> Unit> =
+            listOf(
+                { it.tapPanel(EmojiPanelView.Kind.LETTERS) },
+                { it.service.onKeyDown(KeyEvent.KEYCODE_BACK, KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BACK)) }
+            )
+        for (back in leave) {
+            val ime = ImeHarness()
+            // Back only counts while the keyboard is on screen.
+            ReflectionHelpers.setField(InputMethodService::class.java, ime.service, "mDecorViewVisible", true)
+            ime.tapLabel("?123")
+            ime.openEmoji()
+            assertEquals(ImeFrame.Mode.PANEL, ime.frame.mode)
+            back(ime)
+            assertEquals(ImeFrame.Mode.LETTERS, ime.frame.mode)
+            assertEquals(Layer.LETTERS, ime.view.layer)
+        }
+    }
+
+    @Test
     fun `no emoji key in password fields`() {
         val password = EditorInfo().apply { inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD }
         val ime = ImeHarness(password)
-        assertEquals(-1, ime.index(Key.Type.EMOJI))
+        for (layer in Layer.entries) {
+            ime.view.layer = layer
+            assertEquals("$layer", -1, ime.index(Key.Type.EMOJI))
+        }
         ime.setting("number_row", "false", ImeHarness.textField())
         assertTrue(ime.index(Key.Type.EMOJI) >= 0)
     }

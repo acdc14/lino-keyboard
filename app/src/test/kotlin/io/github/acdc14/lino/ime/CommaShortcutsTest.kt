@@ -4,8 +4,11 @@ import android.content.Intent
 import android.text.InputType
 import android.view.MotionEvent
 import android.view.inputmethod.EditorInfo
+import io.github.acdc14.lino.layout.Key
 import io.github.acdc14.lino.layout.Layer
 import io.github.acdc14.lino.settings.SettingsActivity
+import io.github.acdc14.lino.settings.SettingsRepository
+import io.github.acdc14.lino.suggest.SuggestFixtures
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -15,7 +18,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 
-/** editing/R6: the letters comma's long-press offers shortcuts, never characters. */
+/** editing/R6: the long-press of the bottom row's comma, or of the key in its place, offers shortcuts, never characters. */
 @RunWith(RobolectricTestRunner::class)
 class CommaShortcutsTest {
     private val delay = LongPressDelay.NORMAL.ms
@@ -32,40 +35,39 @@ class CommaShortcutsTest {
     private fun started(ime: ImeHarness): Intent? = shadowOf(ime.service).nextStartedActivity
 
     @Test
+    fun `switch language comes first`() {
+        for (cursor in listOf(true, false)) {
+            val ime = ImeHarness(cursorGesture = cursor)
+            ime.input.set("hola")
+            val before = ime.view.keyboardLayout!!.language
+            val (x, y) = holdComma(ime)
+            assertEquals(listOf("Switch language", "Lino Keyboard settings"), ime.view.longPress.items)
+            lift(ime, x, y)
+            assertTrue("cursor=$cursor", ime.view.keyboardLayout!!.language != before)
+            assertEquals("hola", ime.text)
+            assertNull(started(ime))
+        }
+    }
+
+    @Test
     fun `settings shortcut opens settings`() {
-        // Cursor gesture on: the globe shows, so only settings is offered.
         val ime = ImeHarness(cursorGesture = true)
         ime.input.set("hola")
-        val (x, y) = holdComma(ime)
-        assertEquals(listOf("Lino Keyboard settings"), ime.view.longPress.items)
-        lift(ime, x, y)
+        val before = ime.view.keyboardLayout!!.language
+        ime.chooseHeld(",", 1)
         val intent = started(ime)
         assertEquals(SettingsActivity::class.java.name, intent?.component?.className)
         assertEquals(ime.service.packageName, intent?.component?.packageName)
         assertTrue(intent!!.flags and Intent.FLAG_ACTIVITY_NEW_TASK != 0)
         assertNull("nothing from the field in the intent", intent.extras)
         assertEquals("hola", ime.text)
+        assertEquals(before, ime.view.keyboardLayout!!.language)
     }
 
     @Test
-    fun `language shortcut only when globe hidden`() {
-        // Language swipe on (both languages, cursor gesture off): the globe is hidden.
-        val ime = ImeHarness()
-        assertFalse(ime.view.globeVisible)
-        val before = ime.view.keyboardLayout!!.language
-        holdComma(ime)
-        assertEquals(listOf("Lino Keyboard settings", "Switch language"), ime.view.longPress.items)
-        val cell = ime.view.longPress.cell(1)
-        ime.touch(MotionEvent.ACTION_MOVE, 0, cell.centerX(), cell.centerY())
-        lift(ime, cell.centerX(), cell.centerY())
-        assertTrue(ime.view.keyboardLayout!!.language != before)
-        assertNull(started(ime))
-        assertEquals("", ime.text)
-
-        // One language: no language item.
+    fun `single language has no switch item`() {
         val single = ImeHarness(languages = listOf("en"))
-        holdComma(single)
-        assertEquals(listOf("Lino Keyboard settings"), single.view.longPress.items)
+        assertEquals(listOf("Lino Keyboard settings"), single.chooseHeld(","))
     }
 
     @Test
@@ -87,37 +89,64 @@ class CommaShortcutsTest {
         val password = EditorInfo().apply { inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD }
         val ime = ImeHarness(info = password, cursorGesture = true)
         holdComma(ime)
-        assertEquals(listOf("Lino Keyboard settings"), ime.view.longPress.items)
+        assertEquals(listOf("Switch language", "Lino Keyboard settings"), ime.view.longPress.items)
 
-        var locked = true
-        val lockedIme = ImeHarness(cursorGesture = true) { keyguardLocked = { locked } }
-        val (x, y) = holdComma(lockedIme)
-        assertFalse("no item left: no popup", lockedIme.view.longPress.isOpen)
-        lift(lockedIme, x, y)
-        assertNull(started(lockedIme))
-        assertEquals("the hold types a comma like a tap", ",", lockedIme.text)
+        val locked = ImeHarness { keyguardLocked = { true } }
+        holdComma(locked)
+        assertEquals(listOf("Switch language"), locked.view.longPress.items)
 
-        // Language swipe on while locked: the language item stays.
-        val swipe = ImeHarness { keyguardLocked = { locked } }
-        holdComma(swipe)
-        assertEquals(listOf("Switch language"), swipe.view.longPress.items)
-        locked = false
+        val single = ImeHarness(languages = listOf("en")) { keyguardLocked = { true } }
+        val (x, y) = holdComma(single)
+        assertFalse("no item left: no popup", single.view.longPress.isOpen)
+        lift(single, x, y)
+        assertNull(started(single))
+        assertEquals("the hold types a comma like a tap", ",", single.text)
     }
 
     @Test
-    fun `shortcuts only on the letters comma`() {
-        val ime = ImeHarness()
-        ime.view.layer = Layer.SYMBOLS
-        ImeHarness.layOut(ime.frame)
-        holdComma(ime)
-        assertFalse(ime.view.longPress.isOpen)
-
-        for (variation in listOf(InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS, InputType.TYPE_TEXT_VARIATION_URI)) {
-            val field = ImeHarness(info = EditorInfo().apply { inputType = InputType.TYPE_CLASS_TEXT or variation })
-            // The letters page has no other "@" or "/" key.
-            val replaced = field.view.frame!!.keys.first { it.key.output == "@" || it.key.output == "/" }
-            assertTrue(replaced.key.shortcuts.isEmpty())
-            assertTrue(replaced.key.longPress.isEmpty())
+    fun `same menu on every page and field`() {
+        val items = listOf("Switch language", "Lino Keyboard settings")
+        for (layer in listOf(Layer.SYMBOLS, Layer.SYMBOLS_2)) {
+            val ime = ImeHarness()
+            ime.view.layer = layer
+            ImeHarness.layOut(ime.frame)
+            val before = ime.view.keyboardLayout!!.language
+            assertEquals("$layer", items, ime.chooseHeld(","))
+            assertTrue("$layer", ime.view.keyboardLayout!!.language != before)
+            assertEquals("the page stays", layer, ime.view.layer)
+            assertEquals("", ime.text)
+            ime.tap(",")
+            assertEquals(",", ime.text)
         }
+        for ((variation, key) in listOf(
+            InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS to "@",
+            InputType.TYPE_TEXT_VARIATION_URI to "/"
+        )) {
+            val ime = ImeHarness(info = EditorInfo().apply { inputType = InputType.TYPE_CLASS_TEXT or variation })
+            val before = ime.view.keyboardLayout!!.language
+            assertEquals(key, items, ime.chooseHeld(key))
+            assertTrue(key, ime.view.keyboardLayout!!.language != before)
+            assertEquals("", ime.text)
+            ime.tap(key)
+            assertEquals(key, ime.text)
+        }
+    }
+
+    @Test
+    fun `switching from the menu ends the pending undo`() {
+        val ime =
+            SuggestFixtures.harness(language = "en") {
+                prefs.putString(LinoInputMethodService.KEY_ENABLED, "en,es")
+                prefs.putString(SettingsRepository.KEY_AUTOCORRECT, "true")
+            }
+        ime.type("teh")
+        ime.idle()
+        ime.tap(Key.Type.SPACE)
+        assertEquals("the ", ime.text)
+        val items = ime.chooseHeld(",", 0)
+        assertTrue("$items", "Switch language" in items)
+        assertEquals("es", ime.view.keyboardLayout!!.language)
+        ime.tap(Key.Type.DELETE)
+        assertEquals("one character, the correction stays", "the", ime.text)
     }
 }

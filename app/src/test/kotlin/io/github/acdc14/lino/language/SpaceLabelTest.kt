@@ -37,15 +37,14 @@ class SpaceLabelTest {
 
     @Test
     fun `long language name fits space bar`() {
-        // A bottom row with an emoji key (a stand-in until 009) and the globe, at 360 dp.
+        // The bundled bottom row, the same on every page, at 360 dp.
         val json =
             """
             {"language": "xx", "name": "N", "shortName": "S", "rows": [[
               {"type": "layer", "to": "letters", "label": "ABC", "width": 1.5},
               {"type": "character", "output": ","},
-              {"type": "character", "output": "☺"},
-              {"type": "language"},
-              {"type": "space", "width": 3},
+              {"type": "emoji"},
+              {"type": "space", "width": 4},
               {"type": "character", "output": "."},
               {"type": "enter", "width": 1.5}
             ]]}
@@ -54,7 +53,7 @@ class SpaceLabelTest {
         val density = RuntimeEnvironment.getApplication().resources.displayMetrics.density
         val frame = KeyboardGeometry.place(layout, 360 * density, density, RowPitch.NORMAL)
         val space = frame.keys.first { it.key.type == Key.Type.SPACE }
-        val globe = frame.keys.first { it.key.type == Key.Type.LANGUAGE }
+        val emoji = frame.keys.first { it.key.type == Key.Type.EMOJI }
         val paint = PaintSet(ThemeFixtures.theme(Palette.LINO_ID, dark = false), density, 1f).keyHint
         val max = space.plate.width() - Spacing.XS * density * 2
         val long = "Português (Brasil), variante de exemplo muito longa"
@@ -64,7 +63,7 @@ class SpaceLabelTest {
             // The short form, whole or cut: never the long name.
             assertTrue(label, label == short || (label.endsWith("…") && (short ?: long).startsWith(label.dropLast(1))))
             val half = paint.measureText(label) / 2
-            assertTrue(space.plate.centerX() - half >= space.plate.left && space.plate.centerX() - half >= globe.plate.right)
+            assertTrue(space.plate.centerX() - half >= space.plate.left && space.plate.centerX() - half >= emoji.plate.right)
         }
     }
 

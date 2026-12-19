@@ -51,6 +51,7 @@ class LayoutRepositoryTest {
         val cases =
             mapOf(
                 "unknown key type" to es.replaceFirst("\"character\"", "\"teleport\""),
+                "language key" to es.replaceFirst("{\"type\": \"emoji\"}", "{\"type\": \"language\"}"),
                 "empty row" to """{"language":"es","name":"LANGUAGE_NAME_ES","rows":[[]]}""",
                 "no rows" to """{"language":"es","name":"LANGUAGE_NAME_ES","rows":[]}""",
                 "zero width" to es.replaceFirst("\"width\": 1.5", "\"width\": 0"),
@@ -60,7 +61,7 @@ class LayoutRepositoryTest {
                 "unknown layer" to es.replaceFirst("\"to\": \"symbols\"", "\"to\": \"emoji\""),
                 "layer row count" to es.replaceFirst("\"symbols\": [\n      [", "\"symbols\": [\n      [{\"type\": \"space\"}],\n      ["),
                 "language mismatch" to en,
-                "unknown shortcut" to es.replace("\"shortcuts\": [\"settings\", \"language\"]", "\"shortcuts\": [\"clipboard\"]"),
+                "unknown shortcut" to es.replace("\"shortcuts\": [\"language\", \"settings\"]", "\"shortcuts\": [\"clipboard\"]"),
                 "shortcut on alternatives" to
                     es.replaceFirst("\"output\": \"q\"", "\"output\": \"q\", \"longPress\": [\"1\"], \"shortcuts\": [\"settings\"]"),
                 "currency on letters" to es.replaceFirst("{\"type\": \"character\", \"output\": \"q\"}", "{\"type\": \"currency\"}"),

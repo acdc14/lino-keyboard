@@ -55,9 +55,6 @@ data class Key(
         ENTER("enter"),
         LAYER("layer"),
 
-        /** The globe key: next language on tap, system keyboard picker on hold (languages/R2). */
-        LANGUAGE("language"),
-
         /** Opens the emoji panel (emoji/R2); hidden where the field policy turns it off, and the row's space takes its width. */
         EMOJI("emoji"),
 

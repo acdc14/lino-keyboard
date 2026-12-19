@@ -1,5 +1,6 @@
 package io.github.acdc14.lino.layout
 
+import io.github.acdc14.lino.theme.RowPitch
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -33,38 +34,25 @@ class LayoutsTest {
 
     @Test
     fun `bottom row order with emoji key`() {
+        val labels = mapOf(Layer.LETTERS to "?123", Layer.SYMBOLS to "ABC", Layer.SYMBOLS_2 to "ABC")
         for (layout in listOf(LayoutFixtures.ES, LayoutFixtures.EN)) {
-            for (globe in listOf(true, false)) {
+            for ((layer, label) in labels) {
                 for (emoji in listOf(true, false)) {
-                    val frame = KeyboardGeometry.place(
-                        layout,
-                        360f,
-                        1f,
-                        io.github.acdc14.lino.theme.RowPitch.NORMAL,
-                        globe = globe,
-                        emoji = emoji
-                    )
+                    val frame = KeyboardGeometry.place(layout, 360f, 1f, RowPitch.NORMAL, layer = layer, emoji = emoji)
                     val bottom = frame.keys.filter { it.hit.bottom == frame.height }
                     val expected =
                         listOfNotNull(
                             Key.Type.LAYER,
                             Key.Type.CHARACTER,
                             Key.Type.EMOJI.takeIf { emoji },
-                            Key.Type.LANGUAGE.takeIf { globe },
                             Key.Type.SPACE,
                             Key.Type.CHARACTER,
                             Key.Type.ENTER
                         )
-                    val where = "${layout.language} globe=$globe emoji=$emoji"
+                    val where = "${layout.language} $layer emoji=$emoji"
                     assertEquals(where, expected, bottom.map { it.key.type })
-                    assertEquals(
-                        where,
-                        listOf("?123", ",", "."),
-                        bottom.filter {
-                            it.key.type == Key.Type.LAYER ||
-                                it.key.type == Key.Type.CHARACTER
-                        }.map { it.key.label }
-                    )
+                    val labeled = bottom.filter { it.key.type == Key.Type.LAYER || it.key.type == Key.Type.CHARACTER }
+                    assertEquals(where, listOf(label, ",", "."), labeled.map { it.key.label })
                     val space = bottom.single { it.key.type == Key.Type.SPACE }
                     assertTrue(where, frame.keys.all { it === space || it.plate.width() < space.plate.width() })
                     assertTrue(where, frame.keys.all { it.hit.width() >= 32f && it.hit.height() >= 48f })
@@ -100,7 +88,7 @@ class LayoutsTest {
             for (region in CurrencyFixtures.REGIONS) {
                 val resolved = currencies.resolve(layout, region)
 
-                // The bottom row (ABC, comma, space, period, Enter) is the pages' shared navigation row.
+                // The bottom row (ABC, comma, emoji, space, period, Enter) is the pages' shared navigation row.
                 fun page(layer: Layer) =
                     resolved.rows(layer).dropLast(1).flatten().filter { it.type == Key.Type.CHARACTER }.map { it.output }
                 val first = page(Layer.SYMBOLS)
@@ -124,13 +112,12 @@ class LayoutsTest {
     }
 
     @Test
-    fun `letters comma offers shortcuts only`() {
+    fun `comma offers shortcuts only`() {
         for (layout in listOf(LayoutFixtures.ES, LayoutFixtures.EN)) {
-            val commas = Layer.entries.associateWith { layer -> layout.rows(layer).flatten().single { it.output == "," } }
-            assertEquals(listOf(Shortcut.SETTINGS, Shortcut.LANGUAGE), commas.getValue(Layer.LETTERS).shortcuts)
-            commas.forEach { (layer, comma) ->
+            for (layer in Layer.entries) {
+                val comma = layout.rows(layer).flatten().single { it.output == "," }
+                assertEquals("$layer", listOf(Shortcut.LANGUAGE, Shortcut.SETTINGS), comma.shortcuts)
                 assertEquals("$layer", emptyList<String>(), comma.longPress)
-                if (layer != Layer.LETTERS) assertEquals("$layer", emptyList<Shortcut>(), comma.shortcuts)
             }
         }
     }

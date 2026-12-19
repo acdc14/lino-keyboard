@@ -75,20 +75,14 @@ class SettingsApplyTest {
     }
 
     @Test
-    fun `single language globe follows system on show`() {
+    fun `single language drops the switch item on show`() {
         val ime = ImeHarness(languages = listOf("es", "en"))
-        // Two languages: the swipe switches, the globe is hidden (languages/R3).
         assertTrue(ime.view.languageSwipe)
+        assertEquals(listOf("Switch language", "Lino Keyboard settings"), ime.chooseHeld(","))
         ime.setting(SettingsRepository.KEY_LANGUAGES, "es")
         assertEquals(listOf("es"), ime.service.languages.enabled)
         assertFalse(ime.view.languageSwipe)
-        assertFalse(ime.view.globeVisible)
-        assertEquals(-1, ime.index(Key.Type.LANGUAGE))
-
-        ime.service.offerSwitching = { true }
-        ime.setting(SettingsRepository.KEY_LANGUAGES, "es")
-        assertTrue(ime.view.globeVisible)
-        assertTrue(ime.index(Key.Type.LANGUAGE) >= 0)
+        assertEquals(listOf("Lino Keyboard settings"), ime.chooseHeld(","))
     }
 
     @Test

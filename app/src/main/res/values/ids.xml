@@ -2,4 +2,6 @@
 <resources>
     <!-- The keyboard view; E2E tests find it by this id. -->
     <item name="keyboard" type="id" />
+    <!-- TalkBack's "next language" action on the space bar (languages/R5). -->
+    <item name="action_next_language" type="id" />
 </resources>

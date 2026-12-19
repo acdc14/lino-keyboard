@@ -33,7 +33,7 @@ class Captures {
 
     /**
      * Rebinds the keyboard so it reads [theme], [language] and [prefs]; both languages stay enabled and
-     * the cursor gesture is off, so the language swipe hides the globe.
+     * the cursor gesture is off unless [prefs] says otherwise.
      */
     fun open(theme: String, language: String, prefs: Map<String, String> = emptyMap()) {
         device.executeShellCommand("ime disable $LINO_ID")

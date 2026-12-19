@@ -103,14 +103,11 @@ class LinoInputMethodService : InputMethodService() {
     /** Tests drive touch exploration (languages/R3, R6). */
     internal var touchExploration: () -> Boolean = { accessibilityManager?.isTouchExplorationEnabled == true }
 
-    /** Whether the system asks the keyboard to offer switching to another input method (languages/R6); tests set it. */
-    internal var offerSwitching: () -> Boolean = { shouldOfferSwitchingToNextInputMethod() }
-
     /** A private audio output (headset, headphones, hearing aid) is connected: password keys may be spoken (typing/R10). */
     internal var headset: () -> Boolean = ::privateAudioOutput
 
     private val accessibilityManager by lazy { getSystemService(AccessibilityManager::class.java) }
-    private val touchExplorationListener = AccessibilityManager.TouchExplorationStateChangeListener { updateLanguageKeys() }
+    private val touchExplorationListener = AccessibilityManager.TouchExplorationStateChangeListener { updateGestures() }
     internal val prefs by lazy { AppPrefs.of(this) }
     internal val settings by lazy { AndroidSettings.repository(this, layouts, palettes) }
 
@@ -227,8 +224,9 @@ class LinoInputMethodService : InputMethodService() {
             onShortcut = ::onShortcut
             availableShortcuts = ::offeredShortcuts
             onPress = feedback::press
-            onHold = { onHold() }
-            onSpaceSwipe = ::onSpaceSwipe
+            onHold = ::onHold
+            onNextLanguage = { switchLanguage(1) }
+            onSpaceSwipe = ::switchLanguage
             onCursorMove = ::moveCursor
             onDeleteWords = ::selectWords
             onDeleteWordsEnd = ::deleteWords
@@ -324,8 +322,7 @@ class LinoInputMethodService : InputMethodService() {
         applyFeedback(user)
         val config = resources.configuration
         shownRegion = region()
-        // Before the layout, so the keyboard is placed once, globe shown or hidden.
-        updateLanguageKeys()
+        updateGestures()
         keyboard?.apply {
             // Re-resolved on every show: dynamic color follows the wallpaper (decisions.md).
             theme =
@@ -449,10 +446,6 @@ class LinoInputMethodService : InputMethodService() {
                 key.target?.let { keyboard?.layer = it }
             }
 
-            Key.Type.LANGUAGE -> {
-                if (languages.enabled.size > 1) languages.cycle(1) else showPicker()
-            }
-
             Key.Type.EMOJI -> {
                 openPanel()
             }
@@ -461,7 +454,7 @@ class LinoInputMethodService : InputMethodService() {
             Key.Type.SPACER, Key.Type.CURRENCY -> Unit
         }
         if (!space) lastSpace = NEVER
-        if (key.type != Key.Type.SHIFT && key.type != Key.Type.LAYER && key.type != Key.Type.LANGUAGE) updateAutoCaps()
+        if (key.type != Key.Type.SHIFT && key.type != Key.Type.LAYER) updateAutoCaps()
     }
 
     /** The cursor gesture moved [steps] graphemes; the cursor stops at the text bounds (gestures/R1). */
@@ -534,8 +527,15 @@ class LinoInputMethodService : InputMethodService() {
         loadEmoji()
         syncRecents()
         f.panel.uiLanguage = uiLanguage()
-        f.mode = ImeFrame.Mode.PANEL
+        showPanel()
         f.panel.reset()
+    }
+
+    /** The panel takes the keys' place; leaving it shows the letters, whatever page it was opened from (emoji/R2). */
+    private fun showPanel() {
+        val f = frame ?: return
+        f.keyboard.layer = Layer.LETTERS
+        f.mode = ImeFrame.Mode.PANEL
     }
 
     private fun openSearch() {
@@ -560,7 +560,7 @@ class LinoInputMethodService : InputMethodService() {
             Key.Type.CHARACTER -> query += if (shift.state == ShiftState.OFF) key.output else key.shiftedOutput
             Key.Type.SPACE -> query += key.output
             Key.Type.DELETE -> query = query.dropLastGrapheme()
-            Key.Type.EMOJI -> frame?.mode = ImeFrame.Mode.PANEL
+            Key.Type.EMOJI -> showPanel()
             Key.Type.ENTER -> Unit
             else -> return false
         }
@@ -654,13 +654,14 @@ class LinoInputMethodService : InputMethodService() {
 
     private fun uiLanguage(): String = resources.configuration.locales[0].language
 
-    /** Holding the globe, or space while the globe is hidden, opens the system keyboard picker (languages/R2, R6). */
+    /** Holding space opens the system keyboard picker (languages/R6). */
     private fun onHold() {
         lastSpace = NEVER
         showPicker()
     }
 
-    private fun onSpaceSwipe(step: Int) {
+    /** Every way to switch (comma menu, space swipe, TalkBack's action) goes through here (languages/R2). */
+    private fun switchLanguage(step: Int) {
         lastSpace = NEVER
         undo = null
         learnPending()
@@ -699,16 +700,15 @@ class LinoInputMethodService : InputMethodService() {
         suggestions.setLanguage(language)
         // Queued after the new dictionary's load on the same thread.
         onWordChanged(word.word)
-        updateLanguageKeys()
+        updateGestures()
         announce(languageName(layout))
     }
 
     /**
-     * Globe and language swipe (languages/R3, R6). Several languages: the swipe is active unless the cursor
-     * gesture or touch exploration is on, and then the globe shows. One language: no swipe, and the globe
-     * (which only opens the system picker) shows only while the system asks to offer switching.
+     * What a swipe on space or delete does, and the language a switch goes to (languages/R3, R5, gestures/R3).
+     * The language swipe needs several languages, and the cursor gesture and touch exploration off.
      */
-    private fun updateLanguageKeys() {
+    private fun updateGestures() {
         val view = keyboard ?: return
         val several = languages.enabled.size > 1
         val exploring = touchExploration()
@@ -716,9 +716,7 @@ class LinoInputMethodService : InputMethodService() {
         // Explore-by-touch keeps every touch (gestures/R3).
         view.cursorSwipe = cursorGesture && !exploring
         view.deleteSwipe = current?.deleteGesture == true && !exploring
-        val swipe = several && !cursorGesture && !exploring
-        view.languageSwipe = swipe
-        view.globeVisible = if (several) !swipe else offerSwitching()
+        view.languageSwipe = several && !cursorGesture && !exploring
         view.nextLanguage = if (several) layout(languages.peek(1)) else null
     }
 
@@ -735,13 +733,11 @@ class LinoInputMethodService : InputMethodService() {
         null
     }
 
-    /** The shortcuts a long-press offers now (editing/R6): settings unless locked, language only while the globe is hidden. */
+    /** The shortcuts a long-press offers now (editing/R6): settings unless locked, language with several enabled. */
     private fun offeredShortcuts(shortcuts: List<Shortcut>): List<Shortcut> = shortcuts.filter {
         when (it) {
             Shortcut.SETTINGS -> !keyguardLocked()
-
-            // The language swipe hides the globe, and is only on with several languages (languages/R6).
-            Shortcut.LANGUAGE -> keyboard?.languageSwipe == true
+            Shortcut.LANGUAGE -> languages.enabled.size > 1
         }
     }
 
@@ -752,7 +748,7 @@ class LinoInputMethodService : InputMethodService() {
             // Only the app's own screen, and nothing from the field goes into the intent.
             Shortcut.SETTINGS -> startActivity(Intent(this, SettingsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 
-            Shortcut.LANGUAGE -> if (languages.enabled.size > 1) languages.cycle(1)
+            Shortcut.LANGUAGE -> switchLanguage(1)
         }
     }
 
@@ -990,7 +986,7 @@ class LinoInputMethodService : InputMethodService() {
 
                     Key.Type.SPACE -> AudioManager.FX_KEYPRESS_SPACEBAR
 
-                    Key.Type.CHARACTER, Key.Type.SHIFT, Key.Type.LAYER, Key.Type.LANGUAGE, Key.Type.EMOJI, Key.Type.SPACER,
+                    Key.Type.CHARACTER, Key.Type.SHIFT, Key.Type.LAYER, Key.Type.EMOJI, Key.Type.SPACER,
                     Key.Type.CURRENCY -> AudioManager.FX_KEYPRESS_STANDARD
                 }
             // The volume variant plays even while the system's touch sounds are off.
