@@ -79,4 +79,4 @@ security ✗ · ui ✓ default keyboard size, emoji size, tokens · data ✓ sto
 - Risks: tests or scripts that assume the default is 48 dp (the first-show check does); less room for the app at high with the number row (measured in settings/R4 AC6); tall long-press popups at high near the top of the keyboard.
 
 ## Result
-- Owner decision: spec approved with high at 60 dp (back after 024 removed it) and landscape fixed at 48 dp; build comes later · session 2026-12-18
+- Owner decision: spec approved with high at 60 dp (back after 024 removed it) and landscape fixed at 48 dp · session 2026-12-18
