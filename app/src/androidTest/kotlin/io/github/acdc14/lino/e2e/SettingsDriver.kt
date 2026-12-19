@@ -1,7 +1,9 @@
 package io.github.acdc14.lino.e2e
 
+import android.app.UiAutomation
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
 import android.graphics.Rect
 import android.os.SystemClock
 import androidx.test.uiautomator.By
@@ -87,6 +89,29 @@ class SettingsDriver(private val device: UiDevice, private val context: Context)
             SystemClock.sleep(POLL_MS)
         }
         return null
+    }
+
+    /**
+     * The screen once it has stopped changing: the accessibility tree can show a new page before its
+     * first frame is drawn, so the picture must hold for [STABLE_MS].
+     */
+    fun settledScreen(automation: UiAutomation): Bitmap {
+        device.waitForIdle()
+        val end = SystemClock.uptimeMillis() + KeyboardDriver.TIMEOUT_MS
+        var last: Bitmap? = null
+        var since = 0L
+        while (SystemClock.uptimeMillis() < end) {
+            val screen = automation.takeScreenshot()?.copy(Bitmap.Config.ARGB_8888, false)
+            val now = SystemClock.uptimeMillis()
+            if (screen == null || last?.sameAs(screen) != true) {
+                last = screen
+                since = now
+            } else if (now - since >= STABLE_MS) {
+                return screen
+            }
+            SystemClock.sleep(POLL_MS)
+        }
+        throw AssertionError("the screen didn't settle")
     }
 
     private companion object {

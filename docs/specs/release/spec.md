@@ -39,8 +39,8 @@
   - AC3 `decisions.md` row on branch protection updated · manual: path in Result
   - AC4 Full-history gitleaks and a history search for home paths and personal data → none, or listed for the owner · manual: commands and output in Result
 
-- R9 TalkBack screen-reader pass on the release build: type a sentence, switch language, open emoji and insert one, change a setting, open About and the privacy notice, all by TalkBack alone, in es and en; Android Accessibility Scanner on settings with no errors. (015)
-  - AC1 Walkthrough notes and scanner result · manual: notes in Result, captures in `.evidence/015/`
+- R9 TalkBack screen-reader pass on the release build: type a sentence, switch language, open emoji and insert one, change a setting, open About and the privacy notice, all by TalkBack alone, in es and en. (015, 036)
+  - AC1 Walkthrough notes · manual: notes in Result, captures in `.evidence/015/`
 
 - R10 License: `LICENSE` in the repo root with the standard Apache License 2.0 text and `NOTICE` with the product name, `Copyright 2026 acdc14` and the repo URL; both ship in the app so every APK carries them. (015)
   - AC1 `LICENSE` is Apache-2.0 and `NOTICE` names `acdc14`; the app's assets have the same texts · test: app/src/test/kotlin/io/github/acdc14/lino/settings/NoticesTest.kt "app license matches LICENSE"
