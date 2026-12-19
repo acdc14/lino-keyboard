@@ -35,6 +35,7 @@
 | 032 | Emoji panel UX | 009, 027 | M | done |
 | 033 | Key press popup width | 019, 030 | S | done |
 | 034 | Emoji panel after the view is recreated | 009, 027 | S | done |
+| 035 | Key and emoji sizes | 024, 025, 031, 032 | S | needs-approval |
 
 ## v0.1.0 (first beta)
 001–015, 017–022, 024–033
