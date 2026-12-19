@@ -153,4 +153,6 @@ security ✓ signing, release hardening, public repo, SECURITY.md, privacy notic
 - Owner decision: new repo with `main`'s full history, rewritten before going public to drop personal details (`decisions.md`, Exceptions); made public by the main session with the owner's OK · session 2026-12-18
 - R8 AC1, AC3, R7 AC1 (2026-12-18): repo public; protection on `main`: `check` and `approval` required, PRs only, admins included, no force-push or deletion; private vulnerability reporting `{"enabled":true}`; `decisions.md` updated
 - R8 AC4, on a fresh clone of the public repo: 46 commits, only `main`, no personal email, home paths or secrets
-- Pending (owner): OK to publish v0.1.0 (R5 AC3, AC4, R8 AC2)
+- R5 AC3 (2026-12-18): https://github.com/acdc14/lino-keyboard/releases/tag/v0.1.0, pre-release with the APK, its `.sha256`, the mapping file and the notes; published by the main session with the owner's OK
+- R8 AC2: anonymous download → 200, same bytes as the local build, SHA-256 `2e5eabada0dc986ac9e00165fa1ec96ffcec1156e8ec557bbfdc558f1469d41e`, signed with the project key
+- R5 AC4: the owner installed the APK from the release on their phone, everything works (owner's word, no capture) · session 2026-12-18
