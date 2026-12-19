@@ -1,3 +1,4 @@
 #!/bin/sh
-# Runs the full check (same command as CI); blocks the commit if it fails.
-exec .setout/run-check.sh
+# Runs the full check (same command as CI); blocks the commit if it fails. Then the project's own hook.
+.setout/run-check.sh || exit 1
+exec .setout/project-hook.sh pre-commit "$@"

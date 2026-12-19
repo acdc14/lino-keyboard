@@ -2,6 +2,17 @@
 
 Semver, 0.x while in beta: patch = wording and fixes · minor = additions, and may break things (with migration notes) · 1.0 once the format is stable.
 
+## v0.4.0 (2026-12-18)
+
+Groundwork for adopting existing projects, which isn't supported yet: Init is still for new projects only. Without the new settings, everything works as before.
+
+- The managed workflows are now `setout-check.yml`, `setout-e2e.yml` and `setout-approval.yml`, so they don't collide with a project's own. Workflow and check names stay (`check`, `e2e`, `approval`), so branch protection keeps working.
+- The default branch can have any name: `.setout/sync.sh branch <name>`, used by `pre-push`, `sync.sh apply` and the workflows.
+- The check can run in its own container: the service `check` of `compose.check.yaml`, when the project has that file; else the service `app`, as before.
+- A project's own git hooks can run after Setout's: `.setout/sync.sh hooks <folder>`.
+- An update keeps every project setting in `setout.lock`, not only the release notice.
+- Migration: `sync.sh apply` renames the workflows. If something in the project names the old files (a badge, a script, docs), point it to the new ones. Update open PRs from `main` after merging the update.
+
 ## v0.3.1 (2026-12-18)
 
 - A spec the user approves in a session gets `spec-approved` from Claude without asking again, with a PR comment saying where it was approved; two rules disagreed. The approval must be explicit and about that spec.

@@ -3,6 +3,10 @@
 #   verify              managed files match .setout/setout.lock (run by .setout/run-check.sh)
 #   apply <release>     switch to an unpacked release folder or its .tar.gz (an older one rolls back)
 #   updates on|off      turn the release notice on or off
+#   branch <name>       the project's default branch, when it isn't main: kept in setout.lock and
+#                       written into the managed workflows that run on its pushes
+#   hooks <folder>|none the project's own git hooks, run after Setout's (.git/hooks, .husky/_…):
+#                       kept in setout.lock, used by .setout/project-hook.sh
 #   check [--now]       release notice: with updates on and 14+ days since the last check,
 #                       report a newer release on GitHub (needs gh); otherwise silent.
 #                       --now checks at once, with updates on or off (Maintenance review).
@@ -27,6 +31,12 @@ checked_file() { # where the last check is kept; empty before git init
   [ -e .git ] && git rev-parse --git-path setout-checked
 }
 
+default_branch() { # the branch PRs merge into; main when the lock doesn't say
+  local name
+  name=$(field "$lock" branch)
+  echo "${name:-main}"
+}
+
 files() { # <lock>: "<sha256> <path>" per managed file
   sed -n 's/^file //p' "$1"
 }
@@ -34,7 +44,7 @@ files() { # <lock>: "<sha256> <path>" per managed file
 set_field() { # <name> <value>, in the project lock (temp + rename)
   local tmp="$lock.tmp"
   if grep -q "^$1 " "$lock"; then
-    sed "s/^$1 .*/$1 $2/" "$lock" > "$tmp"
+    sed "s|^$1 .*|$1 $2|" "$lock" > "$tmp"
   else
     { cat "$lock"; echo "$1 $2"; } > "$tmp"
   fi
@@ -51,6 +61,21 @@ hashes_match() { # <lock> <root>
     fi
   done < <(files "$1")
   return "$bad"
+}
+
+render_branch() { # write the default branch into the managed workflows, and their hashes into the lock
+  local name path sum _sum
+  name=$(default_branch)
+  [ "$name" = main ] || name="\"$name\"" # main stays as released; others quoted (1.0 is a number in YAML)
+  files "$lock" | while read -r _sum path; do
+    [[ $path == .github/workflows/* ]] || continue
+    grep -q '^    branches: \[.*\]$' "$path" || continue
+    sed "s|^    branches: \[.*\]\$|    branches: [$name]|" "$path" > "$path.tmp"
+    mv "$path.tmp" "$path"
+    sum=$(sha256 "$path")
+    sed "s|^file [0-9a-f]* $path\$|file $sum $path|" "$lock" > "$lock.tmp"
+    mv "$lock.tmp" "$lock"
+  done
 }
 
 remove_managed() { # <path>: delete it and any folders it leaves empty
@@ -77,7 +102,7 @@ apply() {
   [ $# -eq 1 ] || die "usage: apply <release folder or .tar.gz>"
   [ -f "$lock" ] || die "no $lock"
   local rel=$1
-  [ "$(git branch --show-current)" != main ] || die "run apply on a branch (sync-vX.Y.Z), not on main"
+  [ "$(git branch --show-current)" != "$(default_branch)" ] || die "run apply on a branch (sync-vX.Y.Z), not on $(default_branch)"
   work=$(mktemp -d) # global: the EXIT trap runs after this function returns
   trap 'rm -rf "${work:-}"' EXIT
   if [ -f "$rel" ]; then
@@ -132,10 +157,11 @@ apply() {
     echo "# Setout managed files and their hashes. Written by .setout/sync.sh; never edit by hand."
     echo "version $new_version"
     echo "source $(field "$new" source)"
-    echo "updates $(field "$lock" updates)"
+    grep -vE '^(#|version |source |file |$)' "$lock" # the project's settings: updates, branch…
     sed 's/^/file /' "$want"
   } > "$lock.tmp"
   mv "$lock.tmp" "$lock"
+  render_branch
   echo "setout: applied $new_version ($(wc -l < "$want") managed files)"
 }
 
@@ -146,6 +172,27 @@ updates() {
     *) die "usage: updates on|off" ;;
   esac
   echo "setout: release notice $1"
+}
+
+branch() {
+  [ $# -eq 1 ] && [[ $1 =~ ^[A-Za-z0-9._/-]+$ ]] || die "usage: branch <name>"
+  hashes_match "$lock" . || die "managed files differ from $lock"
+  set_field branch "$1"
+  render_branch
+  echo "setout: default branch $1"
+}
+
+hooks() {
+  [ $# -eq 1 ] && [[ $1 =~ ^[A-Za-z0-9._/-]+$ ]] || die "usage: hooks <folder>|none"
+  local dir=${1%/}
+  [ "$dir" != .setout/hooks ] || die "that is Setout's own hooks folder"
+  if [ "$dir" = none ]; then
+    sed '/^hooks /d' "$lock" > "$lock.tmp"
+    mv "$lock.tmp" "$lock"
+  else
+    set_field hooks "$dir"
+  fi
+  echo "setout: project hooks $dir"
 }
 
 check() {
@@ -173,6 +220,8 @@ case $cmd in
   verify) verify ;;
   apply) apply "$@" ;;
   updates) updates "$@" ;;
+  branch) branch "$@" ;;
+  hooks) hooks "$@" ;;
   check) check "$@" ;;
-  *) sed -n '2,9s/^# \{0,1\}//p' "$0"; exit 2 ;;
+  *) sed -n '2,13s/^# \{0,1\}//p' "$0"; exit 2 ;;
 esac
