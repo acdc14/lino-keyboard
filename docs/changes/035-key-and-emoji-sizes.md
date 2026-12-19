@@ -84,3 +84,5 @@ security ✗ · ui ✓ default keyboard size, emoji size, tokens · data ✓ sto
 - Verify: reference emulator (API 36, 360 dp), keys' area measured on the key nodes (number row off · on, same in light and dark): portrait low 200 · 248, normal 224 · 278, high 248 · 308 dp (before: 184 · 228, 200 · 248, 224 · 278); landscape 200 · 248 dp at every setting, as before.
 - Verify: `tools/e2e.sh` → E2E OK (28 tests, and the first show after a boot at the 54 dp pitch, es and en).
 - Manual: settings/R4 AC6 and emoji/R8 AC3 → `.evidence/035/before/` (parent's app code) and `.evidence/035/after/`: plates and labels fit; the "." popup is whole at high with and without the number row; glyphs a bit smaller than before, still bigger than the tab icons, 7 columns; the panel shows more of the grid at the new default height.
+- Reviews: ui PASS · measured heights match the spec; plates, labels and the "." popup fit at high; glyphs smaller, 7 columns, centered in panel, search and strip.
+- Reviews: data PASS · names unchanged and never rewritten, same read path, rollback safe. It noted no test stored an invalid height: added to "height names map to the new scale".

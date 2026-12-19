@@ -86,6 +86,8 @@ class SettingsRepositoryTest {
             assertEquals(name, pitch, repository().load().height.pitchDp)
             assertEquals(name, prefs.string(SettingsRepository.KEY_HEIGHT))
         }
+        prefs.putString(SettingsRepository.KEY_HEIGHT, "huge")
+        assertEquals(RowPitch.NORMAL, repository().load().height)
     }
 
     @Test
