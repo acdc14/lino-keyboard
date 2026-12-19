@@ -48,9 +48,10 @@
 - AC2 About → shows the author row, the license row opens the notice and the Apache-2.0 text, the privacy row opens the full notice; system back returns to About · test: app/src/androidTest/kotlin/io/github/acdc14/lino/e2e/SettingsAboutTest.kt "about shows author, license and privacy"
 - AC3 About, license and privacy screens at 360 dp, en and es, light and dark, no clipping · manual: captures in `.evidence/015/`
 
-- R7 Accessibility and look: every control labeled, touch targets ≥ 48 dp, palette swatches show selection with a check mark, Android accessibility checks pass; screens at 360 dp in en and es, light and dark, without clipping. (008)
-- AC1 Settings screens under the accessibility test framework checks → no errors · test: app/src/androidTest/kotlin/io/github/acdc14/lino/e2e/SettingsAccessibilityTest.kt "settings pass accessibility checks"
-- AC2 Captures: 360 dp, en and es, light and dark, each section and dialog · manual: captures in `.evidence/008/`
+- R7 Accessibility and look: every control labeled, touch targets ≥ 48 dp, palette swatches show selection with a check mark, Android accessibility checks pass; screens at 360 dp in en and es, light and dark, without clipping; the accessibility checks include text contrast, measured on a screen capture. (008, 036)
+  - AC1 Settings screens under the accessibility test framework checks, each with its screen capture → no errors, and no text contrast errors or warnings · test: app/src/androidTest/kotlin/io/github/acdc14/lino/e2e/SettingsAccessibilityTest.kt "settingsPassAccessibilityChecks"
+  - AC2 Captures: 360 dp, en and es, light and dark, each section and dialog · manual: captures in `.evidence/008/`
+  - AC3 Main screen, a choice dialog, palettes and learned words in Lino dark and Slate light, under the same checks → no errors, and no text contrast errors or warnings; fails with the old values · test: app/src/androidTest/kotlin/io/github/acdc14/lino/e2e/SettingsAccessibilityTest.kt "linoDarkAndSlateLightPassAccessibilityChecks"
 
 - R8 Languages sub-screen: the main screen shows one summary row (enabled languages in cycle order, truncated with "+N" when they don't fit) that opens a sub-screen with one row and checkbox per available language, scrolling, in cycle order. The main screen's height doesn't depend on how many languages exist. (008)
 - AC1 Summary row → enabled languages in order; tap → sub-screen with one row per available language · test: app/src/test/kotlin/io/github/acdc14/lino/settings/LanguagesSettingTest.kt "summary row opens languages sub-screen"
@@ -59,3 +60,8 @@
 - R9 Palette sub-screen: the main screen shows one summary row with the selected palette name and its swatch; it opens a scrolling sub-screen with one preview per available palette (keyboard colors in the current light/dark mode, selection marked with a check). The main screen's height doesn't depend on how many palettes exist. (008)
 - AC1 Summary row → selected palette; tap → sub-screen lists every palette; selecting one updates the summary · test: app/src/test/kotlin/io/github/acdc14/lino/settings/AppearanceSettingTest.kt "palette summary opens sub-screen"
 - AC2 Fake catalog of 15 palettes at 360 dp → main screen unchanged, sub-screen scrolls · test: app/src/test/kotlin/io/github/acdc14/lino/settings/AppearanceSettingTest.kt "many palettes keep main screen compact"
+
+- R10 System bars: in settings, the status and navigation bars follow the resolved theme (theme/R4), not the system's mode: dark icons on a light theme, light icons on a dark one, and no bar background of the opposite mode. They switch at once when the theme setting changes, without reopening the screen. (036)
+  - AC1 Theme system, light and dark × system in light and dark mode (6 cases) → status and navigation bar icons dark only when the resolved theme is light; fails on the parent commit for dark on light and light on dark · test: app/src/test/kotlin/io/github/acdc14/lino/settings/SettingsBarsTest.kt "system bars follow the resolved theme"
+  - AC2 System in light mode, choose Dark, then Light, in the theme dialog → the bars switch each time, in the same activity instance · test: app/src/test/kotlin/io/github/acdc14/lino/settings/SettingsBarsTest.kt "system bars switch with the theme setting"
+  - AC3 The four light/dark combinations of theme and system at 360 dp, with gesture and 3-button navigation, main screen and theme dialog open → icons readable and bars matching the screen; dark on light also on the parent commit · manual: captures in `.evidence/036/bars/`

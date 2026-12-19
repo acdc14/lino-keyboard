@@ -3,7 +3,7 @@
 Goal: Fix three defects seen in v0.1.0: settings text below 4.5:1, settings system bars that ignore Lino's theme, and delete-by-swipe deleting the wrong text when there is a selection.
 Depends on: theme/R3 (002), settings/R7 (008), gestures/R2 (014), release/R9 (015)
 Out of scope: the delete gesture's sensitivity (another change); the cursor gesture; other palette values; the settings window before its first frame (follows the system); version bump and release.
-Verify: local (needs: KVM emulator; Accessibility Scanner by the owner)
+Verify: local (needs: KVM emulator)
 
 Escaped defects, all visible UI:
 
@@ -30,7 +30,7 @@ MODIFIED theme/R3 Contrast: the used text/surface pairs (listed in `design-syste
 MODIFIED settings/R7 Accessibility and look: text unchanged, plus "the accessibility checks include text contrast, measured on a screen capture".
 - AC1 Settings screens under the accessibility test framework checks, each with its screen capture → no errors, and no text contrast errors or warnings · test: app/src/androidTest/kotlin/io/github/acdc14/lino/e2e/SettingsAccessibilityTest.kt "settingsPassAccessibilityChecks"
 - AC2 unchanged.
-- AC3 Accessibility Scanner on settings (main screen, a choice dialog, palettes, learned words) in Lino dark and Slate light → no errors (the pass release/R9 left pending) · manual: owner's scanner result in Result, captures in `.evidence/036/scanner/`
+- AC3 Main screen, a choice dialog, palettes and learned words in Lino dark and Slate light, under the same checks → no errors, and no text contrast errors or warnings; fails with the old values · test: app/src/androidTest/kotlin/io/github/acdc14/lino/e2e/SettingsAccessibilityTest.kt "linoDarkAndSlateLightPassAccessibilityChecks"
 
 ADDED settings/R10 System bars: in settings, the status and navigation bars follow the resolved theme (theme/R4), not the system's mode: dark icons on a light theme, light icons on a dark one, and no bar background of the opposite mode. They switch at once when the theme setting changes, without reopening the screen.
 - AC1 Theme system, light and dark × system in light and dark mode (6 cases) → status and navigation bar icons dark only when the resolved theme is light; fails on the parent commit for dark on light and light on dark · test: app/src/test/kotlin/io/github/acdc14/lino/settings/SettingsBarsTest.kt "system bars follow the resolved theme"
@@ -77,4 +77,5 @@ security ✗ no new text is read or kept · ui ✓ · data ✗ · performance �
 - Verify: `SettingsAccessibilityTest` also measures Lino dark and Slate light (main, dialog, palettes, learned words) → OK; on the parent's app code it fails on exactly the two texts of defect A, 4.29:1 each.
 - Reviews: ui PASS · partial sample (6 captures); the main session checked the 32 bar captures, before and after.
 - Reviews: testing PASS · always counting the words fails gestures/R2 AC4 and AC5; not applying the bars fails settings/R10 AC1 and AC2; tree clean. Noted: the disabled-row exception also hides an enabled child inside a disabled row (none today).
-- Needs owner: settings/R7 AC3, the Accessibility Scanner pass on Lino dark and Slate light · (1, recommended) accept the automated checks above in its place, (2) run the scanner on the phone with a build of this branch · tried: Google's Accessibility Test Framework on the 4 screens in both themes, no errors and no text contrast warnings
+- Needs owner (answered 2026-12-19): settings/R7 AC3, the Accessibility Scanner pass on Lino dark and Slate light · (1, recommended) accept the automated checks above in its place, (2) run the scanner on the phone with a build of this branch · tried: Google's Accessibility Test Framework on the 4 screens in both themes, no errors and no text contrast warnings
+- Owner decision: the automated checks in Lino dark and Slate light replace the Accessibility Scanner pass (settings/R7 AC3) · session 2026-12-19
