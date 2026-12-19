@@ -80,12 +80,14 @@ class SettingsRepositoryTest {
 
     @Test
     fun `height names map to the new scale`() {
-        val pitches =
-            listOf("low", "normal", "high").map {
-                prefs.putString(SettingsRepository.KEY_HEIGHT, it)
-                repository().load().height.pitchDp
-            }
-        assertEquals(listOf(44f, 48f, 54f), pitches)
+        assertEquals(54f, repository().load().height.pitchDp)
+        for ((name, pitch) in listOf("low" to 48f, "normal" to 54f, "high" to 60f)) {
+            prefs.putString(SettingsRepository.KEY_HEIGHT, name)
+            assertEquals(name, pitch, repository().load().height.pitchDp)
+            assertEquals(name, prefs.string(SettingsRepository.KEY_HEIGHT))
+        }
+        prefs.putString(SettingsRepository.KEY_HEIGHT, "huge")
+        assertEquals(RowPitch.NORMAL, repository().load().height)
     }
 
     @Test

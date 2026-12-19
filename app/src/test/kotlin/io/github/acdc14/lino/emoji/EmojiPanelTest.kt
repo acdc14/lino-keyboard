@@ -2,6 +2,7 @@ package io.github.acdc14.lino.emoji
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Rect
 import android.graphics.RectF
 import android.text.InputType
 import android.view.View
@@ -10,8 +11,10 @@ import io.github.acdc14.lino.ime.ImeFrame
 import io.github.acdc14.lino.ime.ImeHarness
 import io.github.acdc14.lino.layout.Key
 import io.github.acdc14.lino.suggest.SuggestFixtures
-import io.github.acdc14.lino.theme.KeyType
+import io.github.acdc14.lino.suggest.SuggestionStripView
+import io.github.acdc14.lino.theme.PaintSet
 import io.github.acdc14.lino.theme.Spacing
+import io.github.acdc14.lino.theme.ThemeFixtures
 import java.util.concurrent.Executor
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -22,7 +25,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
 class EmojiPanelTest {
@@ -225,18 +230,47 @@ class EmojiPanelTest {
     }
 
     @Test
-    @Config(qualifiers = "w360dp-xxhdpi", fontScale = 2f)
-    fun `bigger glyphs keep seven columns`() {
-        val ime = ImeHarness()
-        ime.openEmoji()
-        val panel = ime.frame.panel
-        val density = panel.resources.displayMetrics.density
-        val row = cells(panel).filter { it.group == EmojiGroup.SMILEYS_PEOPLE }.groupBy { it.bounds.top }.values.first()
-        assertEquals(7, row.size)
-        val glyph = KeyType.scaled(KeyType.EMOJI_GLYPH, 2f) * density
-        for (cell in row) {
-            assertTrue(cell.bounds.width() >= 48 * density - 0.5f)
-            assertTrue(glyph < cell.bounds.width() && glyph < 48 * density)
+    @Config(qualifiers = "w360dp-xxhdpi")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `emoji glyphs fit and keep seven columns`() {
+        for (fontScale in listOf(1f, 2f)) {
+            RuntimeEnvironment.setFontScale(fontScale)
+            val ime = SuggestFixtures.harness()
+            ime.openEmoji()
+            val panel = ime.frame.panel
+            val density = panel.resources.displayMetrics.density
+            val min = 48 * density - 0.5f
+            val row = cells(panel).filter { it.group == EmojiGroup.SMILEYS_PEOPLE }.groupBy { it.bounds.top }.values.first()
+            assertEquals(7, row.size)
+            for (cell in row) assertTrue(cell.bounds.width() >= min && cell.bounds.height() >= min)
+
+            ime.tapPanel(EmojiPanelView.Kind.SEARCH)
+            ime.type("gato")
+            ime.idle()
+            val result = ime.frame.search.resultCells().first().second
+            // The strip only has a height on the letters page, once it has shown (028).
+            ime.frame.mode = ImeFrame.Mode.LETTERS
+            ime.frame.stripShown = true
+            ime.idle()
+            ime.frame.strip.show("gato", emptyList(), emoji = GRIN)
+            val slot = ime.frame.strip.slot(SuggestionStripView.EMOJI)
+
+            val paint = PaintSet(ThemeFixtures.theme("lino", dark = false), density, fontScale).emojiGlyph
+            val glyph = Rect().also { paint.getTextBounds(GRIN, 0, GRIN.length, it) }
+            assertFalse("no glyph measured", glyph.isEmpty)
+            for ((where, cell) in listOf("grid" to row.first().bounds, "search" to result, "strip" to slot)) {
+                // Where KeyboardPainter.label draws it: centered, on the paint's own baseline.
+                val drawn = RectF(glyph)
+                drawn.offset(
+                    cell.centerX() - paint.measureText(GRIN) / 2,
+                    cell.centerY() - (paint.ascent() + paint.descent()) / 2
+                )
+                assertTrue("$where at $fontScale: $drawn outside $cell", cell.contains(drawn))
+            }
         }
+    }
+
+    private companion object {
+        const val GRIN = "😀"
     }
 }
