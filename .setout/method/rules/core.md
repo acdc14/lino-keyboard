@@ -4,6 +4,8 @@ Project `CLAUDE.md` files add only what is specific to that project: stack, comm
 
 Main rule: specify before assuming. Known best practices are recommendations; important decisions must be written down in the rules, the spec or the plan.
 
+`main` in these rules and in the agents means the project's default branch: the `branch` line of `.setout/setout.lock`, or `main` without one (`.setout/sync.sh branch <name>` sets it).
+
 ## Topics
 
 - Changes, approvals, agents: @process.md

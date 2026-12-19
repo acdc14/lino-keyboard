@@ -43,7 +43,7 @@ CI enforces the approvals: a PR that changes code without an approved spec fails
 |---|---|
 | `.setout/` (method, hooks, `sync.sh`, `run-check.sh`, `setout.lock`, `templates/`) | Setout: never edit, the check fails |
 | `.setout/profile.md` | you |
-| `.claude/agents/setout-*.md`, `.github/workflows/check.yml` | Setout |
+| `.claude/agents/setout-*.md`, `.github/workflows/setout-*.yml` | Setout |
 | `CLAUDE.md`, `.claude/settings.json`, `docs/`, `Dockerfile`, `compose.yaml`, `tools/` | the project |
 
 `.setout/setout.lock` lists every Setout file with its hash.

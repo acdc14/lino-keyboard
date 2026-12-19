@@ -1,12 +1,16 @@
 #!/usr/bin/env bash
 # The check, as the pre-commit hook and CI run it: managed-file hashes and
-# the project's tools/check.sh in the app container. With --e2e (a full local run), also the
-# project's tools/e2e.sh from the host, if it exists. With --base <commit> (CI on a PR), when every
-# file changed since <commit> is under docs/, gitleaks replaces tools/check.sh.
+# the project's tools/check.sh in its container: the service check of compose.check.yaml when the
+# project has that file (its own compose.yaml isn't made for the check), else the service app.
+# With --e2e (a full local run), also the project's tools/e2e.sh from the host, if it exists.
+# With --base <commit> (CI on a PR), when every file changed since <commit> is under docs/,
+# gitleaks replaces tools/check.sh.
 # Runs every step so one run shows all failures.
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel)" || exit 1
 failed="" e2e="" base=""
+run=(docker compose run --build --rm -T app)
+[ ! -f compose.check.yaml ] || run=(docker compose -f compose.check.yaml run --build --rm -T check)
 while [ $# -gt 0 ]; do
   case $1 in
     --e2e) e2e=1 ;;
@@ -36,10 +40,10 @@ echo "== managed files"
 
 if [ -n "$docs_only" ]; then
   echo "== gitleaks (only docs/ changed since $base: tools/check.sh skipped)"
-  docker compose run --build --rm -T app gitleaks git . --no-banner --redact -v || failed="$failed gitleaks"
+  "${run[@]}" gitleaks git . --no-banner --redact -v || failed="$failed gitleaks"
 else
   echo "== tools/check.sh"
-  docker compose run --build --rm -T app tools/check.sh || failed="$failed check.sh"
+  "${run[@]}" tools/check.sh || failed="$failed check.sh"
 fi
 
 if [ -n "$e2e" ]; then

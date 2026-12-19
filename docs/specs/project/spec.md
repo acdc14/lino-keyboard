@@ -1,7 +1,7 @@
 # project
 
 - R1 Toolchain in Docker with pinned versions: JDK, Android cmdline-tools, SDK platform, build-tools, platform-tools, emulator and system image, Gradle wrapper. Every download is verified with a pinned SHA-256 (Gradle: `distributionSha256Sum`). Containers run as the host UID; Gradle and SDK caches live in named volumes. (001)
-  - AC1 Clean runner with empty volumes → `.setout/run-check.sh --e2e` builds the images and passes · test: .github/workflows/check.yml "check" and .github/workflows/e2e.yml "e2e" (on demand, `e2e` label)
+  - AC1 Clean runner with empty volumes → `.setout/run-check.sh --e2e` builds the images and passes · test: .github/workflows/setout-check.yml "check" and .github/workflows/setout-e2e.yml "e2e" (on demand, `e2e` label)
   - AC2 A pinned checksum that doesn't match the download → the image build fails · manual: Verify log with a deliberately wrong checksum, in Result
   - AC3 Files written by the container (build outputs) → owned by the host user · manual: `ls -ln` output after a build, in Result
 - R2 Kotlin app skeleton: single `app` module, application id `io.github.acdc14.lino`, minSdk 29, compileSdk and targetSdk at Play's current requirement for new apps (API 36), Gradle version catalog, dependency locking in strict mode for every configuration. An `InputMethodService` registered with `BIND_INPUT_METHOD` and an input method XML; it shows an empty view until 003. The product name lives in one string resource (`APP_NAME`) only. Adaptive launcher icon per brand/R3. (021)
@@ -29,7 +29,7 @@
   - AC4 Image reference → pinned by `@sha256:` digest, not a tag alone · test: tools/test/osv-scan-test.sh "image pinned by digest"
 - R8 Dependencies current and without known vulnerabilities: every pin (version catalog `gradle/libs.versions.toml`, Gradle wrapper with `distributionSha256Sum` and the wrapper jar checksum in `tools/check.sh`, the `Dockerfile` base image digest, gitleaks, ktlint, SDK platform, build-tools, platform-tools, emulator and system image with their SHA-256) is at its latest patch or minor release within its current major at the review date. Reviewed monthly with `tools/osv-scan.sh` (`code.md`, Dependencies). Lockfiles regenerated and committed. (017)
   - AC1 After the updates → `tools/osv-scan.sh` exits 0, or each remaining finding is in Result with its reason (no fix within the major → filed as its own change; not in a used code path → stated) · test: tools/osv-scan.sh
-  - AC2 Clean runner with empty volumes → image build (every pinned checksum verified) and full check pass · test: .github/workflows/check.yml "check"
+  - AC2 Clean runner with empty volumes → image build (every pinned checksum verified) and full check pass · test: .github/workflows/setout-check.yml "check"
   - AC3 Updated libraries → the merged manifest still requests no `INTERNET` or `ACCESS_NETWORK_STATE` · test: app/src/test/kotlin/io/github/acdc14/lino/ManifestTest.kt "requests no network permissions"
   - AC4 Updated emulator, system image and Gradle → Lino is enabled and selected on the reference AVD · test: app/src/androidTest/kotlin/io/github/acdc14/lino/e2e/ImeRegistrationE2ETest.kt "linoCanBeEnabledAndSelected" (via `tools/e2e.sh`)
   - AC5 Every available major update found → listed in Result with current and new version · manual: Result list "Majors"

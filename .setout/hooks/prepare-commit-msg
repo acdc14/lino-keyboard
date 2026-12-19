@@ -1,0 +1,3 @@
+#!/bin/sh
+# Setout has no prepare-commit-msg of its own: runs the project's, if any.
+exec .setout/project-hook.sh prepare-commit-msg "$@"
