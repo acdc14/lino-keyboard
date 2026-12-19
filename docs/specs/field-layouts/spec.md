@@ -12,7 +12,7 @@
   - AC6 Number pad at 360 dp, light and dark, plain and signed → comma key drawn like the other character keys, nothing clipped · manual: captures in `.evidence/030/`
 - R3 Phone pad: 1–9, `*`, 0, `#`, delete, Enter; long-press 0 → `+`; a symbols key gives `( ) - , ; /`. (007)
   - AC1 Phone field → phone pad; long-press "0" → "+" · test: app/src/test/kotlin/io/github/acdc14/lino/layout/FieldLayoutsTest.kt "phone pad"
-- R4 Email and URL: letters layout of the active language; email puts `@` and `.` in the bottom row, URL puts `/` and `.`; no auto-caps, no double-space period. (007)
+- R4 Email and URL: letters layout of the active language; email puts `@` and `.` in the bottom row, URL puts `/` and `.`; no auto-caps, no double-space period; the swapped key keeps the comma's shortcuts (editing/R6). (007, 037)
   - AC1 Email field → bottom row has "@" and "."; shift off at start · test: app/src/test/kotlin/io/github/acdc14/lino/layout/FieldLayoutsTest.kt "email layout"
   - AC2 URL field → bottom row has "/" and "." · test: app/src/test/kotlin/io/github/acdc14/lino/layout/FieldLayoutsTest.kt "url layout"
 - R5 Password: letters layout (number pad for numeric passwords), no suggestions, no learning, no auto-caps, no double-space period, no emoji key, no key press popup. (007)

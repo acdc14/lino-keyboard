@@ -43,8 +43,8 @@
   - AC2 Every `ic_*` drawable except the launcher's → used by the registry and listed in the design-system Icons table; every table row → has its file (no unused or unlisted copies) · test: app/src/test/kotlin/io/github/acdc14/lino/theme/IconSetTest.kt "icon files, registry and table match"
   - AC3 Drawable XML of the set → no hardcoded color other than the upstream fill and no theme attribute (color comes from R11) · test: app/src/test/kotlin/io/github/acdc14/lino/theme/IconSetTest.kt "icons carry no theme colors"
   
-- R11 Icon rendering: on keys, icons draw at the key icon token (24 dp), centered on the plate, scaled down only if the plate is smaller (never at the current minimums: 26 × 42 dp plate at low pitch), not following font scale. Tint by color role: function keys (shift, delete, globe, emoji) and emoji panel buttons (search, delete) `text`; action key and palette swatch check `onAccent`; settings top-bar back arrow through the M3 scheme mapped from tokens (theme/R5), `onSurface`. Drawables are inflated once per keyboard or panel view and tinted when the theme changes, never in `onDraw` (typing/R12). (020)
-  - AC1 Each icon key (shift in all states, delete, globe, emoji, Enter in every action) at 360 dp, low pitch and minimum key width → icon bounds inside the plate · test: app/src/test/kotlin/io/github/acdc14/lino/layout/KeyGeometryTest.kt "icons fit inside plates"
+- R11 Icon rendering: on keys, icons draw at the key icon token (24 dp), centered on the plate, scaled down only if the plate is smaller (never at the current minimums: 26 × 42 dp plate at low pitch), not following font scale. Tint by color role: function keys (shift, delete, emoji) and emoji panel buttons (search, delete) `text`; the comma menu's "switch language" item (`language` icon) `text`, `onAccent` when selected; action key and palette swatch check `onAccent`; settings top-bar back arrow through the M3 scheme mapped from tokens (theme/R5), `onSurface`. Drawables are inflated once per keyboard or panel view and tinted when the theme changes, never in `onDraw` (typing/R12). (020, 037)
+  - AC1 Each icon key (shift in all states, delete, emoji, Enter in every action) at 360 dp, low pitch and minimum key width → icon bounds inside the plate · test: app/src/test/kotlin/io/github/acdc14/lino/layout/KeyGeometryTest.kt "icons fit inside plates"
   - AC2 Theme change from Lino light to Graphite dark → function-key and panel-button icons tinted `text`, Enter icon tinted `onAccent` of the new theme; same theme shown twice → icons not re-inflated or re-tinted · test: app/src/test/kotlin/io/github/acdc14/lino/theme/PaintSetTest.kt "icon tints follow theme roles"
   
 - R12 Keyboard and settings icons migrated from hand-drawn paths and text glyphs (004, 006, 008, 009), chosen by key type or component (the delete key's layout "⌫" `label` stays as data but is not drawn):
@@ -62,16 +62,16 @@
   | Enter next | `keyboard_tab` | 0 |
   | Enter previous | `keyboard_tab_rtl` | 0 |
   | Enter done | `check` | 0 |
-  | globe key | `language` | 0 |
+  | comma menu "switch language" item | `language` | 0 |
   | emoji key | `mood` | 0 |
   | emoji panel search button | `search` | 0 |
   | emoji panel delete button (replaces the "⌫" text) | `backspace` | 0 |
   | settings top bar back (auto-mirrored in RTL) | `arrow_back` | 0 |
   | palette swatch selected (tinted `onAccent`) | `check` | 0 |
 
-  If a symbol name doesn't exist upstream at the pinned commit, the closest Rounded symbol is proposed in the PR with a capture (new visual decision, owner). (020)
-  - AC1 Each key type and state (globe and emoji keys included), each `EnterAction`, and the emoji panel search and delete buttons → the registry id of the table; character keys → no icon · test: app/src/test/kotlin/io/github/acdc14/lino/theme/IconSetTest.kt "keys map to the table's icons"
-  - AC2 Captures: shift off, on, caps lock, delete, globe, emoji key, each Enter action, the emoji panel bar, the settings top bar and a selected palette swatch at 360 dp, light and dark, Lino and Graphite, and the debug gallery · manual: captures in `.evidence/020/`, owner confirms the look in the PR
+  If a symbol name doesn't exist upstream at the pinned commit, the closest Rounded symbol is proposed in the PR with a capture (new visual decision, owner). (020, 037)
+  - AC1 Each key type and state (emoji key included), each `EnterAction`, and the emoji panel search and delete buttons → the registry id of the table; character keys → no icon · test: app/src/test/kotlin/io/github/acdc14/lino/theme/IconSetTest.kt "keys map to the table's icons"
+  - AC2 Captures: shift off, on, caps lock, delete, emoji key, each Enter action, the emoji panel bar, the settings top bar and a selected palette swatch at 360 dp, light and dark, Lino and Graphite, and the debug gallery · manual: captures in `.evidence/020/`, owner confirms the look in the PR
   
 - R13 Third-party record: the icon set's license and provenance live in `third_party/material-symbols/` (`LICENSE`, the upstream Apache-2.0 text; `README.md`: source URL, pinned commit, style axes, changes from upstream per Apache-2.0 §4(b), or "none"). In-app attribution and license text are shown by About (008, settings/R6, which covers bundled data). (020)
   - AC1 `third_party/material-symbols/LICENSE` exists and is the Apache License 2.0; README names the pinned commit · test: app/src/test/kotlin/io/github/acdc14/lino/theme/IconSetTest.kt "icon license is in the repo"

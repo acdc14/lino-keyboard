@@ -37,7 +37,7 @@
 | 034 | Emoji panel after the view is recreated | 009, 027 | S | done |
 | 035 | Key and emoji sizes | 024, 025, 031, 032 | S | done |
 | 036 | Small fixes | 002, 008, 014, 015 | S | done |
-| 037 | Bottom row | 006, 009, 014, 029, 031, 035, 036 | M | verify |
+| 037 | Bottom row | 006, 009, 014, 029, 031, 035, 036 | M | done |
 
 ## v0.1.0 (first beta)
 001–015, 017–022, 024–033

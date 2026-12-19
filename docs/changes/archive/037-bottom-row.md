@@ -119,3 +119,5 @@ security ✗ same shortcuts on more keys; the lock screen rule and the explicit 
 - Tests proven by breaking the code: switching as 029 did fails "switching from the menu ends the pending undo"; the parent's symbols row fails "bottom row keeps its place on every page".
 - Verify: `tools/e2e.sh` → E2E OK (34 tests, `switchLanguageFromCommaMenu` included).
 - Manual: typing/R16 AC3 and editing/R6 AC9 → 24 captures each in `.evidence/037/before/` (parent's app code) and `.evidence/037/after/`, side by side in `sheets/`: the row stays in place on letters and symbols in text, email, password and landscape; the menu is fully on screen with "Switch language" first and preselected.
+- Reviews: ui PASS · all 24 before/after pairs seen.
+- Reviews: testing PASS · leaving the page as it was fails emoji/R2 AC5; always offering the switch fails editing/R6 AC3 and AC5; every AC has its test; tree clean.
