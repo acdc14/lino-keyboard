@@ -79,3 +79,4 @@ security ✗ no new text is read or kept · ui ✓ · data ✗ · performance �
 - Reviews: testing PASS · always counting the words fails gestures/R2 AC4 and AC5; not applying the bars fails settings/R10 AC1 and AC2; tree clean. Noted: the disabled-row exception also hides an enabled child inside a disabled row (none today).
 - Needs owner (answered 2026-12-19): settings/R7 AC3, the Accessibility Scanner pass on Lino dark and Slate light · (1, recommended) accept the automated checks above in its place, (2) run the scanner on the phone with a build of this branch · tried: Google's Accessibility Test Framework on the 4 screens in both themes, no errors and no text contrast warnings
 - Owner decision: the automated checks in Lino dark and Slate light replace the Accessibility Scanner pass (settings/R7 AC3) · session 2026-12-19
+- Owner decision: no Accessibility Scanner in any spec; removed from release/R9 · session 2026-12-19
