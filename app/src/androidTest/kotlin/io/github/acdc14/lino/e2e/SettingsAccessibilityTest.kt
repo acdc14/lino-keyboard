@@ -11,6 +11,8 @@ import com.google.android.apps.common.testing.accessibility.framework.uielement.
 import com.google.android.apps.common.testing.accessibility.framework.uielement.ViewHierarchyElement
 import com.google.android.apps.common.testing.accessibility.framework.utils.contrast.BitmapImage
 import io.github.acdc14.lino.R
+import io.github.acdc14.lino.prefs.AppPrefs
+import io.github.acdc14.lino.settings.SettingsRepository
 import java.util.Locale
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -54,6 +56,37 @@ class SettingsAccessibilityTest {
         check("palettes")
         settings.closePage()
         device.pressHome()
+        assertTrue(errors.joinToString("\n"), errors.isEmpty())
+    }
+
+    // The two looks whose contrast was too low in v0.1.0 (theme/R3).
+    @Test
+    fun linoDarkAndSlateLightPassAccessibilityChecks() {
+        val prefs = AppPrefs.of(context)
+        val before = listOf(SettingsRepository.KEY_THEME, SettingsRepository.KEY_PALETTE).associateWith { prefs.string(it) }
+        try {
+            for ((theme, palette) in listOf("dark" to "lino", "light" to "slate")) {
+                prefs.putString(SettingsRepository.KEY_THEME, theme)
+                prefs.putString(SettingsRepository.KEY_PALETTE, palette)
+                settings.open(settings.launcherIntent())
+                check("$palette $theme, main")
+                settings.tap(settings.string(R.string.SETTINGS_THEME))
+                settings.waitText(settings.string(R.string.THEME_SYSTEM))
+                check("$palette $theme, dialog")
+                device.pressBack()
+                settings.openPage(settings.string(R.string.SETTINGS_PALETTE))
+                check("$palette $theme, palettes")
+                settings.closePage()
+                settings.openPage(settings.string(R.string.SETTINGS_LEARNED_WORDS))
+                settings.waitText(settings.string(R.string.LEARNED_EMPTY))
+                check("$palette $theme, learned words")
+                settings.closePage()
+            }
+        } finally {
+            prefs.putString(SettingsRepository.KEY_THEME, before[SettingsRepository.KEY_THEME] ?: "system")
+            prefs.putString(SettingsRepository.KEY_PALETTE, before[SettingsRepository.KEY_PALETTE] ?: "lino")
+            device.pressHome()
+        }
         assertTrue(errors.joinToString("\n"), errors.isEmpty())
     }
 
