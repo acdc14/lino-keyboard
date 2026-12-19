@@ -80,3 +80,7 @@ security ✗ · ui ✓ default keyboard size, emoji size, tokens · data ✓ sto
 
 ## Result
 - Owner decision: spec approved with high at 60 dp (back after 024 removed it) and landscape fixed at 48 dp · session 2026-12-18
+- Build: as planned (`RowPitch` 48 · 54 · 60, landscape `RowPitch.LOW`, `EMOJI_GLYPH` 24, `minHitDp` removed). New `KeyboardHeightCaptureE2ETest`; `Captures.rotate` waits for the screen to turn.
+- Verify: reference emulator (API 36, 360 dp), keys' area measured on the key nodes (number row off · on, same in light and dark): portrait low 200 · 248, normal 224 · 278, high 248 · 308 dp (before: 184 · 228, 200 · 248, 224 · 278); landscape 200 · 248 dp at every setting, as before.
+- Verify: `tools/e2e.sh` → E2E OK (28 tests, and the first show after a boot at the 54 dp pitch, es and en).
+- Manual: settings/R4 AC6 and emoji/R8 AC3 → `.evidence/035/before/` (parent's app code) and `.evidence/035/after/`: plates and labels fit; the "." popup is whole at high with and without the number row; glyphs a bit smaller than before, still bigger than the tab icons, 7 columns; the panel shows more of the grid at the new default height.

@@ -17,18 +17,18 @@ class SymbolsKeySizeCaptureE2ETest {
                 for (size in listOf("low", "normal", "high", "landscape")) {
                     // Landscape ignores the setting: high shows it (typing/R11).
                     val height = if (size == "landscape") "high" else size
-                    if (size == "landscape") c.device.setOrientationLeft() else c.device.setOrientationNatural()
+                    c.rotate(landscape = size == "landscape")
                     c.open(theme, "es", mapOf(SettingsRepository.KEY_NUMBER_ROW to "true", SettingsRepository.KEY_HEIGHT to height))
                     pages(c, "row-$size-$theme")
                 }
-                c.device.setOrientationNatural()
+                c.rotate(landscape = false)
                 c.open(theme, "es", mapOf(SettingsRepository.KEY_NUMBER_ROW to "false", SettingsRepository.KEY_HEIGHT to "normal"))
                 c.keyboard.tap(c.context.getString(R.string.KEY_SYMBOLS))
                 c.keyboard.waitKey("?", shown = true)
                 c.shot("norow-normal-$theme-symbols1")
             }
         } finally {
-            c.device.setOrientationNatural()
+            c.rotate(landscape = false)
         }
     }
 

@@ -3,6 +3,7 @@ package io.github.acdc14.lino.e2e
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.acdc14.lino.R
 import io.github.acdc14.lino.settings.SettingsRepository
+import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -28,11 +29,13 @@ class KeyboardHeightCaptureE2ETest {
         val orientation = if (landscape) "land" else "port"
         val heights = StringBuilder()
         try {
-            if (landscape) c.device.setOrientationLeft() else c.device.setOrientationNatural()
+            c.open(theme, "es")
+            c.rotate(landscape)
             for (height in listOf("low", "normal", "high")) {
                 for (row in listOf(false, true)) {
                     val name = "$orientation-$height-${if (row) "row" else "norow"}-$theme"
                     c.open(theme, "es", mapOf(SettingsRepository.KEY_NUMBER_ROW to "$row", SettingsRepository.KEY_HEIGHT to height))
+                    assertEquals("landscape", landscape, c.device.displayWidth > c.device.displayHeight)
                     heights.appendLine("$name ${keysHeightDp(row)} dp")
                     c.shot(name)
                     if (height == "high" && !landscape) popupAndStrip(name)
@@ -40,7 +43,7 @@ class KeyboardHeightCaptureE2ETest {
             }
             c.note("heights-$orientation-$theme", heights.toString())
         } finally {
-            c.device.setOrientationNatural()
+            c.rotate(landscape = false)
         }
     }
 
