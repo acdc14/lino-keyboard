@@ -28,6 +28,21 @@ class ContrastTest {
     }
 
     @Test
+    fun `settings text pairs are checked as text`() {
+        val pairs =
+            listOf(
+                ColorRole.SECONDARY_TEXT to ColorRole.POPUP_SURFACE,
+                ColorRole.ACCENT to ColorRole.APP_BACKGROUND,
+                ColorRole.ACCENT to ColorRole.CARD,
+                ColorRole.ACCENT to ColorRole.POPUP_SURFACE
+            )
+        for ((foreground, background) in pairs) {
+            val min = ContrastPairs.ALL.filter { it.foreground == foreground && it.background == background }.map { it.min }
+            assertEquals("${foreground.key} on ${background.key}", listOf(4.5), min)
+        }
+    }
+
+    @Test
     fun `dynamic mapping meets AA`() {
         val context: Context = ApplicationProvider.getApplicationContext()
         val samples =

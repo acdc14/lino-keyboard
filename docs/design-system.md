@@ -17,7 +17,7 @@ Code: `app/src/main/kotlin/io/github/acdc14/lino/theme/` (`Tokens.kt`, `Motion.k
 | key pressed | #CBD0CB | #3A4347 |
 | function key pressed | #B3BAB5 | #333B3F |
 | text | #22302A | #E4E8E3 |
-| secondary text | #56625C (owner-approved 2026-12-09; was #5A6660, 4.29:1 on keyboard background) | #9AA5A0 |
+| secondary text | #56625C (owner-approved 2026-12-09; was #5A6660, 4.29:1 on keyboard background) | #9FAAA5 (036; was #9AA5A0, 4.29:1 on popup surface) |
 | accent | #3F63A8 | #8EA9E3 |
 | accent pressed | #34558F | #A6BCEB |
 | on accent | #FFFFFF | #10203F |
@@ -33,7 +33,7 @@ Code: `app/src/main/kotlin/io/github/acdc14/lino/theme/` (`Tokens.kt`, `Motion.k
 - Elevation: popup 6 (drawn as an offset shadow band) · card 1.
 - Popup outline (dark only): 1 dp.
 - Keys: row pitch low 44 · normal 48 (default, and landscape) · high 54 dp (plate = pitch − 6 dp gap; hit areas cover the full pitch); width ≥ 32 dp; hit height ≥ 48 dp, ≥ 44 dp at low (exception); plate bottom edge 1.5 dp. Same pitch on every page; a page with fewer rows than the letters leaves the top rows as plain keyboard background, no touches (031).
-- Gesture step: 12 dp of finger travel per cursor move (space) or selected word (delete), after the system touch slop (014).
+- Gesture step: 12 dp of finger travel per cursor move (space) or selected word (delete), after the system touch slop (014). Delete with text already selected: the first step covers that selection, each further one a word before it (036).
 - Motion: short 150 · medium 250 · long 400 ms; easings standard (0.2, 0, 0, 1), enter (0, 0, 0, 1), exit (0.3, 0, 1, 1). Durations scale with `ANIMATOR_DURATION_SCALE`; 0 makes every transition instant.
 
 ## Palettes
@@ -43,7 +43,7 @@ Extra palettes (owner pick 2026-12-09 from `.evidence/002/` captures; Sage dropp
 
 | id | Name (en / es) | Light accent | Dark accent | Character |
 |---|---|---|---|---|
-| slate | Slate / Pizarra | #1F7A80 | #6FC7CC | cool blue-grey, teal accent |
+| slate | Slate / Pizarra | #1D757B | #6FC7CC | cool blue-grey, teal accent |
 | clay | Clay / Arcilla | #A4492A | #F0A07F | warm sand, terracotta accent |
 | lavender | Lavender / Lavanda | #6A4FA3 | #C5B0F0 | grey-violet, violet accent |
 | graphite | Graphite / Grafito | #8A5A00 | #FFB74D | neutral grey, amber accent, highest contrast |
@@ -73,8 +73,8 @@ Settings use Compose's `dynamicLight/DarkColorScheme`. Below API 31 dynamic isn'
 
 ### Contrast pairs
 Checked in every palette, mode and the dynamic mapping (`ContrastTest`).
-- Text 4.5:1: text on key, key pressed, function key, function key pressed, popup surface, keyboard background, app background, card, number row, number row pressed; secondary text on key, keyboard background, app background, card; on accent on accent and accent pressed.
-- Indicators 3:1: accent on keyboard background, popup surface, app background, card.
+- Text 4.5:1: text on key, key pressed, function key, function key pressed, popup surface, keyboard background, app background, card, number row, number row pressed; secondary text on key, keyboard background, app background, card, popup surface; accent on app background, card, popup surface (settings section titles and text buttons, 036); on accent on accent and accent pressed.
+- Indicators 3:1: accent on keyboard background.
 - Key plates vs keyboard background: no requirement (keys are identified by their labels).
 
 ## Components

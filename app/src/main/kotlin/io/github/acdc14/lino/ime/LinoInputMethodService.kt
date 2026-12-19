@@ -201,6 +201,7 @@ class LinoInputMethodService : InputMethodService() {
 
     /** Where the delete gesture started and the text before it; null when none is running (gestures/R2). */
     private var deleteAnchor = -1
+    private var deleteEnd = -1
     private var deleteBefore: CharSequence = ""
 
     /** Words whose correction was undone in this field; never corrected again until focus changes (autocorrect/R3). */
@@ -480,7 +481,10 @@ class LinoInputMethodService : InputMethodService() {
         selEnd = to
     }
 
-    /** The delete gesture covers [words] words: they show selected before the cursor where it started (gestures/R2). */
+    /**
+     * The delete gesture covers [words] steps, shown selected before the cursor where it started. With text
+     * already selected, the first step covers just that and the rest add words before it (gestures/R2).
+     */
     private fun selectWords(words: Int) {
         val ic = connection() ?: return
         if (deleteAnchor < 0) {
@@ -489,25 +493,35 @@ class LinoInputMethodService : InputMethodService() {
             // Deleting words right after one is an undo too (learning/R2).
             toLearn = null
             word.finish(ic)
-            deleteAnchor = selStart
+            // Some editors report a selection with its ends reversed.
+            deleteAnchor = minOf(selStart, selEnd)
+            deleteEnd = maxOf(selStart, selEnd)
             deleteBefore = ic.getTextBeforeCursor(Gestures.WORDS_LOOKBEHIND, 0) ?: ""
         }
-        ic.setSelection(deleteAnchor - Gestures.wordsLength(deleteBefore, words), deleteAnchor)
+        ic.setSelection(deleteStart(words), deleteEnd)
     }
 
-    /** The delete gesture ended on [words] words: they are deleted; none puts the cursor back (gestures/R2). */
+    /** Where the text covered by [words] steps of the delete gesture starts; it ends at [deleteEnd]. */
+    private fun deleteStart(words: Int): Int {
+        val added = if (deleteEnd > deleteAnchor) words - 1 else words
+        return deleteAnchor - Gestures.wordsLength(deleteBefore, added.coerceAtLeast(0))
+    }
+
+    /** The delete gesture ended on [words] steps: what they cover is deleted; none puts the cursor or selection back (gestures/R2). */
     private fun deleteWords(words: Int) {
         val ic = connection()
         val anchor = deleteAnchor
-        val selected = Gestures.wordsLength(deleteBefore, words)
+        val end = deleteEnd
+        val covers = words > 0 && deleteStart(words) < end
         deleteAnchor = -1
+        deleteEnd = -1
         deleteBefore = ""
         if (ic == null || anchor < 0) return
-        if (selected > 0) {
+        if (covers) {
             // The selection set by selectWords: replaced with nothing.
             ic.commitText("", 1)
         } else {
-            ic.setSelection(anchor, anchor)
+            ic.setSelection(anchor, end)
         }
         updateAutoCaps()
     }
