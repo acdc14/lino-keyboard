@@ -7,12 +7,6 @@ Verify: local (needs: KVM emulator)
 
 Requirement change (owner, session 2026-12-18, after daily use of v0.1.0): visible UI, needs approval. It reverts the scale of 024 and the glyph size of 032.
 
-## Open questions
-- Q1 [NEEDS CLARIFICATION: value of the new high step? Recommended 60 dp: the high value before 024, and even 6 dp steps (48 · 54 · 60). With the number row on, the keys take 308 dp, 356 dp with the suggestion strip. Alternative: 58 dp (298 and 346 dp).]
-- Q2 [NEEDS CLARIFICATION: row pitch in landscape? Recommended fixed 48 dp whatever the setting, as today. Alternative: keep "normal", which becomes 54 dp: on a 360 dp tall screen the keys with number row and strip would take 326 dp instead of 296, leaving almost no room for the app.]
-
-The requirements below assume both recommendations.
-
 ## Requirements
 
 Keys' area height (4 dp padding above and below; without strip and navigation bar):
@@ -85,3 +79,4 @@ security ✗ · ui ✓ default keyboard size, emoji size, tokens · data ✓ sto
 - Risks: tests or scripts that assume the default is 48 dp (the first-show check does); less room for the app at high with the number row (measured in settings/R4 AC6); tall long-press popups at high near the top of the keyboard.
 
 ## Result
+- Owner decision: spec approved with high at 60 dp (back after 024 removed it) and landscape fixed at 48 dp; build comes later · session 2026-12-18
