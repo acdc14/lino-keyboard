@@ -35,6 +35,7 @@
 | 032 | Emoji panel UX | 009, 027 | M | done |
 | 033 | Key press popup width | 019, 030 | S | done |
 | 034 | Emoji panel after the view is recreated | 009, 027 | S | done |
+| 036 | Small fixes | 002, 008, 014, 015 | S | needs-approval |
 
 ## v0.1.0 (first beta)
 001–015, 017–022, 024–033
@@ -43,7 +44,6 @@
 001–016, 018, 019, 020, 021, 022
 
 ## Ideas
-- contrast-gaps: raise Lino dark secondary text on popup surface and Slate light accent on app background to 4.5:1, add both pairs to `ContrastTest` (dynamic color too), check the error color, then run Accessibility Scanner on settings (from 015)
 - password-alternatives: long-press alternatives in password fields read their character in TalkBack (019 security review; out of 019 scope)
 - glide-typing: swipe across letters to type words
 - clipboard-history: recent copied items in the keyboard. Constraint for its spec: never keep items copied while a password field is focused or marked sensitive (`ClipDescription.EXTRA_IS_SENSITIVE`); items expire and stay out of backups.
