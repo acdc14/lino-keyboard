@@ -1,6 +1,5 @@
 package io.github.acdc14.lino.e2e
 
-import android.graphics.Bitmap
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
@@ -59,12 +58,12 @@ class SettingsAccessibilityTest {
     }
 
     private fun check(where: String) {
-        device.waitForIdle()
+        val screen = settings.settledScreen(instrumentation.uiAutomation)
+        Captures.save(context, "a11y-$where", screen)
         val root = checkNotNull(instrumentation.uiAutomation.rootInActiveWindow) { "no window: $where" }
         val hierarchy = AccessibilityHierarchyAndroid.newBuilder(root, context).build()
         // Text contrast is measured on the screen, and its warnings count too (settings/R7 AC1).
-        val screen = checkNotNull(instrumentation.uiAutomation.takeScreenshot()) { "no screenshot: $where" }
-        val parameters = Parameters().apply { putScreenCapture(BitmapImage(screen.copy(Bitmap.Config.ARGB_8888, false))) }
+        val parameters = Parameters().apply { putScreenCapture(BitmapImage(screen)) }
         val checks = AccessibilityCheckPreset.getAccessibilityHierarchyChecksForPreset(AccessibilityCheckPreset.LATEST)
         checks.flatMap { it.runCheckOnHierarchy(hierarchy, null, parameters) }
             .filter {

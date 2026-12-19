@@ -1,6 +1,7 @@
 package io.github.acdc14.lino.e2e
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import io.github.acdc14.lino.R
 import io.github.acdc14.lino.prefs.AppPrefs
 import io.github.acdc14.lino.settings.SettingsRepository
@@ -22,13 +23,16 @@ class SettingsCaptureE2ETest {
         settings.open(settings.launcherIntent())
     }
 
+    private fun shot(name: String) =
+        Captures.save(c.context, name, settings.settledScreen(InstrumentationRegistry.getInstrumentation().uiAutomation))
+
     private fun shell(command: String) = c.device.executeShellCommand(command)
 
     private fun mainAndDialog(name: String) {
-        c.shot("$name-main")
+        shot("$name-main")
         settings.tap(settings.string(R.string.SETTINGS_THEME))
         settings.waitText(settings.string(R.string.THEME_SYSTEM))
-        c.shot("$name-dialog")
+        shot("$name-dialog")
         c.device.pressBack()
     }
 
@@ -59,10 +63,12 @@ class SettingsCaptureE2ETest {
             open(theme, palette)
             mainAndDialog(name)
             settings.openPage(settings.string(R.string.SETTINGS_PALETTE))
-            c.shot("$name-palettes")
+            settings.waitText(settings.string(R.string.PALETTE_GRAPHITE))
+            shot("$name-palettes")
             settings.closePage()
             settings.openPage(settings.string(R.string.SETTINGS_LEARNED_WORDS))
-            c.shot("$name-learned")
+            settings.waitText(settings.string(R.string.LEARNED_EMPTY))
+            shot("$name-learned")
             settings.closePage()
             c.open(theme, "es", mapOf(SettingsRepository.KEY_PALETTE to palette))
             c.shot("$name-keyboard")

@@ -69,3 +69,8 @@ security ✗ no new text is read or kept · ui ✓ · data ✗ · performance �
 
 ## Result
 - Owner decision: spec approved, with the two new color values, and the first step of the swipe covering only the starting selection · session 2026-12-18
+- Build: as planned. The six new tests for settings/R10, gestures/R2 and the theme/R3 pair list fail on the parent's app code; "all token pairs meet AA" fails with the old values (both pairs at 4.29). Every dynamic pair passes, so no role moved. Robolectric reports the bar icons, so R10 AC1 and AC2 stay unit tests.
+- Build: `SettingsDriver.settledScreen` waits until the screen stops changing: the accessibility tree can show a page before its first frame, and contrast was then measured on the previous screen.
+- Contrast check exception: the disabled "Vibration intensity" row (2.17:1, dimmed to 38 % by design). Text in disabled rows is left out of the text contrast check only, as WCAG 1.4.3 exempts inactive components.
+- Verify: `tools/e2e.sh` → E2E OK (26 tests); `SettingsAccessibilityTest` again after the settled screen change → OK, the 9 measured screens kept in `.evidence/036/a11y/`.
+- Manual: theme/R3 AC4 → `contrast-*`, settings/R10 AC3 → `bars-*`, in `.evidence/036/before/` (parent's app code) and `.evidence/036/after/`: dialog options and section titles readable, same look; bars and icons match the theme in the four combinations, with buttons and gestures, dialog open too. Dark on a light system reproduced on the parent: black icons on dark, light navigation bar.
