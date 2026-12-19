@@ -32,7 +32,7 @@ class KeyGeometryTest {
             for (pitch in RowPitch.entries) {
                 val frame = KeyboardGeometry.place(layout, 360f, 1f, pitch)
                 assertTrue(layout.language, frame.keys.minOf { it.hit.width() } >= MIN_WIDTH_DP)
-                assertTrue(layout.language, frame.keys.minOf { it.hit.height() } >= pitch.minHitDp)
+                assertTrue(layout.language, frame.keys.minOf { it.hit.height() } >= KeyGeometry.MIN_HEIGHT)
             }
         }
     }
@@ -47,10 +47,24 @@ class KeyGeometryTest {
                     val frame = KeyboardGeometry.place(layout, 360f, 1f, pitch, layer = layer)
                     val where = "${layout.language} $pitch $layer"
                     assertTrue(where, frame.keys.minOf { it.hit.width() } >= MIN_WIDTH_DP)
-                    assertTrue(where, frame.keys.minOf { it.hit.height() } >= pitch.minHitDp)
+                    assertTrue(where, frame.keys.minOf { it.hit.height() } >= KeyGeometry.MIN_HEIGHT)
                     // Nothing clipped, and every page as tall as the letters.
                     assertTrue(where, frame.keys.all { it.plate.left >= 0f && it.plate.right <= 360f && it.plate.bottom <= frame.height })
                     assertEquals(where, KeyboardGeometry.place(layout, 360f, 1f, pitch).height, frame.height, 0.01f)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `keyboard height at each setting`() {
+        val heights = mapOf(false to listOf(200f, 224f, 248f), true to listOf(248f, 278f, 308f))
+        for (letters in listOf(LayoutFixtures.ES, LayoutFixtures.EN)) {
+            for ((on, expected) in heights) {
+                val layout = FieldLayouts.withNumberRow(letters, on)
+                for (layer in Layer.entries) {
+                    val measured = RowPitch.entries.map { KeyboardGeometry.place(layout, 360f, 1f, it, layer = layer).height }
+                    assertEquals("${layout.language} row=$on $layer", expected, measured)
                 }
             }
         }
@@ -110,7 +124,7 @@ class KeyGeometryTest {
                     // One pitch apart, same plate as the row below.
                     assertEquals(where, below.plate.height(), keys[i].plate.height(), 0.5f)
                     assertEquals(where, pitch.pitchDp * density, below.plate.top - keys[i].plate.top, 0.5f)
-                    assertTrue(where, keys[i].hit.height() >= pitch.minHitDp * density - 0.5f)
+                    assertTrue(where, keys[i].hit.height() >= KeyGeometry.MIN_HEIGHT * density - 0.5f)
                     val label = RectF()
                     assertTrue(view.labelBounds(i, label))
                     assertTrue("$where '${keys[i].key.label}' $label outside ${keys[i].plate}", keys[i].plate.contains(label))

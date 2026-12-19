@@ -6,6 +6,7 @@ import android.view.inputmethod.EditorInfo
 import io.github.acdc14.lino.field.FieldPolicy
 import io.github.acdc14.lino.ime.ImeHarness
 import io.github.acdc14.lino.ime.LongPressDelay
+import io.github.acdc14.lino.theme.KeyGeometry
 import io.github.acdc14.lino.theme.RowPitch
 import io.github.acdc14.lino.theme.ShiftState
 import java.io.File
@@ -142,7 +143,7 @@ class FieldLayoutsTest {
                 for (pitch in RowPitch.entries) {
                     val frame = KeyboardGeometry.place(pad, 360f, 1f, pitch, layer = layer)
                     assertTrue("$type $layer", frame.keys.minOf { it.hit.width() } >= MIN_WIDTH_DP)
-                    assertTrue("$type $layer", frame.keys.minOf { it.hit.height() } >= pitch.minHitDp)
+                    assertTrue("$type $layer", frame.keys.minOf { it.hit.height() } >= KeyGeometry.MIN_HEIGHT)
                 }
             }
         }
