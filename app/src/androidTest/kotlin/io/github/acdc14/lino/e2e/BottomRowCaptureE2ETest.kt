@@ -27,8 +27,9 @@ class BottomRowCaptureE2ETest {
             c.open(theme, "en", prefs)
             c.hold(",", "popup-en-$theme")
             c.open(theme, "es", prefs)
-            c.hold(",", "popup-es-$theme")
+            // Before the hold: its popup may still be on screen right after the lift.
             c.shot("text-$theme-letters")
+            c.hold(",", "popup-es-$theme")
             symbols("text-$theme")
             if (theme == "light") c.hold(",", "popup-symbols2-$theme")
             field("field_email")

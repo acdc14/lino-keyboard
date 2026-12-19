@@ -115,3 +115,7 @@ security ✗ same shortcuts on more keys; the lock screen rule and the explicit 
 
 ## Result
 - Owner decision: option (a) in Q1, Q2 and Q3; spec approved · session 2026-12-19, PR #6 comment
+- Build: as planned. Every switch (comma menu, space swipe, TalkBack's action) goes through one function, which ends the pending undo and learning: that fixes the 029 bug (editing/R6 AC10). The emoji panel also returns to letters when reached from the symbols page of emoji search.
+- Tests proven by breaking the code: switching as 029 did fails "switching from the menu ends the pending undo"; the parent's symbols row fails "bottom row keeps its place on every page".
+- Verify: `tools/e2e.sh` → E2E OK (34 tests, `switchLanguageFromCommaMenu` included).
+- Manual: typing/R16 AC3 and editing/R6 AC9 → 24 captures each in `.evidence/037/before/` (parent's app code) and `.evidence/037/after/`, side by side in `sheets/`: the row stays in place on letters and symbols in text, email, password and landscape; the menu is fully on screen with "Switch language" first and preselected.
