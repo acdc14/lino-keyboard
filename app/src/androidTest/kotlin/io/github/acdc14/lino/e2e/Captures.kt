@@ -50,6 +50,9 @@ class Captures {
         assertTrue("screenshot $name", device.takeScreenshot(File(out, "$name.png")))
     }
 
+    /** Writes [text] next to the captures, as [name].txt. */
+    fun note(name: String, text: String) = File(out, "$name.txt").writeText(text)
+
     /** Holds [label] past the long-press delay, captures [name], then lifts outside the popup so nothing runs. */
     fun hold(label: String, name: String) {
         val key = keyboard.key(label)

@@ -46,6 +46,7 @@
 | 2026-12-18 | License Apache-2.0 (`LICENSE`, `NOTICE`), before the first public release | Keeps "modifiable with credit" and adds a NOTICE that copies must carry, a patent grant and no right to the name; matches Setout | Staying on MIT |
 | 2026-12-18 | Repo public; `main` protected on GitHub, admins included: PRs only, `check` and `approval` required, no force-push or deletion; private vulnerability reporting on | Free on public repos; replaces the hook as the only guard (release/R8) | – |
 | 2026-12-15 | ~~MIT with a `LICENSE` file~~ (superseded 2026-12-18: Apache-2.0); the author is credited as `acdc14` in About | Owner wants "modifiable with credit", which MIT's notice requires | Copyleft |
+| 2026-12-18 | Row pitch low 48 · normal 54 (default) · high 60 dp, landscape fixed at 48 dp; emoji glyph 24 sp (035) | Daily use of v0.1.0: 024's heights felt short and 032's 26 sp glyph too big (owner) | Keeping 44 dp; a fourth step; rewriting a stored "high" to "normal" |
 
 ## Exceptions
 
@@ -55,7 +56,7 @@ Rules waived for this project, by the user only.
 |---|---|---|---|
 | 2026-12-09 | ui-ux.md: accessibility strict for a public audience | Accessibility mode common (base only, design width 360 px) | Owner's choice for a lightweight v1 |
 | 2026-12-09 | ui-ux.md: touch targets ≥ 48 dp | Keyboard keys: width ≥ 32 dp, height ≥ 48 dp, with a press popup; the rest of the UI keeps 48 dp | 10 keys per row at 360 dp leave ~36 dp per key; 48 dp is not feasible |
-| 2026-12-11 | ui-ux.md: touch targets ≥ 48 dp | Keyboard keys at the low height setting (024): hit height ≥ 44 dp; normal (default, landscape) and high keep 48 dp | Owner's choice: a compact option for users who want more room; opt-in only |
+| 2026-12-11 | ~~ui-ux.md: touch targets ≥ 48 dp~~ | ~~Keyboard keys at the low height setting (024): hit height ≥ 44 dp; normal (default, landscape) and high keep 48 dp~~ (superseded 2026-12-18: every height is ≥ 48 dp, 035) | Owner's choice: a compact option for users who want more room; opt-in only |
 | 2026-12-13 | Logo: flax flower (021 concept a2): five interlocking accent-blue petals with rounded tips and darker veins, accent centre, on linen with the weave; launcher, store icon and feature graphic from `brand/src/` | Ties to the name and the Lino palette; reads at 48 dp and as a themed icon; tips without a notch and the veins keep it from reading as a cherry blossom or a camera aperture | (a) notched-tip flower (reads as a cherry blossom); (b) woven lowercase l (the over thread makes it read as a t); (c) key plate with a flower (common keyboard-app shape, small glyph at 48 dp) |
 | 2026-12-15 | release.md: AAB for Google Play with Play App Signing; security.md: Play data safety form | Not done until `play-open-beta` | No Play listing yet; GitHub Releases only (owner) |
 | 2026-12-16 | process.md, Close: nothing is left for after the merge | Release changes publish after it: `tools/release.sh <tag> --publish` on `main`, by the main session with the owner's OK | The tag must be on `main` (owner) |

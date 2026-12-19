@@ -66,7 +66,7 @@ class SettingsApplyTest {
 
     @Test
     @Config(qualifiers = "land")
-    fun `landscape uses normal pitch whatever the height`() {
+    fun `landscape stays at 48 dp whatever the height`() {
         val ime = ImeHarness()
         for (height in listOf("low", "normal", "high")) {
             ime.setting(SettingsRepository.KEY_HEIGHT, height)

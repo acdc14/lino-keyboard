@@ -27,12 +27,12 @@ Code: `app/src/main/kotlin/io/github/acdc14/lino/theme/` (`Tokens.kt`, `Motion.k
 | number row | #CCCFCB | #252A2D |
 | number row pressed | #B3B8B4 | #373C3E |
 
-- Type: system font. Keyboard (sp): key label 22, key label small 14, number row label 18, popup label 30, strip text 16, emoji glyph 26 (032); they follow the system font scale up to 1.3×. Settings: M3 type scale; display, headline and title large in the system serif.
+- Type: system font. Keyboard (sp): key label 22, key label small 14, number row label 18, popup label 30, strip text 16, emoji glyph 24 (035); they follow the system font scale up to 1.3×. Settings: M3 type scale; display, headline and title large in the system serif.
 - Spacing: 4 dp base: XS 4 · S 8 · M 12 · L 16 · XL 24 · XXL 32.
 - Radius: key 7 · popup 10 · card 16.
 - Elevation: popup 6 (drawn as an offset shadow band) · card 1.
 - Popup outline (dark only): 1 dp.
-- Keys: row pitch low 44 · normal 48 (default, and landscape) · high 54 dp (plate = pitch − 6 dp gap; hit areas cover the full pitch); width ≥ 32 dp; hit height ≥ 48 dp, ≥ 44 dp at low (exception); plate bottom edge 1.5 dp. Same pitch on every page; a page with fewer rows than the letters leaves the top rows as plain keyboard background, no touches (031).
+- Keys: row pitch low 48 · normal 54 (default) · high 60 dp, landscape always 48 dp (035) (plate = pitch − 6 dp gap; hit areas cover the full pitch); width ≥ 32 dp; hit height ≥ 48 dp; plate bottom edge 1.5 dp. Same pitch on every page; a page with fewer rows than the letters leaves the top rows as plain keyboard background, no touches (031).
 - Gesture step: 12 dp of finger travel per cursor move (space) or selected word (delete), after the system touch slop (014).
 - Motion: short 150 · medium 250 · long 400 ms; easings standard (0.2, 0, 0, 1), enter (0, 0, 0, 1), exit (0.3, 0, 1, 1). Durations scale with `ANIMATOR_DURATION_SCALE`; 0 makes every transition instant.
 
@@ -86,7 +86,7 @@ Keyboard (Canvas, `KeyboardPainter` + `PaintSet`; paints rebuilt only when the t
 - Suggestion item: normal (text), pressed (key pressed fill), highlighted (bold + accent underline, from 012: the word autocorrect would apply); dividers in secondary text.
 - Suggestion strip (011): 48 dp band right above the keys, keyboard background with weave; hidden each time the keyboard opens, it appears without animation the first time it has something to tap (candidates, the add icon or an emoji) and stays, blank if empty, until the keyboard closes (028); three equal slots (typed word, best, second), centered strip text ending in an ellipsis when long; the two dividers show whenever a slot has a word. Hidden in fields without suggestions (the keyboard is shorter); blank above the emoji panel so the height doesn't jump; replaced by the search bar while searching emoji. The top row's press popups draw over it. Manual add (026): an addable typed word with no candidates shows the add icon (24 dp, `text`) in the center slot, the whole slot its target; long-pressing the typed word's slot (long-press delay setting) adds it as well; once added, the center slot shows the check until the word ends, and tapping it (or long-pressing again) undoes the add. Emoji slot (027): where the field shows the emoji key, a fixed 48 × 48 dp slot at the right end holds the word's emoji (drawn like an emoji cell, pressed = key pressed fill) or stays empty; the three word slots share the rest (104 dp each at 360 dp) and never move; a divider separates it like the others. Fields without the emoji key keep three equal slots.
 - Number row strip (025): the digits above the letters on one full-width band (number row color, no weave) from the keyboard's top to the row's bottom; digits have no plate, number row label in text color; pressed = rounded fill (key radius) in number row pressed. Same row pitch and hit areas as the letters; only on the letters page.
-- Emoji cell: glyph at emoji glyph 26 sp (panel grid, search results, strip emoji slot; 032); normal, pressed (key pressed fill). Recents separator (032): 1 dp line in the strip divider paint, inset 16 dp each side, centered in an 8 dp band after the recents section; scrolls with the grid, takes no touch.
+- Emoji cell: glyph at emoji glyph 24 sp (panel grid, search results, strip emoji slot; 035); normal, pressed (key pressed fill). Recents separator (032): 1 dp line in the strip divider paint, inset 16 dp each side, centered in an 8 dp band after the recents section; scrolls with the grid, takes no touch.
 - Panel tab: selected (text + accent underline), unselected (secondary text).
 - Linen weave: 2 dp crossing threads at 2–4 % alpha over keyboard background, one tile per theme, drawn as a repeating shader.
 

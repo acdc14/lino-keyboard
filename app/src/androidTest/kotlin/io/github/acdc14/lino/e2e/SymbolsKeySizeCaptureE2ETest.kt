@@ -15,7 +15,8 @@ class SymbolsKeySizeCaptureE2ETest {
         try {
             for (theme in listOf("light", "dark")) {
                 for (size in listOf("low", "normal", "high", "landscape")) {
-                    val height = if (size == "landscape") "normal" else size
+                    // Landscape ignores the setting: high shows it (typing/R11).
+                    val height = if (size == "landscape") "high" else size
                     if (size == "landscape") c.device.setOrientationLeft() else c.device.setOrientationNatural()
                     c.open(theme, "es", mapOf(SettingsRepository.KEY_NUMBER_ROW to "true", SettingsRepository.KEY_HEIGHT to height))
                     pages(c, "row-$size-$theme")
