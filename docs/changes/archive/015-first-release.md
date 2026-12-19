@@ -150,4 +150,7 @@ security ✓ signing, release hardening, public repo, SECURITY.md, privacy notic
 - R9 AC1 (2026-12-18): the owner did the TalkBack pass on their phone, no problems reported. No Accessibility Scanner result
 - Escaped defect, found in the owner's settings captures: two text pairs below 4.5:1, not covered by `ContrastTest`: secondary text on popup surface in Lino dark (dialog options, 4.29) and accent on app background in Slate light (section titles, 4.29)
 - Owner decision: ship v0.1.0 without fixing them; the fix and the Accessibility Scanner pass (R9) go in a later beta (`decisions.md`, Exceptions) · session 2026-12-18
-- Pending (owner): new public repo, publishing
+- Owner decision: new repo with `main`'s full history, rewritten before going public to drop personal details (`decisions.md`, Exceptions); made public by the main session with the owner's OK · session 2026-12-18
+- R8 AC1, AC3, R7 AC1 (2026-12-18): repo public; protection on `main`: `check` and `approval` required, PRs only, admins included, no force-push or deletion; private vulnerability reporting `{"enabled":true}`; `decisions.md` updated
+- R8 AC4, on a fresh clone of the public repo: 46 commits, only `main`, no personal email, home paths or secrets
+- Pending (owner): OK to publish v0.1.0 (R5 AC3, AC4, R8 AC2)
