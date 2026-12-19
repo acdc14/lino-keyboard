@@ -7,7 +7,7 @@
 - R2 Setup card: Lino not enabled → "Enable Lino Keyboard" opens the system input method settings; enabled but not current → "Choose Lino Keyboard" opens the system picker; enabled and current → card hidden. Re-evaluated on resume. (008)
 - AC1 Each of the three states → matching card or none · test: app/src/test/kotlin/io/github/acdc14/lino/settings/SetupCardTest.kt "setup card follows ime state"
 
-- R3 Preferences (one versioned store, languages/R4; unknown or invalid value → that key's default) (008, 024):
+- R3 Preferences (one versioned store, languages/R4; unknown or invalid value → that key's default) (008, 024, 035):
 
 | Setting | Values | Default |
 |---|---|---|
@@ -21,7 +21,7 @@
 | Auto-capitalization | on, off | on |
 | Double space → period | on, off | on |
 | Number row always visible | on, off | off |
-| Keyboard height | low 44, normal 48, high 54 dp (row pitch, theme/R1) | normal |
+| Keyboard height | low 48, normal 54, high 60 dp (row pitch, theme/R1) | normal |
 | Long-press delay | short, normal, long (editing/R2) | normal |
 
 - AC1 Empty store → every default above; Languages: device es → only es, device de → only en · test: app/src/test/kotlin/io/github/acdc14/lino/settings/SettingsRepositoryTest.kt "defaults"
@@ -29,15 +29,15 @@
 - AC3 Unchecking the last enabled language → not allowed, message says why · test: app/src/test/kotlin/io/github/acdc14/lino/settings/LanguagesSettingTest.kt "last language cannot be disabled"
 - AC4 Dynamic on API 30 → not listed · test: app/src/test/kotlin/io/github/acdc14/lino/settings/AppearanceSettingTest.kt "dynamic hidden below 31"
 - AC5 Vibration not "on" → intensity disabled · test: app/src/test/kotlin/io/github/acdc14/lino/settings/FeedbackSettingTest.kt "intensity only when vibration on"
-- AC6 Stored height "low", "normal", "high" (written by 008) → read as 44, 48, 54 dp by name, no migration · test: app/src/test/kotlin/io/github/acdc14/lino/settings/SettingsRepositoryTest.kt "height names map to the new scale"
+- AC6 Stored height "low", "normal", "high" (written by v0.1.0) → read as 48, 54, 60 dp by name; no stored height → 54 dp; the stored value is not rewritten · test: app/src/test/kotlin/io/github/acdc14/lino/settings/SettingsRepositoryTest.kt "height names map to the new scale"
 
-- R4 The keyboard applies the settings the next time it is shown: theme and palette, languages (cycle order and active fallback), sound and vibration overrides (on plays even if the system setting is off; intensity = tick, click, heavy click effects), popup, auto-caps, double space, number row (a digits row above the letters), row pitch, long-press delay; row pitch follows the height setting in portrait and is normal (48 dp) in landscape whatever the setting. (008, 024)
+- R4 The keyboard applies the settings the next time it is shown: theme and palette, languages (cycle order and active fallback), sound and vibration overrides (on plays even if the system setting is off; intensity = tick, click, heavy click effects), popup, auto-caps, double space, number row (a digits row above the letters), row pitch, long-press delay; row pitch follows the height setting in portrait and is 48 dp in landscape whatever the setting. (008, 024, 035)
 - AC1 Each setting changed → the keyboard's state at next show reflects it · test: app/src/test/kotlin/io/github/acdc14/lino/ime/SettingsApplyTest.kt "keyboard applies settings on show"
 - AC2 Vibration on with system haptics off → vibrates with the chosen effect; sound off with system sounds on → silent · test: app/src/test/kotlin/io/github/acdc14/lino/ime/FeedbackTest.kt "overrides beat system settings"
 - AC3 E2E: set dark theme and palette, restart the IME process → keyboard drawn with them · test: app/src/androidTest/kotlin/io/github/acdc14/lino/e2e/SettingsE2ETest.kt "settings and theme persist after restart"
 - AC4 Languages changed from es and en back to only one → at next show the globe follows languages/R6 for one language (hidden, unless the system asks to offer switching) · test: app/src/test/kotlin/io/github/acdc14/lino/ime/SettingsApplyTest.kt "single language globe follows system on show"
-- AC5 Each height (low, normal, high), number row on and off, es and en at 360 dp → keys ≥ 32 dp wide; hit height ≥ 44 dp at low, ≥ 48 dp at normal and high; nothing clipped · test: app/src/test/kotlin/io/github/acdc14/lino/layout/KeyGeometryTest.kt "every height and number row keep minimum size"
-- AC6 Keyboard at each height, number row off and on, portrait and landscape, light and dark, at 360 dp → plates and labels fit, low visibly shorter than normal, landscape equal to portrait normal · manual: captures in `.evidence/024/`
+- AC5 Each height (low, normal, high), number row on and off, es and en at 360 dp → keys ≥ 32 dp wide and hit height ≥ 48 dp; nothing clipped · test: app/src/test/kotlin/io/github/acdc14/lino/layout/KeyGeometryTest.kt "every height and number row keep minimum size"
+- AC6 Keyboard at each height, number row off and on, portrait and landscape, light and dark, at 360 dp → plates and labels fit, each height visibly taller than the one below, landscape equal to portrait low · manual: captures in `.evidence/035/before/` (parent commit) and `.evidence/035/after/`, high with the number row on and the strip shown included, with the measured height in dp of each combination in Result
 
 - R5 Localization: UI in en and es, device language with en fallback; on Android 13+ the system per-app language setting lists both (`locales_config`). Language names shown in their own language. (008)
 - AC1 Every new key in en and es; no literals · test: app/src/test/kotlin/io/github/acdc14/lino/i18n/StringsTest.kt "every key exists in every language"

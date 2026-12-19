@@ -86,3 +86,5 @@ security ✗ · ui ✓ default keyboard size, emoji size, tokens · data ✓ sto
 - Manual: settings/R4 AC6 and emoji/R8 AC3 → `.evidence/035/before/` (parent's app code) and `.evidence/035/after/`: plates and labels fit; the "." popup is whole at high with and without the number row; glyphs a bit smaller than before, still bigger than the tab icons, 7 columns; the panel shows more of the grid at the new default height.
 - Reviews: ui PASS · measured heights match the spec; plates, labels and the "." popup fit at high; glyphs smaller, 7 columns, centered in panel, search and strip.
 - Reviews: data PASS · names unchanged and never rewritten, same read path, rollback safe. It noted no test stored an invalid height: added to "height names map to the new scale".
+- Reviews: testing PASS · landscape back to normal pitch fails R11 AC7, glyph back to 26 sp fails emoji/R8 AC1; only the named ACs broken, tree clean.
+- Check: `.setout/run-check.sh` → pass
