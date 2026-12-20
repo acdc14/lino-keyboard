@@ -3,8 +3,8 @@
 # nothing waits on the owner. Refuses unless the PR is open and ready, is a change (branch <NNN>-...,
 # not the roadmap, a specs PR or a Setout update), has no needs-owner, has visual-ok when it has visual-review,
 # every check passed and GitHub reports it mergeable. Merges only the commit it checked.
-# A check counts by its last run that wasn't skipped. With the label e2e, the E2E must have run and
-# passed, unless the project's is local.
+# A check counts by its last run that wasn't skipped. With the label e2e, or in a release change
+# (capability release in its spec's title), the E2E must have run and passed, unless the project's is local.
 #   .setout/merge.sh <PR number> <merge|squash|rebase>
 set -euo pipefail
 die() { echo "merge: $*" >&2; exit 1; }
@@ -12,8 +12,8 @@ die() { echo "merge: $*" >&2; exit 1; }
 pr=$1 method=$2
 case $method in merge|squash|rebase) ;; *) die "unknown method $method" ;; esac
 
-info=$(gh pr view "$pr" --json state,isDraft,headRefName,headRefOid,mergeStateStatus,labels,statusCheckRollup --jq '
-  "state=\(.state)", "draft=\(.isDraft)", "branch=\(.headRefName)", "head=\(.headRefOid)",
+info=$(gh pr view "$pr" --json state,isDraft,headRefName,headRefOid,baseRefName,mergeStateStatus,labels,statusCheckRollup --jq '
+  "state=\(.state)", "draft=\(.isDraft)", "branch=\(.headRefName)", "head=\(.headRefOid)", "base=\(.baseRefName)",
   "mergeable=\(.mergeStateStatus)", "labels= \(.labels | map(.name) | join(" ")) ",
   "checks=\(.statusCheckRollup | length)",
   "failed=\([.statusCheckRollup[] | select((.workflowName == "e2e" and .name == "e2e") | not)
@@ -35,6 +35,26 @@ branch=$(val branch)
 [[ $labels != *" visual-review "* || $labels == *" visual-ok "* ]] \
   || die "PR #$pr needs the owner's visual-ok after checking the captures"
 [ "$(val checks)" -gt 0 ] && [ "$(val failed)" -eq 0 ] || die "PR #$pr has checks not passed (or none)"
+
+spec_title() { # <ref>: first line of the change's spec there, archived or not
+  local folder text
+  for folder in archive/ ""; do
+    text=$(gh api -H "Accept: application/vnd.github.raw+json" \
+      "repos/{owner}/{repo}/contents/docs/changes/$folder$branch.md?ref=$1" 2>/dev/null) || continue
+    head -n 1 <<< "$text"
+    return
+  done
+  return 1
+}
+needs_e2e=""
+[[ $labels != *" e2e "* ]] || needs_e2e="has the label e2e"
+if [ -z "$needs_e2e" ] && [ -f "$(dirname "$0")/../tools/e2e.sh" ]; then
+  title=$(spec_title "$(val head)") || die "can't read the spec of PR #$pr (docs/changes/$branch.md, or in archive/)"
+  # Already archived on the base: the release is merged, this PR only adds its results.
+  if [[ $title == *" · release · "* ]] && ! gh api "repos/{owner}/{repo}/contents/docs/changes/archive/$branch.md?ref=$(val base)" >/dev/null 2>&1; then
+    needs_e2e="is a release"
+  fi
+fi
 # From the commit: the PR's own list leaves out an E2E started by hand (Run workflow).
 e2e=$(gh api "repos/{owner}/{repo}/commits/$(val head)/check-runs?check_name=e2e&filter=all&per_page=100" --jq '
   [.check_runs[] | select(.app.slug == "github-actions" and .conclusion != "skipped")]
@@ -43,9 +63,9 @@ e2e=$(gh api "repos/{owner}/{repo}/commits/$(val head)/check-runs?check_name=e2e
 case $e2e in
   success) ;;
   none)
-    if [[ $labels == *" e2e "* ]]; then
+    if [ -n "$needs_e2e" ]; then
       mode=$(gh api "repos/{owner}/{repo}/actions/variables/SETOUT_E2E" --jq .value 2>/dev/null || true)
-      [ "$mode" = local ] || die "PR #$pr has the label e2e but its E2E didn't run: start it (gh workflow run setout-e2e.yml --ref $branch)"
+      [ "$mode" = local ] || die "PR #$pr $needs_e2e but its E2E didn't run: add the label e2e, or start it (gh workflow run setout-e2e.yml --ref $branch)"
     fi ;;
   *) die "the last E2E of PR #$pr didn't pass ($e2e)" ;;
 esac

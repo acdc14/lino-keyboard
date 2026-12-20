@@ -37,11 +37,13 @@ CI enforces the approvals: a PR that changes code without an approved spec fails
 3. Open Claude Code in the folder and say "run Init". Init asks about the product in short rounds, sets up git and the GitHub repo, and opens a roadmap PR with every v1 change spec.
 4. Review the roadmap PR and tell the session you approve it (or label it `spec-approved` on GitHub and tell the session); it marks the changes approved and the PR ready, then you merge it. Then build changes one by one, or say "run the queue" (also headless: `claude -p "run the queue"`) to build up to 3 approved changes in a row.
 
+To see where the changes stand: `.setout/status.sh` (or `.setout/status.sh <NNN>` for one).
+
 ## What's in a project
 
 | Path | Owner |
 |---|---|
-| `.setout/` (method, hooks, `sync.sh`, `run-check.sh`, `setout.lock`, `templates/`) | Setout: never edit, the check fails |
+| `.setout/` (method, hooks, `sync.sh`, `run-check.sh`, `status.sh`, `setout.lock`, `templates/`) | Setout: never edit, the check fails |
 | `.setout/profile.md` | you |
 | `.claude/agents/setout-*.md`, `.github/workflows/setout-*.yml` | Setout |
 | `CLAUDE.md`, `.claude/settings.json`, `docs/`, `Dockerfile`, `compose.yaml`, `tools/` | the project |
