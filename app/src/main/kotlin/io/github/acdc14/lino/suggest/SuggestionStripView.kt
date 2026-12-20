@@ -30,7 +30,7 @@ enum class AddState { NONE, ADDABLE, ADDED }
  * The suggestion strip above the keys (suggestions/R5): three equal slots, the typed word, the
  * best candidate and the second; long words end in an ellipsis. Content changes without
  * animation. Words shown here are never stored or logged. An addable word with no candidates
- * shows an add icon in the center; a word just added shows a check there (learning/R6). Where the
+ * shows an add icon in the center, with its best correction, if any, on the right; a word just added shows a check there (learning/R6). Where the
  * field allows emoji, a fixed square slot at the right end shows the word's emoji, if any, and the
  * word slots share the rest (suggestions/R8).
  */
@@ -113,10 +113,20 @@ class SuggestionStripView(context: Context) : View(context) {
         onLongPressTyped()
     }
 
-    /** Shows [typed] and its [candidates]; a [correction] is marked in the center slot; [emoji] goes to the emoji slot. */
-    fun show(typed: String, candidates: List<String>, correction: String? = null, add: AddState = AddState.NONE, emoji: String? = null) {
-        val next = Words.slots(typed, candidates, correction)
+    /**
+     * Shows [typed] and its [candidates]; a [correction] is marked in the center slot; suggested
+     * [corrections] fill the slots left (suggestions/R12); [emoji] goes to the emoji slot.
+     */
+    fun show(
+        typed: String,
+        candidates: List<String>,
+        correction: String? = null,
+        add: AddState = AddState.NONE,
+        emoji: String? = null,
+        corrections: SuggestedCorrections.Found = SuggestedCorrections.Found.NONE
+    ) {
         val state = if (typed.isEmpty()) AddState.NONE else add
+        val next = Words.slots(typed, candidates, correction, corrections, addable = state != AddState.NONE)
         val mark = if (correction != null && next[CENTER] == correction && state != AddState.ADDED) CENTER else NONE
         val offered = emoji.takeIf { emojiSlot }
         if (next == slots && mark == highlighted && state == addState && offered == this.emoji) return

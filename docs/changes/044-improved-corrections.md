@@ -100,3 +100,6 @@ security ✓ reads the learned words it already uses; nothing new is stored, log
 - Risks: noise while typing names and rare words (the frequency floor and the known-word rule limit it; the owner tries it on the phone before the release); tests that expect empty slots for unknown words.
 
 ## Result
+- Build: three older assertions expected an empty slot where a correction now goes, as Plan's risks foresaw: `AutocorrectTest` "fixes transposition" ("teh" now also shows "ten") and `SuggestionStripTest` "typed word not duplicated" ("holan" also shows "hola"), `LearningPolicyTest` "near typos need more uses" ("beautifo" also shows "beautiful"). Only the expected right slot changed; what autocorrect applies is the same (AC9)
+- Time of the whole search on the JVM, real dictionaries, 3000 mistyped words and 2000 learned ones: p50 0.7 ms, p95 0.8 ms, worst about 3.5 ms once warm; the phone is measured in 016
+- Verify: `tools/e2e.sh` on the emulator (API 36) → OK (38 tests, the capture ones skipped). A first run failed only in `SettingsAccessibilityTest` (contrast read on the open-source notices screen, which this change doesn't touch; the test was already known as unstable on `main`)

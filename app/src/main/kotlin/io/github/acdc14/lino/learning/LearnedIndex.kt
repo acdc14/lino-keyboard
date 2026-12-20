@@ -30,6 +30,11 @@ class LearnedIndex private constructor(
     /** Whether [word] is suggested, and so never autocorrected: stored and used as often as its threshold needs. */
     fun isLearned(word: String): Boolean = form(word)?.let { it in shown } == true
 
+    /** Every word that is suggested, each with its ranking frequency. */
+    fun suggested(): List<Pair<String, Int>> = ranked
+
+    private val ranked by lazy { keys.filter { it in shown }.map { it to LearningPolicy.frequency(counts.getValue(it)) } }
+
     /** Learned words starting with [prefix], each with its ranking frequency. */
     fun completions(prefix: String): List<Pair<String, Int>> {
         if (prefix.isEmpty() || keys.isEmpty()) return emptyList()

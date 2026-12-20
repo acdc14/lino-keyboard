@@ -31,12 +31,24 @@ object Words {
     /**
      * The strip's three slots (suggestions/R5): the typed word, then the best two candidates; a
      * candidate equal to the typed word is not repeated. A pending [correction] takes the center
-     * slot (autocorrect/R2). Empty strings are empty slots.
+     * slot (autocorrect/R2). Suggested [corrections] take the slots left, and the right one when it
+     * is reserved for them (suggestions/R12); with the add icon ([addable]) in the center, the first
+     * goes on the right (learning/R6). Empty strings are empty slots.
      */
-    fun slots(typed: String, candidates: List<String>, correction: String? = null): List<String> {
+    fun slots(
+        typed: String,
+        candidates: List<String>,
+        correction: String? = null,
+        corrections: SuggestedCorrections.Found = SuggestedCorrections.Found.NONE,
+        addable: Boolean = false
+    ): List<String> {
         if (typed.isEmpty()) return EMPTY
         val others = (listOfNotNull(correction) + candidates).filter { it != typed }.distinct()
-        return listOf(typed, others.getOrElse(0) { "" }, others.getOrElse(1) { "" })
+        val fixes = corrections.words.filter { it != typed && it !in others }
+        if (others.isEmpty() && addable) return listOf(typed, "", fixes.getOrElse(0) { "" })
+        val reserved = corrections.reserved && correction == null && fixes.isNotEmpty()
+        val shown = if (reserved) others.take(1) + fixes else others + fixes
+        return listOf(typed, shown.getOrElse(0) { "" }, shown.getOrElse(1) { "" })
     }
 
     /** Chars that end a word and may trigger autocorrect after it (autocorrect/R2), besides space and Enter. */

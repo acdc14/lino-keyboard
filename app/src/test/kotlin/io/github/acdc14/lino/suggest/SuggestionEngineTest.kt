@@ -4,6 +4,8 @@ import io.github.acdc14.lino.dictionary.Dictionary
 import io.github.acdc14.lino.dictionary.DictionaryBuilder
 import io.github.acdc14.lino.dictionary.DictionaryBuilder.Entry
 import io.github.acdc14.lino.ime.ImeHarness
+import io.github.acdc14.lino.layout.KeyNeighbours
+import io.github.acdc14.lino.layout.LayoutFixtures
 import io.github.acdc14.lino.learning.FakeLearnedWords
 import io.github.acdc14.lino.learning.LearningPolicy
 import java.io.File
@@ -169,6 +171,32 @@ class SuggestionEngineTest {
         assertTrue(done.await(WAIT_S, TimeUnit.SECONDS))
         assertNotEquals(Thread.currentThread(), deliveredFrom)
         worker.shutdown()
+    }
+
+    @Test
+    fun `corrections never delay typing`() {
+        val background = Queue()
+        val engine = engine(background)
+        engine.setLanguage("es")
+        background.runAll()
+        val neighbours = KeyNeighbours.of(LayoutFixtures.ES)
+        val results = mutableListOf<List<String>>()
+        fun ask(word: String) = engine.lookup(word, correct = false, withEmoji = false, neighbours = neighbours) {
+            results +=
+                it.corrections.words
+        }
+        // Nothing runs on the caller; a lookup a newer key replaced delivers nothing.
+        ask("hoka")
+        assertTrue(results.isEmpty())
+        ask("cada")
+        background.runAll()
+        assertEquals(1, results.size)
+        assertTrue("casa" in results.single())
+        // Two letters: no search.
+        results.clear()
+        ask("hl")
+        background.runAll()
+        assertEquals(listOf(emptyList<String>()), results)
     }
 
     @Test

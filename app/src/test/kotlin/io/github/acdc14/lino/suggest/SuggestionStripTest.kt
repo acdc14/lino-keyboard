@@ -55,7 +55,7 @@ class SuggestionStripTest {
         ime.typeAndWait("hola")
         assertEquals(listOf("hola", "holanda", ""), ime.frame.strip.slots)
         ime.typeAndWait("n")
-        assertEquals(listOf("holan", "holanda", ""), ime.frame.strip.slots)
+        assertEquals(listOf("holan", "holanda", "hola"), ime.frame.strip.slots)
     }
 
     @Test
@@ -94,6 +94,86 @@ class SuggestionStripTest {
     }
 
     private fun ImeHarness.clear(word: String) = repeat(word.length) { tap(Key.Type.DELETE) }
+
+    @Test
+    fun `pending correction keeps the center`() {
+        val ime = SuggestFixtures.harness(language = "en") { prefs.putString(SettingsRepository.KEY_AUTOCORRECT, "true") }
+        ime.typeAndWait("thf")
+        val strip = ime.frame.strip
+        assertEquals("the", strip.slots[1])
+        assertEquals(1, strip.highlighted)
+        assertEquals(1, strip.slots.count { it == "the" })
+        // The same word only suggested: no mark.
+        val off = SuggestFixtures.harness(language = "en") { prefs.putString(SettingsRepository.KEY_AUTOCORRECT, "false") }
+        off.typeAndWait("thf")
+        assertEquals("the", off.frame.strip.slots[1])
+        assertEquals(-1, off.frame.strip.highlighted)
+        // Pending correction, then completions, then corrections.
+        val found = SuggestedCorrections.Found(listOf("the", "thy"), reserved = true)
+        assertEquals(listOf("thx", "the", "thxa"), Words.slots("thx", listOf("thxa", "thxb"), "the", found))
+        assertEquals(listOf("thx", "the", "thy"), Words.slots("thx", emptyList(), "the", found))
+    }
+
+    @Test
+    fun `tap commits a correction`() {
+        val store = FakeLearnedWords()
+        val ime =
+            SuggestFixtures.harness {
+                learnedStore = { store }
+                prefs.putString(SettingsRepository.KEY_LEARNING, "automatic")
+            }
+        for (c in "hoka") {
+            ime.tap(Key.Type.SHIFT)
+            ime.type(c.toString())
+        }
+        ime.idle()
+        assertEquals("HOLA", ime.frame.strip.slots[2])
+        ime.clear("HOKA")
+        ime.tap(Key.Type.SHIFT)
+        ime.typeAndWait("hoka")
+        // Automatic learning offers to add it too: the icon keeps the center.
+        assertEquals(listOf("Hoka", "", "Hola"), ime.frame.strip.slots)
+        assertEquals(Icon.ADD_WORD, ime.frame.strip.centerIcon)
+        assertEquals("Hoka", ime.text)
+        ime.tapSlot(2)
+        assertEquals("Hola ", ime.text)
+        ime.typeAndWait("x")
+        assertTrue(store.rows.isEmpty())
+    }
+
+    @Test
+    fun `tap completes a corrected start`() {
+        val store = FakeLearnedWords()
+        val ime =
+            SuggestFixtures.harness {
+                learnedStore = { store }
+                prefs.putString(SettingsRepository.KEY_LEARNING, "automatic")
+            }
+        ime.typeAndWait("xanci")
+        assertEquals("canción", ime.frame.strip.slots[2])
+        ime.tapSlot(2)
+        assertEquals("canción ", ime.text)
+        ime.typeAndWait("x")
+        assertTrue(store.rows.isEmpty())
+    }
+
+    @Test
+    fun `add icon leaves room for a correction`() {
+        val store = FakeLearnedWords("zorblat" to 5)
+        val ime = manual(store)
+        ime.typeAndWait("zorblst")
+        assertEquals(listOf("zorblst", "", "zorblat"), ime.frame.strip.slots)
+        assertEquals(Icon.ADD_WORD, ime.frame.strip.centerIcon)
+        ime.tapSlot(2)
+        assertEquals("zorblat ", ime.text)
+        assertEquals(0, store.count("zorblst"))
+        ime.typeAndWait("zorblst")
+        ime.tapSlot(1)
+        ime.idle()
+        assertTrue(store.count("zorblst") > 0)
+        assertEquals(Icon.WORD_ADDED, ime.frame.strip.centerIcon)
+        assertEquals(listOf("zorblst", "", ""), ime.frame.strip.slots)
+    }
 
     @Test
     fun `add icon stores word`() {
