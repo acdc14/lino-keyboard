@@ -20,7 +20,7 @@ A lightweight Android keyboard for typing in Spanish and English, with zero tele
 </p>
 
 - Spanish and English layouts; hold the comma to switch
-- Suggestions, and autocorrect if you turn it on
+- Suggestions that also offer the right word after a typo, and autocorrect if you turn it on
 - Emoji with search and recents
 - Light and dark themes, several palettes, and your wallpaper's colors on Android 12+
 - Learns words only if you ask it to; you can see, export and delete them
@@ -44,7 +44,7 @@ Each release lists the SHA-256 of its APK. Every APK is signed with the same cer
 To see the certificate of the APK you downloaded:
 
 ```
-apksigner verify --print-certs lino-keyboard-v0.2.0.apk
+apksigner verify --print-certs lino-keyboard-v0.3.0.apk
 ```
 
 ## En español

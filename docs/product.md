@@ -29,7 +29,7 @@ A lightweight Android keyboard with only what's essential today, for people who 
 Android phones only, minSdk 29 (Android 10) · design width 360 px · fully offline · UI languages en, es (device language; fallback en) · scale: n/a, dictionaries at reference size · develop: anywhere; Verify local only (needs the KVM emulator; performance on the owner's phone, captures may use a local Windows emulator, `decisions.md`).
 
 ## Data and security
-No auth · single user, not multi-tenant · data only on the device, excluded from system backups · typed text is never stored or sent · personal data: learned words (opt-in) and recent emoji · GDPR (details in `security.md`).
+No auth · single user, not multi-tenant · data only on the device, excluded from system backups · typed text is never stored or sent · personal data: learned words (opt-in), the learned words you delete and recent emoji · GDPR (details in `security.md`).
 
 ## Stack
 Kotlin, custom Canvas keyboard view, Jetpack Compose Material 3 for settings, a small JSON preferences store of our own, Room, Gradle (version catalog + dependency locking), JDK + Android SDK + emulator pinned in Docker, Android Lint + ktlint, JUnit + Robolectric, UiAutomator. Exact versions pinned in 001. (Options and why in `decisions.md`.)
