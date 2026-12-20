@@ -1,7 +1,9 @@
 package io.github.acdc14.lino.ime
 
 import android.graphics.Insets
+import android.graphics.RectF
 import android.view.WindowInsets
+import io.github.acdc14.lino.layout.Key
 import io.github.acdc14.lino.layout.Layer
 import io.github.acdc14.lino.settings.SettingsRepository
 import io.github.acdc14.lino.suggest.SuggestFixtures
@@ -9,6 +11,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 class InsetsTest {
@@ -78,4 +81,31 @@ class InsetsTest {
         }
         assertEquals(Layer.LETTERS, ime.view.layer)
     }
+
+    private fun assertReturnKeepsPlace() {
+        for (numberRow in listOf("true", "false")) {
+            val ime = SuggestFixtures.harness()
+            ime.setting(SettingsRepository.KEY_NUMBER_ROW, numberRow)
+            ime.tapLabel("?123")
+            ime.tap("?")
+            ImeHarness.layOut(ime.frame)
+            val space = RectF(ime.view.frame!!.keys[ime.index(Key.Type.SPACE)].plate)
+            val sizes = listOf(ime.view.measuredHeight, ime.frame.height - ime.frame.contentTop, ime.frame.height - ime.frame.keysTop)
+            ime.tap(Key.Type.SPACE)
+            ImeHarness.layOut(ime.frame)
+            assertEquals(Layer.LETTERS, ime.view.layer)
+            assertEquals(space, ime.view.frame!!.keys[ime.index(Key.Type.SPACE)].plate)
+            assertEquals(
+                sizes,
+                listOf(ime.view.measuredHeight, ime.frame.height - ime.frame.contentTop, ime.frame.height - ime.frame.keysTop)
+            )
+        }
+    }
+
+    @Test
+    fun `automatic return keeps height and insets`() = assertReturnKeepsPlace()
+
+    @Test
+    @Config(qualifiers = "land")
+    fun `automatic return keeps height and insets in landscape`() = assertReturnKeepsPlace()
 }

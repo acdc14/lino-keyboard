@@ -15,6 +15,7 @@ import android.view.WindowInsets
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityNodeProvider
 import androidx.annotation.RequiresApi
+import androidx.core.view.isVisible
 import io.github.acdc14.lino.R
 import io.github.acdc14.lino.language.SpaceLabel
 import io.github.acdc14.lino.layout.Key
@@ -519,14 +520,19 @@ class KeyboardView(context: Context) : View(context) {
                     closeLongPress()
                     endSwipe(cancel = true)
                     val i = event.actionIndex
-                    val index = f.keyAt(event.getX(i), event.getY(i))
+                    var index = f.keyAt(event.getX(i), event.getY(i))
                     val down = tracker.down(event.getPointerId(i), index)
-                    // A rollover commit may have switched the page: the index belongs to the old one.
-                    if (frame !== f) {
+                    // A rollover commit may have switched the page: the finger presses the key now under it
+                    // (typing/R4), unless the emoji panel took the keys' place.
+                    val shown = frame
+                    if (shown !== f) {
                         tracker.cancelAll()
-                    } else if (index >= 0) {
-                        pressed(index, event.getPointerId(i), f)
-                        swipeKind(f.keys[index].key.type)?.let { kind ->
+                        index = if (shown != null && isVisible) shown.keyAt(event.getX(i), event.getY(i)) else NONE
+                        tracker.down(event.getPointerId(i), index)
+                    }
+                    if (shown != null && index >= 0) {
+                        pressed(index, event.getPointerId(i), shown)
+                        swipeKind(shown.keys[index].key.type)?.let { kind ->
                             swipePointer = event.getPointerId(i)
                             swipeKind = kind
                             swipeX = event.getX(i)

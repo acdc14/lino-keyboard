@@ -194,6 +194,12 @@ private fun MainSections(
         summary = stringResource(R.string.SETTINGS_OFFENSIVE_WORDS_HINT)
     )
     SwitchListItem(stringResource(R.string.SETTINGS_DOUBLE_SPACE), settings.doubleSpace, { onChange(settings.copy(doubleSpace = it)) })
+    SwitchListItem(
+        stringResource(R.string.SETTINGS_BACK_TO_LETTERS),
+        settings.backToLetters,
+        { onChange(settings.copy(backToLetters = it)) },
+        summary = stringResource(R.string.SETTINGS_BACK_TO_LETTERS_HINT)
+    )
     SwitchListItem(stringResource(R.string.SETTINGS_KEY_POPUP), settings.keyPopup, { onChange(settings.copy(keyPopup = it)) })
     SwitchListItem(stringResource(R.string.SETTINGS_NUMBER_ROW), settings.numberRow, { onChange(settings.copy(numberRow = it)) })
     SwitchListItem(

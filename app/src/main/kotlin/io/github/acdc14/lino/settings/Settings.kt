@@ -26,6 +26,7 @@ data class Settings(
     val autocorrect: Boolean = false,
     val offensiveWords: Boolean = false,
     val doubleSpace: Boolean = true,
+    val backToLetters: Boolean = true,
     val numberRow: Boolean = false,
     val cursorGesture: Boolean = true,
     val deleteGesture: Boolean = false,

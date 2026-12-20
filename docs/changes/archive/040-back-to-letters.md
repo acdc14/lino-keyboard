@@ -63,3 +63,9 @@ security ✗ nothing read or kept; only the kind of the last character, in memor
 - Risks: the rollover change also applies to `ABC` and `?123`, which lose the second key today, but not to the emoji key, where the panel takes the keys' place; tests that type symbols and expect the page to stay (e.g. `CommaShortcutsTest`) may need the setting off.
 
 ## Result
+- Check: `.setout/run-check.sh` → pass
+- Verify: `tools/e2e.sh` → OK (40 tests)
+- Manual: editing/R7 AC10 → recorded at 360 dp, light, and checked frame by frame: each return is a single frame, no blank or partial page, only the keys' labels change
+- Manual: settings/R3 AC9 → captures in en and es, light and dark: nothing clipped
+- The pads need no exception in the code: they have no space and none of the characters that return at once
+- Reviews: ui PASS · data PASS · testing PASS (broke editing/R7 AC3 and typing/R4 AC4: their tests failed both times; "5 + 3 = " covers the operator after a digit on its own)

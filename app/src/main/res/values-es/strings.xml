@@ -80,6 +80,8 @@
     <string name="SETTINGS_OFFENSIVE_WORDS">Sugerir palabras ofensivas</string>
     <string name="SETTINGS_OFFENSIVE_WORDS_HINT">Aparecen en la barra de sugerencias. El autocorrector nunca las usa.</string>
     <string name="SETTINGS_DOUBLE_SPACE">Doble espacio escribe un punto</string>
+    <string name="SETTINGS_BACK_TO_LETTERS">Volver a las letras tras un símbolo</string>
+    <string name="SETTINGS_BACK_TO_LETTERS_HINT">¿, ¡ y \' vuelven al momento; los demás símbolos, al escribir un espacio.</string>
     <string name="SETTINGS_KEY_POPUP">Ampliar la tecla al pulsarla</string>
     <string name="SETTINGS_NUMBER_ROW">Fila de números</string>
     <string name="SETTINGS_CURSOR_GESTURE">Mover el cursor con el espacio</string>

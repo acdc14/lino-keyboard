@@ -111,4 +111,15 @@ class SettingsRepositoryTest {
         repo.save(repo.load().copy(languages = listOf("es", "en"), palette = "graphite"))
         assertEquals(Settings(languages = listOf("es", "en"), palette = "graphite", numberRow = true), repo.load())
     }
+
+    @Test
+    fun `back to letters on by default`() {
+        assertEquals(true, repository().load().backToLetters)
+        prefs.putString(SettingsRepository.KEY_BACK_TO_LETTERS, "false")
+        assertEquals(false, repository().load().backToLetters)
+        prefs.putString(SettingsRepository.KEY_BACK_TO_LETTERS, "garbage")
+        prefs.putString(SettingsRepository.KEY_AUTOCORRECT, "true")
+        assertEquals(true, repository().load().backToLetters)
+        assertEquals(true, repository().load().autocorrect)
+    }
 }

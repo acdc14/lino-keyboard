@@ -81,6 +81,8 @@
     <string name="SETTINGS_OFFENSIVE_WORDS">Suggest offensive words</string>
     <string name="SETTINGS_OFFENSIVE_WORDS_HINT">They appear in the suggestion bar. Autocorrect never uses them.</string>
     <string name="SETTINGS_DOUBLE_SPACE">Double space types a period</string>
+    <string name="SETTINGS_BACK_TO_LETTERS">Return to letters after a symbol</string>
+    <string name="SETTINGS_BACK_TO_LETTERS_HINT">¿, ¡ and \' return at once; other symbols, when you type a space.</string>
     <string name="SETTINGS_KEY_POPUP">Key press popup</string>
     <string name="SETTINGS_NUMBER_ROW">Number row</string>
     <string name="SETTINGS_CURSOR_GESTURE">Move cursor with space</string>

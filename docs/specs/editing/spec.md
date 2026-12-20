@@ -1,6 +1,6 @@
 # editing
 
-- R1 Symbols layer: a `?123` key in the letters bottom row opens symbols page 1 (digits row, common punctuation and the currency key, editing/R5); a `=\<` key opens page 2 (other symbols and the other currencies); `ABC` returns to letters. Both pages are the same in es and en: page 1's third row is `=\<` `*` `"` `'` `:` `;` `!` `?` ⌫, with `¡` and `¿` on long-press of `!` and `?` (no dedicated `¿` `¡` keys); page 2's third row is `?123` `_` `©` `®` `™` `✓` `[` `]` ⌫. No symbol appears on both pages. Pages are layout data per language. The bottom row of both pages is typing/R16. (029, 037)
+- R1 Symbols layer: a `?123` key in the letters bottom row opens symbols page 1 (digits row, common punctuation and the currency key, editing/R5); a `=\<` key opens page 2 (other symbols and the other currencies); `ABC` returns to letters, and so does typing as editing/R7 says. Both pages are the same in es and en: page 1's third row is `=\<` `*` `"` `'` `:` `;` `!` `?` ⌫, with `¡` and `¿` on long-press of `!` and `?` (no dedicated `¿` `¡` keys); page 2's third row is `?123` `_` `©` `®` `™` `✓` `[` `]` ⌫. No symbol appears on both pages. Pages are layout data per language. The bottom row of both pages is typing/R16. (029, 037, 040)
   - AC1 `?123`, "1", `ABC`, "a" → "1a" · test: app/src/test/kotlin/io/github/acdc14/lino/ime/SymbolsLayerTest.kt "symbols layer round trip"
   - AC2 es page 1 → no key outputs "¿" or "¡"; "?" long-press offers "¿" and "!" offers "¡" · test: app/src/test/kotlin/io/github/acdc14/lino/layout/LayoutsTest.kt "es symbols page has spanish marks"
   - AC3 es and en, pages 1 and 2 → same rows key by key · test: app/src/test/kotlin/io/github/acdc14/lino/layout/LayoutsTest.kt "symbol pages match across languages"
@@ -46,6 +46,26 @@
   - AC8 TalkBack: long-click action on the comma's node → items as labeled nodes, in that order; clicking one runs it; labels exist in en and es · test: app/src/test/kotlin/io/github/acdc14/lino/a11y/KeyboardAccessibilityTest.kt "comma shortcuts reachable by long click"; app/src/test/kotlin/io/github/acdc14/lino/i18n/StringsTest.kt "every key exists in every language"
   - AC9 Popup open at 360 dp, light and dark, es and en, on letters, plus symbols and email in one theme → items ≥ 48 × 48 dp, fully on screen, "Switch language" first and preselected · manual: captures in `.evidence/037/before/` and `.evidence/037/after/`
   - AC10 Autocorrect has just replaced a word, switch from the menu, delete → one character deleted, the correction is not undone (as the language key did); fails on the parent commit with the cursor gesture off · test: app/src/test/kotlin/io/github/acdc14/lino/ime/CommaShortcutsTest.kt "switching from the menu ends the pending undo"
+- R7 Back to letters: with the setting "Return to letters after a symbol" on (Typing section, on by default), both symbols pages go back to the letters page:
+
+| Last character typed on a symbols page | Returns |
+|---|---|
+| `¿`, `¡`, `'` | at once |
+| a digit | never by itself: a space stays on the page |
+| an operator (`+` `-` `×` `÷` `*` `/` `=`) after a digit, with or without spaces between them | never by itself, like a digit |
+| any other character | when the next space is typed |
+
+Typing from a key or from a long-press popup counts the same. Moving between the two symbols pages keeps the last character; deleting forgets it, and so does a space, except that a digit still counts for the operator after it ("5 + "): a space with nothing typed before it on the page stays. Only what is typed on the symbols pages counts, not the number row's digits. Enter changes nothing. The space is typed as always, double space included. Applies in every field with letters and symbols pages (text, email, URL, password); the pads and emoji search keep their page. The keyboard's height and the bottom row don't move (typing/R15, R16). With touch exploration on, the automatic return is announced as "Letters". Off: only `ABC`, the emoji panel and a new field return, as before. (040)
+  - AC1 Setting on, each of the two symbols pages where the character exists: hold "?" and lift ("¿"), hold "!" ("¡"), tap "'", and "'" from the period's popup → typed, and letters shown at once; fails on the parent commit · test: app/src/test/kotlin/io/github/acdc14/lino/ime/BackToLettersTest.kt "opening marks and apostrophe return at once"
+  - AC2 Typed alone, every other non-digit character of both pages and their popups, currencies included → page kept; then space → typed, letters shown · test: app/src/test/kotlin/io/github/acdc14/lino/ime/BackToLettersTest.kt "other symbols return on space"
+  - AC3 "5" + space → stays; then "€" + space → letters, field "5 € "; "3.5" + space → stays; "10%" + space → letters; "5 + 3 = " and "5+3 " → stays at every step; "- " alone and "5 € - " → letters · test: app/src/test/kotlin/io/github/acdc14/lino/ime/BackToLettersTest.kt "digits stay on symbols"
+  - AC4 Open symbols and tap space → stays; "?", delete, space → stays; "€" on page 2, `?123`, space → letters; "?" + Enter → stays · test: app/src/test/kotlin/io/github/acdc14/lino/ime/BackToLettersTest.kt "only the last symbol counts"
+  - AC5 "don", symbols, "'", "t" → "don't" as one word: the strip's typed word is "don't" · test: app/src/test/kotlin/io/github/acdc14/lino/ime/BackToLettersTest.kt "apostrophe continues the word"
+  - AC6 Setting off, the cases of AC1 and AC2 → page kept · test: app/src/test/kotlin/io/github/acdc14/lino/ime/BackToLettersTest.kt "off keeps the page"
+  - AC7 Phone pad's symbols page: "/" → page kept; emoji search on the symbols page: "'" and "?" + space → page kept, the query gets them · test: app/src/test/kotlin/io/github/acdc14/lino/ime/BackToLettersTest.kt "pads and emoji search keep their page"
+  - AC8 Touch exploration on, "¿" → "Letters" announced once; off → nothing announced · test: app/src/test/kotlin/io/github/acdc14/lino/a11y/KeyboardAccessibilityTest.kt "automatic return is announced"
+  - AC9 Number row on and off, portrait and landscape: "?" + space → keyboard height and insets unchanged, space key in the same place · test: app/src/test/kotlin/io/github/acdc14/lino/ime/InsetsTest.kt "automatic return keeps height and insets"
+  - AC10 Recording at 360 dp, light: "hola, ¿qué tal? 5 € y 10" typed with the pages returning by themselves → no flicker, nothing moves but the keys' labels · manual: `.evidence/040/`
 
 <!--
 Living truth for one capability, in docs/specs/<capability>/spec.md.
