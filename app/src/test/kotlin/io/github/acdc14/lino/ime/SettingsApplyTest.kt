@@ -4,6 +4,7 @@ import io.github.acdc14.lino.layout.Key
 import io.github.acdc14.lino.layout.Layer
 import io.github.acdc14.lino.settings.Intensity
 import io.github.acdc14.lino.settings.SettingsRepository
+import io.github.acdc14.lino.suggest.SuggestFixtures
 import io.github.acdc14.lino.theme.RowPitch
 import io.github.acdc14.lino.theme.ShiftState
 import org.junit.Assert.assertEquals
@@ -62,6 +63,21 @@ class SettingsApplyTest {
         ime.tap(Key.Type.SPACE)
         ime.tap(Key.Type.SPACE)
         assertEquals("a  ", ime.text)
+    }
+
+    @Test
+    fun `offensive words apply on show`() {
+        val ime = SuggestFixtures.harness()
+        fun offered(): List<String> {
+            ime.type("zur")
+            ime.idle()
+            return ime.frame.strip.slots.also { repeat("zur".length) { ime.tap(Key.Type.DELETE) } }
+        }
+        assertFalse("zurullo" in offered())
+        ime.service.prefs.putString(SettingsRepository.KEY_OFFENSIVE_WORDS, "true")
+        assertFalse("zurullo" in offered())
+        ime.setting(SettingsRepository.KEY_OFFENSIVE_WORDS, "true")
+        assertTrue("zurullo" in offered())
     }
 
     @Test

@@ -56,6 +56,10 @@ class SuggestionEngine(
     @Volatile
     var emoji: EmojiMatcher? = null
 
+    /** Whether words flagged as offensive are offered (suggestions/R10); never by autocorrect. */
+    @Volatile
+    var offensiveWords = false
+
     /** The language whose dictionary is loaded, if any. */
     val language: String? get() = dictionary?.language
 
@@ -203,7 +207,7 @@ class SuggestionEngine(
             if (id != latest) return@execute
             val loaded = dictionary
             val known = learned
-            val candidates = candidates(loaded, word, known)
+            val candidates = candidates(loaded, word, known, offensiveWords)
             // Learned words are never corrected (learning/R2).
             val correction = if (correct && loaded != null && id == latest &&
                 !known.isLearned(word)
@@ -239,11 +243,17 @@ class SuggestionEngine(
 
         /**
          * Up to [MAX_CANDIDATES] words starting with [word], most frequent first, in the typed case
-         * pattern (suggestions/R4); [learned] words rank among the dictionary's (learning/R2).
+         * pattern (suggestions/R4); [learned] words rank among the dictionary's (learning/R2), and those
+         * flagged as offensive only with [offensive] (suggestions/R10).
          */
-        fun candidates(dictionary: Dictionary?, word: String, learned: LearnedIndex = LearnedIndex.EMPTY): List<String> {
+        fun candidates(
+            dictionary: Dictionary?,
+            word: String,
+            learned: LearnedIndex = LearnedIndex.EMPTY,
+            offensive: Boolean = false
+        ): List<String> {
             if (word.isEmpty()) return emptyList()
-            val fromDictionary = dictionary?.let { best(it, word) }.orEmpty()
+            val fromDictionary = dictionary?.let { best(it, word, offensive) }.orEmpty()
             return (fromDictionary + learned.completions(word))
                 .sortedByDescending { it.second }
                 .map { casePattern(word, it.first) }
@@ -252,11 +262,11 @@ class SuggestionEngine(
         }
 
         /** The dictionary's [MAX_CANDIDATES] most frequent words starting with [word], with their frequencies. */
-        private fun best(dictionary: Dictionary, word: String): List<Pair<String, Int>> {
+        private fun best(dictionary: Dictionary, word: String, offensive: Boolean): List<Pair<String, Int>> {
             val range = dictionary.prefixRange(word)
             val best = ArrayList<Int>(MAX_CANDIDATES + 1)
             for (i in range) {
-                if (dictionary.isOffensive(i)) continue
+                if (!offensive && dictionary.isOffensive(i)) continue
                 val at = best.indexOfFirst { dictionary.frequency(it) < dictionary.frequency(i) }
                 if (at >= 0) {
                     best.add(at, i)

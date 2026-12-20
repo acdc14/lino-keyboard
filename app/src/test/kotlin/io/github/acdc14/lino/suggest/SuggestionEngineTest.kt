@@ -31,7 +31,9 @@ class SuggestionEngineTest {
             Entry("hola", 170, false),
             Entry("holanda", 60, false),
             Entry("hola", 170, false),
-            Entry("holgazán", 40, true)
+            Entry("holgazán", 40, true),
+            Entry("mierda", 200, true),
+            Entry("mientras", 150, false)
         )
     private val en = listOf(Entry("hello", 200, false), Entry("help", 150, false))
     private val sources = mapOf("es" to DictionaryBuilder.build("es", es, BUDGET), "en" to DictionaryBuilder.build("en", en, BUDGET))
@@ -58,6 +60,16 @@ class SuggestionEngineTest {
         var out: List<String>? = null
         lookup(word) { out = it }
         return out!!
+    }
+
+    @Test
+    fun `offensive words follow the setting`() {
+        val engine = engine().apply { setLanguage("es") }
+        assertEquals(listOf("mientras"), engine.lookupNow("mie"))
+        engine.offensiveWords = true
+        assertEquals(listOf("mierda", "mientras"), engine.lookupNow("mie"))
+        engine.offensiveWords = false
+        assertEquals(listOf("mientras"), engine.lookupNow("mie"))
     }
 
     @Test

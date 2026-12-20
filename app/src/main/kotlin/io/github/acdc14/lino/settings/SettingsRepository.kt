@@ -29,6 +29,7 @@ class SettingsRepository(
             keyPopup = bool(KEY_POPUP, defaults.keyPopup),
             autoCaps = bool(KEY_AUTO_CAPS, defaults.autoCaps),
             autocorrect = bool(KEY_AUTOCORRECT, defaults.autocorrect),
+            offensiveWords = bool(KEY_OFFENSIVE_WORDS, defaults.offensiveWords),
             doubleSpace = bool(KEY_DOUBLE_SPACE, defaults.doubleSpace),
             numberRow = bool(KEY_NUMBER_ROW, defaults.numberRow),
             cursorGesture = bool(KEY_CURSOR_GESTURE, defaults.cursorGesture),
@@ -54,6 +55,7 @@ class SettingsRepository(
         put(KEY_POPUP, current.keyPopup, settings.keyPopup)
         put(KEY_AUTO_CAPS, current.autoCaps, settings.autoCaps)
         put(KEY_AUTOCORRECT, current.autocorrect, settings.autocorrect)
+        put(KEY_OFFENSIVE_WORDS, current.offensiveWords, settings.offensiveWords)
         put(KEY_DOUBLE_SPACE, current.doubleSpace, settings.doubleSpace)
         put(KEY_NUMBER_ROW, current.numberRow, settings.numberRow)
         put(KEY_CURSOR_GESTURE, current.cursorGesture, settings.cursorGesture)
@@ -91,6 +93,7 @@ class SettingsRepository(
         const val KEY_POPUP = "key_popup"
         const val KEY_AUTO_CAPS = "auto_capitalization"
         const val KEY_AUTOCORRECT = "autocorrect"
+        const val KEY_OFFENSIVE_WORDS = "offensive_words"
         const val KEY_DOUBLE_SPACE = "double_space_period"
         const val KEY_NUMBER_ROW = "number_row"
         const val KEY_CURSOR_GESTURE = "cursor_gesture"

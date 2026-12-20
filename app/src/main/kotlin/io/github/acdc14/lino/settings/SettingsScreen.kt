@@ -187,6 +187,12 @@ private fun MainSections(
     SectionHeader(stringResource(R.string.SETTINGS_TYPING))
     SwitchListItem(stringResource(R.string.SETTINGS_AUTO_CAPS), settings.autoCaps, { onChange(settings.copy(autoCaps = it)) })
     SwitchListItem(stringResource(R.string.SETTINGS_AUTOCORRECT), settings.autocorrect, { onChange(settings.copy(autocorrect = it)) })
+    SwitchListItem(
+        stringResource(R.string.SETTINGS_OFFENSIVE_WORDS),
+        settings.offensiveWords,
+        { onChange(settings.copy(offensiveWords = it)) },
+        summary = stringResource(R.string.SETTINGS_OFFENSIVE_WORDS_HINT)
+    )
     SwitchListItem(stringResource(R.string.SETTINGS_DOUBLE_SPACE), settings.doubleSpace, { onChange(settings.copy(doubleSpace = it)) })
     SwitchListItem(stringResource(R.string.SETTINGS_KEY_POPUP), settings.keyPopup, { onChange(settings.copy(keyPopup = it)) })
     SwitchListItem(stringResource(R.string.SETTINGS_NUMBER_ROW), settings.numberRow, { onChange(settings.copy(numberRow = it)) })

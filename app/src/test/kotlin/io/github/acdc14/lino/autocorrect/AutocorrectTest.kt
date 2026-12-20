@@ -174,6 +174,26 @@ class AutocorrectTest {
     }
 
     @Test
+    fun `never corrects to an offensive word`() {
+        val flagged =
+            DictionaryBuilder.build(
+                "es",
+                listOf(Entry("zurullo", 200, true), Entry("cabrón", 200, true), Entry("casa", 180, false)),
+                Dictionary.BUDGET_BYTES
+            )
+        for (shown in listOf("false", "true")) {
+            val ime =
+                harness("es") {
+                    dictionarySource = { flagged }
+                    prefs.putString(SettingsRepository.KEY_OFFENSIVE_WORDS, shown)
+                }
+            ime.word("zurulo")
+            ime.word("cabron")
+            assertEquals("zurulo cabron ", ime.text)
+        }
+    }
+
+    @Test
     fun `learned words are not corrected`() {
         val store = FakeLearnedWords("teh" to 5, "Lino" to 3, "tem" to 4, language = "en")
         val ime =

@@ -78,6 +78,8 @@
     <string name="SETTINGS_TYPING">Typing</string>
     <string name="SETTINGS_AUTO_CAPS">Auto-capitalization</string>
     <string name="SETTINGS_AUTOCORRECT">Autocorrect</string>
+    <string name="SETTINGS_OFFENSIVE_WORDS">Suggest offensive words</string>
+    <string name="SETTINGS_OFFENSIVE_WORDS_HINT">They appear in the suggestion bar. Autocorrect never uses them.</string>
     <string name="SETTINGS_DOUBLE_SPACE">Double space types a period</string>
     <string name="SETTINGS_KEY_POPUP">Key press popup</string>
     <string name="SETTINGS_NUMBER_ROW">Number row</string>

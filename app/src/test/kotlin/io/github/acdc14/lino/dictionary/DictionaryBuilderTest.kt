@@ -6,6 +6,7 @@ import java.util.zip.GZIPInputStream
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -25,6 +26,8 @@ class DictionaryBuilderTest {
         """.trimIndent()
 
     private fun words(dictionary: Dictionary) = (0 until dictionary.size).map { dictionary.word(it) to dictionary.frequency(it) }
+
+    private fun flagged(dictionary: Dictionary) = (0 until dictionary.size).filter(dictionary::isOffensive).map(dictionary::word)
 
     private fun load(bytes: ByteArray, language: String) = (Dictionary.read(bytes, language) as Dictionary.Result.Loaded).dictionary
 
@@ -57,6 +60,26 @@ class DictionaryBuilderTest {
     }
 
     @Test
+    fun `unblock list clears the flag`() {
+        val entries = DictionaryBuilder.parse("$fixture\n word=perro,f=130,flags=offensive,originalFreq=130")
+        val list = DictionaryBuilder.parseUnblock("# reviewed\n\nperro\n")
+        val before = load(DictionaryBuilder.build("es", entries, BUDGET), "es")
+        val after = load(DictionaryBuilder.build("es", DictionaryBuilder.unblock(entries, list), BUDGET), "es")
+        assertEquals(listOf("insulto", "perro"), flagged(before))
+        assertEquals(listOf("insulto"), flagged(after))
+        assertEquals(words(before), words(after))
+    }
+
+    @Test
+    fun `stale unblock entry is rejected`() {
+        val entries = DictionaryBuilder.parse(fixture)
+        for (stale in listOf("ausente", "cancha")) {
+            val error = assertThrows(IllegalArgumentException::class.java) { DictionaryBuilder.unblock(entries, setOf("insulto", stale)) }
+            assertTrue(error.message, stale in error.message!! && "insulto" !in error.message!!)
+        }
+    }
+
+    @Test
     fun `assets within size budget`() {
         for (language in LANGUAGES) {
             val asset = File(ASSETS, "$language.dict")
@@ -76,13 +99,17 @@ class DictionaryBuilderTest {
             val source = GZIPInputStream(File(SOURCES, "${language}_wordlist.combined.gz").inputStream()).use {
                 it.readBytes().decodeToString()
             }
-            val bytes = DictionaryBuilder.build(language, DictionaryBuilder.parse(source), Dictionary.BUDGET_BYTES)
+            val entries = DictionaryBuilder.parse(source)
+            val unblocked = DictionaryBuilder.parseUnblock(File(SOURCES, "unblock-$language.txt").readText())
+            val bytes = DictionaryBuilder.build(language, DictionaryBuilder.unblock(entries, unblocked), Dictionary.BUDGET_BYTES)
             val asset = File(ASSETS, "$language.dict")
             if (System.getenv("LINO_WRITE_DICTIONARIES") == "1") {
                 ASSETS.mkdirs()
                 asset.writeBytes(bytes)
             }
             assertArrayEquals("$asset is stale: regenerate (app/dictionary-sources/README.md)", bytes, asset.readBytes())
+            val asSourced = load(DictionaryBuilder.build(language, entries, Dictionary.BUDGET_BYTES), language)
+            assertEquals(flagged(asSourced) - unblocked, flagged(load(bytes, language)))
         }
     }
 

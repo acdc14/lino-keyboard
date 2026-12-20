@@ -61,6 +61,19 @@ class LearningPolicyTest {
     }
 
     @Test
+    fun `offensive words are never learned`() {
+        for (shown in listOf(false, true)) {
+            val store = FakeLearnedWords()
+            val ime = harness(store)
+            ime.setting(SettingsRepository.KEY_OFFENSIVE_WORDS, "$shown")
+            repeat(5) { ime.commit("zurullo") }
+            assertTrue(store.rows.isEmpty())
+            ime.typed("zurullo")
+            assertEquals(AddState.NONE, ime.frame.strip.addState)
+        }
+    }
+
+    @Test
     fun `manual mode learns only by hand`() {
         val store = FakeLearnedWords()
         val ime = harness(store, mode = LearningMode.MANUAL)

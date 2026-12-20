@@ -58,6 +58,17 @@ class SettingsRepositoryTest {
     }
 
     @Test
+    fun `offensive words off by default`() {
+        assertEquals(false, repository().load().offensiveWords)
+        prefs.putString(SettingsRepository.KEY_OFFENSIVE_WORDS, "true")
+        assertEquals(true, repository().load().offensiveWords)
+        prefs.putString(SettingsRepository.KEY_OFFENSIVE_WORDS, "garbage")
+        prefs.putString(SettingsRepository.KEY_AUTOCORRECT, "true")
+        assertEquals(false, repository().load().offensiveWords)
+        assertEquals(true, repository().load().autocorrect)
+    }
+
+    @Test
     fun `invalid value falls back per key`() {
         prefs.putString(SettingsRepository.KEY_THEME, "neon")
         prefs.putString(SettingsRepository.KEY_PALETTE, "dynamic")
