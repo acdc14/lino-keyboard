@@ -39,12 +39,12 @@ class BundledWordsTest {
     }
 
     /** What the strip offers for [typed], in slot order without the typed word. */
-    private fun offered(dictionary: Dictionary, typed: String): List<String> {
+    private fun offered(dictionary: Dictionary, typed: String, autocorrect: Boolean): List<String> {
         var slots = emptyList<String>()
         val engine = SuggestionEngine({ File("src/main/assets/${Dictionary.asset(it)}").readBytes() }, Runnable::run, Runnable::run)
         engine.setLanguage(dictionary.language)
         val neighbours = KeyNeighbours.of(if (dictionary === es) LayoutFixtures.ES else LayoutFixtures.EN)
-        engine.lookup(typed, correct = false, withEmoji = false, neighbours = neighbours) {
+        engine.lookup(typed, correct = autocorrect, withEmoji = false, neighbours = neighbours) {
             slots = Words.slots(typed, it.completions, it.correction, it.corrections)
         }
         return slots.drop(1).filter(String::isNotEmpty)
@@ -52,30 +52,34 @@ class BundledWordsTest {
 
     @Test
     fun `typos get their word`() {
-        assertTrue("world" in offered(en, "werld"))
-        assertEquals(setOf("cerro", "perro"), offered(es, "werro").toSet())
+        for (autocorrect in listOf(false, true)) {
+            assertTrue("world" in offered(en, "werld", autocorrect))
+            assertEquals(setOf("cerro", "perro"), offered(es, "werro", autocorrect).toSet())
+        }
     }
 
     @Test
     fun `known words only get much more common corrections`() {
-        assertTrue("hello" in offered(en, "jello"))
-        assertFalse("jueves" in offered(es, "jueces"))
+        assertTrue("hello" in offered(en, "jello", autocorrect = false))
+        assertFalse("jueves" in offered(es, "jueces", autocorrect = false))
     }
 
     @Test
     fun `a typo at the start still completes`() {
-        assertTrue("certificado" in offered(es, "xertif"))
-        assertTrue("certificado" in offered(es, "wertif"))
-        assertTrue("tomorrow" in offered(en, "yomorr"))
-        assertEquals(SuggestionEngine.candidates(es, "certif").take(2), offered(es, "certif"))
+        for (autocorrect in listOf(false, true)) {
+            assertTrue("certificado" in offered(es, "xertif", autocorrect))
+            assertTrue("certificado" in offered(es, "wertif", autocorrect))
+            assertTrue("tomorrow" in offered(en, "yomorr", autocorrect))
+            assertEquals(SuggestionEngine.candidates(es, "certif").take(2), offered(es, "certif", autocorrect))
+        }
     }
 
     @Test
     fun `short words get their correction`() {
-        assertTrue("que" in offered(es, "qeu"))
-        assertTrue("the" in offered(en, "teh"))
-        assertTrue("the" in offered(en, "hte"))
-        assertEquals(SuggestionEngine.candidates(es, "con").filter { it != "con" }.take(2), offered(es, "con"))
+        assertTrue("que" in offered(es, "qeu", autocorrect = false))
+        assertTrue("the" in offered(en, "teh", autocorrect = false))
+        assertTrue("the" in offered(en, "hte", autocorrect = false))
+        assertEquals(SuggestionEngine.candidates(es, "con").filter { it != "con" }.take(2), offered(es, "con", autocorrect = false))
     }
 
     @Test
