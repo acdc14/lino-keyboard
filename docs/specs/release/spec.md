@@ -20,11 +20,13 @@
   - AC3 Version not greater than the highest `v*` tag → script fails · test: tools/test/release-test.sh "version must increase"
   - AC4 `--publish` with a dirty tree or HEAD not `origin/main` → script fails, nothing tagged · test: tools/test/release-test.sh "publish only from clean main"
 
-- R5 Distribution: GitHub Releases only. `tools/release.sh <tag> --publish` tags HEAD and runs `gh release create` with the APK, its `.sha256` file and the mapping file attached, and the notes from `docs/release-notes/<tag>.md` (what's new, how to install, APK and certificate SHA-256, "uninstall any earlier debug build first: a different signature can't update it"). MAJOR 0 → marked as pre-release; MAJOR ≥ 1 → not. Notes also go in the release change's Result. (015)
+- R5 Distribution: GitHub Releases only. `tools/release.sh <tag> --publish` tags HEAD and runs `gh release create` with the APK, its `.sha256` file and the mapping file attached, and the notes from `docs/release-notes/<tag>.md` (what's new, how to install, APK and certificate SHA-256, "uninstall any earlier debug build first: a different signature can't update it"). MAJOR 0 → marked as pre-release; MAJOR ≥ 1 → not. Notes also go in the release change's Result. The notes say what changed for the user and what may surprise after updating, how to update, and since v0.2.0 end with a short Spanish section. The release change also refreshes the README's text and images (`docs/images/`) that no longer match the app. (038)
   - AC1 Publish of a `0.x` tag → `gh release create` called with `--prerelease` and the three assets; a `1.x` tag → without `--prerelease` (fake `gh` on `PATH`) · test: tools/test/release-test.sh "betas are pre-releases"
   - AC2 Missing notes file for the tag → script fails before tagging · test: tools/test/release-test.sh "notes required"
-  - AC3 GitHub release `v0.1.0` → pre-release, APK attached, notes present · manual: release URL in Result
-  - AC4 APK downloaded from the release, installed on the owner's phone → Lino works as the system keyboard · manual: phone capture in `.evidence/015/`
+  - AC3 GitHub release of each tag → pre-release while MAJOR is 0, the three assets attached, notes present with both SHA-256 filled in · manual: release URL in Result
+  - AC4 Each release's APK, downloaded from GitHub and installed on the owner's phone → Lino works as the system keyboard · manual: the owner's word in Result
+  - AC5 `docs/release-notes/v0.2.0.md` → covers every point under Notes content, in English, with the short Spanish section · manual: path in Result
+  - AC6 README images retaken (same content, width and framing: es light with "pizza" suggestions, en dark with the same, emoji panel en light) → show the new heights, with strip 720 × 544 px, emoji panel 720 × 448 px; text matches the app · manual: paths in Result
 
 - R6 Privacy notice (GDPR baseline: everything stays on the device, nothing collected or sent, no network permission, what is stored locally (learned words, recent emoji, settings) and how to delete it, contact through GitHub) in en and es: in the app (settings/R6) and as `PRIVACY.md` in the repo root, linked from the README and the release notes. No hosted URL: without a Play listing nothing requires one; GitHub Pages comes with Play (`play-open-beta`). (015)
   - AC1 Privacy notice keys in en and es · test: app/src/test/kotlin/io/github/acdc14/lino/i18n/StringsTest.kt "every key exists in every language"
@@ -39,8 +41,13 @@
   - AC3 `decisions.md` row on branch protection updated · manual: path in Result
   - AC4 Full-history gitleaks and a history search for home paths and personal data → none, or listed for the owner · manual: commands and output in Result
 
-- R9 TalkBack screen-reader pass on the release build: type a sentence, switch language, open emoji and insert one, change a setting, open About and the privacy notice, all by TalkBack alone, in es and en. (015, 036)
-  - AC1 Walkthrough notes · manual: notes in Result, captures in `.evidence/015/`
+- R9 TalkBack screen-reader pass on the release build, before each release: type a sentence, switch language (from the comma's menu, and with the space bar's action), open emoji and insert one, change a setting, open About and the privacy notice, all by TalkBack alone, in es and en. (038)
+  - AC1 Walkthrough notes · manual: notes in Result
 
 - R10 License: `LICENSE` in the repo root with the standard Apache License 2.0 text and `NOTICE` with the product name, `Copyright 2026 acdc14` and the repo URL; both ship in the app so every APK carries them. (015)
   - AC1 `LICENSE` is Apache-2.0 and `NOTICE` names `acdc14`; the app's assets have the same texts · test: app/src/test/kotlin/io/github/acdc14/lino/settings/NoticesTest.kt "app license matches LICENSE"
+
+- R11 Update in place: each release installs over the previous published one without uninstalling (same app id and certificate, higher `versionCode`) and keeps settings, learned words, recent emoji and Lino as the chosen keyboard. (038)
+  - AC1 Emulator (API 36): the published v0.1.0 APK, with theme Dark, height High, learning Manual, one word added from the strip and one emoji used; then `adb install -r` of the signed v0.2.0 → installs; `dumpsys package` shows 0.2.0 and 200; the three settings, the word and the recent emoji are still there; Lino is still the selected keyboard and types · manual: commands and output in Result, captures in `.evidence/038/update/`
+  - AC2 `apksigner verify --print-certs` on both APKs → same certificate SHA-256, the one in the README · manual: output in Result
+  - AC3 Owner's phone, signed v0.2.0 opened over the installed v0.1.0, before the merge → updates, keeps settings and learned words, works in daily apps · manual: the owner's word in Result
