@@ -121,4 +121,21 @@ class SpaceSwipeTest {
     }
 
     private val ImeHarness.slop: Float get() = android.view.ViewConfiguration.get(view.context).scaledTouchSlop.toFloat()
+
+    @Test
+    fun `starts from the typed position`() {
+        val ime = ImeHarness(cursorGesture = true)
+        ime.field("")
+        ime.type("hola")
+        ime.deliver(2)
+        ime.drag(Key.Type.SPACE, -ime.steps(1), lift = false)
+        assertEquals(3, ime.input.selStart)
+        // The typing reports arrive between two steps.
+        ime.deliver(2)
+        val key = ime.view.frame!!.keys[ime.index(Key.Type.SPACE)].plate
+        ime.touch(MotionEvent.ACTION_MOVE, 0, key.centerX() - ime.steps(2), key.centerY())
+        ime.touch(MotionEvent.ACTION_UP, 0, key.centerX() - ime.steps(2), key.centerY())
+        assertEquals(2, ime.input.selStart)
+        assertEquals("hola", ime.text)
+    }
 }

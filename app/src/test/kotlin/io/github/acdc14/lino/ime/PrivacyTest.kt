@@ -1,6 +1,8 @@
 package io.github.acdc14.lino.ime
 
 import android.content.Context
+import android.text.InputType
+import android.view.inputmethod.EditorInfo
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import io.github.acdc14.lino.gestures.drag
@@ -120,5 +122,24 @@ class PrivacyTest {
                     "gato" in it.throwable?.message.orEmpty()
             }
         )
+    }
+
+    @Test
+    fun `late reports never log typed text`() {
+        val info = EditorInfo().apply {
+            inputType = InputType.TYPE_CLASS_TEXT
+            initialSelStart = 0
+            initialSelEnd = 0
+        }
+        val ime = SuggestFixtures.harness(info)
+        ShadowLog.clear()
+        ime.type("zorblat")
+        ime.tap(Key.Type.SPACE)
+        ime.type("blorf")
+        ime.deliver(4)
+        ime.tapField(2)
+        ime.deliver()
+        val logs = ShadowLog.getLogs().joinToString("\n") { "${it.tag}: ${it.msg} ${it.throwable}" }
+        assertFalse(logs, "zorb" in logs || "blor" in logs)
     }
 }

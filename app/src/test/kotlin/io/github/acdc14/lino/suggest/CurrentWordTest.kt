@@ -1,5 +1,7 @@
 package io.github.acdc14.lino.suggest
 
+import android.text.InputType
+import android.view.inputmethod.EditorInfo
 import io.github.acdc14.lino.layout.Key
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -108,5 +110,26 @@ class CurrentWordTest {
         assertEquals(false, Words.extends("", "'"))
         assertEquals(true, Words.extends("don", "'"))
         assertEquals(false, Words.extends("abc", "1"))
+    }
+
+    @Test
+    fun `late report keeps the word`() {
+        val info = EditorInfo().apply {
+            inputType = InputType.TYPE_CLASS_TEXT
+            initialSelStart = 0
+            initialSelEnd = 0
+        }
+        val ime = SuggestFixtures.harness(info)
+        ime.type("uno")
+        ime.tap(Key.Type.SPACE)
+        ime.type("d")
+        ime.idle()
+        val strip = ime.frame.strip.slots.toList()
+        // All but the report of the "d": the last one says the cursor is after "uno ".
+        ime.deliver(ime.input.reports.size - 1)
+        ime.idle()
+        assertEquals("d", ime.service.word.word)
+        assertEquals(4 to 5, ime.input.composingStart to ime.input.composingEnd)
+        assertEquals(strip, ime.frame.strip.slots)
     }
 }

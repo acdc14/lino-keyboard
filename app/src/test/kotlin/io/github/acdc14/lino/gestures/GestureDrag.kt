@@ -28,8 +28,12 @@ fun ImeHarness.drag(type: Key.Type, vararg path: Float, lift: Boolean = true) {
     if (lift) touch(MotionEvent.ACTION_UP, 0, x + (path.lastOrNull() ?: 0f), y)
 }
 
-/** Sets the field to [text] with the cursor at [cursor], or a selection up to [end], and tells the keyboard, as the editor would. */
+/**
+ * Sets the field to [text] with the cursor at [cursor], or a selection up to [end], and tells the keyboard, as the
+ * editor would: after the reports of the edits before it.
+ */
 fun ImeHarness.field(text: String, cursor: Int = text.length, end: Int = cursor) {
+    deliver()
     input.set(text, cursor, end)
     selectionChanged(cursor, end)
 }

@@ -33,6 +33,49 @@ class FakeField : InputConnectionWrapper(null, false) {
     val actions = mutableListOf<Int>()
     val keyEvents = mutableListOf<Int>()
 
+    /** A selection report as the app sends it; it waits in [reports] until a test delivers it (typing/R18). */
+    data class Report(val oldStart: Int, val oldEnd: Int, val start: Int, val end: Int, val composingStart: Int, val composingEnd: Int)
+
+    val reports = ArrayDeque<Report>()
+    private var last = Report(0, 0, 0, 0, -1, -1)
+    private var batch = 0
+
+    /** Letters that would make the text longer are dropped. */
+    var maxLength = Int.MAX_VALUE
+
+    /** Some apps never report the composing region. */
+    var reportsRegion = true
+
+    private inline fun edit(change: () -> Unit): Boolean {
+        batch++
+        change()
+        batch--
+        report()
+        return true
+    }
+
+    /** Queues a report if the selection or the region changed, as a TextView does after each edit or batch. */
+    fun report() {
+        val now = Report(
+            last.start,
+            last.end,
+            selStart,
+            selEnd,
+            if (reportsRegion) composingStart else -1,
+            if (reportsRegion) composingEnd else -1
+        )
+        if (batch > 0 || now.copy(oldStart = last.oldStart, oldEnd = last.oldEnd) == last) return
+        last = now
+        reports += now
+    }
+
+    /** A new field with [value]: what the last one had to report is gone. */
+    fun open(value: String, cursor: Int) {
+        set(value, minOf(cursor, value.length))
+        report()
+        reports.clear()
+    }
+
     fun set(value: String, start: Int = value.length, end: Int = start) {
         text.clear().append(value)
         selStart = start
@@ -45,37 +88,35 @@ class FakeField : InputConnectionWrapper(null, false) {
     private fun replace(value: CharSequence): Int {
         val start = if (composingStart >= 0) composingStart else selStart
         val end = if (composingStart >= 0) composingEnd else selEnd
-        text.replace(start, end, value.toString())
-        selStart = start + value.length
+        val fits = value.take(maxOf(0, maxLength - (text.length - (end - start))))
+        text.replace(start, end, fits.toString())
+        selStart = start + fits.length
         selEnd = selStart
         return start
     }
 
-    override fun commitText(text: CharSequence, newCursorPosition: Int): Boolean {
-        replace(text)
-        finishComposingText()
-        return true
-    }
-
-    override fun setComposingText(text: CharSequence, newCursorPosition: Int): Boolean {
-        val start = replace(text)
-        composingStart = start
-        composingEnd = start + text.length
-        if (text.isEmpty()) finishComposingText()
-        return true
-    }
-
-    override fun setComposingRegion(start: Int, end: Int): Boolean {
-        composingStart = start
-        composingEnd = end
-        return true
-    }
-
-    override fun finishComposingText(): Boolean {
+    private fun dropRegion() {
         composingStart = -1
         composingEnd = -1
-        return true
     }
+
+    override fun commitText(text: CharSequence, newCursorPosition: Int): Boolean = edit {
+        replace(text)
+        dropRegion()
+    }
+
+    override fun setComposingText(text: CharSequence, newCursorPosition: Int): Boolean = edit {
+        composingStart = replace(text)
+        composingEnd = selStart
+        if (composingStart == composingEnd) dropRegion()
+    }
+
+    override fun setComposingRegion(start: Int, end: Int): Boolean = edit {
+        composingStart = start
+        composingEnd = end
+    }
+
+    override fun finishComposingText(): Boolean = edit { dropRegion() }
 
     override fun getTextAfterCursor(n: Int, flags: Int): CharSequence = text.substring(selEnd, minOf(text.length, selEnd + n))
 
@@ -83,25 +124,30 @@ class FakeField : InputConnectionWrapper(null, false) {
 
     override fun getTextBeforeCursor(n: Int, flags: Int): CharSequence = text.substring(maxOf(0, selStart - n), selStart)
 
-    override fun deleteSurroundingText(beforeLength: Int, afterLength: Int): Boolean {
+    override fun deleteSurroundingText(beforeLength: Int, afterLength: Int): Boolean = edit {
         text.delete(selStart - beforeLength, selStart)
         selStart -= beforeLength
         selEnd = selStart
-        finishComposingText()
-        return true
+        dropRegion()
     }
 
     override fun getCursorCapsMode(reqModes: Int): Int = TextUtils.getCapsMode(text, selStart, reqModes)
 
-    override fun setSelection(start: Int, end: Int): Boolean {
+    override fun setSelection(start: Int, end: Int): Boolean = edit {
         selStart = start
         selEnd = end
+    }
+
+    override fun beginBatchEdit(): Boolean {
+        batch++
         return true
     }
 
-    override fun beginBatchEdit(): Boolean = true
-
-    override fun endBatchEdit(): Boolean = true
+    override fun endBatchEdit(): Boolean {
+        batch--
+        report()
+        return true
+    }
 
     override fun performEditorAction(editorAction: Int): Boolean {
         actions += editorAction
@@ -229,6 +275,38 @@ class ImeHarness(
         input.selStart = start
         input.selEnd = end
         service.onUpdateSelection(old, old, start, end, input.composingStart, input.composingEnd)
+    }
+
+    /** Delivers the [count] oldest waiting reports, or with [merged] only the last of them, as a slow app would (typing/R18). */
+    fun deliver(count: Int = input.reports.size, merged: Boolean = false) {
+        val due = List(count) { input.reports.removeFirst() }
+        val sent = if (merged &&
+            due.isNotEmpty()
+        ) {
+            listOf(due.last().copy(oldStart = due.first().oldStart, oldEnd = due.first().oldEnd))
+        } else {
+            due
+        }
+        sent.forEach { service.onUpdateSelection(it.oldStart, it.oldEnd, it.start, it.end, it.composingStart, it.composingEnd) }
+    }
+
+    /** Moves to another, empty field. */
+    fun newField(info: EditorInfo) {
+        service.onFinishInputView(false)
+        input.open("", info.initialSelStart.coerceAtLeast(0))
+        service.onStartInputView(info, false)
+        layOut(frame)
+    }
+
+    /** The user taps in the field at [position]: the composing region stays, as in a TextView. Its report waits. */
+    fun tapField(position: Int) {
+        input.setSelection(position, position)
+    }
+
+    /** The app sets its text to [value], cursor at the end. Its report waits. */
+    fun appSets(value: String) {
+        input.set(value)
+        input.report()
     }
 
     /** Runs what the main looper has queued (the emoji catalog arriving), then lays the frame out as the next pass would. */

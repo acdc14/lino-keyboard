@@ -90,6 +90,12 @@ class LinoInputMethodService : InputMethodService() {
     /** Tests swap in a fake connection. */
     internal var connection: () -> InputConnection? = { currentInputConnection }
 
+    /** Where the field's cursor is, ahead of the app's reports (typing/R18, gestures/R1, R2). */
+    private val cursor = ExpectedCursor()
+
+    /** The editor the cursor was last reset for. */
+    private var cursorInfo: EditorInfo? = null
+
     /** Tests drive time (shift double-tap). */
     internal var clock: () -> Long = SystemClock::uptimeMillis
 
@@ -194,10 +200,6 @@ class LinoInputMethodService : InputMethodService() {
     /** The correction just applied, undone by the next delete (autocorrect/R3). */
     private var undo: Correction? = null
 
-    /** The field's selection, as the editor last reported it (gestures/R1, R2). */
-    private var selStart = 0
-    private var selEnd = 0
-
     /** Where the delete gesture started and the text before it; null when none is running (gestures/R2). */
     private var deleteAnchor = -1
     private var deleteEnd = -1
@@ -243,7 +245,7 @@ class LinoInputMethodService : InputMethodService() {
             onEmoji = ::commitEmoji
             onLetters = { showLetters() }
             onSearch = { openSearch() }
-            onDelete = { connection()?.let(Editing::deleteBackward) }
+            onDelete = { editor()?.let(Editing::deleteBackward) }
             onClear = { this@LinoInputMethodService.recents.clear().also { syncRecents() } }
             onUndo = { this@LinoInputMethodService.recents.undo().also { syncRecents() } }
             onPress = { feedback.press(PANEL_KEY) }
@@ -271,7 +273,7 @@ class LinoInputMethodService : InputMethodService() {
         super.onFinishInputView(finishingInput)
         learnPending()
         // The field loses the keyboard: its word stays as typed (suggestions/R7).
-        word.finish(connection())
+        word.finish(editor())
         showLetters()
     }
 
@@ -291,8 +293,9 @@ class LinoInputMethodService : InputMethodService() {
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
         field = FieldInfo.from(info)
-        selStart = info?.initialSelStart?.coerceAtLeast(0) ?: 0
-        selEnd = info?.initialSelEnd?.coerceAtLeast(0) ?: selStart
+        // Shown again in the same editor, its initial selection is old; the reports kept coming meanwhile.
+        if (restarting || info == null || info !== cursorInfo) cursor.reset(info?.initialSelStart ?: 0, info?.initialSelEnd ?: 0)
+        cursorInfo = info
         deleteAnchor = -1
         learnPending()
         word.reset()
@@ -357,7 +360,7 @@ class LinoInputMethodService : InputMethodService() {
         return audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).any { it.type in PRIVATE_OUTPUTS }
     }
 
-    /** The cursor moved (also after our own edits): auto caps and the current word follow it. */
+    /** The cursor moved (also after our own edits): auto caps and the current word follow it, unless the report is late (typing/R18). */
     override fun onUpdateSelection(
         oldSelStart: Int,
         oldSelEnd: Int,
@@ -367,9 +370,14 @@ class LinoInputMethodService : InputMethodService() {
         candidatesEnd: Int
     ) {
         super.onUpdateSelection(oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd)
-        selStart = newSelStart
-        selEnd = newSelEnd
-        val ic = connection()
+        val ic = editor()
+        val report = ExpectedCursor.Step(newSelStart, newSelEnd, candidatesStart, candidatesEnd)
+        if (cursor.report(report) == ExpectedCursor.Report.LATE) {
+            if (ic == null || word.isIn(ic)) return
+            // The app changed the text under the word: not our step, whatever its position.
+            cursor.follow(report)
+            word.finish(ic)
+        }
         if (ic != null && composes()) word.selectionChanged(ic, newSelStart, newSelEnd, candidatesStart, candidatesEnd)
         justTyped?.let { if (newSelStart != newSelEnd || ic?.getTextBeforeCursor(it.length + 1, 0)?.toString() != "$it ") dropJustTyped() }
         updateAutoCaps()
@@ -391,7 +399,7 @@ class LinoInputMethodService : InputMethodService() {
     // Typed text is never logged or stored (typing/R13).
     private fun onKey(key: Key) {
         if (frame?.mode == ImeFrame.Mode.SEARCH && searchKey(key)) return
-        val ic = connection()
+        val ic = editor()
         val space = key.type == Key.Type.SPACE
         val undone = undo
         undo = null
@@ -462,9 +470,12 @@ class LinoInputMethodService : InputMethodService() {
         if (touchExploration()) announce(getString(R.string.KEY_LETTERS))
     }
 
+    /** The field's connection; its edits keep [cursor] up to date. */
+    private fun editor(): InputConnection? = connection()?.let { TrackedConnection(it, cursor) }
+
     /** The cursor gesture moved [steps] graphemes; the cursor stops at the text bounds (gestures/R1). */
     private fun moveCursor(steps: Int) {
-        val ic = connection() ?: return
+        val ic = editor() ?: return
         lastSpace = NEVER
         undo = null
         learnPending()
@@ -472,11 +483,9 @@ class LinoInputMethodService : InputMethodService() {
         val reach = abs(steps) * Gestures.GRAPHEME_LOOKAROUND
         val before = ic.getTextBeforeCursor(reach, 0) ?: ""
         val after = ic.getTextAfterCursor(reach, 0) ?: ""
-        val from = if (steps < 0) selStart else selEnd
+        val from = if (steps < 0) cursor.start else cursor.end
         val to = from + Gestures.cursorOffset(before, after, steps)
         ic.setSelection(to, to)
-        selStart = to
-        selEnd = to
     }
 
     /**
@@ -485,7 +494,7 @@ class LinoInputMethodService : InputMethodService() {
      * (gestures/R2, R4).
      */
     private fun selectWords(words: Int) {
-        val ic = connection() ?: return
+        val ic = editor() ?: return
         if (deleteAnchor < 0) {
             lastSpace = NEVER
             undo = null
@@ -494,8 +503,8 @@ class LinoInputMethodService : InputMethodService() {
             backToLetters.forget()
             word.finish(ic)
             // Some editors report a selection with its ends reversed.
-            deleteAnchor = minOf(selStart, selEnd)
-            deleteEnd = maxOf(selStart, selEnd)
+            deleteAnchor = minOf(cursor.start, cursor.end)
+            deleteEnd = maxOf(cursor.start, cursor.end)
             deleteBefore = ic.getTextBeforeCursor(Gestures.WORDS_LOOKBEHIND, 0) ?: ""
         }
         ic.setSelection(deleteStart(words), deleteEnd)
@@ -509,7 +518,7 @@ class LinoInputMethodService : InputMethodService() {
 
     /** The delete gesture ended on [words] steps: what they cover is deleted; none puts the cursor or selection back (gestures/R2). */
     private fun deleteWords(words: Int) {
-        val ic = connection()
+        val ic = editor()
         val anchor = deleteAnchor
         val end = deleteEnd
         val covers = words > 0 && deleteStart(words) < end
@@ -530,7 +539,7 @@ class LinoInputMethodService : InputMethodService() {
     private fun openPanel() {
         val f = frame ?: return
         dropJustTyped()
-        word.finish(connection())
+        word.finish(editor())
         loadEmoji()
         syncRecents()
         f.panel.uiLanguage = uiLanguage()
@@ -594,7 +603,7 @@ class LinoInputMethodService : InputMethodService() {
         lastSpace = NEVER
         undo = null
         learnPending()
-        val ic = connection()
+        val ic = editor()
         word.finish(ic)
         ic?.commitText(emoji, 1)
         if (field.policy.learning) recordEmoji(emoji)
@@ -766,7 +775,7 @@ class LinoInputMethodService : InputMethodService() {
         lastSpace = NEVER
         undo = null
         learnPending()
-        type(connection(), text)
+        type(editor(), text)
         if (frame?.mode != ImeFrame.Mode.SEARCH) returnToLetters { typed(text) }
         updateAutoCaps()
     }
@@ -884,7 +893,7 @@ class LinoInputMethodService : InputMethodService() {
      * (learning/R2); recents follow the learning policy (emoji/R4).
      */
     private fun pickEmoji(emoji: String) {
-        val ic = connection() ?: return
+        val ic = editor() ?: return
         lastSpace = NEVER
         undo = null
         val ended = justTyped?.plus(WORD_SEPARATOR)
@@ -936,7 +945,7 @@ class LinoInputMethodService : InputMethodService() {
 
     /** A strip slot was tapped: its word and a space replace the current word (suggestions/R5). */
     private fun pickSuggestion(text: String) {
-        val ic = connection() ?: return
+        val ic = editor() ?: return
         lastSpace = NEVER
         undo = null
         justTyped = null
@@ -964,7 +973,7 @@ class LinoInputMethodService : InputMethodService() {
     /** Shift follows the field's caps mode at the cursor (editing/R3). */
     private fun updateAutoCaps() {
         val caps = field.capsMode
-        val on = current?.autoCaps != false && caps != 0 && (connection()?.getCursorCapsMode(caps) ?: 0) != 0
+        val on = current?.autoCaps != false && caps != 0 && (editor()?.getCursorCapsMode(caps) ?: 0) != 0
         if (shift.auto(on)) keyboard?.shift = shift.state
     }
 
