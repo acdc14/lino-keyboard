@@ -257,20 +257,56 @@ class SuggestionStripTest {
     }
 
     @Test
-    fun `tap inserts the emoji after the word`() {
+    fun `tap replaces the word with the emoji`() {
         val ime = SuggestFixtures.harness()
-        // While composing: the word is kept as typed, then the emoji and a space.
         ime.typeAndWait("pizza")
         ime.tapSlot(SuggestionStripView.EMOJI)
-        assertEquals("pizza 🍕 ", ime.text)
+        assertEquals("🍕 ", ime.text)
         assertNull(ime.input.composing)
         assertNull(ime.frame.strip.emoji)
-        // After a space: the emoji and a space.
+        // After a space: the word and its space.
         ime.typeAndWait("pizza")
         ime.tap(Key.Type.SPACE)
         ime.idle()
         ime.tapSlot(SuggestionStripView.EMOJI)
-        assertEquals("pizza 🍕 pizza 🍕 ", ime.text)
+        assertEquals("🍕 🍕 ", ime.text)
+        // Only the last word, either way.
+        for (space in listOf(false, true)) {
+            val other = SuggestFixtures.harness()
+            other.typeAndWait("una")
+            other.tap(Key.Type.SPACE)
+            other.typeAndWait("pizza")
+            if (space) other.tap(Key.Type.SPACE)
+            other.idle()
+            other.tapSlot(SuggestionStripView.EMOJI)
+            assertEquals("space=$space", "una 🍕 ", other.text)
+        }
+    }
+
+    @Test
+    fun `emoji replaces a corrected word`() {
+        val ime = SuggestFixtures.harness { prefs.putString(SettingsRepository.KEY_AUTOCORRECT, "true") }
+        ime.typeAndWait("gatp")
+        ime.tap(Key.Type.SPACE)
+        ime.idle()
+        assertEquals("gato ", ime.text)
+        ime.tapSlot(SuggestionStripView.EMOJI)
+        assertEquals("🐈 ", ime.text)
+        // Delete is a plain delete: the correction can no longer be undone.
+        ime.tap(Key.Type.DELETE)
+        assertEquals("🐈", ime.text)
+    }
+
+    @Test
+    fun `emoji never deletes other text`() {
+        val ime = SuggestFixtures.harness()
+        ime.typeAndWait("pizza")
+        ime.tap(Key.Type.SPACE)
+        ime.idle()
+        // The app rewrites its text and the keyboard hears nothing about it.
+        ime.input.set("otro texto")
+        ime.tapSlot(SuggestionStripView.EMOJI)
+        assertEquals("otro texto🍕 ", ime.text)
     }
 
     @Test

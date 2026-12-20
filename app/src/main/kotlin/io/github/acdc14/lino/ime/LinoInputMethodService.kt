@@ -842,7 +842,7 @@ class LinoInputMethodService : InputMethodService() {
         if (current.isEmpty()) strip?.show("", emptyList())
         val withEmoji = current.isNotEmpty() && emojiSuggestions()
         if (withEmoji) loadEmoji()
-        suggestions.lookup(current, corrects(current), withEmoji, neighbours()) { found ->
+        suggestions.lookup(current, corrects(current), withEmoji, neighbours(), recents.items) { found ->
             pending = found.correction?.let { current to it }
             strip?.show(current, found.completions, found.correction, addState(current), found.emoji, found.corrections)
         }
@@ -863,7 +863,7 @@ class LinoInputMethodService : InputMethodService() {
         if (committed.isEmpty() || !emojiSuggestions()) return
         justTyped = committed
         loadEmoji()
-        suggestions.emojiFor(committed) { emoji ->
+        suggestions.emojiFor(committed, recents.items) { emoji ->
             if (justTyped == committed && word.word.isEmpty()) {
                 frame?.strip?.show("", emptyList(), emoji = emoji)
             }
@@ -877,22 +877,24 @@ class LinoInputMethodService : InputMethodService() {
     }
 
     /**
-     * The emoji slot was tapped (suggestions/R8): the word being typed is kept as typed (no
-     * autocorrect) and the emoji and a space follow it; recents follow the learning policy (emoji/R4).
+     * The emoji slot was tapped (suggestions/R8): the emoji and a space replace the word being typed,
+     * or the one a space just ended together with that space. A replaced word is not learned
+     * (learning/R2); recents follow the learning policy (emoji/R4).
      */
     private fun pickEmoji(emoji: String) {
         val ic = connection() ?: return
         lastSpace = NEVER
         undo = null
+        val ended = justTyped?.plus(WORD_SEPARATOR)
         justTyped = null
-        learnPending()
-        val typed = word.word
         ic.beginBatchEdit()
-        if (typed.isNotEmpty()) {
-            word.replace(ic, typed)
-            learnLater(typed)
+        // Only that very text is deleted: the app may have changed the field meanwhile.
+        if (word.word.isEmpty() && ended != null && ic.getTextBeforeCursor(ended.length, 0)?.toString() == ended) {
+            toLearn = null
+            ic.deleteSurroundingText(ended.length, 0)
         }
-        ic.commitText(emoji + EMOJI_SEPARATOR, 1)
+        learnPending()
+        word.replace(ic, emoji)
         ic.endBatchEdit()
         if (field.policy.learning) recordEmoji(emoji)
         frame?.strip?.show("", emptyList())
@@ -1011,7 +1013,7 @@ class LinoInputMethodService : InputMethodService() {
         const val NEWLINE = "\n"
 
         /** Follows an emoji inserted from the strip (suggestions/R8). */
-        const val EMOJI_SEPARATOR = " "
+        const val WORD_SEPARATOR = " "
         private const val TAG = "LinoSuggest"
         private const val CURRENCY_TABLE = "currency.json"
 

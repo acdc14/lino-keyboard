@@ -8,6 +8,7 @@ import io.github.acdc14.lino.settings.SettingsRepository
 import io.github.acdc14.lino.suggest.AddState
 import io.github.acdc14.lino.suggest.SuggestFixtures
 import io.github.acdc14.lino.suggest.SuggestFixtures.holdStripSlot
+import io.github.acdc14.lino.suggest.SuggestionStripView
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -164,6 +165,27 @@ class LearningPolicyTest {
         ime.service.onFinishInputView(true)
         assertEquals("zorblat blorf canción glimp ", ime.text)
         assertEquals(listOf("zorblat", "glimp"), store.rows.map { it.word })
+    }
+
+    @Test
+    fun `a word replaced by its emoji is not learned`() {
+        val store = FakeLearnedWords()
+        val ime = harness(store)
+        // "pizza" isn't in the fixture dictionary: typed and kept, it would be learned.
+        for (space in listOf(false, true)) {
+            ime.type("pizza")
+            if (space) ime.tap(Key.Type.SPACE)
+            ime.idle()
+            ime.tapSlot(SuggestionStripView.EMOJI)
+            ime.type("x")
+            ime.tap(Key.Type.DELETE)
+            assertTrue("space=$space", store.rows.isEmpty())
+        }
+        ime.service.onFinishInputView(true)
+        assertTrue(store.rows.isEmpty())
+        // Kept in the text, it is.
+        ime.commit("pizza")
+        assertEquals(1, store.count("pizza"))
     }
 
     private fun ImeHarness.tapSlot(i: Int) {

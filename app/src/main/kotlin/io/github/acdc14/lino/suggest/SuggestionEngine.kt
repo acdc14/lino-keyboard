@@ -210,8 +210,18 @@ class SuggestionEngine(
      */
     class Result(val completions: List<String>, val corrections: SuggestedCorrections.Found, val correction: String?, val emoji: String?)
 
-    /** As [lookup]; with the layout's [neighbours], also the corrections to suggest for a typo (suggestions/R12). */
-    fun lookup(word: String, correct: Boolean, withEmoji: Boolean, neighbours: KeyNeighbours?, callback: (Result) -> Unit) {
+    /**
+     * As [lookup]; with the layout's [neighbours], also the corrections to suggest for a typo
+     * (suggestions/R12). Among the matching emoji, the first of [recents] wins (suggestions/R8).
+     */
+    fun lookup(
+        word: String,
+        correct: Boolean,
+        withEmoji: Boolean,
+        neighbours: KeyNeighbours?,
+        recents: List<String> = emptyList(),
+        callback: (Result) -> Unit
+    ) {
         val id = ++latest
         background.execute {
             // Superseded before it ran: skip the scan too.
@@ -234,25 +244,25 @@ class SuggestionEngine(
                 } else {
                     SuggestedCorrections.Found.NONE
                 }
-            val emoji = if (withEmoji && id == latest) match(word) else null
+            val emoji = if (withEmoji && id == latest) match(word, recents) else null
             val result = Result(completions.map { it.first }, corrections, correction, emoji)
             deliver.execute { if (id == latest) callback(result) }
         }
     }
 
     /** The emoji for a word just committed (suggestions/R8), off the main thread; dropped if a newer lookup was asked for. */
-    fun emojiFor(word: String, callback: (String?) -> Unit) {
+    fun emojiFor(word: String, recents: List<String>, callback: (String?) -> Unit) {
         val id = ++latest
         background.execute {
             if (id != latest) return@execute
-            val emoji = match(word)
+            val emoji = match(word, recents)
             deliver.execute { if (id == latest) callback(emoji) }
         }
     }
 
-    private fun match(word: String): String? {
+    private fun match(word: String, recents: List<String>): String? {
         val language = wanted ?: return null
-        return if (word.isEmpty()) null else emoji?.match(word, language)
+        return if (word.isEmpty()) null else emoji?.match(word, language, recents)
     }
 
     private class Added(val language: String, val word: String, val before: LearnedWord?)

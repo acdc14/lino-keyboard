@@ -5,6 +5,7 @@ import io.github.acdc14.lino.emoji.Emoji
 import io.github.acdc14.lino.emoji.EmojiCatalog
 import io.github.acdc14.lino.emoji.EmojiGroup
 import io.github.acdc14.lino.emoji.EmojiMatcher
+import io.github.acdc14.lino.emoji.EmojiPanelView
 import io.github.acdc14.lino.ime.ImeHarness
 import io.github.acdc14.lino.layout.Key
 import io.github.acdc14.lino.settings.SettingsRepository
@@ -25,8 +26,8 @@ class EmojiSuggestionsTest {
             mapOf(
                 "es" to
                     mapOf(
-                        "😺" to Annotation("gato sonriendo", listOf("gato", "sonrisa")),
-                        "🐱" to Annotation("cara de gato", listOf("mascota")),
+                        "😺" to Annotation("gato sonriendo", listOf("gato", "sonrisa", "felino")),
+                        "🐱" to Annotation("cara de gato", listOf("mascota", "felino")),
                         "🐈" to Annotation("gato", listOf("minino")),
                         "🍕" to Annotation("pizza", listOf("porción"))
                     ),
@@ -61,6 +62,57 @@ class EmojiSuggestionsTest {
         assertEquals("🐈", matcher.match("gato", "es"))
         // Among keyword matches, panel order decides.
         assertEquals("😺", matcher.match("sonrisa", "es"))
+        assertEquals("😺", matcher.match("felino", "es"))
+    }
+
+    @Test
+    fun `the most recent match wins`() {
+        fun gato(vararg recents: String) = matcher.match("gato", "es", recents.toList())
+        assertEquals("😺", gato("😺"))
+        assertEquals("🐈", gato("🐈", "😺"))
+        assertEquals("😺", gato("😺", "🐈"))
+        // Recents that don't match the word change nothing.
+        assertEquals("🐈", gato("🍕", "🐱"))
+        assertEquals("😺", gato("🍕", "😺"))
+        assertNull(matcher.match("zorblat", "es", listOf("😺")))
+    }
+
+    @Test
+    fun `recents win across languages`() {
+        // "pizza" names 🍕 in Spanish and is an English keyword of 🐱 here.
+        val mixed =
+            EmojiMatcher(
+                EmojiCatalog(
+                    listOf("🍕", "🐱").map { Emoji(it, EmojiGroup.ANIMALS_NATURE) },
+                    mapOf(
+                        "es" to mapOf("🍕" to Annotation("pizza", emptyList()), "🐱" to Annotation("gato", emptyList())),
+                        "en" to mapOf("🍕" to Annotation("slice", emptyList()), "🐱" to Annotation("cat", listOf("pizza")))
+                    )
+                )
+            )
+        assertEquals("🍕", mixed.match("pizza", "es"))
+        assertEquals("🐱", mixed.match("pizza", "es", listOf("🐱", "🍕")))
+    }
+
+    @Test
+    fun `ranking follows the recents as they change`() {
+        val ime = SuggestFixtures.harness()
+        ime.openEmoji()
+        ime.tapEmoji("🐱")
+        ime.tapPanel(EmojiPanelView.Kind.LETTERS)
+        ime.type("gato")
+        ime.idle()
+        assertEquals("🐱", ime.frame.strip.emoji)
+        // After the space too.
+        ime.tap(Key.Type.SPACE)
+        ime.idle()
+        assertEquals("🐱", ime.frame.strip.emoji)
+        ime.openEmoji()
+        ime.tapPanel(EmojiPanelView.Kind.CLEAR)
+        ime.tapPanel(EmojiPanelView.Kind.LETTERS)
+        ime.type("gato")
+        ime.idle()
+        assertEquals("🐈", ime.frame.strip.emoji)
     }
 
     @Test
