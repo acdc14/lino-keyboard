@@ -70,3 +70,9 @@ security ✗ no code; same signing flow and key, its values never read or printe
 
 ## Result
 - Approved: in session, 2026-12-20
+- R2 AC1, AC3: check OK; `tools/e2e.sh --benchmark` → 47 tests OK on API 36 and on API 29
+- R3 AC2: `tools/release.sh v0.3.0` → signed APK, `versionCode` 300, 3,886,081 bytes, APK SHA-256 `9d6321b9c9a47205d671334593548c797e2ffbcc70eac306c4cdac15d9ddb8e1`
+- R11 AC1: published v0.2.0 (its SHA-256 matches the release) with Dark, High, Automatic, "Zorblat" learned by typing, one emoji used, and three more words in es and en written to its database; `adb install -r` of v0.3.0 → Success, 0.3.0 (300), `prefs.json` identical, database 1 → 2 with the same words, languages, counts and dates and no deleted words; "Return to letters after a symbol" on, "Suggest offensive words" off; Lino still selected and types; "Zorblat" deleted and typed five times → not relearned; no crashes · captures in `.evidence/045/update/`
+- R11 AC2: both APKs → certificate `93821120ca4c854e5ad34656cc0d6474b9545f9f06f291e0f177eed3469fa52b`, the README's
+- R5 AC5: `docs/release-notes/v0.3.0.md`; AC6: `docs/images/` retaken, 720 × 528 and 720 × 448 px
+- Needs owner (2026-12-20): try the signed v0.3.0 over v0.2.0 on the phone (R11 AC3) and do the TalkBack pass (R9) · report OK, or what fails · everything else before the merge is verified
