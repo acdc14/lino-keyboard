@@ -68,3 +68,4 @@ security ✗ nothing read or kept; only the kind of the last character, in memor
 - Manual: editing/R7 AC10 → recorded at 360 dp, light, and checked frame by frame: each return is a single frame, no blank or partial page, only the keys' labels change
 - Manual: settings/R3 AC9 → captures in en and es, light and dark: nothing clipped
 - The pads need no exception in the code: they have no space and none of the characters that return at once
+- Reviews: ui PASS · data PASS · testing PASS (broke editing/R7 AC3 and typing/R4 AC4: their tests failed both times; "5 + 3 = " covers the operator after a digit on its own)
