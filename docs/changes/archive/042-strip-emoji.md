@@ -50,3 +50,4 @@ security ✗ no new data: the recents already exist and are only read · ui ✓ 
 - Check: `.setout/run-check.sh` → pass
 - Verify: `tools/e2e.sh` → OK (45 tests), with `stripEmojiReplacesTheWord`
 - Manual: suggestions/R8 AC23 → before: "pizza 🍕 "; after: "🍕 ", strip blank, keyboard unchanged
+- Reviews: ui PASS · performance PASS · testing PASS (broke AC15 and AC20, both caught)
