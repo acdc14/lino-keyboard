@@ -77,6 +77,8 @@
     <string name="SETTINGS_TYPING">Escritura</string>
     <string name="SETTINGS_AUTO_CAPS">Mayúsculas automáticas</string>
     <string name="SETTINGS_AUTOCORRECT">Autocorrección</string>
+    <string name="SETTINGS_OFFENSIVE_WORDS">Sugerir palabras ofensivas</string>
+    <string name="SETTINGS_OFFENSIVE_WORDS_HINT">Aparecen en la barra de sugerencias. El autocorrector nunca las usa.</string>
     <string name="SETTINGS_DOUBLE_SPACE">Doble espacio escribe un punto</string>
     <string name="SETTINGS_KEY_POPUP">Ampliar la tecla al pulsarla</string>
     <string name="SETTINGS_NUMBER_ROW">Fila de números</string>

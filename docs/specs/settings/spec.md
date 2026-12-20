@@ -7,7 +7,7 @@
 - R2 Setup card: Lino not enabled → "Enable Lino Keyboard" opens the system input method settings; enabled but not current → "Choose Lino Keyboard" opens the system picker; enabled and current → card hidden. Re-evaluated on resume. (008)
 - AC1 Each of the three states → matching card or none · test: app/src/test/kotlin/io/github/acdc14/lino/settings/SetupCardTest.kt "setup card follows ime state"
 
-- R3 Preferences (one versioned store, languages/R4; unknown or invalid value → that key's default) (008, 024, 035):
+- R3 Preferences (one versioned store, languages/R4; unknown or invalid value → that key's default) (008, 024, 035, 039):
 
 | Setting | Values | Default |
 |---|---|---|
@@ -23,6 +23,7 @@
 | Number row always visible | on, off | off |
 | Keyboard height | low 48, normal 54, high 60 dp (row pitch, theme/R1) | normal |
 | Long-press delay | short, normal, long (editing/R2) | normal |
+| Suggest offensive words | on, off | off |
 
 - AC1 Empty store → every default above; Languages: device es → only es, device de → only en · test: app/src/test/kotlin/io/github/acdc14/lino/settings/SettingsRepositoryTest.kt "defaults"
 - AC2 Invalid stored value for a key → that key's default, others kept · test: app/src/test/kotlin/io/github/acdc14/lino/settings/SettingsRepositoryTest.kt "invalid value falls back per key"
@@ -31,7 +32,7 @@
 - AC5 Vibration not "on" → intensity disabled · test: app/src/test/kotlin/io/github/acdc14/lino/settings/FeedbackSettingTest.kt "intensity only when vibration on"
 - AC6 Stored height "low", "normal", "high" (written by v0.1.0) → read as 48, 54, 60 dp by name; no stored height → 54 dp; the stored value is not rewritten · test: app/src/test/kotlin/io/github/acdc14/lino/settings/SettingsRepositoryTest.kt "height names map to the new scale"
 
-- R4 The keyboard applies the settings the next time it is shown: theme and palette, languages (cycle order and active fallback), sound and vibration overrides (on plays even if the system setting is off; intensity = tick, click, heavy click effects), popup, auto-caps, double space, number row (a digits row above the letters), row pitch, long-press delay; row pitch follows the height setting in portrait and is 48 dp in landscape whatever the setting. (008, 024, 035, 037)
+- R4 The keyboard applies the settings the next time it is shown: theme and palette, languages (cycle order and active fallback), sound and vibration overrides (on plays even if the system setting is off; intensity = tick, click, heavy click effects), popup, auto-caps, double space, number row (a digits row above the letters), row pitch, long-press delay, offensive words; row pitch follows the height setting in portrait and is 48 dp in landscape whatever the setting. (008, 024, 035, 037, 039)
 - AC1 Each setting changed → the keyboard's state at next show reflects it · test: app/src/test/kotlin/io/github/acdc14/lino/ime/SettingsApplyTest.kt "keyboard applies settings on show"
 - AC2 Vibration on with system haptics off → vibrates with the chosen effect; sound off with system sounds on → silent · test: app/src/test/kotlin/io/github/acdc14/lino/ime/FeedbackTest.kt "overrides beat system settings"
 - AC3 E2E: set dark theme and palette, restart the IME process → keyboard drawn with them · test: app/src/androidTest/kotlin/io/github/acdc14/lino/e2e/SettingsE2ETest.kt "settings and theme persist after restart"

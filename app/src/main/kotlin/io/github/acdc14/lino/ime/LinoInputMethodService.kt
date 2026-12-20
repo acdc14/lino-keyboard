@@ -318,6 +318,7 @@ class LinoInputMethodService : InputMethodService() {
         suggestions.setLanguage(languages.current)
         suggestions.expire()
         suggestions.setLearning(user.learning)
+        suggestions.offensiveWords = user.offensiveWords
         frame?.strip?.longPressDelay = user.longPressDelay.ms
         applyFeedback(user)
         val config = resources.configuration

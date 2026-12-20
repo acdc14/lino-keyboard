@@ -24,6 +24,7 @@ data class Settings(
     val keyPopup: Boolean = true,
     val autoCaps: Boolean = true,
     val autocorrect: Boolean = false,
+    val offensiveWords: Boolean = false,
     val doubleSpace: Boolean = true,
     val numberRow: Boolean = false,
     val cursorGesture: Boolean = true,
