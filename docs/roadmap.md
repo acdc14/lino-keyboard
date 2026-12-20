@@ -2,10 +2,14 @@
 
 | # | Change | Depends on | Size | Status |
 |---|---|---|---|---|
+| 046 | Better deleting | 007, 014, 036 | M | approved |
+| 047 | Numbers on long-press and key hints | 005, 007, 008, 019, 029 | M | approved |
+| 048 | Side margins | 008, 027, 041, 047 | M | approved |
+| 049 | Emoji search in the number row's place | 009, 041, 046–048 | M | approved |
+| 050 | Symbols with the number row | 029, 031, 040, 048, 049 | S | approved |
 | 016 | Performance pass | 003–014, 015 | M | approved |
 
 ## Ideas
-- password-alternatives: long-press alternatives in password fields read their character in TalkBack (019 security review; out of 019 scope)
 - glide-typing: swipe across letters to type words
 - clipboard-history: recent copied items in the keyboard. Constraint for its spec: never keep items copied while a password field is focused or marked sensitive (`ClipDescription.EXTRA_IS_SENSITIVE`); items expire and stay out of backups.
 - f-droid: publish on F-Droid
