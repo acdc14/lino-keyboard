@@ -9,7 +9,7 @@ Today, with the number row on, both symbols pages leave its 44 dp empty at the t
 
 Other keyboards, read in their code (behavior only, nothing copied): HeliBoard (GPL) keeps the digits in the number row on its symbols pages and gives the freed row to more symbols; FlorisBoard keeps the keyboard's height too.
 
-[NEEDS CLARIFICATION: Q1 How do we use the empty row above the symbols when the number row is on? Recommended: (a) the digits stay in their row on both symbols pages, in the same place as on the letters, and the row they leave on the first page shows the second page's first row, ~ ` | • √ ÷ × § < >, so those ten no longer need `=\<`. Options: (b) the row shows the symbols you used last: they would change place as you type, and Lino would have to keep on the phone which symbols you use; (c) leave it empty. The requirements below are written for (a).]
+Owner's choice (session 2026-12-20): the digits stay fixed and the freed row shows more symbols. Rejected: a row of recent symbols (they would change place, and Lino would have to store them); leaving it empty.
 
 ## Requirements
 
