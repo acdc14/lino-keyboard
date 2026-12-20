@@ -1,6 +1,9 @@
 package io.github.acdc14.lino.settings
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
@@ -11,6 +14,7 @@ import androidx.compose.ui.test.performScrollTo
 import io.github.acdc14.lino.learning.FakeLearnedWords
 import io.github.acdc14.lino.suggest.SuggestFixtures
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -33,6 +37,19 @@ class SettingsScreenTest {
         rule.onNodeWithText("Close").performClick()
         // Still scrolled down to the feedback section.
         rule.onNodeWithText("Key sound").assertIsDisplayed()
+    }
+
+    @Test
+    fun `offensive words switch`() {
+        val row = hasText("Suggest offensive words") and hasText("They appear in the suggestion bar. Autocorrect never uses them.")
+        rule.onNode(row).performScrollTo().assertIsOff()
+        val above = rule.onNodeWithText("Autocorrect").getUnclippedBoundsInRoot()
+        val below = rule.onNodeWithText("Double space types a period").getUnclippedBoundsInRoot()
+        val own = rule.onNode(row).getUnclippedBoundsInRoot()
+        assertTrue(own.top >= above.bottom && own.bottom <= below.top)
+        rule.onNode(row).performClick().assertIsOn()
+        // Stored: the keyboard reads it at its next show.
+        assertTrue(SuggestFixtures.harness().service.suggestions.offensiveWords)
     }
 
     @Test

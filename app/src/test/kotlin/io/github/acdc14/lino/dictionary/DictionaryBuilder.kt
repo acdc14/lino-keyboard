@@ -26,6 +26,21 @@ object DictionaryBuilder {
         Entry(word, fields.getValue("f").toInt().coerceIn(0, MAX_FREQUENCY), offensive)
     }.toList()
 
+    /** The words of an `unblock-<language>.txt`: one per line, `#` comments. */
+    fun parseUnblock(text: String): Set<String> =
+        text.lineSequence().map(String::trim).filter { it.isNotEmpty() && !it.startsWith("#") }.toSet()
+
+    /**
+     * [entries] with the offensive flag of the [unblocked] words cleared (suggestions/R2). A word
+     * the source lacks or doesn't flag is an error, so a source update can't leave the list stale.
+     */
+    fun unblock(entries: List<Entry>, unblocked: Set<String>): List<Entry> {
+        val flagged = entries.filter { it.offensive }.mapTo(HashSet()) { it.word }
+        val stale = unblocked - flagged
+        require(stale.isEmpty()) { "unblock list: not flagged in the source: ${stale.joinToString()}" }
+        return entries.map { if (it.word in unblocked) it.copy(offensive = false) else it }
+    }
+
     fun build(language: String, entries: List<Entry>, budget: Int): ByteArray {
         var used = HEADER_BYTES + language.encodeToByteArray().size
         val kept =

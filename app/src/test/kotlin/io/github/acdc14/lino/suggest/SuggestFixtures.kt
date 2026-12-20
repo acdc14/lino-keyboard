@@ -21,7 +21,8 @@ object SuggestFixtures {
                 Entry("casa", 180, false),
                 Entry("gato", 150, false),
                 Entry("hola", 170, false),
-                Entry("holanda", 60, false)
+                Entry("holanda", 60, false),
+                Entry("zurullo", 90, true)
             ),
             Dictionary.BUDGET_BYTES
         )

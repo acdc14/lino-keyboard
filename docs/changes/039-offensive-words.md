@@ -73,3 +73,7 @@ security ✗ no new input, data or permission; the lists are reviewed files in t
 - Risks: unblocked words are new autocorrect targets, which can tie with the current one (the 10-point lead then leaves the word alone); run `AutocorrectTest` "thresholds table".
 
 ## Result
+- Check: `.setout/run-check.sh` → pass
+- Dictionaries: es 191 → 120 flagged, en 1348 → 1179; only flag bytes changed
+- Verify: `tools/e2e.sh` on the emulator (API 36) → OK (36 tests, the capture ones skipped); captures taken on the real keyboard
+- Manual: suggestions/R10 AC6 → settings in en and es, light and dark: row after Autocorrect, hint on two lines, nothing clipped · AC7 → "perr" in es: before "perros, perrito", after "perro, perros", light and dark
