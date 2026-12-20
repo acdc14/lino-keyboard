@@ -5,6 +5,8 @@ Depends on: emoji/R2, R3 (009), suggestions/R11 (041), theme/R1, R9 (041), typin
 Out of scope: the empty area on the symbols pages outside search, which stays empty; the emoji panel; what search finds and its order; a cursor inside the search box; refreshing the results when the language changes mid-search; the number row in any other mode; version bump and release.
 Verify: local (needs: KVM emulator)
 
+Owner decision, session 2026-12-20: while searching, the search takes the number row's place on every page, with a 40 dp query bar.
+
 Today (read in the code, heights without the navigation bar, at low / normal / high; landscape = low):
 
 | State, field with suggestions | Number row off | Number row on |
@@ -18,11 +20,7 @@ So opening search makes the keyboard 56 dp taller, also with the number row on (
 
 ## Requirements
 
-MODIFIED emoji/R3 Search: "the search key shows a query bar above the letters keyboard" becomes "the search key shows a query bar and, under it, the results row, right above the letters". Adds: "While searching, the number row isn't shown, on any page; its digits stay on `?123`. The query bar is 40 dp tall, as the strip, and the results row 48 dp: together the strip's 40 dp, the number row's 44 dp and the 4 dp of padding above it. With the number row on, the keyboard keeps its height and insets when search opens, changes page and closes, and the letters don't move. With it off, the keyboard grows 44 dp while searching (56 before). Everything typed on the keys goes to the query and never to the app: taps, long-press alternatives (editing/R2) and their TalkBack nodes. The top row's popups draw over the results." Rest unchanged.
-
-[NEEDS CLARIFICATION: Q1 Your note was about the row left empty on the symbols pages, but search opens on the letters, where the digits are. Recommended: (a) while searching, the search takes the number row's place on every page; digits, rarely needed to find an emoji, are on `?123`. Options: (b) only on the symbols pages: the digits stay on the letters, but there the keyboard still grows; (c) leave everything as today.]
-
-[NEEDS CLARIFICATION: Q2 The space is 88 dp and the search needs 96. Recommended: (a) query bar of 40 dp, like the suggestion strip, results at 48 dp; its ABC button becomes 72 × 40 dp, so the strip's exception to the 48 dp touch minimum is extended to it. Options: (b) keep both at 48 dp: no exception, but the keyboard grows 8 dp when search opens.]
+MODIFIED emoji/R3 Search: "the search key shows a query bar above the letters keyboard" becomes "the search key shows a query bar and, under it, the results row, right above the letters". Adds: "While searching there is no number row, whatever the setting: the letters and both symbols pages have the same rows as with it off, so the digits are the first row of `?123`. The query bar is 40 dp tall, as the strip, and the results row 48 dp: together the strip's 40 dp, the number row's 44 dp and the 4 dp of padding above it. With the number row on, the keyboard keeps its height and insets when search opens, changes page and closes, and the letters don't move. With it off, the keyboard grows 44 dp while searching (56 before). Everything typed on the keys goes to the query and never to the app: taps, long-press alternatives (editing/R2) and their TalkBack nodes. The top row's popups draw over the results." Rest unchanged.
 
 Heights while searching, the same with the number row on or off and in every field with the emoji key:
 
@@ -35,7 +33,7 @@ Heights while searching, the same with the number row on or off and in every fie
 - AC5 Query "cara" (many matches) at 360 dp → one scrolling results row, keyboard height unchanged by typing; query bar 40 dp, results row 48 dp, the letters' first row right under it · test: app/src/test/kotlin/io/github/acdc14/lino/emoji/EmojiSearchTest.kt "many results scroll in one row"
 - AC6 Number row on, each height, portrait and landscape: letters → panel → search → `?123` → `=\<` → `ABC` key → leave search → same height and insets at every step, and the letters' and bottom row's keys at the same place whenever shown; fails on the parent commit · test: app/src/test/kotlin/io/github/acdc14/lino/ime/InsetsTest.kt "search keeps the height with the number row"
 - AC7 Number row off, each height, portrait and landscape → the table's heights; a no-suggestions field, number row on and off → the same search heights · test: app/src/test/kotlin/io/github/acdc14/lino/ime/InsetsTest.kt "search height at each setting"
-- AC8 Number row on, searching, letters and symbols → no digit row, band or empty area above the keys, no TalkBack nodes for them; `?123`, "1" → the query gets "1"; search closed → the number row is back · test: app/src/test/kotlin/io/github/acdc14/lino/emoji/EmojiSearchTest.kt "number row gives its place to the search"
+- AC8 Number row on, searching → letters, symbols and symbols2 have the same keys and rows as with it off: no number row band, no empty area and no extra rows above the keys, no TalkBack nodes for them; `?123`, "1" → the query gets "1"; search closed → the number row is back · test: app/src/test/kotlin/io/github/acdc14/lino/emoji/EmojiSearchTest.kt "number row gives its place to the search"
 - AC9 Searching, hold "a" and lift; hold "u" and slide to "ü"; TalkBack's long click on "e", then "é"; hold "?" on symbols → the query is "áüé¿", the host field and its selection untouched, the symbols page kept; fails without the fix · test: app/src/test/kotlin/io/github/acdc14/lino/emoji/EmojiSearchTest.kt "accents go to the query"
 - AC10 Searching with a one-shot shift, hold "e" → "É" in the query, then lowercase; after it, "niño" typed with "ñ" held from "n" in en → results for "niño" · test: app/src/test/kotlin/io/github/acdc14/lino/emoji/EmojiSearchTest.kt "accents follow shift and update the results"
 - AC11 Searching, press "e" and hold it → its popups draw over the results row; a tap on a result and on ABC still works · test: app/src/test/kotlin/io/github/acdc14/lino/emoji/EmojiSearchTest.kt "top row popups draw over the results"
@@ -46,14 +44,14 @@ Heights while searching, the same with the number row on or off and in every fie
 
 MODIFIED suggestions/R11: "Emoji search puts its 48 dp bar in the strip's place (emoji/R3)" becomes "Emoji search takes the strip's place (emoji/R3)"; "only a field with another policy, emoji search, a setting or a rotation does" becomes "only a field with another policy, emoji search with the number row off or in a field without the strip, a setting or a rotation does". ACs unchanged.
 
-MODIFIED typing/R15: adds "While searching emoji there is no number row and no empty area: the search takes their place (emoji/R3)". ACs unchanged.
+MODIFIED typing/R15: adds "While searching emoji every page is as with the number row off, and the search takes its place (emoji/R3)". ACs unchanged.
 
 MODIFIED theme/R1 Token set: adds "emoji search query bar height 40 dp, results row 48 dp". ACs unchanged.
 
 MODIFIED theme/R9: "when the number row is on (settings/R4)" adds "and emoji search isn't open (emoji/R3)". ACs unchanged.
 
 MODIFIED gestures/R3: "Both gestures are ignored while touch exploration (TalkBack) is on, so explore-by-touch keeps working" adds "and while searching emoji, where they would act on the app's field behind the search". Rest unchanged.
-- AC8 Both gestures on, "uno dos" in the host field, searching "gato": swipe left on space and from delete → the host's text, cursor and selection unchanged; the query loses at most one character from delete and gains at most a space; search closed → both gestures work again; fails on the parent commit · test: app/src/test/kotlin/io/github/acdc14/lino/gestures/SpaceSwipeTest.kt "gestures leave the field alone while searching"
+- AC8 Both gestures on (stored explicitly), "uno dos" in the host field, searching "gato": swipe left on space and from delete → the host's text, cursor and selection unchanged; the query loses at most one character from delete and gains at most a space; search closed → both gestures work again; fails on the parent commit · test: app/src/test/kotlin/io/github/acdc14/lino/gestures/SpaceSwipeTest.kt "gestures leave the field alone while searching"
 
 ## Mockup
 Normal height, number row on, 308 dp in both:
@@ -74,7 +72,11 @@ security ✗ nothing stored or sent; it stops query text from reaching the app �
 
 ## Assumptions
 - Number row off → search still needs 44 dp more than the strip gives. Squeezing the query and the results into one 40 dp row would avoid it, but leaves room for about four results; the note was about the number row.
-- The defects are included: while searching, long-press alternatives are committed to the app's field, and the cursor and delete gestures move or delete its text. Found by reading the code, not reproduced; AC9 and gestures/R3 AC8 must fail without the fix. If 047 is built first, its editing/R8 AC7 (a digit on hold goes to the query) already needs the first one: it's fixed there and AC9 stays here as the regression test. Classified as bugs against emoji/R3 ("query stays inside the keyboard").
+- The defects are included, all in the published v0.3.0 and classified as bugs against emoji/R3 ("query stays inside the keyboard"):
+  - Long-press alternatives go to the app. Reproduced 2026-12-20 with a temporary test: es, field "uno dos tres", query "gato", hold "a" → field "uno dos tresá", query unchanged.
+  - The delete gesture (its setting on; off by default) deletes the app's text. Reproduced in the same test: 2 steps → field "uno ".
+  - The cursor gesture moves the app's cursor (its setting on, the default). Reproduced the same way (2026-12-20, `ImeHarness(cursorGesture = true)`): swipe left 3 steps on space → the host's cursor goes from 12 to 9, query unchanged. gestures/R3 AC8 turns the setting on.
+  - AC9 and gestures/R3 AC8 must fail without the fix. If 047 is built first, its editing/R8 AC7 (a digit on hold goes to the query) already needs the first one: it's fixed there and AC9 stays here as the regression test.
 - The top row's popups are hidden behind the results today with the number row off (the search is drawn over the keys), and would always be with this change: fixed here (AC11).
 - Space with the cursor gesture ignored → a swipe that lifts on the space key types a space, a tap as today; with the cursor gesture off, the swipe still switches language.
 - ui: components → the existing bar and results row, 8 dp less in the bar; states (empty, results, "No emoji found") unchanged; motion → none, as mode changes today.
@@ -88,7 +90,7 @@ security ✗ nothing stored or sent; it stops query text from reaching the app �
 2. `ime/ImeFrame.kt`: the search goes under the keyboard view, like the strip, so popups draw over it; heights of the table.
 3. `layout/KeyboardGeometry.kt`, `ime/KeyboardView.kt`: while searching, the letters' rows without the number row, the freed area and the top padding.
 4. `LinoInputMethodService`: `onAlternative` appends to the query while searching, sharing `searchKey`'s path; `updateGestures` follows the mode, also when it changes.
-5. `docs/design-system.md` (Emoji, Number row strip) and, after Q2, `docs/decisions.md` (Exceptions, the strip's row); `docs/layouts.md` (Number row).
+5. `docs/design-system.md` (Emoji, Number row strip) and `docs/decisions.md` (Exceptions: the strip's row also covers the emoji search query bar, 40 dp tall, its ABC 72 dp wide); `docs/layouts.md` (Number row).
 - Tests: `EmojiSearchTest` "many results scroll in one row" changes its 96 dp; the rest in the files above; run `tools/e2e.sh`.
 - Risks: the layout changes on entering and leaving search: no frame with both the digits and the search, and no touch carried from one to the other; with no top padding the first row's hit area is exactly the pitch (48 dp at low).
 
