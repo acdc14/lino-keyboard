@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # CI (approval workflow): a PR that changes anything outside docs/ needs an approved spec
 # (process.md, Approvals): the spec-approved label on the PR, or its change (branch <NNN>-...)
-# approved in docs/roadmap.md on the base branch, as Init's roadmap PR leaves every v1 change.
+# approved in docs/roadmap.md on the base branch, as Init's roadmap PR and specs PRs leave theirs.
 # Setout update PRs (label sync) have no spec.
 # First, whatever the labels: a change number already used by another change (a change file on
 # the base with another name, or another open PR's branch) fails, so numbers stay unique.

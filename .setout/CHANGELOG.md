@@ -2,6 +2,17 @@
 
 Semver, 0.x while in beta: patch = wording and fixes · minor = additions, and may break things (with migration notes) · 1.0 once the format is stable.
 
+## v0.4.3 (2026-12-20)
+
+Quieter PRs, and several specs can be approved in one PR.
+
+- A spec approved in a session is recorded in the change's Result (`- Approved: in session, <date>`), no longer in a PR comment. The `needs-owner` comment stays.
+- Manual evidence is only mentioned in the PR as ready to review, with no local paths; the session gives the owner the full path.
+- Specs PR: the specs of several changes can go together on a `specs-<topic>` branch (docs only), approved with one `spec-approved` label and always merged by the owner, also with auto-merge. Each change is then built on its own branch and PR.
+- The queue follows the order of the roadmap table. Reordering it rides along with the next commit.
+- The next free change number also counts the specs in open specs PRs.
+- Migration: nothing to do.
+
 ## v0.4.2 (2026-12-20)
 
 A PR opened with labels could stay blocked by a cancelled `approval` run, although another one had passed.
