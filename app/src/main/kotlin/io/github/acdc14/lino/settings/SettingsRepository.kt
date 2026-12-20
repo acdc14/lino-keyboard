@@ -31,6 +31,7 @@ class SettingsRepository(
             autocorrect = bool(KEY_AUTOCORRECT, defaults.autocorrect),
             offensiveWords = bool(KEY_OFFENSIVE_WORDS, defaults.offensiveWords),
             doubleSpace = bool(KEY_DOUBLE_SPACE, defaults.doubleSpace),
+            backToLetters = bool(KEY_BACK_TO_LETTERS, defaults.backToLetters),
             numberRow = bool(KEY_NUMBER_ROW, defaults.numberRow),
             cursorGesture = bool(KEY_CURSOR_GESTURE, defaults.cursorGesture),
             deleteGesture = bool(KEY_DELETE_GESTURE, defaults.deleteGesture),
@@ -57,6 +58,7 @@ class SettingsRepository(
         put(KEY_AUTOCORRECT, current.autocorrect, settings.autocorrect)
         put(KEY_OFFENSIVE_WORDS, current.offensiveWords, settings.offensiveWords)
         put(KEY_DOUBLE_SPACE, current.doubleSpace, settings.doubleSpace)
+        put(KEY_BACK_TO_LETTERS, current.backToLetters, settings.backToLetters)
         put(KEY_NUMBER_ROW, current.numberRow, settings.numberRow)
         put(KEY_CURSOR_GESTURE, current.cursorGesture, settings.cursorGesture)
         put(KEY_DELETE_GESTURE, current.deleteGesture, settings.deleteGesture)
@@ -95,6 +97,7 @@ class SettingsRepository(
         const val KEY_AUTOCORRECT = "autocorrect"
         const val KEY_OFFENSIVE_WORDS = "offensive_words"
         const val KEY_DOUBLE_SPACE = "double_space_period"
+        const val KEY_BACK_TO_LETTERS = "back_to_letters"
         const val KEY_NUMBER_ROW = "number_row"
         const val KEY_CURSOR_GESTURE = "cursor_gesture"
         const val KEY_DELETE_GESTURE = "delete_gesture"

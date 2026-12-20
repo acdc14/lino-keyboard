@@ -11,6 +11,8 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import io.github.acdc14.lino.ime.ImeHarness
+import io.github.acdc14.lino.layout.Layer
 import io.github.acdc14.lino.learning.FakeLearnedWords
 import io.github.acdc14.lino.suggest.SuggestFixtures
 import org.junit.Assert.assertEquals
@@ -67,5 +69,22 @@ class SettingsScreenTest {
             val ime = SuggestFixtures.harness { learnedStore = { FakeLearnedWords() } }
             assertEquals(label, manualAdd, ime.service.suggestions.addable("zorblat"))
         }
+    }
+
+    @Test
+    fun `back to letters switch`() {
+        val hint = "¿, ¡ and ' return at once; other symbols, when you type a space."
+        val row = hasText("Return to letters after a symbol") and hasText(hint)
+        rule.onNode(row).performScrollTo().assertIsOn()
+        val above = rule.onNodeWithText("Double space types a period").getUnclippedBoundsInRoot()
+        val below = rule.onNodeWithText("Key press popup").getUnclippedBoundsInRoot()
+        val own = rule.onNode(row).getUnclippedBoundsInRoot()
+        assertTrue(own.top >= above.bottom && own.bottom <= below.top)
+        rule.onNode(row).performClick().assertIsOff()
+        // Stored: the keyboard reads it at its next show.
+        val ime = ImeHarness()
+        ime.tapLabel("?123")
+        ime.tap("'")
+        assertEquals(Layer.SYMBOLS, ime.view.layer)
     }
 }

@@ -444,4 +444,16 @@ class KeyboardAccessibilityTest {
             assertTrue("key $i $bounds in the freed row", bounds.top >= location[1] + freedBottom.toInt())
         }
     }
+
+    @Test
+    fun `automatic return is announced`() {
+        RuntimeEnvironment.setQualifiers("en")
+        for (exploring in listOf(true, false)) {
+            val ime = ImeHarness { touchExploration = { exploring } }
+            ime.tapLabel("?123")
+            ime.chooseHeld("?")
+            assertEquals("¿", ime.text)
+            assertEquals(if (exploring) listOf("Letters") else emptyList(), ime.announcements)
+        }
+    }
 }

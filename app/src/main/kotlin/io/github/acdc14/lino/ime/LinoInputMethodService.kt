@@ -205,6 +205,9 @@ class LinoInputMethodService : InputMethodService() {
     private var deleteEnd = -1
     private var deleteBefore: CharSequence = ""
 
+    /** What was typed on the symbols pages, for the automatic return to the letters (editing/R7). */
+    private val backToLetters = BackToLetters()
+
     /** Words whose correction was undone in this field; never corrected again until focus changes (autocorrect/R3). */
     private val rejected = HashSet<String>()
 
@@ -411,9 +414,13 @@ class LinoInputMethodService : InputMethodService() {
         undo = null
         dropJustTyped()
         if (key.type == Key.Type.DELETE) toLearn = null else learnPending()
+        // Every way into the symbols pages is a key on the letters: they start with nothing typed.
+        if (key.type == Key.Type.DELETE || keyboard?.layer == Layer.LETTERS) backToLetters.forget()
         when (key.type) {
             Key.Type.CHARACTER -> {
-                type(ic, if (shift.state == ShiftState.OFF) key.output else key.shiftedOutput)
+                val text = if (shift.state == ShiftState.OFF) key.output else key.shiftedOutput
+                type(ic, text)
+                returnToLetters { typed(text) }
             }
 
             Key.Type.SPACE -> {
@@ -425,6 +432,7 @@ class LinoInputMethodService : InputMethodService() {
                     }
                 undo = corrected?.copy(separator = key.output)
                 offerEmojiFor(corrected?.corrected ?: typed)
+                returnToLetters { space() }
             }
 
             Key.Type.SHIFT -> {
@@ -462,6 +470,15 @@ class LinoInputMethodService : InputMethodService() {
         if (key.type != Key.Type.SHIFT && key.type != Key.Type.LAYER) updateAutoCaps()
     }
 
+    /** On a symbols page, shows the letters when [returns] says what was just typed ends it (editing/R7). */
+    private inline fun returnToLetters(returns: BackToLetters.() -> Boolean) {
+        val view = keyboard ?: return
+        if (view.layer == Layer.LETTERS || !backToLetters.returns() || current?.backToLetters == false) return
+        view.layer = Layer.LETTERS
+        // Nobody pressed a layer key: with touch exploration the change would be silent.
+        if (touchExploration()) announce(getString(R.string.KEY_LETTERS))
+    }
+
     /** The cursor gesture moved [steps] graphemes; the cursor stops at the text bounds (gestures/R1). */
     private fun moveCursor(steps: Int) {
         val ic = connection() ?: return
@@ -490,6 +507,7 @@ class LinoInputMethodService : InputMethodService() {
             undo = null
             // Deleting words right after one is an undo too (learning/R2).
             toLearn = null
+            backToLetters.forget()
             word.finish(ic)
             // Some editors report a selection with its ends reversed.
             deleteAnchor = minOf(selStart, selEnd)
@@ -765,6 +783,7 @@ class LinoInputMethodService : InputMethodService() {
         undo = null
         learnPending()
         type(connection(), text)
+        if (frame?.mode != ImeFrame.Mode.SEARCH) returnToLetters { typed(text) }
         updateAutoCaps()
     }
 

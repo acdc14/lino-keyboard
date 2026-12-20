@@ -4,6 +4,8 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.view.MotionEvent
 import io.github.acdc14.lino.layout.DirLayoutSource
+import io.github.acdc14.lino.layout.Key
+import io.github.acdc14.lino.layout.Layer
 import io.github.acdc14.lino.layout.LayoutFixtures
 import io.github.acdc14.lino.layout.LayoutRepository
 import io.github.acdc14.lino.layout.LayoutSource
@@ -137,5 +139,36 @@ class TouchTest {
         const val WAIT_S = 4L
         const val MS_PER_S = 1000
         const val PROBE = 0.15f
+    }
+
+    @Test
+    fun `rollover across a page change types both keys`() {
+        for ((held, second, expected) in listOf(Triple(" ", "h", "? h"), Triple("'", "t", "?'t"))) {
+            val ime = ImeHarness()
+            val (x2, y2) = ime.center(second)
+            ime.tapLabel("?123")
+            ime.tap("?")
+            val (x, y) = ime.center(held)
+            ime.touch(MotionEvent.ACTION_DOWN, 0, x, y)
+            ime.touch(MotionEvent.ACTION_DOWN, 1, x2, y2)
+            assertEquals(Layer.LETTERS, ime.view.layer)
+            assertTrue(ime.view.isKeyPressed(ime.index(second)))
+            ime.touch(MotionEvent.ACTION_UP, 0, x, y)
+            ime.touch(MotionEvent.ACTION_UP, 1, x2, y2)
+            assertEquals(expected, ime.text)
+        }
+    }
+
+    @Test
+    fun `rollover into the emoji panel types nothing`() {
+        val ime = ImeHarness()
+        ime.tapLabel("?123")
+        val emoji = ime.view.frame!!.keys[ime.index(Key.Type.EMOJI)].plate
+        val (x, y) = ime.center("5")
+        ime.touch(MotionEvent.ACTION_DOWN, 0, emoji.centerX(), emoji.centerY())
+        ime.touch(MotionEvent.ACTION_DOWN, 1, x, y)
+        ime.touch(MotionEvent.ACTION_UP, 1, x, y)
+        assertEquals(ImeFrame.Mode.PANEL, ime.frame.mode)
+        assertEquals("", ime.text)
     }
 }

@@ -34,6 +34,7 @@ class SettingsApplyTest {
         prefs.putString(SettingsRepository.KEY_POPUP, "false")
         prefs.putString(SettingsRepository.KEY_AUTO_CAPS, "false")
         prefs.putString(SettingsRepository.KEY_DOUBLE_SPACE, "false")
+        prefs.putString(SettingsRepository.KEY_BACK_TO_LETTERS, "false")
         prefs.putString(SettingsRepository.KEY_NUMBER_ROW, "true")
         prefs.putString(SettingsRepository.KEY_HEIGHT, "high")
         prefs.putString(SettingsRepository.KEY_LONG_PRESS, "long")
@@ -63,6 +64,10 @@ class SettingsApplyTest {
         ime.tap(Key.Type.SPACE)
         ime.tap(Key.Type.SPACE)
         assertEquals("a  ", ime.text)
+        // Back to letters off.
+        ime.tapLabel("?123")
+        ime.tap("'")
+        assertEquals(Layer.SYMBOLS, view.layer)
     }
 
     @Test
