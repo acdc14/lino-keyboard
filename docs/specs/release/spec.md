@@ -28,7 +28,7 @@
   - AC5 `docs/release-notes/v0.2.0.md` → covers every point under Notes content, in English · manual: path in Result
   - AC6 README images retaken (same content, width and framing: es light with "pizza" suggestions, en dark with the same, emoji panel en light) → show the new heights, with strip 720 × 544 px, emoji panel 720 × 448 px; text matches the app · manual: paths in Result
 
-- R6 Privacy notice (GDPR baseline: everything stays on the device, nothing collected or sent, no network permission, what is stored locally (learned words, recent emoji, settings) and how to delete it, contact through GitHub) in en and es: in the app (settings/R6) and as `PRIVACY.md` in the repo root, linked from the README and the release notes. No hosted URL: without a Play listing nothing requires one; GitHub Pages comes with Play (`play-open-beta`). (015)
+- R6 Privacy notice (GDPR baseline: everything stays on the device, nothing collected or sent, no network permission, what is stored locally (learned words, deleted words, recent emoji, settings) and how to delete it, contact through GitHub) in en and es: in the app (settings/R6) and as `PRIVACY.md` in the repo root, linked from the README and the release notes. No hosted URL: without a Play listing nothing requires one; GitHub Pages comes with Play (`play-open-beta`). (015, 043)
   - AC1 Privacy notice keys in en and es · test: app/src/test/kotlin/io/github/acdc14/lino/i18n/StringsTest.kt "every key exists in every language"
   - AC2 `PRIVACY.md` has en and es sections and matches the in-app text · manual: path in Result; the owner signs off the wording (Claude flags legal questions, never signs off)
 

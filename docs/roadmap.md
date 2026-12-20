@@ -43,7 +43,7 @@
 | 040 | Back to letters | 003, 008, 029, 037 | S | done |
 | 041 | Strip always visible | 011, 027, 028, 031, 035 | M | done |
 | 042 | Strip emoji | 009, 012, 026, 027, 041 | S | done |
-| 043 | Deleted words not relearned | 008, 013, 026 | M | building |
+| 043 | Deleted words not relearned | 008, 013, 026 | M | done |
 | 044 | Improved corrections | 012, 026, 039 | M | done |
 
 ## v0.1.0 (first beta)
