@@ -78,3 +78,4 @@ security ✗ · ui ✓ · data ✗ · performance ✓ · ops ✗ · testing ✓
 - Manual: suggestions/R11 AC11, AC13 → captures before and after, each height, number row off and on, light and dark, plus landscape: blank strip with the keyboard's background, letters the same size, nothing clipped; in landscape the focused field stays visible
 - Reviews: ui PASS · performance PASS (measured in 016) · testing PASS (broke suggestions/R11 AC2 and theme/R9 AC5: their tests failed both times)
 - Owner decision: number row 48 → 44 dp, strip stays at 40 dp · session 2026-12-20, after the reviews
+- Review after the 44 dp decision: ui PASS; check, E2E (43 tests), captures and recording repeated with it
