@@ -16,11 +16,11 @@ Main rule: specify before assuming. Known best practices are recommendations; im
 Read before the matching work (not loaded by default):
 
 - Any UI work (screens, UX, languages, themes, brand): `ui-ux.md`
-- Versions, store, first release: `release.md`
+- Releasing a version, store, first release: `release.md`, then the project's `docs/release.md`
 
 Owner defaults (GitHub owner, app id prefix, host environment, default languages and privacy laws) come from the owner profile, `.setout/profile.md`: local, never committed, used by Init. The values a project uses are recorded in its docs (`product.md`, `decisions.md`). Brand and logos are asked at Init, never assumed.
 
-A rule can be waived for a project only by the user: recorded in `docs/decisions.md` `## Exceptions` (rule, reason, date).
+A rule can be waived for a project only by the user: recorded in `docs/decisions.md` `## Exceptions` (rule, reason, date). That file holds only what applies today: a replaced decision or exception moves to `docs/decisions-archive.md` (`../formats/decisions.md`).
 
 Personal vs project: the owner's personal preferences govern only their machine, the chat and their identity. Anything in the repo or shared is a project rule (`CLAUDE.md` conventions, `decisions.md`). For shared things, project > method > personal. When a project overrides a personal preference, say so once (e.g. "your preference X doesn't apply here: the project defines Y, decisions.md, date"); changing it is a normal change.
 
@@ -53,7 +53,7 @@ When several reasonable options exist: list them, explain the differences briefl
 ## Autonomy
 
 - **Automatic:** read and search files, run tests/lint/typecheck/build in the container, inspect git, edit files within the change's scope, commit, amend or rebase unpushed commits on the change's own branch, push the change's branch and open or update its PR.
-- **Ask first:** add dependencies (tooling too, even in gitignored folders; tools the method pins, like the osv-scanner and Playwright images, are pre-approved), change critical config or infrastructure, delete important files, change public APIs, run data migrations, amend or rebase pushed commits, create releases, add the `spec-approved` label.
+- **Ask first:** add dependencies (tooling too, even in gitignored folders; tools the method pins, like the osv-scanner and Playwright images, are pre-approved), change critical config or infrastructure, delete important files, change public APIs, run data migrations, amend or rebase pushed commits, create tags or releases, add the `spec-approved` label.
 - **Never:** push to `main`, merge (except auto-merge through `.setout/merge.sh`, `process.md`), force-push, `git reset --hard`, delete branches you didn't create, rewrite pushed history, install on the host, commit secrets.
 - **Plans:** run the whole approved plan without stopping between steps. Stop only when a step needs something that requires approval or a decision the plan doesn't cover.
 - **Settings:** Claude may edit the project's `.claude/settings.json`; changes to `permissions` or `hooks` go through a PR the user reviews.
@@ -73,5 +73,5 @@ A change is done when the project's check command passes, its Result is filled i
 - **Rules** (these files): how software is developed.
 - **Spec** (`docs/changes/NNN-name.md`, applied to `docs/specs/` when done): what changes and its acceptance criteria.
 - **Plan** (the change file's Plan): files, components, tests, risks, order.
-- **Status:** only in `docs/roadmap.md`.
-- **History:** archived change files, PRs and commits referencing them.
+- **Status:** only in `docs/roadmap.md`, which holds the changes not done yet; done = the spec is in `docs/changes/archive/`. To know where things stand, run `.setout/status.sh` (or `.setout/status.sh <NNN>`).
+- **History:** archived change files, `docs/decisions-archive.md`, PRs and commits referencing them. It only grows: search it by number or word, never read it whole.

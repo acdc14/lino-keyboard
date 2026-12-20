@@ -4,15 +4,14 @@
 |---|---|---|---|---|
 | 001 | Project setup | – | S | draft |
 
-## v1.0 (release)
-001–NNN
-
 ## Ideas
 - <short-name>: <one line> (from NNN)
 
 <!--
-The only place with status: draft → needs-approval → approved → building → verify → review → done, plus `blocked: NNN`.
-approved = the change's PR, or the roadmap or specs PR that contains it, has the `spec-approved` label; done = set in the change's PR before it's ready, true once the user merges.
+Only what isn't done: one row per change, each with its spec in `docs/changes/`. Closing a change deletes its row and archives its spec: that is what done means. `.setout/status.sh` shows the state, `.setout/status.sh <NNN>` one change's; the check fails when rows and specs don't agree.
+The only place with status: draft → needs-approval → approved → building → verify → review, plus `blocked: NNN`.
+No lists of changes per version: a version's changes are in its tag, its GitHub release and its release change.
+approved = the change's PR, or the roadmap or specs PR that contains it, has the `spec-approved` label.
 Ideas have no number until promoted (the `setout-spec` agent assigns the next NNN and adds it to the table as draft); discarding one deletes the line.
 The table's order is the build order: the queue takes the first approved change whose dependencies are done.
 NNN is a number padded with zeros to 3 digits (007, 042), longer from 1000 on; compare them as numbers, never as text (1000 comes after 999).

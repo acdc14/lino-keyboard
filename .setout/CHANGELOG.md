@@ -2,6 +2,23 @@
 
 Semver, 0.x while in beta: patch = wording and fixes · minor = additions, and may break things (with migration notes) · 1.0 once the format is stable.
 
+## v0.5.0 (2026-12-20)
+
+Files that agents read whole no longer grow with the project's history, and a guide to publish versions.
+
+- `docs/roadmap.md` holds only what isn't done. Closing a change deletes its row and archives its spec: that is what done means now. No more lists of changes per version: a version's changes are in its tag, its GitHub release and its release change.
+- `.setout/status.sh`: what is in progress, ready to build and waiting; `.setout/status.sh <NNN>` for one change.
+- The check (hook and CI) fails when the roadmap and the specs don't agree: a row with no spec, a spec with no row, a done change that still has its row, a repeated number.
+- `docs/decisions.md` holds only what applies today: a replaced decision or exception moves to `docs/decisions-archive.md`.
+- Releases: `release.md` has the order to publish a version, and each project keeps its own steps in `docs/release.md`, written with its next release. Publishing after the merge no longer needs an exception; it always needs the owner's explicit OK.
+- The E2E is required in a release. With auto-merge, `merge.sh` refuses a release change (capability `release` in its spec's title) until its E2E has passed, also without the label `e2e`, unless `SETOUT_E2E` is `local` or the project has no `tools/e2e.sh`. Before publishing it's checked again, which covers merges by hand.
+- Migration, in the update PR itself, or its check fails:
+  1. Before updating, finish or merge the open PRs you can: their roadmap rows will conflict.
+  2. After `sync.sh apply`: `.setout/status.sh migrate`. It deletes the rows of done changes whose spec is archived and the lists per version, and names what it can't decide. Then `.setout/status.sh check`.
+  3. Move the replaced decisions and exceptions to `docs/decisions-archive.md`. An exception only to publish after the merge can go too.
+  4. Add the `Release:` line to `CLAUDE.md` and `Bash(.setout/status.sh:*)` to the allowed commands in `.claude/settings.json` (seed suggestions).
+  5. PRs still open: update them from `main` after merging the update, and keep only the rows of changes not done.
+
 ## v0.4.3 (2026-12-20)
 
 Quieter PRs, and several specs can be approved in one PR.

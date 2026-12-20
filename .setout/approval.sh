@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # CI (approval workflow): a PR that changes anything outside docs/ needs an approved spec
 # (process.md, Approvals): the spec-approved label on the PR, or its change (branch <NNN>-...)
-# approved in docs/roadmap.md on the base branch, as Init's roadmap PR and specs PRs leave theirs.
+# approved in docs/roadmap.md on the base branch, as Init's roadmap PR and specs PRs leave theirs,
+# or done there (its spec archived, with no row).
 # Setout update PRs (label sync) have no spec.
 # First, whatever the labels: a change number already used by another change (a change file on
 # the base with another name, or another open PR's branch) fails, so numbers stay unique.
@@ -34,8 +35,9 @@ if [[ $branch =~ $change ]]; then
   nnn=${BASH_REMATCH[1]}
   status=$(git show "$base:docs/roadmap.md" 2>/dev/null | awk -F'|' -v n="$nnn" '
     { gsub(/^ +| +$/, "", $2); gsub(/^ +| +$/, "", $6) } $2 == n { print $6; exit }') || true
+  if [ -z "$status" ] && git cat-file -e "$base:docs/changes/archive/$branch.md" 2>/dev/null; then status="done"; fi
   case $status in
-    approved|building|verify|review|done) echo "approval: spec approved in the roadmap ($nnn: $status)"; exit 0 ;;
+    approved|building|verify|review|done) echo "approval: spec already approved ($nnn: $status)"; exit 0 ;;
   esac
 fi
 code=$(git diff --name-only "$base"...HEAD -- . ':(exclude)docs/')

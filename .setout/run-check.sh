@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# The check, as the pre-commit hook and CI run it: managed-file hashes and
-# the project's tools/check.sh in its container: the service check of compose.check.yaml when the
+# The check, as the pre-commit hook and CI run it: managed-file hashes, the roadmap against the
+# specs (.setout/status.sh check) and the project's tools/check.sh in its container: the service check of compose.check.yaml when the
 # project has that file (its own compose.yaml isn't made for the check), else the service app.
 # With --e2e (a full local run), also the project's tools/e2e.sh from the host, if it exists.
 # With --base <commit> (CI on a PR), when every file changed since <commit> is under docs/,
@@ -37,6 +37,9 @@ fi
 
 echo "== managed files"
 .setout/sync.sh verify || failed="$failed managed-files"
+
+echo "== roadmap and specs"
+.setout/status.sh check || failed="$failed roadmap"
 
 if [ -n "$docs_only" ]; then
   echo "== gitleaks (only docs/ changed since $base: tools/check.sh skipped)"

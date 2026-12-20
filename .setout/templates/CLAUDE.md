@@ -14,6 +14,7 @@ Managed files (the check fails if edited): listed in `.setout/setout.lock`. Usag
 - Merge: <manual | auto> · method: <merge | squash | rebase> (`process.md`, Merge)
 - Design (UI projects): `docs/design-system.md`
 - Check (pre-commit and CI), from the host: `.setout/run-check.sh` (runs `tools/check.sh` in the container)
+- Release: `docs/release.md` (written with the first release) · order and rules: `.setout/method/rules/release.md`
 - Run: `docker compose run --rm app <cmd>`
   - test: `<cmd>` · lint: `<cmd>` · typecheck: `<cmd>` · build: `<cmd>`
 

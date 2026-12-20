@@ -11,6 +11,7 @@
       "Bash(gh pr diff:*)",
       "Bash(gh pr create:*)",
       "Bash(.setout/run-check.sh:*)",
+      "Bash(.setout/status.sh:*)",
       "Bash(.setout/sync.sh check:*)",
       "Bash(.setout/sync.sh verify:*)",
       "Bash(git add:*)",
