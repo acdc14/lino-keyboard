@@ -393,9 +393,8 @@ class KeyboardView(context: Context) : View(context) {
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val width = MeasureSpec.getSize(widthMeasureSpec)
-        val rows = keyboardLayout?.rows?.size ?: 0
         keyboardTop = popupStrip(density, pitch)
-        val keyboard = Spacing.XS * density * 2 + pitch.pitchDp * density * rows
+        val keyboard = KeyboardGeometry.heightDp(keyboardLayout, pitch) * density
         setMeasuredDimension(width, keyboardTop + keyboard.toInt() + bottomInset)
     }
 

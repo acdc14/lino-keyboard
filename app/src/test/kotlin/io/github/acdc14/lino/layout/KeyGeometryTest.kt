@@ -58,7 +58,7 @@ class KeyGeometryTest {
 
     @Test
     fun `keyboard height at each setting`() {
-        val heights = mapOf(false to listOf(200f, 224f, 248f), true to listOf(248f, 278f, 308f))
+        val heights = mapOf(false to listOf(200f, 224f, 248f), true to listOf(248f, 272f, 296f))
         for (letters in listOf(LayoutFixtures.ES, LayoutFixtures.EN)) {
             for ((on, expected) in heights) {
                 val layout = FieldLayouts.withNumberRow(letters, on)
@@ -101,7 +101,7 @@ class KeyGeometryTest {
 
     @Test
     @Config(qualifiers = "w360dp-xxhdpi", fontScale = 2f)
-    fun `number row keeps row pitch and minimum size`() {
+    fun `number row is 48 dp at every height`() {
         val context = RuntimeEnvironment.getApplication()
         val density = context.resources.displayMetrics.density
         for (letters in listOf(LayoutFixtures.ES, LayoutFixtures.EN)) {
@@ -121,9 +121,10 @@ class KeyGeometryTest {
                 assertEquals(where, layout.rows.first().size, digits)
                 val below = keys[digits]
                 (0 until digits).forEach { i ->
-                    // One pitch apart, same plate as the row below.
-                    assertEquals(where, below.plate.height(), keys[i].plate.height(), 0.5f)
-                    assertEquals(where, pitch.pitchDp * density, below.plate.top - keys[i].plate.top, 0.5f)
+                    // Its own pitch, whatever the letters'.
+                    assertEquals(where, (NUMBER_ROW_DP - KeyGeometry.GAP) * density, keys[i].plate.height(), 0.5f)
+                    assertEquals(where, NUMBER_ROW_DP * density, below.plate.top - keys[i].plate.top, 0.5f)
+                    assertEquals(where, pitch.plateDp * density, below.plate.height(), 0.5f)
                     assertTrue(where, keys[i].hit.height() >= KeyGeometry.MIN_HEIGHT * density - 0.5f)
                     val label = RectF()
                     assertTrue(view.labelBounds(i, label))
@@ -214,6 +215,7 @@ class KeyGeometryTest {
 
     private companion object {
         const val MIN_WIDTH_DP = 32f
+        const val NUMBER_ROW_DP = 48f
         const val LANDSCAPE_DP = 800f
         const val MIN_PLATE_W = 26f
         const val MIN_PLATE_H = 42f
@@ -229,12 +231,15 @@ class KeyGeometryTest {
                 val layout = FieldLayouts.withNumberRow(letters, on)
                 for (pitch in RowPitch.entries) {
                     val height = KeyboardGeometry.place(layout, 360f, 1f, pitch).height
+                    assertEquals(height, KeyboardGeometry.heightDp(layout, pitch), 0.01f)
                     for (layer in Layer.entries) {
                         val frame = KeyboardGeometry.place(layout, 360f, 1f, pitch, layer = layer)
                         val where = "${layout.language} row=$on $pitch $layer"
                         assertEquals(where, height, frame.height, 0.01f)
-                        frame.keys.forEach { assertEquals(where, pitch.pitchDp - gap, it.plate.height(), 0.01f) }
-                        rows(frame).drop(1).dropLast(1).forEach { row -> assertEquals(where, pitch.pitchDp, row[0].hit.height(), 0.01f) }
+                        // The number row has its own height.
+                        val sized = rows(frame).drop(if (on && layer == Layer.LETTERS) 1 else 0)
+                        sized.flatten().forEach { assertEquals(where, pitch.pitchDp - gap, it.plate.height(), 0.01f) }
+                        sized.drop(1).dropLast(1).forEach { row -> assertEquals(where, pitch.pitchDp, row[0].hit.height(), 0.01f) }
                     }
                 }
             }
@@ -256,8 +261,8 @@ class KeyGeometryTest {
                         assertEquals(where, lettersRows[r + 1][0].plate.top, row[0].plate.top, 0.01f)
                         assertEquals(where, lettersRows[r + 1][0].plate.bottom, row[0].plate.bottom, 0.01f)
                     }
-                    // The freed area: one pitch from the keyboard top to the first row's hit area.
-                    assertEquals(where, pitch.pitchDp, pageRows[0][0].hit.top - frame.top, 0.01f)
+                    // The freed area is as tall as the number row.
+                    assertEquals(where, NUMBER_ROW_DP, pageRows[0][0].hit.top - frame.top, 0.01f)
                 }
             }
         }

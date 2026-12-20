@@ -72,3 +72,7 @@ security ✗ · ui ✓ · data ✗ · performance ✓ · ops ✗ · testing ✓
 - Risks: the field policy must be applied before the first measure, or the first frame would jump (AC1, AC10); tests that set `stripShown` by hand.
 
 ## Result
+- Check: `.setout/run-check.sh` → pass
+- Verify: `tools/e2e.sh` → OK (43 tests), with the first keyboard show after a boot at its new height (`first-show-check.sh`: strip 0 → 40 dp)
+- Manual: suggestions/R11 AC10 → recorded light and dark, the keyboard's top measured in every frame: 264 dp from opening to closing while typing, also in the other field and after reopening; it only moves in the system's open and close animation
+- Manual: suggestions/R11 AC11, AC13 → captures before and after, each height, number row off and on, light and dark, plus landscape: blank strip with the keyboard's background, letters the same size, nothing clipped; in landscape the focused field stays visible

@@ -104,9 +104,6 @@ class NumberRowStyleTest {
         assertEquals("1", ime.text)
         val node = view.accessibilityNodeProvider.createAccessibilityNodeInfo(ime.index("1"))!!
         assertEquals("1", node.contentDescription)
-        // Same row pitch as the letters below it.
-        val q = view.frame!!.keys[ime.index("q")]
-        assertEquals(q.plate.height(), digit.plate.height(), 0.5f)
         assertEquals(RowPitch.NORMAL, view.pitch)
     }
 
