@@ -39,7 +39,7 @@
 | 036 | Small fixes | 002, 008, 014, 015 | S | done |
 | 037 | Bottom row | 006, 009, 014, 029, 031, 035, 036 | M | done |
 | 038 | Second beta (v0.2.0) | 015, 035–037 | S | done |
-| 039 | Offensive words | 008, 010, 012, 026 | S | review |
+| 039 | Offensive words | 008, 010, 012, 026 | S | done |
 | 040 | Back to letters | 003, 008, 029, 037 | S | approved |
 | 041 | Strip always visible | 011, 027, 028, 031, 035 | M | approved |
 | 042 | Strip emoji | 009, 012, 026, 027, 041 | S | approved |

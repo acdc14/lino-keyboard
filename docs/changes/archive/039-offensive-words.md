@@ -77,3 +77,4 @@ security ✗ no new input, data or permission; the lists are reviewed files in t
 - Dictionaries: es 191 → 120 flagged, en 1348 → 1179; only flag bytes changed
 - Verify: `tools/e2e.sh` on the emulator (API 36) → OK (36 tests, the capture ones skipped); captures taken on the real keyboard
 - Manual: suggestions/R10 AC6 → settings in en and es, light and dark: row after Autocorrect, hint on two lines, nothing clipped · AC7 → "perr" in es: before "perros, perrito", after "perro, perros", light and dark
+- Reviews: ui PASS (its 360 dp concern doesn't hold: the captures are 1080 px at 480 dpi; capture folders renamed as the spec says) · data PASS · testing PASS (suggestions/R10 AC2 and autocorrect/R2 AC6 broken on purpose, their tests failed, restored)
