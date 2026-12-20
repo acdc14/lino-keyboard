@@ -86,3 +86,9 @@ security ✗ no new data: the text before the cursor, already read by the gestur
 
 ## Result
 - Approved: in session, 2026-12-20
+- Check: `.setout/run-check.sh` OK; `tools/e2e.sh` → 47 tests OK (API 36)
+- gestures/R4 AC9: in a text field and in a browser's address field: 20 dp → one character; 46 dp → two words; back 12 dp → one; `ejemplo.com/blog/post` → `ejemplo.com/blog/` → `ejemplo.`; a whole address in one slide; no crashes · recordings and captures in `.evidence/046/`
+- gestures/R3 AC7: `.evidence/046/settings/` (en and es, light and dark)
+- Review ui: PASS
+- Review testing: PASS · broke gestures/R2 AC8 (1 test failed) and R4 AC1 (5 failed), restored
+- Found, out of scope: typing very fast in an app that answers slowly (the emulator's browser), the letter after a space can end up at the end of the text ("uno dostresr"). Also in the published v0.3.0; slower typing and other fields are fine. Its own change

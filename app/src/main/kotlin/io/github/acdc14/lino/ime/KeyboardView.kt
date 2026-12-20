@@ -121,6 +121,11 @@ class KeyboardView(context: Context) : View(context) {
     private var swiping = false
     private var swipeSteps = 0
     private val gestureStep = GestureStep.DP * density
+    private val wordStep = GestureStep.WORD * density
+    private val wordBack = GestureStep.WORD_BACK * density
+
+    /** Whether the delete gesture selected a word already: until then the touch is still a tap (gestures/R2). */
+    private var wordsSelected = false
 
     /** The active language's name as the space bar shows it (languages/R2). */
     internal var spaceLabel = ""
@@ -550,7 +555,7 @@ class KeyboardView(context: Context) : View(context) {
                             longPress.move(event.getX(i), event.getY(i))
                             any = longPress.selected != before || any
                         } else if (id == swipePointer && (swiping || swiped(event.getX(i), event.getY(i)))) {
-                            any = swipe(id, event.getX(i)) || any
+                            any = swipe(id, event.getX(i), f.keyAt(event.getX(i), event.getY(i))) || any
                         } else {
                             any = tracker.move(id, f.keyAt(event.getX(i), event.getY(i))) || any
                         }
@@ -644,12 +649,16 @@ class KeyboardView(context: Context) : View(context) {
         else -> null
     }
 
-    /** [pointer]'s swipe at [x]: the key press is dropped (nothing typed) and the gesture acts; true when the view must redraw. */
-    private fun swipe(pointer: Int, x: Float): Boolean {
+    /**
+     * [pointer]'s swipe at [x], over [key]: the key press is dropped (nothing typed) and the gesture acts; true when
+     * the view must redraw.
+     */
+    private fun swipe(pointer: Int, x: Float, key: Int): Boolean {
         val first = !swiping
         if (first) {
             swiping = true
-            tracker.drop(pointer)
+            // Delete is still a tap until its first word, unless it was repeating.
+            if (swipeKind != Swipe.DELETE || repeated) tracker.drop(pointer)
             stopRepeat()
             closeLongPress()
             // Steps count from where the move passed the slop, not from the touch down.
@@ -670,21 +679,35 @@ class KeyboardView(context: Context) : View(context) {
             }
 
             Swipe.DELETE -> {
-                val words = ((swipeX - x) / gestureStep).toInt().coerceAtLeast(0)
-                if (words != swipeSteps || first) onDeleteWords(words)
-                swipeSteps = words
+                val words = wordsAt(swipeX - x)
+                if (words != swipeSteps) {
+                    swipeSteps = words
+                    val released = !wordsSelected && tracker.drop(pointer)
+                    wordsSelected = true
+                    onDeleteWords(words)
+                    return released || first
+                }
+                if (!wordsSelected) return tracker.move(pointer, key) || first
             }
         }
         return first
     }
 
+    /** Words the delete gesture covers at [travel] past the slop: one per step, each kept until the finger comes back [wordBack]. */
+    private fun wordsAt(travel: Float): Int {
+        val reached = (travel / wordStep).toInt()
+        val kept = ceil((travel + wordBack) / wordStep).toInt() - 1
+        return maxOf(reached, minOf(swipeSteps, kept), 0)
+    }
+
     /** Ends the swipe in progress; a delete gesture deletes its words unless [cancel]. */
     private fun endSwipe(cancel: Boolean) {
-        val deleting = swiping && swipeKind == Swipe.DELETE
+        val deleting = wordsSelected
         val words = swipeSteps
         swipePointer = NONE
         swiping = false
         swipeSteps = 0
+        wordsSelected = false
         if (deleting) onDeleteWordsEnd(if (cancel) 0 else words)
     }
 

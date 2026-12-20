@@ -88,7 +88,7 @@
     <string name="SETTINGS_CURSOR_GESTURE">Move cursor with space</string>
     <string name="SETTINGS_CURSOR_GESTURE_HINT">Swipe on the space bar to move the cursor. When off, the swipe changes language.</string>
     <string name="SETTINGS_DELETE_GESTURE">Delete words by swiping from delete</string>
-    <string name="SETTINGS_DELETE_GESTURE_HINT">Slide left from delete to select whole words; lift to delete them.</string>
+    <string name="SETTINGS_DELETE_GESTURE_HINT">Slide left from delete to select whole words; lift to delete them. Web and email addresses go part by part; keep sliding to take them whole.</string>
     <string name="SETTINGS_HEIGHT">Keyboard height</string>
     <string name="HEIGHT_LOW">Low</string>
     <string name="HEIGHT_NORMAL">Normal</string>

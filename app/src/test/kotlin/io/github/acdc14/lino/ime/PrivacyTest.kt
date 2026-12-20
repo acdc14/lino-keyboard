@@ -3,6 +3,9 @@ package io.github.acdc14.lino.ime
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import io.github.acdc14.lino.gestures.drag
+import io.github.acdc14.lino.gestures.field
+import io.github.acdc14.lino.gestures.words
 import io.github.acdc14.lino.layout.Key
 import io.github.acdc14.lino.learning.LearnedWordsDatabase
 import io.github.acdc14.lino.learning.LearningMode
@@ -28,6 +31,17 @@ class PrivacyTest {
         assertEquals("secreto", ime.text)
         val logs = ShadowLog.getLogs()
         assertTrue(logs.joinToString { "${it.tag}: ${it.msg}" }, logs.isEmpty())
+    }
+
+    @Test
+    fun `delete gesture never logs the text`() {
+        val ime = ImeHarness { prefs.putString(SettingsRepository.KEY_DELETE_GESTURE, "true") }
+        ime.field("mira ejemplo.com/secreto")
+        ShadowLog.clear()
+        ime.drag(Key.Type.DELETE, -ime.words(1), -ime.words(3))
+        assertEquals("mira ", ime.text)
+        val logs = ShadowLog.getLogs().joinToString("\n") { "${it.tag}: ${it.msg} ${it.throwable}" }
+        assertFalse(logs, "ejemplo" in logs || "secreto" in logs)
     }
 
     @Test

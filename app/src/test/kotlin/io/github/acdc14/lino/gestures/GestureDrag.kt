@@ -12,6 +12,12 @@ val ImeHarness.step: Float get() = GestureStep.DP * view.resources.displayMetric
 /** Finger travel in px for [n] steps and a half: past the touch slop, where steps start counting. */
 fun ImeHarness.steps(n: Int): Float = ViewConfiguration.get(view.context).scaledTouchSlop + step * (n + 0.5f)
 
+/** The same for [n] words of the delete gesture. */
+fun ImeHarness.words(n: Int): Float = past(GestureStep.WORD * (n + 0.5f))
+
+/** Finger travel in px for [dp] past the touch slop. */
+fun ImeHarness.past(dp: Float): Float = ViewConfiguration.get(view.context).scaledTouchSlop + dp * view.resources.displayMetrics.density
+
 /** Presses the first key of [type], moves through the horizontal offsets [path] (px from its center) and lifts unless [lift] is false. */
 fun ImeHarness.drag(type: Key.Type, vararg path: Float, lift: Boolean = true) {
     val key = view.frame!!.keys[index(type)].plate

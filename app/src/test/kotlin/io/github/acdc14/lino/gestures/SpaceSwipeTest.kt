@@ -29,6 +29,16 @@ class SpaceSwipeTest {
     }
 
     @Test
+    fun `cursor step unchanged`() {
+        val ime = ImeHarness(cursorGesture = true)
+        for ((dp, cursor) in listOf(11f to 4, 12f to 3, 23f to 3, 24f to 2)) {
+            ime.field("hola")
+            ime.drag(Key.Type.SPACE, -ime.past(dp))
+            assertEquals("$dp dp", cursor, ime.input.selStart)
+        }
+    }
+
+    @Test
     fun `stops at text bounds`() {
         val ime = ImeHarness(cursorGesture = true)
         ime.field("hola", 0)

@@ -33,7 +33,7 @@ Code: `app/src/main/kotlin/io/github/acdc14/lino/theme/` (`Tokens.kt`, `Motion.k
 - Elevation: popup 6 (drawn as an offset shadow band) · card 1.
 - Popup outline (dark only): 1 dp.
 - Keys: row pitch low 48 · normal 54 (default) · high 60 dp, landscape always 48 dp (035) (plate = pitch − 6 dp gap; hit areas cover the full pitch); number row pitch 44 dp at every height (041); width ≥ 32 dp; hit height ≥ 48 dp; plate bottom edge 1.5 dp. Suggestion strip height 40 dp (041). Same pitch on every page; a page with fewer rows than the letters leaves the top rows as plain keyboard background, no touches (031).
-- Gesture step: 12 dp of finger travel per cursor move (space) or selected word (delete), after the system touch slop (014). Delete with text already selected: the first step covers that selection, each further one a word before it (036).
+- Gesture step, after the system touch slop: 12 dp of finger travel per cursor move on space (014); 18 dp per selected word on delete, dropped again 8 dp back from where it was selected (046). In a web or email address a step is one part, and the fourth takes the rest (046). Delete with text already selected: the first step covers that selection, each further one a word before it (036).
 - Motion: short 150 · medium 250 · long 400 ms; easings standard (0.2, 0, 0, 1), enter (0, 0, 0, 1), exit (0.3, 0, 1, 1). Durations scale with `ANIMATOR_DURATION_SCALE`; 0 makes every transition instant.
 
 ## Palettes
