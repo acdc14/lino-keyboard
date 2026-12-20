@@ -2,6 +2,14 @@
 
 Semver, 0.x while in beta: patch = wording and fixes · minor = additions, and may break things (with migration notes) · 1.0 once the format is stable.
 
+## v0.4.2 (2026-12-20)
+
+A PR opened with labels could stay blocked by a cancelled `approval` run, although another one had passed.
+
+- `setout-approval.yml`: runs no longer cancel each other (no concurrency group; the check takes seconds), and each one reads the PR's labels as they are now, so runs started at once agree.
+- Re-running a failed `approval` sees the labels added since. If the labels can't be read, the check fails.
+- Migration: nothing to do. Update open PRs from `main` after merging the update.
+
 ## v0.4.1 (2026-12-19)
 
 A PR with the label `e2e` could be merged without its E2E.
