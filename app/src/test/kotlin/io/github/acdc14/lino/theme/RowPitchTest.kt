@@ -13,6 +13,6 @@ class RowPitchTest {
     @Test
     fun `strip and number row heights`() {
         assertEquals(40f, Strip.HEIGHT)
-        assertEquals(48f, KeyGeometry.NUMBER_ROW_PITCH)
+        assertEquals(44f, KeyGeometry.NUMBER_ROW_PITCH)
     }
 }

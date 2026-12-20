@@ -48,8 +48,8 @@ object KeyGeometry {
     const val MIN_WIDTH = 32f
     const val MIN_HEIGHT = 48f
 
-    /** The number row's pitch, whatever the selected [RowPitch] (theme/R9). */
-    const val NUMBER_ROW_PITCH = 48f
+    /** The number row's pitch at every [RowPitch] (theme/R9); with the top padding its hit areas are [MIN_HEIGHT] tall. */
+    const val NUMBER_ROW_PITCH = 44f
 
     /** Bottom edge of the matte plate, drawn as a slightly darker band. */
     const val EDGE = 1.5f

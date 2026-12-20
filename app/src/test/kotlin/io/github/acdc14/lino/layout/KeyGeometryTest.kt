@@ -58,7 +58,7 @@ class KeyGeometryTest {
 
     @Test
     fun `keyboard height at each setting`() {
-        val heights = mapOf(false to listOf(200f, 224f, 248f), true to listOf(248f, 272f, 296f))
+        val heights = mapOf(false to listOf(200f, 224f, 248f), true to listOf(244f, 268f, 292f))
         for (letters in listOf(LayoutFixtures.ES, LayoutFixtures.EN)) {
             for ((on, expected) in heights) {
                 val layout = FieldLayouts.withNumberRow(letters, on)
@@ -101,7 +101,7 @@ class KeyGeometryTest {
 
     @Test
     @Config(qualifiers = "w360dp-xxhdpi", fontScale = 2f)
-    fun `number row is 48 dp at every height`() {
+    fun `number row is 44 dp at every height`() {
         val context = RuntimeEnvironment.getApplication()
         val density = context.resources.displayMetrics.density
         for (letters in listOf(LayoutFixtures.ES, LayoutFixtures.EN)) {
@@ -215,7 +215,7 @@ class KeyGeometryTest {
 
     private companion object {
         const val MIN_WIDTH_DP = 32f
-        const val NUMBER_ROW_DP = 48f
+        const val NUMBER_ROW_DP = 44f
         const val LANDSCAPE_DP = 800f
         const val MIN_PLATE_W = 26f
         const val MIN_PLATE_H = 42f

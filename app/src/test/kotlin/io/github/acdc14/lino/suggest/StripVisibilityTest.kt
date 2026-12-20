@@ -105,18 +105,18 @@ class StripVisibilityTest {
     fun `heights and number row keep keys in place`() = assertHeights(
         mapOf(
             ("low" to "false") to 240f,
-            ("low" to "true") to 288f,
+            ("low" to "true") to 284f,
             ("normal" to "false") to 264f,
-            ("normal" to "true") to 312f,
+            ("normal" to "true") to 308f,
             ("high" to "false") to 288f,
-            ("high" to "true") to 336f
+            ("high" to "true") to 332f
         )
     )
 
     @Test
     @Config(qualifiers = "land")
     fun `heights and number row keep keys in place in landscape`() = assertHeights(
-        listOf("low", "normal", "high").flatMap { listOf((it to "false") to 240f, (it to "true") to 288f) }.toMap()
+        listOf("low", "normal", "high").flatMap { listOf((it to "false") to 240f, (it to "true") to 284f) }.toMap()
     )
 
     @Test
