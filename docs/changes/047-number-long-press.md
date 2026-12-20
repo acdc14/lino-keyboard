@@ -148,3 +148,4 @@ security ✓ password fields · ui ✓ a hint on every key with a popup, popup a
 - Risks: `KeyNeighbours` and the symbols pages must keep reading the layout without digits; the hint on narrow plates with the font scale at 1.3×, above all "É" and "Ñ" (R9 AC5); a busier keyboard than the clean look of today: the owner judges it in the captures.
 
 ## Result
+- Approved: in session, 2026-12-20

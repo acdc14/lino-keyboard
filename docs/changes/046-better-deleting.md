@@ -85,3 +85,4 @@ security ✗ no new data: the text before the cursor, already read by the gestur
 - Risks: an editor that changes its text while the selection is shown (as today, the gesture works on the text read at the start); browsers that complete the address while typing: check in Verify with the emulator's browser.
 
 ## Result
+- Approved: in session, 2026-12-20

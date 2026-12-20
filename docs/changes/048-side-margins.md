@@ -85,3 +85,4 @@ security ✗ · ui ✓ · data ✓ one new prefs key, no migration · performanc
 - Risks: a pointer ignored in the margin still counts in the touch events, so the first finger on a key can arrive as a second pointer (AC9); with Small the 7 emoji columns fit exactly, so check them at several densities (AC11).
 
 ## Result
+- Approved: in session, 2026-12-20

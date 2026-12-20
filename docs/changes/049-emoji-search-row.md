@@ -95,3 +95,4 @@ security âœ— nothing stored or sent; it stops query text from reaching the app Â
 - Risks: the layout changes on entering and leaving search: no frame with both the digits and the search, and no touch carried from one to the other; with no top padding the first row's hit area is exactly the pitch (48 dp at low).
 
 ## Result
+- Approved: in session, 2026-12-20

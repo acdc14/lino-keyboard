@@ -80,3 +80,4 @@ security ✗ · ui ✓ · data ✗ · performance ✗ built once per layout and 
 - Risks: code or tests that take the symbols page's first row as the digits (digits on hold of 047, `withNumberRow` itself) must read the layout data, not the built page; emoji search must use the layout without the number row (049).
 
 ## Result
+- Approved: in session, 2026-12-20
