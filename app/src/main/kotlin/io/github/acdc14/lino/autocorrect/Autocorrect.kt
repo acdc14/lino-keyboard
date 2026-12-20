@@ -95,12 +95,18 @@ object Autocorrect {
     }
 
     /**
-     * Calls [found] with each non-offensive word within [max] edits of [key] (optimal string
+     * Calls [found] with each word ([offensive] ones only if asked) within [max] edits of [key] (optimal string
      * alignment: insert, delete, substitute, swap neighbours) and its distance. Walks the
      * dictionary in folded order, so neighbouring words share their prefix's rows, and skips every
      * word under a prefix that is already too far.
      */
-    private inline fun within(dictionary: Dictionary, key: String, max: Int, found: (index: Int, distance: Int) -> Unit) {
+    internal inline fun within(
+        dictionary: Dictionary,
+        key: String,
+        max: Int,
+        offensive: Boolean = false,
+        found: (index: Int, distance: Int) -> Unit
+    ) {
         val depth = key.length + max + 1
         val rows = Array(depth + 1) { IntArray(key.length + 1) }
         for (j in 0..key.length) rows[0][j] = j
@@ -127,7 +133,7 @@ object Autocorrect {
             }
             valid = length
             val distance = rows[length][key.length]
-            if (distance <= max && abs(length - key.length) <= max && !dictionary.isOffensive(i)) found(i, distance)
+            if (distance <= max && abs(length - key.length) <= max && (offensive || !dictionary.isOffensive(i))) found(i, distance)
             i++
         }
     }

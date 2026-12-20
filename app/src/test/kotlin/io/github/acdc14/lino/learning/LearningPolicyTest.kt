@@ -114,15 +114,15 @@ class LearningPolicyTest {
     @Test
     fun `near typos need more uses`() {
         // "beautifol" is one edit from "beautiful" (frequency 129): it needs 5 uses (learning/R2).
-        // No dictionary word starts with "beautifo", so only the threshold keeps it out of the strip.
+        // No dictionary word starts with "beautifo", so only the threshold keeps it out: the strip corrects to "beautiful" (suggestions/R12).
         val store = FakeLearnedWords(language = "en")
         val ime = harness(store, language = "en")
         repeat(3) { ime.commit("beautifol") }
-        assertEquals(listOf("beautifo", "", ""), ime.typed("beautifo"))
+        assertEquals(listOf("beautifo", "", "beautiful"), ime.typed("beautifo"))
         ime.clear("beautifo")
         ime.commit("beautifol")
         assertEquals(4, store.count("beautifol"))
-        assertEquals(listOf("beautifo", "", ""), ime.typed("beautifo"))
+        assertEquals(listOf("beautifo", "", "beautiful"), ime.typed("beautifo"))
         ime.clear("beautifo")
         ime.commit("beautifol")
         assertEquals("beautifol", ime.typed("beautifo")[1])

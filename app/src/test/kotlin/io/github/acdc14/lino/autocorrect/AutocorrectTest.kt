@@ -13,6 +13,7 @@ import io.github.acdc14.lino.settings.SettingsRepository
 import io.github.acdc14.lino.suggest.SuggestFixtures
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -55,7 +56,7 @@ class AutocorrectTest {
         ime.type("teh")
         ime.idle()
         // The pending correction is marked in the center slot.
-        assertEquals(listOf("teh", "the", ""), ime.frame.strip.slots)
+        assertEquals(listOf("teh", "the", "ten"), ime.frame.strip.slots)
         assertEquals(1, ime.frame.strip.highlighted)
         ime.tap(Key.Type.SPACE)
         assertEquals("the ", ime.text)
@@ -190,6 +191,18 @@ class AutocorrectTest {
             ime.word("zurulo")
             ime.word("cabron")
             assertEquals("zurulo cabron ", ime.text)
+        }
+    }
+
+    @Test
+    fun `suggested corrections change nothing by themselves`() {
+        for ((on, expected) in listOf(false to "thf ", true to "the ")) {
+            val ime = harness("en", on)
+            ime.type("thf")
+            ime.idle()
+            assertTrue("the" in ime.frame.strip.slots)
+            ime.tap(Key.Type.SPACE)
+            assertEquals(expected, ime.text)
         }
     }
 

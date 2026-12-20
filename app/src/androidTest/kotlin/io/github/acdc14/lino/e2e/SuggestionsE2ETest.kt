@@ -8,6 +8,7 @@ import androidx.test.uiautomator.Until
 import io.github.acdc14.lino.R
 import io.github.acdc14.lino.ime.LinoInputMethodService
 import io.github.acdc14.lino.prefs.AppPrefs
+import io.github.acdc14.lino.settings.SettingsRepository
 import java.util.regex.Pattern
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -45,6 +46,19 @@ class SuggestionsE2ETest {
         device.waitForIdle()
         val anySuggestion = Pattern.compile(Pattern.quote(context.getString(R.string.SUGGESTION_LABEL, "")) + ".*")
         assertFalse("strip shown in a password field", device.hasObject(By.pkg(KeyboardDriver.PACKAGE).desc(anySuggestion)))
+    }
+
+    @Test
+    fun tapsASuggestedCorrection() {
+        device.executeShellCommand("ime disable $LINO_ID")
+        AppPrefs.of(context).apply {
+            putString(LinoInputMethodService.KEY_ENABLED, "es")
+            putString(SettingsRepository.KEY_AUTOCORRECT, "false")
+        }
+        keyboard.open()
+        keyboard.type("cancoin")
+        keyboard.tap(context.getString(R.string.SUGGESTION_LABEL, "canción"))
+        keyboard.waitText("field_text", "canción ")
     }
 
     @Test

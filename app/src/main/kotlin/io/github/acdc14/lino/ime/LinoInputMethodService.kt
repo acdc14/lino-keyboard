@@ -40,6 +40,7 @@ import io.github.acdc14.lino.layout.AssetLayoutSource
 import io.github.acdc14.lino.layout.Currencies
 import io.github.acdc14.lino.layout.FieldLayouts
 import io.github.acdc14.lino.layout.Key
+import io.github.acdc14.lino.layout.KeyNeighbours
 import io.github.acdc14.lino.layout.Layer
 import io.github.acdc14.lino.layout.Layout
 import io.github.acdc14.lino.layout.LayoutRepository
@@ -185,6 +186,9 @@ class LinoInputMethodService : InputMethodService() {
 
     /** The emoji search query; it never leaves the keyboard (emoji/R3). */
     private var query = ""
+
+    /** Each language's neighbouring keys, read from its layout once (suggestions/R12). */
+    private val keyNeighbours = HashMap<String, KeyNeighbours>()
 
     /** The current word's autocorrection as the last lookup found it (autocorrect/R2); memory only. */
     private var pending: Pair<String, String>? = null
@@ -837,13 +841,21 @@ class LinoInputMethodService : InputMethodService() {
         if (current.isEmpty()) strip?.show("", emptyList())
         val withEmoji = current.isNotEmpty() && emojiSuggestions()
         if (withEmoji) loadEmoji()
-        suggestions.lookup(current, corrects(current), withEmoji) { candidates, correction, emoji ->
-            pending = correction?.let { current to it }
+        suggestions.lookup(current, corrects(current), withEmoji, neighbours()) { found ->
+            pending = found.correction?.let { current to it }
             val add = addState(current)
             // The typed word alone doesn't bring the strip: something to tap does (suggestions/R9).
-            if (candidates.isNotEmpty() || correction != null || emoji != null || add != AddState.NONE) revealStrip()
-            strip?.show(current, candidates, correction, add, emoji)
+            val tappable = found.completions.isNotEmpty() || found.corrections.words.isNotEmpty() || found.correction != null
+            if (tappable || found.emoji != null || add != AddState.NONE) revealStrip()
+            strip?.show(current, found.completions, found.correction, add, found.emoji, found.corrections)
         }
+    }
+
+    /** The active language's neighbouring keys, where typos get suggested corrections: not in addresses (suggestions/R12). */
+    private fun neighbours(): KeyNeighbours? {
+        if (!field.policy.autocorrect) return null
+        val letters = layout(languages.current)
+        return keyNeighbours.getOrPut(letters.language) { KeyNeighbours.of(letters) }
     }
 
     /** Emoji suggestions follow the emoji key: where the field shows both the strip and the key (suggestions/R8). */

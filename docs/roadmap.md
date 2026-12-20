@@ -44,7 +44,7 @@
 | 041 | Strip always visible | 011, 027, 028, 031, 035 | M | approved |
 | 042 | Strip emoji | 009, 012, 026, 027, 041 | S | approved |
 | 043 | Deleted words not relearned | 008, 013, 026 | M | approved |
-| 044 | Improved corrections | 012, 026, 039 | M | needs-approval |
+| 044 | Improved corrections | 012, 026, 039 | M | done |
 
 ## v0.1.0 (first beta)
 001–015, 017–022, 024–034

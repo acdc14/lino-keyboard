@@ -3,6 +3,7 @@ package io.github.acdc14.lino.suggest
 import io.github.acdc14.lino.autocorrect.Autocorrect
 import io.github.acdc14.lino.dictionary.Dictionary
 import io.github.acdc14.lino.emoji.EmojiMatcher
+import io.github.acdc14.lino.layout.KeyNeighbours
 import io.github.acdc14.lino.learning.LearnedIndex
 import io.github.acdc14.lino.learning.LearnedStore
 import io.github.acdc14.lino.learning.LearnedWord
@@ -200,14 +201,25 @@ class SuggestionEngine(
         lookup(word, correct, withEmoji = false) { candidates, correction, _ -> callback(candidates, correction) }
 
     /** As [lookup]; [withEmoji] also matches the word's emoji (suggestions/R8), null for none. */
-    fun lookup(word: String, correct: Boolean, withEmoji: Boolean, callback: (List<String>, String?, String?) -> Unit) {
+    fun lookup(word: String, correct: Boolean, withEmoji: Boolean, callback: (List<String>, String?, String?) -> Unit) =
+        lookup(word, correct, withEmoji, neighbours = null) { callback(it.completions, it.correction, it.emoji) }
+
+    /**
+     * What a lookup found for a word: its [completions] (suggestions/R4), the suggested
+     * [corrections] of a typo (suggestions/R12), its autocorrection [correction] and its [emoji].
+     */
+    class Result(val completions: List<String>, val corrections: SuggestedCorrections.Found, val correction: String?, val emoji: String?)
+
+    /** As [lookup]; with the layout's [neighbours], also the corrections to suggest for a typo (suggestions/R12). */
+    fun lookup(word: String, correct: Boolean, withEmoji: Boolean, neighbours: KeyNeighbours?, callback: (Result) -> Unit) {
         val id = ++latest
         background.execute {
             // Superseded before it ran: skip the scan too.
             if (id != latest) return@execute
             val loaded = dictionary
             val known = learned
-            val candidates = candidates(loaded, word, known, offensiveWords)
+            val offensive = offensiveWords
+            val completions = completions(loaded, word, known, offensive)
             // Learned words are never corrected (learning/R2).
             val correction = if (correct && loaded != null && id == latest &&
                 !known.isLearned(word)
@@ -216,8 +228,15 @@ class SuggestionEngine(
             } else {
                 null
             }
+            val corrections =
+                if (neighbours != null && loaded != null && id == latest) {
+                    SuggestedCorrections.find(loaded, word, completions, neighbours, known, offensive)
+                } else {
+                    SuggestedCorrections.Found.NONE
+                }
             val emoji = if (withEmoji && id == latest) match(word) else null
-            deliver.execute { if (id == latest) callback(candidates, correction, emoji) }
+            val result = Result(completions.map { it.first }, corrections, correction, emoji)
+            deliver.execute { if (id == latest) callback(result) }
         }
     }
 
@@ -251,13 +270,16 @@ class SuggestionEngine(
             word: String,
             learned: LearnedIndex = LearnedIndex.EMPTY,
             offensive: Boolean = false
-        ): List<String> {
+        ): List<String> = completions(dictionary, word, learned, offensive).map { it.first }
+
+        /** As [candidates], each with its frequency. */
+        private fun completions(dictionary: Dictionary?, word: String, learned: LearnedIndex, offensive: Boolean): List<Pair<String, Int>> {
             if (word.isEmpty()) return emptyList()
             val fromDictionary = dictionary?.let { best(it, word, offensive) }.orEmpty()
             return (fromDictionary + learned.completions(word))
                 .sortedByDescending { it.second }
-                .map { casePattern(word, it.first) }
-                .distinct()
+                .map { casePattern(word, it.first) to it.second }
+                .distinctBy { it.first }
                 .take(MAX_CANDIDATES)
         }
 

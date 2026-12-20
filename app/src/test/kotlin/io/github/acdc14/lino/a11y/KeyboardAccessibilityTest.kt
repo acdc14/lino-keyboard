@@ -337,6 +337,15 @@ class KeyboardAccessibilityTest {
             assertEquals(listOf("cancio", "canción", "canciones").map { prefix + it }, labels)
             assertTrue(provider.performAction(1, AccessibilityNodeInfo.ACTION_CLICK, null))
             assertEquals("canción ", ime.text)
+            // A suggested correction reads like any suggestion, and nothing is announced (suggestions/R12).
+            val typo = SuggestFixtures.harness()
+            typo.type("cancoin")
+            typo.idle()
+            assertEquals(
+                prefix + "canción",
+                typo.frame.strip.accessibilityNodeProvider.createAccessibilityNodeInfo(1)!!.contentDescription.toString()
+            )
+            assertTrue(typo.announcements.isEmpty())
         }
     }
 

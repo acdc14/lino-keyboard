@@ -65,6 +65,17 @@ class PrivacyTest {
     }
 
     @Test
+    fun `corrections never log typed text`() {
+        val ime = SuggestFixtures.harness()
+        ShadowLog.clear()
+        ime.type("hoka")
+        ime.idle()
+        assertTrue("hola" in ime.frame.strip.slots)
+        val logs = ShadowLog.getLogs().joinToString("\n") { "${it.tag}: ${it.msg} ${it.throwable}" }
+        assertFalse(logs, "hoka" in logs.lowercase() || "hola" in logs.lowercase())
+    }
+
+    @Test
     fun `emoji matching never logs typed text`() {
         val ime = SuggestFixtures.harness()
         ShadowLog.clear()
