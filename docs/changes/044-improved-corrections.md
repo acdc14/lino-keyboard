@@ -7,10 +7,7 @@ Verify: local (needs: KVM emulator)
 
 Owner decision, session 2026-12-19: corrections in the strip with autocorrect on or off; completions first, corrections in the free slots; learned words and key proximity count; autocorrect itself unchanged. The reserved slot is this spec's proposal.
 
-Owner decision, session 2026-12-20: with the add icon in the center, the correction goes on the right; research how other keyboards do it before building.
-
-## Open questions
-- Q1 [NEEDS CLARIFICATION: how far should corrections go? (1, recommended) whole words from 3 letters, plus completing a word whose start has a typo, only when nothing continues what was typed; (2) whole words only, from 4 letters, as the first draft; (3) one ranking for completions and corrections, as AOSP does: finds a little more, but changes the strip on half of the keystrokes while typing well]. The text below follows (1).
+Owner decision, session 2026-12-20: with the add icon in the center, the correction goes on the right; research how other keyboards do it before building. Same session, after the research: whole words from 3 letters, plus completing a word whose start has a typo when nothing continues what was typed. Discarded: whole words only, from 4 letters (misses typos until the word is finished); one ranking for completions and corrections, as AOSP does (changes the strip on half of the keystrokes while typing well).
 
 ## Research
 How others do it (read 2026-12-20):
@@ -24,7 +21,7 @@ Lino already searches typos at any position, for autocorrect, but only over whol
 
 Simulation over the real dictionaries with 039's words: words picked by frequency, 400 per language and length, one random typo.
 
-| Right word in the strip (es / en) | Today, autocorrect off | Draft (2) | This spec (1) |
+| Right word in the strip (es / en) | Today, autocorrect off | Whole words only, from 4 letters | This spec |
 |---|---|---|---|
 | 3-letter words, finished | – | 15 / 19 % | 82 / 90 % |
 | 4–5 letters, finished | – | 91 / 90 % | 97 / 97 % |
@@ -34,7 +31,7 @@ Simulation over the real dictionaries with 039's words: words picked by frequenc
 | correct typing: keystrokes that show a word that doesn't continue the typed one | 0 % | 0–4 % | 0–6 % |
 | correct typing: keystrokes where the wanted completion is lost | 0 % | 0–0.1 % | 0–0.5 % |
 
-"–" was not measured in this run; a separate one, with a typo in the first three letters of words of 6 or more, gave 0 %. One ranking (3), in that same run: 57–65 % two letters before the end, but 52–54 % of the correct keystrokes show a word that doesn't continue the typed one and 10–13 % lose the wanted completion. The typos are simulated, so the real gain is smaller.
+"–" was not measured in this run; a separate one, with a typo in the first three letters of words of 6 or more, gave 0 %. One ranking, in that same run: 57–65 % two letters before the end, but 52–54 % of the correct keystrokes show a word that doesn't continue the typed one and 10–13 % lose the wanted completion. The typos are simulated, so the real gain is smaller.
 
 Search size: a 4-letter start has 700–1,300 words within one typo (5 % of them over 2,000–9,000), a 5-letter one 100–230, of 154,000–160,000.
 
