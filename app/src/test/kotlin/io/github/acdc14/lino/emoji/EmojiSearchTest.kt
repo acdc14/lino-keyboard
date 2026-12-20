@@ -69,6 +69,19 @@ class EmojiSearchTest {
     }
 
     @Test
+    fun `search inserts without replacing`() {
+        val ime = ImeHarness(languages = listOf("es"))
+        ime.type("hola")
+        ime.tap(Key.Type.SPACE)
+        ime.openEmoji()
+        ime.tapPanel(EmojiPanelView.Kind.SEARCH)
+        ime.type("pizza")
+        val (_, cell) = ime.frame.search.resultCells().first { it.first == "🍕" }
+        ime.tapIn(ime.frame.search, cell.centerX(), cell.centerY())
+        assertEquals("hola 🍕", ime.text)
+    }
+
+    @Test
     fun `emoji key on symbols returns to the panel`() {
         val ime = searching()
         ime.type("gato")

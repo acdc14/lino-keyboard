@@ -407,7 +407,7 @@ class KeyboardAccessibilityTest {
         val id = (0..3).single { provider.createAccessibilityNodeInfo(it)?.contentDescription?.startsWith("Emoji") == true }
         assertEquals("Emoji: cara de gato", provider.createAccessibilityNodeInfo(id)!!.contentDescription.toString())
         assertTrue(provider.performAction(id, AccessibilityNodeInfo.ACTION_CLICK, null))
-        assertEquals("kitty 🐱 ", ime.text)
+        assertEquals("🐱 ", ime.text)
     }
 
     @Test

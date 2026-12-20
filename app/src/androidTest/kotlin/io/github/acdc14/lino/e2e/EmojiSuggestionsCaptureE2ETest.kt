@@ -52,6 +52,20 @@ class EmojiSuggestionsCaptureE2ETest {
         }
     }
 
+    /** The word and what tapping its emoji leaves (042: suggestions/R8 AC23). */
+    @Test
+    fun captureReplace() {
+        open("light", "es")
+        offer("pizza")
+        c.shot("composing")
+        c.device.findObject(By.pkg(KeyboardDriver.PACKAGE).desc(EMOJI)).click()
+        assertTrue(
+            "the strip still shows the emoji",
+            c.device.wait(Until.gone(By.pkg(KeyboardDriver.PACKAGE).desc(EMOJI)), KeyboardDriver.TIMEOUT_MS)
+        )
+        c.shot("tapped")
+    }
+
     private companion object {
         val EMOJI: Pattern = Pattern.compile("Emoji: .+")
     }

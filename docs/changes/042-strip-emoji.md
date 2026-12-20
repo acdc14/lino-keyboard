@@ -18,7 +18,7 @@ MODIFIED suggestions/R8 Emoji suggestions, two parts; the rest unchanged:
 - AC6 Tap the emoji while composing "pizza" → field "🍕 "; tap it after "pizza " → field "🍕 "; "una pizza" → "una 🍕 "; fails on the parent commit · test: app/src/test/kotlin/io/github/acdc14/lino/suggest/SuggestionStripTest.kt "tap replaces the word with the emoji"
 - AC15 Fixture where "gato" matches 🐈 by name and 😺 by keyword: recents 😺 → 😺; recents 🐈 😺 → 🐈; recents 😺 🐈 → 😺; recents with neither → 🐈; fails on the parent commit · test: app/src/test/kotlin/io/github/acdc14/lino/suggest/EmojiSuggestionsTest.kt "the most recent match wins"
 - AC16 es active: the most recent match comes from an English keyword while the Spanish name matches another → the most recent one · test: app/src/test/kotlin/io/github/acdc14/lino/suggest/EmojiSuggestionsTest.kt "recents win across languages"
-- AC17 Pick 😺 in the panel, back to letters, type "gato" → 😺; clear the recents, type it again → 🐈 · test: app/src/test/kotlin/io/github/acdc14/lino/suggest/EmojiSuggestionsTest.kt "ranking follows the recents as they change"
+- AC17 Pick 🐱 in the panel, back to letters, type "gato" → 🐱; clear the recents, type it again → 🐈 · test: app/src/test/kotlin/io/github/acdc14/lino/suggest/EmojiSuggestionsTest.kt "ranking follows the recents as they change"
 - AC18 Autocorrect on, "gatp" + space → "gato "; tap the emoji → only the emoji and a space; delete → one character deleted, no word comes back · test: app/src/test/kotlin/io/github/acdc14/lino/suggest/SuggestionStripTest.kt "emoji replaces a corrected word"
 - AC19 Automatic learning, a word unknown to the dictionary that matches an emoji: tap while composing, and after the space → nothing stored in both; fails on the parent commit · test: app/src/test/kotlin/io/github/acdc14/lino/learning/LearningPolicyTest.kt "a word replaced by its emoji is not learned"
 - AC20 After "pizza ", the host app changes the text before the cursor without a selection update, tap → nothing deleted, the emoji and a space inserted · test: app/src/test/kotlin/io/github/acdc14/lino/suggest/SuggestionStripTest.kt "emoji never deletes other text"
@@ -46,3 +46,7 @@ security ✗ no new data: the recents already exist and are only read · ui ✓ 
 - Risks: `pickEmoji` learns the pending word first today, so the drop must come before it; keeping every hit makes the index bigger (about 1,900 emoji per language).
 
 ## Result
+- AC17 names 🐱 instead of 😺: in the bundled data "gato" is a keyword of 🐱, not of 😺; what it checks is the same
+- Check: `.setout/run-check.sh` → pass
+- Verify: `tools/e2e.sh` → OK (45 tests), with `stripEmojiReplacesTheWord`
+- Manual: suggestions/R8 AC23 → before: "pizza 🍕 "; after: "🍕 ", strip blank, keyboard unchanged

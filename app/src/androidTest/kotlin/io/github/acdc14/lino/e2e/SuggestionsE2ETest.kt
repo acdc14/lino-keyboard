@@ -78,5 +78,28 @@ class SuggestionsE2ETest {
         assertEquals(before, hostArea())
     }
 
+    @Test
+    fun stripEmojiReplacesTheWord() {
+        device.executeShellCommand("ime disable $LINO_ID")
+        AppPrefs.of(context).putString(LinoInputMethodService.KEY_ENABLED, "es")
+        keyboard.open()
+        keyboard.type("pizza")
+        tapEmojiSlot()
+        keyboard.waitText("field_text", "🍕 ")
+        keyboard.type("pizza")
+        keyboard.tap(context.getString(R.string.KEY_SPACE))
+        keyboard.waitText("field_text", "🍕 pizza ")
+        tapEmojiSlot()
+        keyboard.waitText("field_text", "🍕 🍕 ")
+    }
+
+    /** Taps the strip's emoji, whatever its name in the device's language. */
+    private fun tapEmojiSlot() {
+        val label = Pattern.compile(Pattern.quote(context.getString(R.string.SUGGESTION_EMOJI, "").trim()) + ".+")
+        val slot = device.wait(Until.findObject(By.pkg(KeyboardDriver.PACKAGE).desc(label)), KeyboardDriver.TIMEOUT_MS)
+        assertNotNull("no emoji in the strip", slot)
+        slot.click()
+    }
+
     private fun hostArea() = device.findObject(By.res(KeyboardDriver.PACKAGE, "tap_target")).visibleBounds
 }
