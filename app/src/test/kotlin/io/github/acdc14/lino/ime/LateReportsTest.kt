@@ -131,19 +131,22 @@ class LateReportsTest {
         assertEquals("casa", ime.service.word.word)
         assertEquals("casa", ime.input.composing)
         // A full field drops the letters: the keyboard expects the cursor where the user then taps.
-        val full = SuggestFixtures.harness(info())
-        full.input.maxLength = "hola mundo".length
-        full.appSets("hola mundo")
-        full.deliver()
-        full.tapField(4)
-        full.deliver()
-        full.press("xy")
-        full.deliver()
-        full.tapField(5)
-        full.deliver()
-        full.input.maxLength = Int.MAX_VALUE
-        full.press("a")
-        assertEquals("hola amundo", full.text)
+        for (region in listOf(true, false)) {
+            ime.newField(info())
+            ime.input.reportsRegion = region
+            ime.input.maxLength = "hola mundo".length
+            ime.appSets("hola mundo")
+            ime.deliver()
+            ime.tapField(4)
+            ime.deliver()
+            ime.press("xy")
+            ime.deliver()
+            ime.tapField(5)
+            ime.deliver()
+            ime.input.maxLength = Int.MAX_VALUE
+            ime.press("a")
+            assertEquals("region $region", "hola amundo", ime.text)
+        }
     }
 
     @Test

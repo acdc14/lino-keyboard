@@ -2,7 +2,6 @@
 
 | # | Change | Depends on | Size | Status |
 |---|---|---|---|---|
-| 051 | Late cursor reports | 005, 011, 012, 014, 027, 042, 046 | M | building |
 | 047 | Numbers on long-press and key hints | 005, 007, 008, 019, 029 | M | approved |
 | 048 | Side margins | 008, 027, 041, 047 | M | approved |
 | 049 | Emoji search in the number row's place | 009, 041, 046–048 | M | approved |

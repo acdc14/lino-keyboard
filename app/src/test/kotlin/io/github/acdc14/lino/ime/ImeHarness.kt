@@ -43,6 +43,9 @@ class FakeField : InputConnectionWrapper(null, false) {
     /** Letters that would make the text longer are dropped. */
     var maxLength = Int.MAX_VALUE
 
+    /** Some apps never report the composing region. */
+    var reportsRegion = true
+
     private inline fun edit(change: () -> Unit): Boolean {
         batch++
         change()
@@ -53,7 +56,14 @@ class FakeField : InputConnectionWrapper(null, false) {
 
     /** Queues a report if the selection or the region changed, as a TextView does after each edit or batch. */
     fun report() {
-        val now = Report(last.start, last.end, selStart, selEnd, composingStart, composingEnd)
+        val now = Report(
+            last.start,
+            last.end,
+            selStart,
+            selEnd,
+            if (reportsRegion) composingStart else -1,
+            if (reportsRegion) composingEnd else -1
+        )
         if (batch > 0 || now.copy(oldStart = last.oldStart, oldEnd = last.oldEnd) == last) return
         last = now
         reports += now

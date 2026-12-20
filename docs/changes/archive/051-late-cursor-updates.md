@@ -71,3 +71,7 @@ security ✗ no new personal data: only cursor positions, in memory; nothing log
 - Plan detail: every edit already goes through one connection, so `ime/TrackedConnection.kt` follows them there; `Editing.kt` needed no change
 - Delete in an empty field is sent as a key but moves nothing, so the position stays known (own test)
 - The new tests fail on the parent commit (typing AC1, AC2, AC5; suggestions/R7 AC3; gestures/R1 AC5, R2 AC12); the whole unit suite passes with the expectations of the older tests unchanged. The `field()` test helper now delivers the reports still waiting before it sets a new text, as a real editor does
+- Verify (API 36), "uno dos tres" with no pause in the browser's address field: parent commit 3 of 10 right, this build 10 of 10; with 0.4 s between taps 5 of 5; test host 5 of 5; text field in a web page 3 of 3 (with the E2E emulator running at the same time)
+- By hand there, 3 times each right after fast typing: tap inside "uno" and "a" → "uano dos tres"; one step left on space and "a" → "uno dos treas"; one word from delete and "a" → "uno dos a"; no crashes
+- Review testing: CONCERNS · broke typing/R18 AC1 (6 tests failed) and AC5 (2 failed), restored; AC6's test didn't need the text check → extended with an app that doesn't report the composing region, and it fails without the check
+- Check: `.setout/run-check.sh` OK; `tools/e2e.sh` → 47 tests OK (API 36)
