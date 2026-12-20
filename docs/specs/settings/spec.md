@@ -7,7 +7,7 @@
 - R2 Setup card: Lino not enabled → "Enable Lino Keyboard" opens the system input method settings; enabled but not current → "Choose Lino Keyboard" opens the system picker; enabled and current → card hidden. Re-evaluated on resume. (008)
 - AC1 Each of the three states → matching card or none · test: app/src/test/kotlin/io/github/acdc14/lino/settings/SetupCardTest.kt "setup card follows ime state"
 
-- R3 Preferences (one versioned store, languages/R4; unknown or invalid value → that key's default) (008, 024, 035, 039, 040):
+- R3 Preferences (one versioned store, languages/R4; unknown or invalid value → that key's default) (008, 024, 035, 039, 040, 047):
 
 | Setting | Values | Default |
 |---|---|---|
@@ -22,9 +22,23 @@
 | Double space → period | on, off | on |
 | Return to letters after a symbol | on, off | on |
 | Number row always visible | on, off | off |
+| First on long-press | accents, numbers (editing/R8) | accents |
 | Keyboard height | low 48, normal 54, high 60 dp (row pitch, theme/R1) | normal |
 | Long-press delay | short, normal, long (editing/R2) | normal |
 | Suggest offensive words | on, off | off |
+
+Number row always visible has a hint: en "Digits above the letters. When off, hold a key of the top letter row for its digit." · es "Dígitos encima de las letras. Si está desactivada, mantén pulsada una tecla de la primera fila de letras para escribir su dígito."
+
+First on long-press (editing/R8) opens the single-choice dialog, each option with its hint. While the number row is on it has no effect: the row is disabled and says why, like the vibration intensity; the choice is kept. Stored by name (`long_press_first`: `accents`, `numbers`).
+
+| Text | en | es |
+|---|---|---|
+| Row and dialog title | First on long-press | Primero al mantener pulsado |
+| Option | Accents | Acentos |
+| Its hint | Holding e types é; the 3 is beside it | Al mantener la e se escribe é; el 3 queda al lado |
+| Option | Numbers | Números |
+| Its hint | Holding e types 3; the é is beside it | Al mantener la e se escribe 3; la é queda al lado |
+| Row while the number row is on | Available with the number row off | Disponible con la fila de números desactivada |
 
 - AC1 Empty store → every default above; Languages: device es → only es, device de → only en · test: app/src/test/kotlin/io/github/acdc14/lino/settings/SettingsRepositoryTest.kt "defaults"
 - AC2 Invalid stored value for a key → that key's default, others kept · test: app/src/test/kotlin/io/github/acdc14/lino/settings/SettingsRepositoryTest.kt "invalid value falls back per key"
@@ -35,8 +49,14 @@
 - AC7 Empty store → on; "false" → off; "garbage" → on, other settings kept · test: app/src/test/kotlin/io/github/acdc14/lino/settings/SettingsRepositoryTest.kt "back to letters on by default"
 - AC8 Row in Typing, after "Double space types a period", with its hint; tap → stored; label and hint in en and es · test: app/src/test/kotlin/io/github/acdc14/lino/settings/SettingsScreenTest.kt "back to letters switch"; app/src/test/kotlin/io/github/acdc14/lino/i18n/StringsTest.kt "every key exists in every language"
 - AC9 Typing section at 360 dp, en and es, light and dark → nothing clipped · manual: captures in `.evidence/040/settings/`
+- AC10 Hint in en and es · test: app/src/test/kotlin/io/github/acdc14/lino/i18n/StringsTest.kt "every key exists in every language"
+- AC11 The row at 360 dp, en and es, light and dark → nothing clipped · manual: captures in `.evidence/047/settings/`
+- AC15 Empty store → accents; "numbers" → numbers; "garbage" → accents, other settings kept · test: app/src/test/kotlin/io/github/acdc14/lino/settings/SettingsRepositoryTest.kt "accents first by default"
+- AC16 Row right after "Number row"; tap → dialog with both options and their hints; choose → stored; number row on → row disabled with its text, and off again → the earlier choice · test: app/src/test/kotlin/io/github/acdc14/lino/settings/SettingsScreenTest.kt "first on long-press choice"
+- AC17 Texts in en and es · test: app/src/test/kotlin/io/github/acdc14/lino/i18n/StringsTest.kt "every key exists in every language"
+- AC18 Row enabled and disabled, and the dialog, at 360 dp, en and es, light and dark → nothing clipped · manual: captures in `.evidence/047/settings/`
 
-- R4 The keyboard applies the settings the next time it is shown: theme and palette, languages (cycle order and active fallback), sound and vibration overrides (on plays even if the system setting is off; intensity = tick, click, heavy click effects), popup, auto-caps, double space, number row (a digits row above the letters), row pitch, long-press delay, offensive words, back to letters; row pitch follows the height setting in portrait and is 48 dp in landscape whatever the setting. (008, 024, 035, 037, 039, 040)
+- R4 The keyboard applies the settings the next time it is shown: theme and palette, languages (cycle order and active fallback), sound and vibration overrides (on plays even if the system setting is off; intensity = tick, click, heavy click effects), popup, auto-caps, double space, number row (a digits row above the letters), row pitch, long-press delay, first on long-press, offensive words, back to letters; row pitch follows the height setting in portrait and is 48 dp in landscape whatever the setting. (008, 024, 035, 037, 039, 040, 047)
 - AC1 Each setting changed → the keyboard's state at next show reflects it · test: app/src/test/kotlin/io/github/acdc14/lino/ime/SettingsApplyTest.kt "keyboard applies settings on show"
 - AC2 Vibration on with system haptics off → vibrates with the chosen effect; sound off with system sounds on → silent · test: app/src/test/kotlin/io/github/acdc14/lino/ime/FeedbackTest.kt "overrides beat system settings"
 - AC3 E2E: set dark theme and palette, restart the IME process → keyboard drawn with them · test: app/src/androidTest/kotlin/io/github/acdc14/lino/e2e/SettingsE2ETest.kt "settings and theme persist after restart"

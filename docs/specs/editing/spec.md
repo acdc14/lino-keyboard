@@ -6,7 +6,7 @@
   - AC3 es and en, pages 1 and 2 → same rows key by key · test: app/src/test/kotlin/io/github/acdc14/lino/layout/LayoutsTest.kt "symbol pages match across languages"
   - AC4 es and en, each test region of editing/R5 → no character output on both symbol pages once currencies are resolved · test: app/src/test/kotlin/io/github/acdc14/lino/layout/LayoutsTest.kt "no symbol on both symbol pages"
   - AC5 es page 1 at 360 dp, light and dark; holding "?" → popup "¿" · manual: captures in `.evidence/029/`
-- R2 Long-press alternatives: holding a key for the long-press delay (default normal, 300 ms) opens a popup with the key's alternatives from the layout data, first one preselected, at most 5 items per row (more wrap into rows above, the first row next to the key); sliding selects; lift commits the selected one; lift outside the popup commits nothing. es and en share the accent sets (á à ä â, é è ë ê, í ï ì î, ó ò ö ô, ú ü ù û, ñ, ç) and the punctuation sets: period → ; : ! ? ' " - … (no comma), on the letters and symbol pages; "?" → ¿; "!" → ¡. The long-press of the comma, and of the `@` or `/` key that replaces it in email and URL fields (field-layouts/R4), is editing/R6. (029, 037)
+- R2 Long-press alternatives: holding a key for the long-press delay (default normal, 300 ms) opens a popup with the key's alternatives from the layout data, first one preselected, at most 5 items per row (more wrap into rows above, the first row next to the key); in a popup of one row the first item is always in the cell above the key, the next ones to its right and, when there's no more room there, to its left, nearest first; with several rows nothing changes; sliding selects; lift commits the selected one; lift outside the popup commits nothing. es and en share the accent sets (á à ä â, é è ë ê, í ï ì î, ó ò ö ô, ú ü ù û, ñ, ç); on the top letter row the digit of editing/R8 joins them, second or first as its setting says; and the punctuation sets: period → ; : ! ? ' " - … (no comma), on the letters and symbol pages; "?" → ¿; "!" → ¡. The long-press of the comma, and of the `@` or `/` key that replaces it in email and URL fields (field-layouts/R4), is editing/R6. (029, 037, 047)
   - AC1 Hold "e", lift → "é" · test: app/src/test/kotlin/io/github/acdc14/lino/ime/LongPressTest.kt "lift commits preselected alternative"
   - AC2 Hold "u", slide to "ü", lift → "ü" · test: app/src/test/kotlin/io/github/acdc14/lino/ime/LongPressTest.kt "slide selects alternative"
   - AC3 Hold "e", slide out of the popup, lift → nothing committed · test: app/src/test/kotlin/io/github/acdc14/lino/ime/LongPressTest.kt "lift outside cancels"
@@ -16,6 +16,8 @@
   - AC7 Hold "." (8 alternatives) at 360 dp → 2 rows of 5 and 3, the row of 5 next to the key, fully on screen · test: app/src/test/kotlin/io/github/acdc14/lino/ime/LongPressTest.kt "popup rows hold at most five items"
   - AC8 Every "." key on the letters and symbol pages, es and en → alternatives exactly `; : ! ? ' " - …` · test: app/src/test/kotlin/io/github/acdc14/lino/layout/LayoutsTest.kt "period popup on every page"
   - AC9 Email and URL fields → the "@" or "/" key in the comma's place offers no characters on hold, only the shortcuts of R6 · test: app/src/test/kotlin/io/github/acdc14/lino/layout/FieldLayoutsTest.kt "email and url key offers the shortcuts"
+  - AC10 Every key with a one-row popup, letters and symbols pages, es and en, number row on and off, at 360 dp → the first item's cell contains the key's center horizontally, and the popup is fully on screen; hold `o` and move past the touch slop without leaving the key → "ó"; fails on the parent commit · test: app/src/test/kotlin/io/github/acdc14/lino/ime/LongPressTest.kt "first alternative stays over the key"
+  - AC11 Five items at 360 dp → one row, each ≥ 32 × 48 dp · test: app/src/test/kotlin/io/github/acdc14/lino/ime/LongPressTest.kt "accents and digit fit one row"
 - R3 Auto-capitalization (default on): shift turns on automatically where the field's input type asks for it (`InputConnection.getCursorCapsMode` with the field's caps flags): at field start and after sentence end for sentence caps, after spaces for word caps, always for character caps. Fields without caps flags never auto-capitalize. A manual shift tap overrides it for the next letter. (005)
   - AC1 Sentence-caps field, empty → shift on; type "hola. " → shift on again · test: app/src/test/kotlin/io/github/acdc14/lino/ime/AutoCapsTest.kt "sentence caps"
   - AC2 Field without caps flags → shift stays off at start · test: app/src/test/kotlin/io/github/acdc14/lino/ime/AutoCapsTest.kt "no caps flag no auto caps"
@@ -66,6 +68,58 @@ Typing from a key or from a long-press popup counts the same. Moving between the
   - AC8 Touch exploration on, "¿" → "Letters" announced once; off → nothing announced · test: app/src/test/kotlin/io/github/acdc14/lino/a11y/KeyboardAccessibilityTest.kt "automatic return is announced"
   - AC9 Number row on and off, portrait and landscape: "?" + space → keyboard height and insets unchanged, space key in the same place · test: app/src/test/kotlin/io/github/acdc14/lino/ime/InsetsTest.kt "automatic return keeps height and insets"
   - AC10 Recording at 360 dp, light: "hola, ¿qué tal? 5 € y 10" typed with the pages returning by themselves → no flicker, nothing moves but the keys' labels · manual: `.evidence/040/`
+
+- R8 Digits on the top letter row: while "Number row" is off (settings/R4), the keys of the first row of letters offer a digit on long-press, in order: `q w e r t y u i o p` → `1 2 3 4 5 6 7 8 9 0`. In a key with alternatives, the setting "First on long-press" (settings/R3) decides: accents (default), the digit goes second, right after the first accent; numbers, the digit goes first and the accents follow in their order. In a key without alternatives the digit is the only one, whatever the setting. Keys outside that row don't change. The digit is typed exactly as one from the number row. Works on the letters page of every language and of every field that shows letters (text, email, web, password) and in emoji search, portrait and landscape, with shift on or off. The digits come from the layout data, the first row of the symbols page, so a new language needs no code; a key beyond the last digit gets none. With the number row on: no digits on hold, as today, emoji search included.
+  - AC1 es and en, number row off: hold each key of the top row and lift → `1 2 é 4 5 6 ú í ó 0`; fails on the parent commit · test: app/src/test/kotlin/io/github/acdc14/lino/ime/LongPressTest.kt "hold types digits and keeps accents"
+  - AC2 Hold `e`, `u`, `i`, `o` and slide one key to the right, lift → `3 7 8 9` · test: app/src/test/kotlin/io/github/acdc14/lino/ime/LongPressTest.kt "digit is beside the accent"
+  - AC3 es and en, items of each key → `e`: é 3 è ë ê; `u`: ú 7 ü ù û; `i`: í 8 ï ì î; `o`: ó 9 ò ö ô; the other six, only their digit; every other key of the page as in the layout file · test: app/src/test/kotlin/io/github/acdc14/lino/layout/FieldLayoutsTest.kt "top row gets its digits"
+  - AC4 Number row on → items as in the layout file, `q` has no popup and holding it types "q"; turned off → digits at the next show · test: app/src/test/kotlin/io/github/acdc14/lino/ime/SettingsApplyTest.kt "digits on hold follow the number row"
+  - AC5 Text, email, URL and each text password variation → digits on hold; number, phone, date and numeric password pads → unchanged · test: app/src/test/kotlin/io/github/acdc14/lino/layout/FieldLayoutsTest.kt "digits on every field with letters"
+  - AC6 A layout with 11 keys in its first row → the eleventh has no digit; one without symbols page → none, no crash · test: app/src/test/kotlin/io/github/acdc14/lino/layout/FieldLayoutsTest.kt "digits follow the layout data"
+  - AC7 "hola" + hold `q` → field "hola1" and an empty strip, the same as with the number row's "1"; shift on + hold `q` → "1" and the same shift state as the number row leaves; emoji search, hold `q` → the query gets "1" · test: app/src/test/kotlin/io/github/acdc14/lino/ime/LongPressTest.kt "digit on hold is typed like the number row's"
+  - AC8 Fast typing: `q` pressed and `w` before the delay → "qw", no digit · test: app/src/test/kotlin/io/github/acdc14/lino/ime/LongPressTest.kt "rollover before the delay types both keys"
+  - AC9 Numbers first: items → `e`: 3 é è ë ê; `u`: 7 ú ü ù û; `i`: 8 í ï ì î; `o`: 9 ó ò ö ô; hold and lift the ten keys → `1 2 3 4 5 6 7 8 9 0`; slide one key to the right on `e u i o` → `é ú í ó`; `a c n` and the period as with accents first · test: app/src/test/kotlin/io/github/acdc14/lino/ime/LongPressTest.kt "numbers first swaps digit and accent"
+  - AC10 Number row on with numbers first → items as in the layout file, the accent first · test: app/src/test/kotlin/io/github/acdc14/lino/ime/SettingsApplyTest.kt "numbers first only without the number row"
+
+- R9 Key hints: every key that offers something on long-press shows one hint in the top right corner of its plate, always what hold and lift does:
+- With alternatives: the first one, the one preselected in the popup (editing/R2), following shift like the popup (é, É). On the top letter row it follows "First on long-press" by itself: `e` shows é, or 3 with numbers first.
+- With the shortcuts menu (editing/R6): "…", since nothing is typed. No hint while the menu has nothing to offer (one language and the device locked); decided when the keyboard is shown.
+- Any other key: none. Space and delete, which do something when held but have no popup, show none either.
+On every page and layout, pads and emoji search included, portrait and landscape, with the number row on or off; no setting to hide them.
+Drawn in the key hint size (theme/R1) and the secondary text color, 2 dp inside the plate's edges, never touching the key's own label: the hint shrinks first, down to a text size of 8 dp, then the label. Not drawn while the key is pressed. Not read by TalkBack, which already announces the long-press action.
+
+| Page | Hints |
+|---|---|
+| Letters, number row off | `q`1 `w`2 `e`é `r`4 `t`5 `y`6 `u`ú `i`í `o`ó `p`0 · `a`á `c`ç `n`ñ · `,`… `.`; |
+| The same, numbers first | `e`3 `u`7 `i`8 `o`9; the rest the same |
+| Letters, number row on, whatever the setting | `e`é `u`ú `i`í `o`ó · `a`á `c`ç `n`ñ · `,`… `.`; |
+| Email, web | as the letters, with "…" on `@` or `/` |
+| Symbols 1 | main currency: the first of the others (`$` → €) · `!`¡ `?`¿ · `,`… `.`; |
+| Symbols 2 | `,`… `.`; |
+| Phone pad, both pages | `0`+ |
+
+```
+ hold e, lift → é                     hold o, lift → ó
+ ┌───┬───┬───┬───┬───┐           ┌───┬───┬───┬───┬───┐
+ │[é]│ 3 │ è │ ë │ ê │           │ ô │ ö │ ò │[ó]│ 9 │
+ └───┴───┴───┴───┴───┘           └───┴───┴───┴───┴───┘
+
+ ┌──1┐┌──2┐┌──é┐┌──4┐┌──5┐┌──6┐┌──ú┐┌──í┐┌──ó┐┌──0┐
+ │ q ││ w ││ e ││ r ││ t ││ y ││ u ││ i ││ o ││ p │
+ └───┘└───┘└───┘└───┘└───┘└───┘└───┘└───┘└───┘└───┘
+   ┌──á┐┌───┐┌───┐   ...        ┌──…┐        ┌──;┐
+   │ a ││ s ││ d │              │ , │        │ . │
+   └───┘└───┘└───┘              └───┘        └───┘
+```
+
+  - AC1 es and en, every field kind, page and pad, number row on and off, accents and numbers first → exactly the table's hints, none on any other key · test: app/src/test/kotlin/io/github/acdc14/lino/ime/KeyHintTest.kt "every key with a popup shows its hint"
+  - AC2 Each key with a hint that is a character: hold and lift without moving → types exactly its hint, with shift off and on, accents and numbers first · test: app/src/test/kotlin/io/github/acdc14/lino/ime/KeyHintTest.kt "the hint is what holding types"
+  - AC3 Regions es-MX, es-ES and en-GB → the currency key shows "€", "$", "$" · test: app/src/test/kotlin/io/github/acdc14/lino/ime/KeyHintTest.kt "currency hint follows the region"
+  - AC4 One language: comma shows "…"; also locked → none; unlocked at the next show → "…" again · test: app/src/test/kotlin/io/github/acdc14/lino/ime/KeyHintTest.kt "menu hint follows the menu"
+  - AC5 Every page at each row pitch, font scale 1.0 and 1.3, shift off and on, es and en, at widths of 360 and 328 dp (plates of 30 and 26.8 dp, the narrowest with 048's margins) → the hint's bounds inside the plate and not touching the label's, text size ≥ 8 dp · test: app/src/test/kotlin/io/github/acdc14/lino/ime/KeyHintTest.kt "hint fits beside the label"
+  - AC6 Pressed key → no hint drawn; lifted → drawn again · test: app/src/test/kotlin/io/github/acdc14/lino/ime/KeyHintTest.kt "hint hides while pressed"
+  - AC7 TalkBack: labels of the keys with hints → the same as without them · test: app/src/test/kotlin/io/github/acdc14/lino/a11y/KeyboardAccessibilityTest.kt "hints are not read"
+  - AC8 Before and after at 360 dp, light and dark in Lino and Graphite, es: letters with the number row off and on, shift on, low and high, landscape; symbols 1 and 2; email, password, phone pad; popups of `q e u i o p`; letters at 328 dp; and, with numbers first, the letters and the popups of `e` and `o` → hints readable and quieter than the letters, popups fully on screen · manual: captures in `.evidence/047/before/` (parent commit) and `.evidence/047/after/`
 
 <!--
 Living truth for one capability, in docs/specs/<capability>/spec.md.
