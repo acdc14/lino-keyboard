@@ -45,7 +45,7 @@
 | 042 | Strip emoji | 009, 012, 026, 027, 041 | S | done |
 | 043 | Deleted words not relearned | 008, 013, 026 | M | done |
 | 044 | Improved corrections | 012, 026, 039 | M | done |
-| 045 | Third beta (v0.3.0) | 038, 039–044 | S | building |
+| 045 | Third beta (v0.3.0) | 038, 039–044 | S | done |
 
 ## v0.1.0 (first beta)
 001–015, 017–022, 024–034

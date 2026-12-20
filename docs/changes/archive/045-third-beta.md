@@ -74,5 +74,11 @@ security ✗ no code; same signing flow and key, its values never read or printe
 - R3 AC2: `tools/release.sh v0.3.0` → signed APK, `versionCode` 300, 3,886,081 bytes, APK SHA-256 `9d6321b9c9a47205d671334593548c797e2ffbcc70eac306c4cdac15d9ddb8e1`
 - R11 AC1: published v0.2.0 (its SHA-256 matches the release) with Dark, High, Automatic, "Zorblat" learned by typing, one emoji used, and three more words in es and en written to its database; `adb install -r` of v0.3.0 → Success, 0.3.0 (300), `prefs.json` identical, database 1 → 2 with the same words, languages, counts and dates and no deleted words; "Return to letters after a symbol" on, "Suggest offensive words" off; Lino still selected and types; "Zorblat" deleted and typed five times → not relearned; no crashes · captures in `.evidence/045/update/`
 - R11 AC2: both APKs → certificate `93821120ca4c854e5ad34656cc0d6474b9545f9f06f291e0f177eed3469fa52b`, the README's
-- R5 AC5: `docs/release-notes/v0.3.0.md`; AC6: `docs/images/` retaken, 720 × 528 and 720 × 448 px
-- Needs owner (2026-12-20): try the signed v0.3.0 over v0.2.0 on the phone (R11 AC3) and do the TalkBack pass (R9) · report OK, or what fails · everything else before the merge is verified
+- R5 AC5: `docs/release-notes/v0.3.0.md`; AC6: `docs/images/` retaken, 720 × 528 and 720 × 448 px; the emoji panel one came out byte-identical to v0.2.0's
+- Needs owner (2026-12-20): try the signed v0.3.0 over v0.2.0 on the phone (R11 AC3) and do the TalkBack pass (R9) · report OK, or what fails · everything else before the merge is verified · answered 2026-12-20: all good
+- R11 AC3 and R9 AC1: the owner tried the signed v0.3.0 over v0.2.0 on their phone, with the list that includes the TalkBack pass: "all good" (owner's word) · session 2026-12-20
+- Review data: PASS
+- Review ui: CONCERNS, not blocking · the emoji image shows no diff (retaken, identical) and "pizza" gives two suggestions in es and three in en, as the app does
+- Review ops: CONCERNS, not blocking · same image; the v0.2.0 APK's SHA-256 is the one in its release notes (`baf4087d…ba26f`)
+- Review testing: PASS · no product code, nothing to break; every AC has its evidence or is pending until after publishing
+- Pending after the merge: the owner's explicit OK to publish, then R5 AC3, R8 AC2 and R5 AC4
