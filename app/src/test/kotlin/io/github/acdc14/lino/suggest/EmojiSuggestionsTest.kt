@@ -1,5 +1,7 @@
 package io.github.acdc14.lino.suggest
 
+import android.text.InputType
+import android.view.inputmethod.EditorInfo
 import io.github.acdc14.lino.emoji.Annotation
 import io.github.acdc14.lino.emoji.Emoji
 import io.github.acdc14.lino.emoji.EmojiCatalog
@@ -191,5 +193,23 @@ class EmojiSuggestionsTest {
         engine.lookup("gato", correct = false, withEmoji = true) { _, _, e -> delivered += "gato:$e" }
         queued.forEach(Runnable::run)
         assertEquals(listOf("gato:🐈"), delivered)
+    }
+
+    @Test
+    fun `late report keeps the emoji`() {
+        val info = EditorInfo().apply {
+            inputType = InputType.TYPE_CLASS_TEXT
+            initialSelStart = 0
+            initialSelEnd = 0
+        }
+        val ime = SuggestFixtures.harness(info)
+        ime.type("pizza")
+        ime.tap(Key.Type.SPACE)
+        ime.idle()
+        // The reports of "pizz" and "pizza".
+        ime.deliver(5)
+        assertEquals("🍕", ime.frame.strip.emoji)
+        ime.frame.strip.onEmoji("🍕")
+        assertEquals("🍕 ", ime.text)
     }
 }

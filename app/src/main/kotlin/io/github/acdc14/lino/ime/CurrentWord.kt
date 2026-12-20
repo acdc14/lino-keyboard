@@ -71,13 +71,19 @@ internal class CurrentWord(private val onChange: (String) -> Unit) {
         if (word.isNotEmpty() || composingStart >= 0) ic.finishComposingText()
         val found =
             if (selStart == selEnd && selStart >= 0) {
-                Words.endingAt(ic.getTextBeforeCursor(Words.LOOKBEHIND, 0), ic.getTextAfterCursor(1, 0))
+                // A word longer than the text before the cursor: the report doesn't match the text, another follows.
+                Words.endingAt(ic.getTextBeforeCursor(Words.LOOKBEHIND, 0), ic.getTextAfterCursor(1, 0)).takeIf {
+                    it.length <= selStart
+                }.orEmpty()
             } else {
                 ""
             }
         if (found.isNotEmpty()) ic.setComposingRegion(selStart - found.length, selStart)
         set(found)
     }
+
+    /** Whether the field still has the word before the cursor; true without a word. */
+    fun isIn(ic: InputConnection): Boolean = word.isEmpty() || ic.getTextBeforeCursor(word.length, 0)?.toString() == word
 
     private fun set(value: String) {
         if (value == word) return

@@ -289,4 +289,23 @@ class DeleteSwipeTest {
         const val URL = InputType.TYPE_TEXT_VARIATION_URI
         const val EMAIL = InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
     }
+
+    @Test
+    fun `deletes from the typed position`() {
+        val ime = harness()
+        ime.field("")
+        ime.type("uno")
+        ime.tap(Key.Type.SPACE)
+        ime.type("dos")
+        ime.deliver()
+        ime.tap(Key.Type.SPACE)
+        ime.type("tres")
+        ime.drag(Key.Type.DELETE, -ime.words(1))
+        assertEquals("uno dos ", ime.text)
+        // Typed before the gesture's own reports arrive.
+        ime.type("y")
+        ime.deliver()
+        ime.type("a")
+        assertEquals("uno dos ya", ime.text)
+    }
 }
