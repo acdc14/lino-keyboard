@@ -13,6 +13,8 @@ import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
@@ -34,6 +36,10 @@ class LearnedWordsModel(
         private set
     var total by mutableIntStateOf(0)
         private set
+
+    /** Deleted words recorded so typing doesn't teach them again (learning/R8). */
+    var deleted by mutableIntStateOf(0)
+        private set
     var status by mutableStateOf(Status.LOADING)
         private set
 
@@ -44,15 +50,20 @@ class LearnedWordsModel(
 
     private var paging = false
 
+    /** Changes run one at a time and in order: an Undo never overtakes its delete. */
+    private val changes = Mutex()
+
     /** From the first page again: on open and on retry. */
     fun load() {
         status = Status.LOADING
         paging = true
         scope.launch {
             try {
-                val (count, first) = withContext(io) { repository.total() to repository.page(null, PAGE_SIZE) }
+                val (count, recorded, first) =
+                    withContext(io) { Triple(repository.total(), repository.deletedCount(), repository.page(null, PAGE_SIZE)) }
                 words = first
                 total = count
+                deleted = recorded
                 complete = first.size < PAGE_SIZE
                 status = Status.READY
             } catch (e: RuntimeException) {
@@ -98,10 +109,11 @@ class LearnedWordsModel(
         change { repository.restore(word) }
     }
 
-    /** Erases every learned word; the screen asks for confirmation first, there is no undo. */
+    /** Erases every learned word and the record of the deleted ones; the screen asks for confirmation first, there is no undo. */
     fun deleteAll() {
         words = emptyList()
         total = 0
+        deleted = 0
         complete = true
         change { repository.deleteAll() }
     }
@@ -127,7 +139,12 @@ class LearnedWordsModel(
     private fun change(block: () -> Unit) {
         scope.launch {
             try {
-                withContext(io) { block() }
+                changes.withLock {
+                    deleted = withContext(io) {
+                        block()
+                        repository.deletedCount()
+                    }
+                }
             } catch (e: RuntimeException) {
                 load()
             }

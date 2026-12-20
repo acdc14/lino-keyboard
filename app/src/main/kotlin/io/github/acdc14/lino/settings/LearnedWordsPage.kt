@@ -49,7 +49,8 @@ import kotlinx.coroutines.launch
 
 /**
  * Learned words (learning/R5): count, A–Z list loaded a page at a time as it scrolls, delete one
- * with Undo, Delete all after a confirmation, Export through the system file picker.
+ * with Undo, Delete all after a confirmation, Export through the system file picker, and how many
+ * deleted words are recorded (learning/R8).
  */
 @Composable
 internal fun LearnedWordsPage(model: LearnedWordsModel, languageName: (String) -> String, onExport: () -> Unit, back: () -> Unit) {
@@ -64,7 +65,7 @@ internal fun LearnedWordsPage(model: LearnedWordsModel, languageName: (String) -
         model.message = null
         scope.launch { snackbar.showSnackbar(if (message == Message.EXPORTED) exported else exportFailed) }
     }
-    val any = model.status == Status.READY && model.total > 0
+    val any = model.status == Status.READY && (model.total > 0 || model.deleted > 0)
     PageScaffold(
         title = stringResource(R.string.SETTINGS_LEARNED_WORDS),
         onBack = back,
@@ -73,19 +74,23 @@ internal fun LearnedWordsPage(model: LearnedWordsModel, languageName: (String) -
         bottomBar = {
             if (any) {
                 Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
-                    Row(
-                        Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = Spacing.L.dp, vertical = Spacing.S.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            pluralStringResource(R.plurals.LEARNED_COUNT, model.total, model.total),
-                            style = MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier.weight(1f).testTag(LEARNED_COUNT_TAG)
-                        )
-                        TextButton(onClick = onExport) { Text(stringResource(R.string.ACTION_EXPORT)) }
-                        TextButton(onClick = { confirm = true }) {
-                            Text(stringResource(R.string.LEARNED_DELETE_ALL), color = MaterialTheme.colorScheme.error)
+                    Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = Spacing.L.dp, vertical = Spacing.S.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (model.total > 0) {
+                                Text(
+                                    pluralStringResource(R.plurals.LEARNED_COUNT, model.total, model.total),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    modifier = Modifier.weight(1f).testTag(LEARNED_COUNT_TAG)
+                                )
+                                TextButton(onClick = onExport) { Text(stringResource(R.string.ACTION_EXPORT)) }
+                            } else {
+                                DeletedCount(model.deleted, Modifier.weight(1f))
+                            }
+                            TextButton(onClick = { confirm = true }) {
+                                Text(stringResource(R.string.LEARNED_DELETE_ALL), color = MaterialTheme.colorScheme.error)
+                            }
                         }
+                        if (model.total > 0 && model.deleted > 0) DeletedCount(model.deleted, Modifier.fillMaxWidth())
                     }
                 }
             }
@@ -149,7 +154,10 @@ internal fun LearnedWordsPage(model: LearnedWordsModel, languageName: (String) -
         AlertDialog(
             onDismissRequest = { confirm = false },
             title = { Text(stringResource(R.string.LEARNED_DELETE_ALL_TITLE)) },
-            text = { Text(stringResource(R.string.LEARNED_DELETE_ALL_TEXT)) },
+            text = {
+                val erased = stringResource(R.string.LEARNED_DELETE_ALL_TEXT)
+                Text(if (model.deleted > 0) erased + " " + stringResource(R.string.LEARNED_DELETE_ALL_FORGETS) else erased)
+            },
             confirmButton = {
                 TextButton(onClick = {
                     confirm = false
@@ -161,6 +169,17 @@ internal fun LearnedWordsPage(model: LearnedWordsModel, languageName: (String) -
     }
 }
 
+/** How many deleted words are recorded, and what for (learning/R8). */
+@Composable
+private fun DeletedCount(count: Int, modifier: Modifier) {
+    Text(
+        pluralStringResource(R.plurals.LEARNED_DELETED_COUNT, count, count),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier.testTag(LEARNED_DELETED_COUNT_TAG)
+    )
+}
+
 @Composable
 private fun Centered(modifier: Modifier, content: @Composable () -> Unit) {
     Box(modifier.fillMaxSize().padding(Spacing.XL.dp), contentAlignment = Alignment.Center) {
@@ -170,4 +189,5 @@ private fun Centered(modifier: Modifier, content: @Composable () -> Unit) {
 
 internal const val LEARNED_TAG = "settings_learned"
 internal const val LEARNED_COUNT_TAG = "settings_learned_count"
+internal const val LEARNED_DELETED_COUNT_TAG = "settings_learned_deleted_count"
 private const val PAGE_END = "page_end"

@@ -113,6 +113,56 @@ class LearningPolicyTest {
     }
 
     @Test
+    fun `deleted word is not relearned`() {
+        val store = FakeLearnedWords()
+        val ime = harness(store)
+        repeat(3) { ime.commit("zorblat") }
+        assertEquals("zorblat", ime.typed("zorb")[1])
+        ime.clear("zorb")
+        // Deleted in settings; the keyboard reads the words again when it next shows.
+        store.delete(store.rows.single())
+        ime.service.suggestions.setLearning(LearningMode.AUTOMATIC)
+        repeat(5) { ime.commit("zorblat") }
+        assertTrue(store.rows.isEmpty())
+        assertFalse("zorblat" in ime.typed("zorb"))
+    }
+
+    @Test
+    fun `deletion covers case forms in its language`() {
+        val store = FakeLearnedWords("Lino" to 3)
+        val ime = harness(store)
+        store.delete(store.rows.single())
+        ime.service.suggestions.setLearning(LearningMode.AUTOMATIC)
+        ime.commit("lino")
+        ime.commit("lino", capitalized = true)
+        for (c in "LINO") {
+            ime.tap(Key.Type.SHIFT)
+            ime.type(c.lowercase())
+        }
+        ime.idle()
+        ime.tap(Key.Type.SPACE)
+        ime.commit("linoo")
+        assertTrue("LINO" in ime.text)
+        assertEquals(listOf("linoo"), store.rows.map { it.word })
+        val english = harness(store, language = "en")
+        english.commit("lino")
+        assertEquals(listOf("linoo" to "es", "lino" to "en"), store.rows.map { it.word to it.language })
+    }
+
+    @Test
+    fun `block is checked in the store`() {
+        val store = FakeLearnedWords("zorblat" to 4)
+        val ime = harness(store)
+        assertEquals("zorblat", ime.typed("zorb")[1])
+        ime.clear("zorb")
+        // No reload: the keyboard still has the word in memory.
+        store.delete(store.rows.single())
+        ime.commit("zorblat")
+        assertTrue(store.rows.isEmpty())
+        assertEquals(1, store.deletedCount())
+    }
+
+    @Test
     fun `near typos need more uses`() {
         // "beautifol" is one edit from "beautiful" (frequency 129): it needs 5 uses (learning/R2).
         // No dictionary word starts with "beautifo", so only the threshold keeps it out: the strip corrects to "beautiful" (suggestions/R12).

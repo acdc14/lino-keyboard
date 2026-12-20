@@ -11,13 +11,13 @@ class StringsTest {
     private val res = File("src/main/res")
     private val sources = File("src/main/kotlin")
 
-    private fun keys(dir: File): Set<String> = strings(dir).keys
+    private fun keys(dir: File): Set<String> = strings(dir).keys + strings(dir, "plurals").keys
 
-    private fun strings(dir: File): Map<String, String> {
+    private fun strings(dir: File, tag: String = "string"): Map<String, String> {
         val file = File(dir, "strings.xml")
         if (!file.exists()) return emptyMap()
         val doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file)
-        val nodes = doc.getElementsByTagName("string")
+        val nodes = doc.getElementsByTagName(tag)
         return (0 until nodes.length).associate {
             nodes.item(it).attributes.getNamedItem("name").nodeValue to nodes.item(it).textContent
         }

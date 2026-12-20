@@ -5,6 +5,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import io.github.acdc14.lino.layout.Key
 import io.github.acdc14.lino.learning.LearnedWordsDatabase
+import io.github.acdc14.lino.learning.LearningMode
 import io.github.acdc14.lino.learning.RoomLearnedWords
 import io.github.acdc14.lino.settings.SettingsRepository
 import io.github.acdc14.lino.suggest.SuggestFixtures
@@ -58,6 +59,19 @@ class PrivacyTest {
         assertEquals(null, database.words().find("es", "blorf"))
         ime.service.suggestions.expire()
         ime.idle()
+        // Nor does deleting one, typing it again and adding it back (learning/R8).
+        ime.tap(Key.Type.SPACE)
+        database.words().delete(database.words().find("es", "zorblat")!!)
+        ime.service.suggestions.setLearning(LearningMode.AUTOMATIC)
+        ime.type("zorblat")
+        ime.idle()
+        ime.tap(Key.Type.SPACE)
+        ime.type("zorblat")
+        ime.idle()
+        assertEquals(null, database.words().find("es", "zorblat"))
+        ime.frame.strip.onAdd()
+        ime.idle()
+        assertEquals(3, database.words().find("es", "zorblat")?.count)
         val logs = ShadowLog.getLogs().joinToString("\n") { "${it.tag}: ${it.msg} ${it.throwable}" }
         assertFalse(logs, "zorblat" in logs.lowercase())
         assertFalse(logs, "blorf" in logs.lowercase())

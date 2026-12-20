@@ -121,9 +121,9 @@
     <string name="PRIVACY_TYPED_TITLE">What you type</string>
     <string name="PRIVACY_TYPED">What you type goes only to the app you are writing in. Lino doesn’t log it or store it, except the words you choose to let it learn.</string>
     <string name="PRIVACY_STORED_TITLE">What is stored on your device</string>
-    <string name="PRIVACY_STORED">Learned words: only if you turn learning on (it is off by default). Each word is stored with its language, how many times you used it and when you last used it. Nothing is learned in password, email or web address fields, or when an app asks for private typing.\n\nRecent emoji: the last 30 you used, except in password fields and private typing.\n\nSettings: the options you choose in the app.\n\nThis data stays in the app’s private storage and is excluded from system backups and device transfers.</string>
+    <string name="PRIVACY_STORED">Learned words: only if you turn learning on (it is off by default). Each word is stored with its language, how many times you used it and when you last used it. Nothing is learned in password, email or web address fields, or when an app asks for private typing.\n\nDeleted words: when you delete a learned word, Lino keeps that word and its language, only so typing doesn’t teach it again.\n\nRecent emoji: the last 30 you used, except in password fields and private typing.\n\nSettings: the options you choose in the app.\n\nThis data stays in the app’s private storage and is excluded from system backups and device transfers.</string>
     <string name="PRIVACY_DELETE_TITLE">How to delete it</string>
-    <string name="PRIVACY_DELETE">Learned words: in Settings, Learned words, one by one or all at once. Words used only once are deleted after 30 days without use.\n\nRecent emoji: in the emoji panel, clear the recents.\n\nEverything: uninstall the app or clear its data in the Android settings.\n\nYou can also export your learned words to a file you choose. From then on, you control that file.</string>
+    <string name="PRIVACY_DELETE">Learned words: in Settings, Learned words, one by one or all at once. Delete all also erases the deleted words Lino keeps. Adding one again from the suggestion bar erases it from that list. Words used only once are deleted after 30 days without use.\n\nRecent emoji: in the emoji panel, clear the recents.\n\nEverything: uninstall the app or clear its data in the Android settings.\n\nYou can also export your learned words to a file you choose. From then on, you control that file.</string>
     <string name="PRIVACY_RIGHTS_TITLE">Who is responsible</string>
     <string name="PRIVACY_RIGHTS">Lino is developed by acdc14. Since no data reaches the developer, they can’t see, share or delete it: you have full control on your device.</string>
     <string name="PRIVACY_CONTACT_TITLE">Contact</string>
@@ -146,12 +146,17 @@
         <item quantity="one">%1$d word</item>
         <item quantity="other">%1$d words</item>
     </plurals>
+    <plurals name="LEARNED_DELETED_COUNT">
+        <item quantity="one">%1$d deleted word won’t be learned again</item>
+        <item quantity="other">%1$d deleted words won’t be learned again</item>
+    </plurals>
     <string name="LEARNED_EMPTY">No learned words yet. Choose Manual or Automatic in Learn new words to start.</string>
     <string name="LEARNED_ERROR">Couldn\'t read the learned words.</string>
-    <string name="LEARNED_DELETED">Deleted “%1$s”</string>
+    <string name="LEARNED_DELETED">Deleted “%1$s”. Typing it won’t teach it again.</string>
     <string name="LEARNED_DELETE_ALL">Delete all</string>
     <string name="LEARNED_DELETE_ALL_TITLE">Delete all learned words?</string>
     <string name="LEARNED_DELETE_ALL_TEXT">They are erased at once and can\'t be recovered.</string>
+    <string name="LEARNED_DELETE_ALL_FORGETS">The words you deleted before can be learned again.</string>
     <string name="LEARNED_EXPORTED">Learned words exported</string>
     <string name="LEARNED_EXPORT_FAILED">Couldn\'t export the learned words</string>
     <string name="A11Y_DELETE_WORD">Delete %1$s</string>

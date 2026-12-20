@@ -1,12 +1,21 @@
 package io.github.acdc14.lino.learning
 
 import android.content.Context
+import androidx.room.AutoMigration
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 
-/** The learned words database (learning/R4); excluded from backups and device transfer like all app data. */
-@Database(entities = [LearnedWord::class], version = 1, exportSchema = true)
+/**
+ * The learned words database (learning/R4); excluded from backups and device transfer like all app data.
+ * Version 2 adds the deleted words (learning/R8); Room writes its migration from the committed schemas.
+ */
+@Database(
+    entities = [LearnedWord::class, DeletedWord::class],
+    version = 2,
+    exportSchema = true,
+    autoMigrations = [AutoMigration(from = 1, to = 2)]
+)
 abstract class LearnedWordsDatabase : RoomDatabase() {
     abstract fun words(): LearnedWordsDao
 
