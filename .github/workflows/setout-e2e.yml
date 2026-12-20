@@ -15,10 +15,6 @@ permissions:
   pull-requests: read # push: the merged PR
   checks: read # push: its head's e2e, and main's previous one
 
-concurrency:
-  group: e2e-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
 jobs:
   e2e:
     if: >-
@@ -28,6 +24,10 @@ jobs:
         (github.event.action != 'labeled' && (
           vars.SETOUT_E2E == 'every-pr' ||
           contains(github.event.pull_request.labels.*.name, 'e2e'))))
+    # On the job, not the workflow: a run that skips the job (another label) must not cancel a real one.
+    concurrency:
+      group: e2e-${{ github.ref }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:

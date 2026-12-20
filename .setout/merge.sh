@@ -3,6 +3,8 @@
 # nothing waits on the owner. Refuses unless the PR is open and ready, is a change (branch <NNN>-...,
 # not the roadmap or a Setout update), has no needs-owner, has visual-ok when it has visual-review,
 # every check passed and GitHub reports it mergeable. Merges only the commit it checked.
+# A check counts by its last run that wasn't skipped. With the label e2e, the E2E must have run and
+# passed, unless the project's is local.
 #   .setout/merge.sh <PR number> <merge|squash|rebase>
 set -euo pipefail
 die() { echo "merge: $*" >&2; exit 1; }
@@ -14,7 +16,13 @@ info=$(gh pr view "$pr" --json state,isDraft,headRefName,headRefOid,mergeStateSt
   "state=\(.state)", "draft=\(.isDraft)", "branch=\(.headRefName)", "head=\(.headRefOid)",
   "mergeable=\(.mergeStateStatus)", "labels= \(.labels | map(.name) | join(" ")) ",
   "checks=\(.statusCheckRollup | length)",
-  "failed=\([.statusCheckRollup[] | (.conclusion // .state) | select(. != "SUCCESS" and . != "SKIPPED" and . != "NEUTRAL")] | length)"')
+  "failed=\([.statusCheckRollup[] | select((.workflowName == "e2e" and .name == "e2e") | not)
+    | {check: [.workflowName, .name // .context], at: .startedAt,
+       result: (if .status and .status != "COMPLETED" then "PENDING" else .conclusion // .state end)}]
+    | group_by(.check)
+    | map(if any(.result == "PENDING") then "PENDING"
+        else (map(select(.result != "SKIPPED")) | sort_by(.at) | last | .result) // "SKIPPED" end)
+    | map(select(. != "SUCCESS" and . != "SKIPPED" and . != "NEUTRAL")) | length)"')
 val() { sed -n "s/^$1=//p" <<< "$info"; }
 labels=$(val labels)
 
@@ -27,7 +35,22 @@ branch=$(val branch)
 [[ $labels != *" visual-review "* || $labels == *" visual-ok "* ]] \
   || die "PR #$pr needs the owner's visual-ok after checking the captures"
 [ "$(val checks)" -gt 0 ] && [ "$(val failed)" -eq 0 ] || die "PR #$pr has checks not passed (or none)"
-case $(val mergeable) in CLEAN|HAS_HOOKS) ;; *) die "PR #$pr is not mergeable ($(val mergeable))" ;; esac
+# From the commit: the PR's own list leaves out an E2E started by hand (Run workflow).
+e2e=$(gh api "repos/{owner}/{repo}/commits/$(val head)/check-runs?check_name=e2e&filter=all&per_page=100" --jq '
+  [.check_runs[] | select(.app.slug == "github-actions" and .conclusion != "skipped")]
+  | if any(.status != "completed") then "pending" else max_by(.id).conclusion // "none" end') \
+  || die "can't read the E2E runs of PR #$pr"
+case $e2e in
+  success) ;;
+  none)
+    if [[ $labels == *" e2e "* ]]; then
+      mode=$(gh api "repos/{owner}/{repo}/actions/variables/SETOUT_E2E" --jq .value 2>/dev/null || true)
+      [ "$mode" = local ] || die "PR #$pr has the label e2e but its E2E didn't run: start it (gh workflow run setout-e2e.yml --ref $branch)"
+    fi ;;
+  *) die "the last E2E of PR #$pr didn't pass ($e2e)" ;;
+esac
+# UNSTABLE: mergeable, with some run not passed. The checks above already decided on those.
+case $(val mergeable) in CLEAN|HAS_HOOKS|UNSTABLE) ;; *) die "PR #$pr is not mergeable ($(val mergeable))" ;; esac
 
 gh pr merge "$pr" "--$method" --match-head-commit "$(val head)" --delete-branch
 echo "merge: PR #$pr merged ($method)"

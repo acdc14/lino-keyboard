@@ -2,6 +2,16 @@
 
 Semver, 0.x while in beta: patch = wording and fixes · minor = additions, and may break things (with migration notes) · 1.0 once the format is stable.
 
+## v0.4.1 (2026-12-19)
+
+A PR with the label `e2e` could be merged without its E2E.
+
+- `setout-e2e.yml`: a run that skips the E2E (another label, or a push right before the label `e2e`) no longer cancels one that is running: the concurrency group is now on the job. A new push still cancels the previous E2E.
+- With auto-merge, `merge.sh` refuses a PR with the label `e2e` until its E2E has run and passed on the last commit, unless `SETOUT_E2E` is `local`. An E2E started by hand (Run workflow) counts.
+- `merge.sh` judges each check by its last run that wasn't skipped: an old cancelled run no longer blocks the merge, and a skipped one no longer hides a failure.
+- A merge by hand on GitHub isn't covered: GitHub counts a skipped check as passed, so look at the E2E before merging a release PR.
+- Migration: nothing to do. Update open PRs from `main` after merging the update, so they get the new `merge.sh`.
+
 ## v0.4.0 (2026-12-18)
 
 Groundwork for adopting existing projects, which isn't supported yet: Init is still for new projects only. Without the new settings, everything works as before.
