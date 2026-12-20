@@ -81,4 +81,8 @@ security ✗ no code; same signing flow and key, its values never read or printe
 - Review ui: CONCERNS, not blocking · the emoji image shows no diff (retaken, identical) and "pizza" gives two suggestions in es and three in en, as the app does
 - Review ops: CONCERNS, not blocking · same image; the v0.2.0 APK's SHA-256 is the one in its release notes (`baf4087d…ba26f`)
 - Review testing: PASS · no product code, nothing to break; every AC has its evidence or is pending until after publishing
-- Pending after the merge: the owner's explicit OK to publish, then R5 AC3, R8 AC2 and R5 AC4
+- R2 AC3, in CI on the PR's last commit: E2E 47 tests OK
+- Publishing: the owner's explicit OK · session 2026-12-20
+- R5 AC3: https://github.com/acdc14/lino-keyboard/releases/tag/v0.3.0 → pre-release on `1e3c83c`, three assets, both SHA-256 in the notes · built again from `main`, so the APK SHA-256 is now `4ab495ea57754129e06ebaee09faa213c09ddf20eb390503416daa8367cd5e0c` (3,886,081 bytes, same certificate)
+- R8 AC2: anonymous download → 200, same SHA-256 as the build
+- R5 AC4: the owner installed the published APK on their phone (owner's word) · session 2026-12-20
