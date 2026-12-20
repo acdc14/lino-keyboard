@@ -11,7 +11,7 @@
 
 - Conventional Commits: `feat:`, `fix:`, `refactor:`, `test:`, `docs:`, `chore:`. Reference the change: `feat: add login (003)`.
 - One logical change per commit. Stage selectively, not `git add -A` by default.
-- Branches: `<NNN>-<short-title>`, lowercase, the change file's name without `.md` (e.g. `003-password-policy` for `docs/changes/003-password-policy.md`; after `999` comes `1000`). One branch and one PR per change. Exceptions: Init's `000-roadmap` and Setout updates' `sync-vX.Y.Z`. Never push to `main`: the managed `pre-push` hook rejects it.
+- Branches: `<NNN>-<short-title>`, lowercase, the change file's name without `.md` (e.g. `003-password-policy` for `docs/changes/003-password-policy.md`; after `999` comes `1000`). One branch and one PR per change. Exceptions: Init's `000-roadmap`, specs PRs (`specs-<topic>`, `process.md`, Approvals) and Setout updates' `sync-vX.Y.Z`. Never push to `main`: the managed `pre-push` hook rejects it.
 - Remote: HTTPS with gh as the repo's credential helper (Init, step 6), not SSH, whatever gh's own git protocol is.
 - GitHub from scripts: labels and PR edits via `gh api` (`gh pr edit` can fail on repos without classic Projects).
 - Identity: the user's own git config. Setout never sets `user.name` or `user.email`; if they're missing, the user configures them.

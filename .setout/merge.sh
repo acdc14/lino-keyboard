@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Auto-merge (process.md, Merge), only in projects that chose it at Init: merges a change's PR once
 # nothing waits on the owner. Refuses unless the PR is open and ready, is a change (branch <NNN>-...,
-# not the roadmap or a Setout update), has no needs-owner, has visual-ok when it has visual-review,
+# not the roadmap, a specs PR or a Setout update), has no needs-owner, has visual-ok when it has visual-review,
 # every check passed and GitHub reports it mergeable. Merges only the commit it checked.
 # A check counts by its last run that wasn't skipped. With the label e2e, the E2E must have run and
 # passed, unless the project's is local.
@@ -30,7 +30,7 @@ labels=$(val labels)
 [ "$(val draft)" = false ] || die "PR #$pr is a draft"
 branch=$(val branch)
 [[ $branch =~ ^(0[0-9]{2}|[1-9][0-9]{2,})- ]] && [[ $branch != 000-* ]] \
-  || die "$branch is not a change's branch: the roadmap and Setout updates are merged by the owner"
+  || die "$branch is not a change's branch: the roadmap, specs PRs and Setout updates are merged by the owner"
 [[ $labels != *" needs-owner "* ]] || die "PR #$pr waits on the owner (needs-owner)"
 [[ $labels != *" visual-review "* || $labels == *" visual-ok "* ]] \
   || die "PR #$pr needs the owner's visual-ok after checking the captures"
