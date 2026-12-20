@@ -45,6 +45,7 @@ import io.github.acdc14.lino.layout.KeyNeighbours
 import io.github.acdc14.lino.layout.Layer
 import io.github.acdc14.lino.layout.Layout
 import io.github.acdc14.lino.layout.LayoutRepository
+import io.github.acdc14.lino.layout.LongPressFirst
 import io.github.acdc14.lino.layout.Shortcut
 import io.github.acdc14.lino.learning.LearnedStore
 import io.github.acdc14.lino.learning.LearnedWordsDatabase
@@ -335,6 +336,7 @@ class LinoInputMethodService : InputMethodService() {
             obscureKeys = obscured()
             emojiVisible = field.policy.emojiKey
             enterAction = field.action
+            refreshHints()
         }
         frame?.theme = keyboard?.theme
         frame?.suggestions = field.policy.suggestions
@@ -573,16 +575,22 @@ class LinoInputMethodService : InputMethodService() {
     /** Letters type into the search query, not the host field (emoji/R3 AC4); false lets [onKey] handle [key]. */
     private fun searchKey(key: Key): Boolean {
         when (key.type) {
-            Key.Type.CHARACTER -> query += if (shift.state == ShiftState.OFF) key.output else key.shiftedOutput
+            Key.Type.CHARACTER -> return true.also { searchType(if (shift.state == ShiftState.OFF) key.output else key.shiftedOutput) }
             Key.Type.SPACE -> query += key.output
             Key.Type.DELETE -> query = query.dropLastGrapheme()
             Key.Type.EMOJI -> showPanel()
             Key.Type.ENTER -> Unit
             else -> return false
         }
-        if (key.type == Key.Type.CHARACTER && shift.afterCharacter()) keyboard?.shift = shift.state
         updateSearch()
         return true
+    }
+
+    /** A character, tapped or held, goes to the search query. */
+    private fun searchType(text: String) {
+        query += text
+        if (shift.afterCharacter()) keyboard?.shift = shift.state
+        updateSearch()
     }
 
     private fun updateSearch() {
@@ -739,8 +747,15 @@ class LinoInputMethodService : InputMethodService() {
     private fun layout(language: String): Layout = layouts.find(language) ?: layouts.fallback
 
     /** What the focused field shows in [language]: its letters, or a pad (field-layouts/R1). */
-    private fun fieldLayout(language: String): Layout =
-        currencies.resolve(fieldLayouts.select(field.policy, layout(language), current?.numberRow == true), shownRegion)
+    private fun fieldLayout(language: String): Layout = currencies.resolve(
+        fieldLayouts.select(
+            field.policy,
+            layout(language),
+            current?.numberRow == true,
+            current?.longPressFirst ?: LongPressFirst.ACCENTS
+        ),
+        shownRegion
+    )
 
     private fun readCurrencyTable(): String? = try {
         assets.open(CURRENCY_TABLE).bufferedReader().use { it.readText() }
@@ -774,9 +789,11 @@ class LinoInputMethodService : InputMethodService() {
     private fun onAlternative(text: String) {
         lastSpace = NEVER
         undo = null
+        if (frame?.mode == ImeFrame.Mode.SEARCH) return searchType(text)
+        dropJustTyped()
         learnPending()
         type(editor(), text)
-        if (frame?.mode != ImeFrame.Mode.SEARCH) returnToLetters { typed(text) }
+        returnToLetters { typed(text) }
         updateAutoCaps()
     }
 

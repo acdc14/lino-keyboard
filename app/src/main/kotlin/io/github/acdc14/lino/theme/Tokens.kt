@@ -78,9 +78,22 @@ object KeyType {
     const val STRIP_TEXT = 16f
     const val NUMBER_ROW_LABEL = 18f
     const val EMOJI_GLYPH = 24f
+    const val KEY_HINT = 10f
     const val MAX_FONT_SCALE = 1.3f
 
     fun scaled(sizeSp: Float, fontScale: Float): Float = sizeSp * fontScale.coerceAtMost(MAX_FONT_SCALE)
+}
+
+/** The hint in a key's corner (editing/R9), in dp; its size in sp is [KeyType.KEY_HINT]. */
+object KeyHint {
+    const val INSET = 2f
+
+    /** Smallest text size before the key's label shrinks instead. */
+    const val MIN_SIZE = 8f
+    const val SHRINK_STEP = 0.5f
+
+    /** Kept free between the hint and the label. */
+    const val CLEARANCE = 0.5f
 }
 
 /** Icon sizes in dp (theme/R10): the set's own 24 dp grid; icons don't follow the font scale. */

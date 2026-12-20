@@ -1,6 +1,7 @@
 package io.github.acdc14.lino.settings
 
 import io.github.acdc14.lino.ime.LongPressDelay
+import io.github.acdc14.lino.layout.LongPressFirst
 import io.github.acdc14.lino.learning.LearningMode
 import io.github.acdc14.lino.theme.Palette
 import io.github.acdc14.lino.theme.RowPitch
@@ -28,6 +29,8 @@ data class Settings(
     val doubleSpace: Boolean = true,
     val backToLetters: Boolean = true,
     val numberRow: Boolean = false,
+    /** Only without the number row (editing/R8). */
+    val longPressFirst: LongPressFirst = LongPressFirst.ACCENTS,
     val cursorGesture: Boolean = true,
     val deleteGesture: Boolean = false,
     val height: RowPitch = RowPitch.NORMAL,
@@ -41,6 +44,9 @@ data class Settings(
 
     /** Intensity only applies while vibration is forced on (settings/R3 AC5). */
     val intensityEnabled: Boolean get() = vibration == Override.ON
+
+    /** The digits are on long-press only while the number row is off (settings/R3). */
+    val longPressFirstEnabled: Boolean get() = !numberRow
 
     /**
      * [language] switched on or off; on adds it at the end of the cycle. Null when it is the last

@@ -54,7 +54,7 @@ class SpaceLabelTest {
         val frame = KeyboardGeometry.place(layout, 360 * density, density, RowPitch.NORMAL)
         val space = frame.keys.first { it.key.type == Key.Type.SPACE }
         val emoji = frame.keys.first { it.key.type == Key.Type.EMOJI }
-        val paint = PaintSet(ThemeFixtures.theme(Palette.LINO_ID, dark = false), density, 1f).keyHint
+        val paint = PaintSet(ThemeFixtures.theme(Palette.LINO_ID, dark = false), density, 1f).secondarySmall
         val max = space.plate.width() - Spacing.XS * density * 2
         val long = "Português (Brasil), variante de exemplo muito longa"
         for (short in listOf("Português (BR)", null)) {

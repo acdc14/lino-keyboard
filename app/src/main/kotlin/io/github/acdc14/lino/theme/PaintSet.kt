@@ -36,7 +36,10 @@ class PaintSet(val theme: LinoTheme, private val density: Float, private val fon
     val keyLabel = text(ColorRole.TEXT, KeyType.KEY_LABEL)
     val keyLabelSmall = text(ColorRole.TEXT, KeyType.KEY_LABEL_SMALL)
     val numberRowLabel = text(ColorRole.TEXT, KeyType.NUMBER_ROW_LABEL)
-    val keyHint = text(ColorRole.SECONDARY_TEXT, KeyType.KEY_LABEL_SMALL)
+    val secondarySmall = text(ColorRole.SECONDARY_TEXT, KeyType.KEY_LABEL_SMALL)
+
+    /** The corner hint (editing/R9), drawn from its left edge. */
+    val keyHint = text(ColorRole.SECONDARY_TEXT, KeyType.KEY_HINT).apply { textAlign = Paint.Align.LEFT }
     val onAccentLabel = text(ColorRole.ON_ACCENT, KeyType.KEY_LABEL)
     val tabUnselected = text(ColorRole.SECONDARY_TEXT, KeyType.KEY_LABEL)
     val popupLabel = text(ColorRole.TEXT, KeyType.POPUP_LABEL)

@@ -309,6 +309,12 @@ class ImeHarness(
         input.report()
     }
 
+    /** Empties the field and tells the keyboard. */
+    fun clear() {
+        appSets("")
+        deliver()
+    }
+
     /** Runs what the main looper has queued (the emoji catalog arriving), then lays the frame out as the next pass would. */
     fun idle() {
         shadowOf(Looper.getMainLooper()).idle()

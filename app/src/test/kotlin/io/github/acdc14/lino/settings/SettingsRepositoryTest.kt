@@ -1,6 +1,7 @@
 package io.github.acdc14.lino.settings
 
 import io.github.acdc14.lino.ime.LongPressDelay
+import io.github.acdc14.lino.layout.LongPressFirst
 import io.github.acdc14.lino.learning.LearningMode
 import io.github.acdc14.lino.prefs.PrefsStore
 import io.github.acdc14.lino.theme.RowPitch
@@ -120,6 +121,17 @@ class SettingsRepositoryTest {
         prefs.putString(SettingsRepository.KEY_BACK_TO_LETTERS, "garbage")
         prefs.putString(SettingsRepository.KEY_AUTOCORRECT, "true")
         assertEquals(true, repository().load().backToLetters)
+        assertEquals(true, repository().load().autocorrect)
+    }
+
+    @Test
+    fun `accents first by default`() {
+        assertEquals(LongPressFirst.ACCENTS, repository().load().longPressFirst)
+        prefs.putString(SettingsRepository.KEY_LONG_PRESS_FIRST, "numbers")
+        assertEquals(LongPressFirst.NUMBERS, repository().load().longPressFirst)
+        prefs.putString(SettingsRepository.KEY_LONG_PRESS_FIRST, "garbage")
+        prefs.putString(SettingsRepository.KEY_AUTOCORRECT, "true")
+        assertEquals(LongPressFirst.ACCENTS, repository().load().longPressFirst)
         assertEquals(true, repository().load().autocorrect)
     }
 }

@@ -108,6 +108,7 @@ class KeyboardView(context: Context) : View(context) {
     private var paints: PaintSet? = null
     private var weave: Weave? = null
     private var labelSizes = FloatArray(0)
+    private val hints = KeyHints(density)
     private var bottomInset = 0
 
     /** Room under the keys for the navigation bar, in px; the emoji panel keeps the same. */
@@ -278,7 +279,9 @@ class KeyboardView(context: Context) : View(context) {
     }
 
     /** Alternatives follow the shift state, like the key's label. */
-    private fun cased(items: List<String>) = if (shift == ShiftState.OFF) items else items.map { it.uppercase(Locale.ROOT) }
+    private fun cased(items: List<String>) = if (shift == ShiftState.OFF) items else items.map(::uppercase)
+
+    private fun uppercase(item: String) = item.uppercase(Locale.ROOT)
 
     /** The label drawn on [key]: letters follow the shift state (typing/R5). */
     fun displayLabel(key: Key): String = if (shift != ShiftState.OFF && key.label == key.output) key.shiftedOutput else key.label
@@ -313,6 +316,12 @@ class KeyboardView(context: Context) : View(context) {
 
             Key.Type.SPACER -> ""
         }
+    }
+
+    /** What TalkBack reads for item [i] of the open popup: neutral in password fields, shortcuts keep their names (typing/R10). */
+    internal fun describeAlternative(i: Int): String? {
+        val item = longPress.items.getOrNull(i) ?: return null
+        return if (obscureKeys && longPress.shortcuts.isEmpty()) resources.getString(R.string.KEY_OBSCURED) else item
     }
 
     /** What TalkBack's action on [index] reads: the next language, on space with several enabled; else null (languages/R5). */
@@ -433,6 +442,16 @@ class KeyboardView(context: Context) : View(context) {
             val fit = minOf(1f, (placed.plate.width() - labelPadding * 2) / width, (placed.plate.height() - labelPadding * 2) / height)
             paint.textSize * fit
         }
+        val labels = Array(f.keys.size) { f.keys[it].key.run { KeyHints.Text(label, if (label == output) shiftedOutput else label) } }
+        hints.fit(
+            f.keys,
+            Array(f.keys.size) {
+                hintOf(f.keys[it].key)
+            },
+            labels::get,
+            labelSizes,
+            p.keyHint
+        ) { labelPaint(it, f.keys[it].key, p) }
         val space = f.keys.firstOrNull { it.key.type == Key.Type.SPACE }
         val l = keyboardLayout
         spaceLabel =
@@ -440,8 +459,38 @@ class KeyboardView(context: Context) : View(context) {
                 ""
             } else {
                 val max = space.plate.width() - labelPadding * 2
-                SpaceLabel.fit(named(l.nameKey) ?: l.language, l.shortNameKey?.let(::named), max, p.keyHint::measureText)
+                SpaceLabel.fit(named(l.nameKey) ?: l.language, l.shortNameKey?.let(::named), max, p.secondarySmall::measureText)
             }
+    }
+
+    /** What holding [key] does, for its corner: the popup's first alternative, or [MENU_HINT]; null when it opens nothing (editing/R9). */
+    private fun hintOf(key: Key): KeyHints.Text? {
+        val first = key.longPress.firstOrNull()
+        return when {
+            first != null -> KeyHints.Text(first, uppercase(first))
+            shortcuts(key).isNotEmpty() -> KeyHints.Text(MENU_HINT, MENU_HINT)
+            else -> null
+        }
+    }
+
+    /** The shortcuts offered may have changed since the last show: so do their hints (editing/R9). */
+    fun refreshHints() {
+        val keys = frame?.keys ?: return
+        if (keys.indices.all { hints.text(it, shifted = false) == hintOf(keys[it].key)?.off }) return
+        fitLabels()
+        invalidate()
+    }
+
+    /** The hint drawn now on [index], or null. */
+    internal fun shownHint(index: Int): String? = if (tracker.isPressed(index)) null else hints.text(index, shift != ShiftState.OFF)
+
+    /** Text size of the hints, and where the pixels of [index]'s hint and label go, for tests. */
+    internal fun hintInk(index: Int, hint: RectF, label: RectF): Float {
+        val p = checkNotNull(paints)
+        val placed = checkNotNull(frame).keys[index]
+        hints.bounds(index, shift != ShiftState.OFF, p.keyHint, hint)
+        hints.labelInk(placed.plate, displayLabel(placed.key), labelSizes[index], labelPaint(index, placed.key, p), label)
+        return hints.size
     }
 
     internal fun labelSize(index: Int) = labelSizes[index]
@@ -452,7 +501,7 @@ class KeyboardView(context: Context) : View(context) {
         val p = paints ?: return false
         val placed = f.keys[index]
         val space = placed.key.type == Key.Type.SPACE
-        val paint = if (space) p.keyHint else labelPaint(index, placed.key, p)
+        val paint = if (space) p.secondarySmall else labelPaint(index, placed.key, p)
         val base = paint.textSize
         if (!space) paint.textSize = labelSizes[index]
         val w = paint.measureText(if (space) spaceLabel else displayLabel(placed.key))
@@ -489,7 +538,7 @@ class KeyboardView(context: Context) : View(context) {
                 }
 
                 key.type == Key.Type.SPACE -> {
-                    if (spaceLabel.isNotEmpty()) painter.label(canvas, placed.plate, spaceLabel, p.keyHint)
+                    if (spaceLabel.isNotEmpty()) painter.label(canvas, placed.plate, spaceLabel, p.secondarySmall)
                 }
 
                 key.label.isNotEmpty() -> {
@@ -500,6 +549,9 @@ class KeyboardView(context: Context) : View(context) {
                     paint.textSize = base
                 }
             }
+        }
+        for (i in keys.indices) {
+            if (!tracker.isPressed(i)) hints.draw(canvas, i, shift != ShiftState.OFF, p.keyHint)
         }
         // Popups last, over the neighbouring keys.
         for (i in keys.indices) {
@@ -762,6 +814,9 @@ class KeyboardView(context: Context) : View(context) {
 
     companion object {
         private const val NONE = -1
+
+        /** Holding the key opens a menu instead of typing (editing/R9). */
+        internal const val MENU_HINT = "…"
 
         /** Height in px of the strip above the keys that holds the top row's press popups. */
         fun popupStrip(density: Float, pitch: RowPitch): Int =

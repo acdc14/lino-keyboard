@@ -85,6 +85,13 @@
     <string name="SETTINGS_BACK_TO_LETTERS_HINT">¿, ¡ and \' return at once; other symbols, when you type a space.</string>
     <string name="SETTINGS_KEY_POPUP">Key press popup</string>
     <string name="SETTINGS_NUMBER_ROW">Number row</string>
+    <string name="SETTINGS_NUMBER_ROW_HINT">Digits above the letters. When off, hold a key of the top letter row for its digit.</string>
+    <string name="SETTINGS_LONG_PRESS_FIRST">First on long-press</string>
+    <string name="SETTINGS_LONG_PRESS_FIRST_HINT">Available with the number row off</string>
+    <string name="LONG_PRESS_FIRST_ACCENTS">Accents</string>
+    <string name="LONG_PRESS_FIRST_ACCENTS_HINT">Holding e types é; the 3 is beside it</string>
+    <string name="LONG_PRESS_FIRST_NUMBERS">Numbers</string>
+    <string name="LONG_PRESS_FIRST_NUMBERS_HINT">Holding e types 3; the é is beside it</string>
     <string name="SETTINGS_CURSOR_GESTURE">Move cursor with space</string>
     <string name="SETTINGS_CURSOR_GESTURE_HINT">Swipe on the space bar to move the cursor. When off, the swipe changes language.</string>
     <string name="SETTINGS_DELETE_GESTURE">Delete words by swiping from delete</string>

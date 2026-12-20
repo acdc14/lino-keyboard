@@ -45,4 +45,5 @@ Privacy baseline: GDPR.
 ## Accepted risks
 
 - Recent emoji have no export: 30 visible emoji, clearable in the panel (009; spec approved by the owner, 2026-12-10).
+- Digits in password fields: with the number row off, the long-press popup of the top row shows the held key's digit, as it already showed accents; the corner hints show them too. Shoulder surfing can see which key is held (047; owner, 2026-12-20).
 - Password keys are spoken while a private audio output (headset, headphones, hearing aid) is connected: their labels then reach every accessibility service, not only TalkBack. A connected output counts even if audio is routed elsewhere, and Bluetooth A2DP also covers speakers and car audio (as in AOSP) (019; owner decision, 2026-12-10).

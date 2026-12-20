@@ -16,8 +16,10 @@ enum class LongPressDelay(val ms: Long) {
 /**
  * The long-press popup (editing/R2): where it and its items go, and which item is selected.
  * It holds characters, or shortcuts (editing/R6) drawn as icons in 48 dp cells, with [items] as their labels.
- * Items fill rows left to right, the first row next to the key; rows hold at most [MAX_COLUMNS]
- * items and wrap sooner when the keyboard is narrower, and the popup is kept inside the view. Allocation-free after [open].
+ * In a single row the first item is over the key, the next ones go to its right and, when there's no more room,
+ * to its left, nearest first. Several rows fill left to right, the first row next to the key; rows hold at most
+ * [MAX_COLUMNS] items and wrap sooner when the keyboard is narrower. The popup is kept inside the view.
+ * Allocation-free after [open].
  */
 class LongPressPopup(density: Float, private val touchSlop: Float) {
     private val inset = Spacing.XS * density
@@ -44,6 +46,9 @@ class LongPressPopup(density: Float, private val touchSlop: Float) {
         private set
     var rows = 0
         private set
+
+    /** Items to the left of the first one, in a single row. */
+    private var before = 0
 
     private var cells = emptyArray<RectF>()
     private var itemWidth = 0f
@@ -77,14 +82,19 @@ class LongPressPopup(density: Float, private val touchSlop: Float) {
         rows = (items.size + columns - 1) / columns
         val w = columns * itemWidth + inset * 2
         val h = rows * itemHeight + inset * 2
-        val left = (plate.centerX() - itemWidth / 2 - inset).coerceIn(0f, maxOf(0f, width - w))
+        val center = plate.centerX()
+        val room = maxOf(0f, width - w)
+
+        fun left(before: Int) = (center - itemWidth * (before + HALF) - inset).coerceIn(0f, room)
+        before = if (rows > 1) 0 else (0 until columns).firstOrNull { left(it) + inset + (it + 1) * itemWidth > center } ?: 0
+        val left = left(before)
         // Above the key; moved down when it would leave the view.
         val bottom = maxOf(plate.top, h)
         bounds.set(left, bottom - h, left + w, bottom)
         areaBottom = maxOf(hit.bottom, bottom)
         if (cells.size < items.size) cells = Array(items.size) { RectF() }
         for (i in items.indices) {
-            val l = left + inset + (i % columns) * itemWidth
+            val l = left + inset + column(i) * itemWidth
             val b = bottom - inset - (i / columns) * itemHeight
             cells[i].set(l, b - itemHeight, l + itemWidth, b)
         }
@@ -95,6 +105,12 @@ class LongPressPopup(density: Float, private val touchSlop: Float) {
     }
 
     fun cell(i: Int): RectF = cells[i]
+
+    /** The column of item [i]; with [before] items on the left, the last ones, going outwards. */
+    private fun column(i: Int): Int {
+        val column = i % columns
+        return if (column < columns - before) before + column else columns - 1 - column
+    }
 
     /** The finger moved to ([x], [y]): selects the item under it once past the touch slop. */
     fun move(x: Float, y: Float) {
@@ -123,7 +139,7 @@ class LongPressPopup(density: Float, private val touchSlop: Float) {
         if (!isOpen || x < bounds.left || x >= bounds.right || y < bounds.top || y >= areaBottom) return NONE
         val col = ((x - bounds.left - inset) / itemWidth).toInt().coerceIn(0, columns - 1)
         val row = ((bounds.bottom - inset - y) / itemHeight).toInt().coerceIn(0, rows - 1)
-        val i = row * columns + col
+        val i = row * columns + if (col >= before) col - before else columns - 1 - col
         return if (i < items.size) i else NONE
     }
 
@@ -131,5 +147,6 @@ class LongPressPopup(density: Float, private val touchSlop: Float) {
         /** A compact popup keeps the slide to any item short (editing/R2). */
         const val MAX_COLUMNS = 5
         private const val NONE = -1
+        private const val HALF = 0.5f
     }
 }

@@ -47,6 +47,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import io.github.acdc14.lino.R
 import io.github.acdc14.lino.ime.LongPressDelay
+import io.github.acdc14.lino.layout.LongPressFirst
 import io.github.acdc14.lino.learning.LearningMode
 import io.github.acdc14.lino.theme.Icon as LinoIcon
 import io.github.acdc14.lino.theme.IconSize
@@ -72,7 +73,7 @@ data class SettingsCatalog(val languages: List<LanguageOption>, val palettes: Li
 
 private enum class Page { MAIN, LANGUAGES, PALETTES, LEARNED, LICENSE, PRIVACY, NOTICES }
 
-private enum class Choice { THEME, HEIGHT, LONG_PRESS, SOUND, VIBRATION, INTENSITY, LEARNING }
+private enum class Choice { THEME, HEIGHT, LONG_PRESS, LONG_PRESS_FIRST, SOUND, VIBRATION, INTENSITY, LEARNING }
 
 /**
  * The settings (settings/R1): one scrolling main page and its sub-pages. Which page and dialog are
@@ -201,7 +202,20 @@ private fun MainSections(
         summary = stringResource(R.string.SETTINGS_BACK_TO_LETTERS_HINT)
     )
     SwitchListItem(stringResource(R.string.SETTINGS_KEY_POPUP), settings.keyPopup, { onChange(settings.copy(keyPopup = it)) })
-    SwitchListItem(stringResource(R.string.SETTINGS_NUMBER_ROW), settings.numberRow, { onChange(settings.copy(numberRow = it)) })
+    SwitchListItem(
+        stringResource(R.string.SETTINGS_NUMBER_ROW),
+        settings.numberRow,
+        { onChange(settings.copy(numberRow = it)) },
+        summary = stringResource(R.string.SETTINGS_NUMBER_ROW_HINT)
+    )
+    val first = longPressFirstLabel(settings.longPressFirst)
+    ValueListItem(
+        title = stringResource(R.string.SETTINGS_LONG_PRESS_FIRST),
+        value = first,
+        onClick = { choose(Choice.LONG_PRESS_FIRST) },
+        enabled = settings.longPressFirstEnabled,
+        supporting = { Text(if (settings.longPressFirstEnabled) first else stringResource(R.string.SETTINGS_LONG_PRESS_FIRST_HINT)) }
+    )
     SwitchListItem(
         stringResource(R.string.SETTINGS_CURSOR_GESTURE),
         settings.cursorGesture,
@@ -433,6 +447,12 @@ private fun ChoiceDialog(choice: Choice, settings: Settings, onChange: (Settings
             }
         }
 
+        Choice.LONG_PRESS_FIRST -> {
+            dialog(R.string.SETTINGS_LONG_PRESS_FIRST, LongPressFirst.entries, settings.longPressFirst, {
+                longPressFirstLabel(it)
+            }, { longPressFirstHint(it) }) { settings.copy(longPressFirst = it) }
+        }
+
         Choice.SOUND -> dialog(R.string.SETTINGS_SOUND, Override.entries, settings.sound, {
             overrideLabel(it)
         }) { settings.copy(sound = it) }
@@ -542,6 +562,22 @@ private fun overrideLabel(value: Override) = stringResource(
         Override.SYSTEM -> R.string.OVERRIDE_SYSTEM
         Override.ON -> R.string.OVERRIDE_ON
         Override.OFF -> R.string.OVERRIDE_OFF
+    }
+)
+
+@Composable
+private fun longPressFirstLabel(value: LongPressFirst) = stringResource(
+    when (value) {
+        LongPressFirst.ACCENTS -> R.string.LONG_PRESS_FIRST_ACCENTS
+        LongPressFirst.NUMBERS -> R.string.LONG_PRESS_FIRST_NUMBERS
+    }
+)
+
+@Composable
+private fun longPressFirstHint(value: LongPressFirst) = stringResource(
+    when (value) {
+        LongPressFirst.ACCENTS -> R.string.LONG_PRESS_FIRST_ACCENTS_HINT
+        LongPressFirst.NUMBERS -> R.string.LONG_PRESS_FIRST_NUMBERS_HINT
     }
 )
 

@@ -130,15 +130,15 @@ class KeyboardAccessibilityTest {
         assertTrue(node.actionList.contains(AccessibilityNodeInfo.AccessibilityAction.ACTION_LONG_CLICK))
         assertFalse(
             provider.createAccessibilityNodeInfo(
-                ime.index("q")
+                ime.index("s")
             )!!.actionList.contains(AccessibilityNodeInfo.AccessibilityAction.ACTION_LONG_CLICK)
         )
         assertTrue(provider.performAction(e, AccessibilityNodeInfo.ACTION_LONG_CLICK, null))
         val root = provider.createAccessibilityNodeInfo(View.NO_ID)!!
         val keys = ime.view.frame!!.keys.size
-        assertEquals(keys + 4, root.childCount)
-        val labels = (0 until 4).map { provider.createAccessibilityNodeInfo(ALTERNATIVE_ID + it)!!.contentDescription.toString() }
-        assertEquals(listOf("é", "è", "ë", "ê"), labels)
+        assertEquals(keys + 5, root.childCount)
+        val labels = (0 until 5).map { provider.createAccessibilityNodeInfo(ALTERNATIVE_ID + it)!!.contentDescription.toString() }
+        assertEquals(listOf("é", "3", "è", "ë", "ê"), labels)
         val acute = ALTERNATIVE_ID + labels.indexOf("é")
         assertTrue(provider.performAction(acute, AccessibilityNodeInfo.ACTION_CLICK, null))
         assertEquals("é", ime.text)
@@ -463,6 +463,86 @@ class KeyboardAccessibilityTest {
             ime.chooseHeld("?")
             assertEquals("¿", ime.text)
             assertEquals(if (exploring) listOf("Letters") else emptyList(), ime.announcements)
+        }
+    }
+
+    private fun items(ime: ImeHarness) = ime.view.longPress.items.indices.map {
+        node(ime, ALTERNATIVE_ID + it).contentDescription.toString()
+    }
+
+    private fun longClick(ime: ImeHarness, output: String) =
+        ime.view.accessibilityNodeProvider.performAction(ime.index(output), AccessibilityNodeInfo.ACTION_LONG_CLICK, null)
+
+    private fun clickItem(ime: ImeHarness, i: Int) =
+        ime.view.accessibilityNodeProvider.performAction(ALTERNATIVE_ID + i, AccessibilityNodeInfo.ACTION_CLICK, null)
+
+    @Test
+    fun `password field obscures alternatives`() {
+        RuntimeEnvironment.setQualifiers("en")
+        for (type in passwordTypes.filter { it and InputType.TYPE_MASK_CLASS == InputType.TYPE_CLASS_TEXT }) {
+            for ((first, second) in listOf("accents" to "3", "numbers" to "é")) {
+                val ime = ImeHarness(field(type)) { prefs.putString(SettingsRepository.KEY_LONG_PRESS_FIRST, first) }
+                val events = recordEvents(ime)
+                for (output in listOf("q", "e")) {
+                    assertTrue(longClick(ime, output))
+                    for (i in ime.view.longPress.items.indices) {
+                        ime.view.accessibilityNodeProvider.performAction(
+                            ALTERNATIVE_ID + i,
+                            AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS,
+                            null
+                        )
+                    }
+                    assertEquals(List(if (output == "q") 1 else 5) { "Dot" }, items(ime))
+                }
+                assertTrue(events.isNotEmpty())
+                assertTrue(events.joinToString(), events.none { Regex("[éèëê0-9]").containsMatchIn(it) })
+                assertTrue(clickItem(ime, 1))
+                assertEquals(second, ime.text)
+            }
+        }
+        val headset =
+            ImeHarness(password()) {
+                headset = { true }
+                prefs.putString(SettingsRepository.KEY_LONG_PRESS_FIRST, "accents")
+            }
+        for (ime in listOf(headset, ImeHarness())) {
+            longClick(ime, "e")
+            assertEquals(listOf("é", "3"), items(ime).take(2))
+        }
+        // The comma's shortcuts keep their names.
+        val ime = ImeHarness(password())
+        longClick(ime, ",")
+        assertEquals(listOf("Switch language", "Lino Keyboard settings"), items(ime))
+    }
+
+    @Test
+    fun `digits reachable by long click`() {
+        val ime = ImeHarness()
+        assertEquals("q", node(ime, ime.index("q")).contentDescription)
+        assertTrue(longClick(ime, "q"))
+        assertEquals(listOf("1"), items(ime))
+        assertTrue(clickItem(ime, 0))
+        assertEquals("1", ime.text)
+        longClick(ime, "e")
+        assertEquals(listOf("é", "3", "è", "ë", "ê"), items(ime))
+        ime.setting(SettingsRepository.KEY_LONG_PRESS_FIRST, "numbers")
+        longClick(ime, "e")
+        assertEquals(listOf("3", "é", "è", "ë", "ê"), items(ime))
+    }
+
+    @Test
+    fun `hints are not read`() {
+        for (type in listOf(InputType.TYPE_CLASS_TEXT, InputType.TYPE_CLASS_PHONE)) {
+            val ime = ImeHarness(field(type))
+            for (layer in Layer.entries) {
+                ime.view.layer = layer
+                val keys = ime.view.frame!!.keys
+                for (i in keys.indices) {
+                    if (ime.view.shownHint(i) == null) continue
+                    assertEquals(ime.view.describe(keys[i].key), node(ime, i).contentDescription)
+                    assertFalse(node(ime, i).contentDescription.contains(ime.view.shownHint(i)!!))
+                }
+            }
         }
     }
 }
