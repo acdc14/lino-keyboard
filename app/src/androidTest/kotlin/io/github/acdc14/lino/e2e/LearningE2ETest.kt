@@ -16,6 +16,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -23,6 +24,7 @@ import org.junit.runner.RunWith
 /**
  * Automatic: a new word typed three times is suggested; in a password field nothing shows or is
  * learned (learning/R3 AC2). Manual: a word added from the strip is suggested and listed (learning/R6 AC6).
+ * A word deleted in settings is not learned again (learning/R8 AC9).
  */
 @RunWith(AndroidJUnit4::class)
 class LearningE2ETest {
@@ -118,7 +120,53 @@ class LearningE2ETest {
         settings.waitText(WORD)
     }
 
+    @Test
+    fun deletedWordIsNotRelearned() {
+        words.deleteAll()
+        device.executeShellCommand("ime disable $LINO_ID")
+        AppPrefs.of(context).putString(LinoInputMethodService.KEY_ENABLED, "es")
+        AppPrefs.of(context).putString(SettingsRepository.KEY_LEARNING, "automatic")
+        keyboard.open()
+        typeWord()
+        // A word is learned at the next action, when it can no longer be undone.
+        keyboard.type("x")
+        assertTrue("not learned", waitFor { words.find("es", WORD)?.count == 3 })
+        device.pressBack()
+
+        settings.open(settings.launcherIntent())
+        settings.openPage(settings.string(R.string.SETTINGS_LEARNED_WORDS))
+        settings.waitText(WORD)
+        device.findObject(By.pkg(KeyboardDriver.PACKAGE).desc(context.getString(R.string.A11Y_DELETE_WORD, WORD))).click()
+        assertTrue("not deleted", waitFor { words.count() == 0 && words.deletedCount() == 1 })
+
+        keyboard.open()
+        typeWord()
+        // Another new word shows that typing still teaches: the ones before it were handled.
+        repeat(2) {
+            keyboard.type(OTHER)
+            keyboard.tap(context.getString(R.string.KEY_SPACE))
+        }
+        assertTrue("typing stopped teaching", waitFor { words.find("es", OTHER) != null })
+        keyboard.type("zorb")
+        keyboard.key(context.getString(R.string.SUGGESTION_LABEL, "zorb"))
+        device.waitForIdle()
+        assertFalse("deleted word suggested", device.hasObject(By.desc(context.getString(R.string.SUGGESTION_LABEL, WORD))))
+        assertNull("deleted word learned again", words.find("es", WORD))
+        device.pressBack()
+        settings.open(settings.launcherIntent())
+        settings.openPage(settings.string(R.string.SETTINGS_LEARNED_WORDS))
+        settings.waitText(OTHER)
+        assertFalse("deleted word listed", device.hasObject(By.pkg(KeyboardDriver.PACKAGE).text(WORD)))
+    }
+
+    private fun typeWord() = repeat(3) {
+        keyboard.type(WORD)
+        keyboard.tap(context.getString(R.string.KEY_SPACE))
+    }
+
     private companion object {
+        const val OTHER = "blorf"
+
         const val WORD = "zorblat"
     }
 }

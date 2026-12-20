@@ -1,8 +1,11 @@
 package io.github.acdc14.lino.learning
 
-/** Learned words in memory, sorted like the DAO; [failing] makes every call throw as a broken database would. */
+/** Learned and deleted words in memory, with the DAO's rules and order; [failing] makes every call throw as a broken database would. */
 class FakeLearnedWords(vararg initial: Pair<String, Int>, private val language: String = "es") : LearnedWordsRepository {
     val rows = initial.map { (word, count) -> LearnedWord(word, language, count, 0) }.toMutableList()
+
+    /** Deleted words: language to lowercase word (learning/R8). */
+    val deleted = mutableSetOf<Pair<String, String>>()
     var failing = false
 
     private fun <T> call(block: () -> T): T {
@@ -14,7 +17,8 @@ class FakeLearnedWords(vararg initial: Pair<String, Int>, private val language: 
 
     override fun counts(language: String) = call { rows.filter { it.language == language }.associate { it.word to it.count } }
 
-    override fun learn(language: String, word: String, at: Long): Int = call {
+    override fun learn(language: String, word: String, at: Long): Int? = call {
+        if (key(language, word) in deleted) return@call null
         val old = rows.firstOrNull { it.language == language && it.word == word }
         val count = (old?.count ?: 0) + 1
         rows.remove(old)
@@ -22,14 +26,23 @@ class FakeLearnedWords(vararg initial: Pair<String, Int>, private val language: 
         count
     }
 
-    override fun find(language: String, word: String) = call { rows.firstOrNull { it.language == language && it.word == word } }
+    private fun key(language: String, word: String) = language to DeletedWord.key(word)
 
-    override fun put(word: LearnedWord) = call {
-        rows.removeAll { it.language == word.language && it.word == word.word }
-        rows += word
-    }.let { }
+    private fun remove(word: LearnedWord) = rows.removeAll { it.language == word.language && it.word == word.word }
 
-    override fun remove(language: String, word: String) = call { rows.removeAll { it.language == language && it.word == word } }.let { }
+    override fun add(language: String, word: String, uses: Int, at: Long) = call {
+        val before = rows.firstOrNull { it.language == language && it.word == word }
+        val stored = LearnedWord(word, language, maxOf(before?.count ?: 0, uses), at)
+        rows.remove(before)
+        rows += stored
+        AddedWord(stored, before, deleted.remove(key(language, word)))
+    }
+
+    override fun undoAdd(added: AddedWord) = call {
+        remove(added.word)
+        added.before?.let { rows += it }
+        if (added.wasDeleted) deleted += key(added.word.language, added.word.word)
+    }
 
     override fun expire(cutoff: Long): Int = call {
         val old = rows.filter { it.count == 1 && it.lastUsed < cutoff }
@@ -44,15 +57,27 @@ class FakeLearnedWords(vararg initial: Pair<String, Int>, private val language: 
 
     override fun total() = call { rows.size }
 
+    override fun deletedCount() = call { deleted.size }
+
     override fun page(after: LearnedWord?, limit: Int) = call {
         sorted().filter { after == null || ORDER.compare(it, after) > 0 }.take(limit)
     }
 
-    override fun delete(word: LearnedWord) = call { rows.removeAll { it.word == word.word && it.language == word.language } }.let { }
+    override fun delete(word: LearnedWord) = call {
+        remove(word)
+        deleted += key(word.language, word.word)
+    }
 
-    override fun restore(word: LearnedWord) = call { rows += word }
+    override fun restore(word: LearnedWord) = call {
+        remove(word)
+        rows += word
+        deleted -= key(word.language, word.word)
+    }
 
-    override fun deleteAll() = call { rows.clear() }
+    override fun deleteAll() = call {
+        rows.clear()
+        deleted.clear()
+    }
 
     override fun words() = call { sorted().map { it.word }.distinct() }
 

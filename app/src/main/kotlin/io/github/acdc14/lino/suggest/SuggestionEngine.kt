@@ -4,9 +4,9 @@ import io.github.acdc14.lino.autocorrect.Autocorrect
 import io.github.acdc14.lino.dictionary.Dictionary
 import io.github.acdc14.lino.emoji.EmojiMatcher
 import io.github.acdc14.lino.layout.KeyNeighbours
+import io.github.acdc14.lino.learning.AddedWord
 import io.github.acdc14.lino.learning.LearnedIndex
 import io.github.acdc14.lino.learning.LearnedStore
-import io.github.acdc14.lino.learning.LearnedWord
 import io.github.acdc14.lino.learning.LearningMode
 import io.github.acdc14.lino.learning.LearningPolicy
 import java.util.concurrent.Executor
@@ -39,8 +39,8 @@ class SuggestionEngine(
     @Volatile
     private var mode = LearningMode.OFF
 
-    /** The last word added by hand and the row it replaced, for its undo (learning/R6). Background thread only. */
-    private var added: Added? = null
+    /** The last word added by hand, for its undo (learning/R6). Background thread only. */
+    private var added: AddedWord? = null
 
     /** Whether a word is one edit from a common word of [nearLanguage]'s dictionary, kept across reloads. Background thread only. */
     private val nearCache = HashMap<String, Boolean>()
@@ -96,7 +96,7 @@ class SuggestionEngine(
 
     /**
      * One committed use of [word] (learning/R2), in Automatic only: stored unless the dictionary
-     * knows it or it isn't a word. The caller has checked the field allows learning (learning/R3).
+     * knows it, it isn't a word or the user deleted it (learning/R8). The caller has checked the field allows learning (learning/R3).
      */
     fun learn(word: String) {
         if (mode != LearningMode.AUTOMATIC || store == null) return
@@ -129,25 +129,23 @@ class SuggestionEngine(
             if (!mode.usesWords || wanted != language) return@execute
             val form = learned.form(word) ?: word
             guarded {
-                val before = store?.find(language, form)
-                val count = maxOf(before?.count ?: 0, LearningPolicy.threshold(near(loaded)(form)))
-                store?.put(LearnedWord(form, language, count, clock()))
-                added = Added(language, form, before)
-                if (mode.usesWords && wanted == language) learned = learned.with(form, count)
+                val stored = store?.add(language, form, LearningPolicy.threshold(near(loaded)(form)), clock()) ?: return@execute
+                added = stored
+                if (mode.usesWords && wanted == language) learned = learned.with(form, stored.word.count)
             }
         }
     }
 
-    /** Undoes the last [add] of [word]: its previous row comes back, or it is removed (learning/R6). */
+    /** Undoes the last [add] of [word]: its previous row comes back, or it is removed (learning/R6), deleted again if it was (learning/R8). */
     fun undoAdd(word: String) {
         background.execute {
-            val last = added?.takeIf { it.word.equals(word, ignoreCase = true) } ?: return@execute
+            val last = added?.takeIf { it.word.word.equals(word, ignoreCase = true) } ?: return@execute
             added = null
             guarded {
+                store?.undoAdd(last)
                 val before = last.before
-                if (before != null) store?.put(before) else store?.remove(last.language, last.word)
-                if (mode.usesWords && wanted == last.language) {
-                    learned = if (before != null) learned.with(before.word, before.count) else learned.without(last.word)
+                if (mode.usesWords && wanted == last.word.language) {
+                    learned = if (before != null) learned.with(before.word, before.count) else learned.without(last.word.word)
                 }
             }
         }
@@ -264,8 +262,6 @@ class SuggestionEngine(
         val language = wanted ?: return null
         return if (word.isEmpty()) null else emoji?.match(word, language, recents)
     }
-
-    private class Added(val language: String, val word: String, val before: LearnedWord?)
 
     companion object {
         const val MAX_CANDIDATES = 3

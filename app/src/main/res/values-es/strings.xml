@@ -120,9 +120,9 @@
     <string name="PRIVACY_TYPED_TITLE">Lo que escribes</string>
     <string name="PRIVACY_TYPED">Lo que escribes llega solo a la app en la que estás escribiendo. Lino no lo registra ni lo guarda, salvo las palabras que decidas dejarle aprender.</string>
     <string name="PRIVACY_STORED_TITLE">Qué se guarda en tu dispositivo</string>
-    <string name="PRIVACY_STORED">Palabras aprendidas: solo si activas el aprendizaje (viene desactivado). De cada palabra se guarda su idioma, cuántas veces la has usado y cuándo la usaste por última vez. No se aprende nada en campos de contraseña, correo o dirección web, ni cuando una app pide escritura privada.\n\nEmojis recientes: los últimos 30 que has usado, salvo en campos de contraseña y en escritura privada.\n\nAjustes: las opciones que eliges en la app.\n\nEstos datos se quedan en el almacenamiento privado de la app y no se incluyen en las copias de seguridad del sistema ni al pasar a otro dispositivo.</string>
+    <string name="PRIVACY_STORED">Palabras aprendidas: solo si activas el aprendizaje (viene desactivado). De cada palabra se guarda su idioma, cuántas veces la has usado y cuándo la usaste por última vez. No se aprende nada en campos de contraseña, correo o dirección web, ni cuando una app pide escritura privada.\n\nPalabras borradas: cuando borras una palabra aprendida, Lino guarda esa palabra y su idioma, solo para no volver a aprenderla cuando la escribas.\n\nEmojis recientes: los últimos 30 que has usado, salvo en campos de contraseña y en escritura privada.\n\nAjustes: las opciones que eliges en la app.\n\nEstos datos se quedan en el almacenamiento privado de la app y no se incluyen en las copias de seguridad del sistema ni al pasar a otro dispositivo.</string>
     <string name="PRIVACY_DELETE_TITLE">Cómo borrarlo</string>
-    <string name="PRIVACY_DELETE">Palabras aprendidas: en Ajustes, Palabras aprendidas, una a una o todas a la vez. Las que se usan una sola vez se borran a los 30 días sin uso.\n\nEmojis recientes: en el panel de emojis, borra los recientes.\n\nTodo: desinstala la app o borra sus datos en los ajustes de Android.\n\nTambién puedes exportar tus palabras aprendidas a un archivo que elijas. A partir de ahí, ese archivo lo controlas tú.</string>
+    <string name="PRIVACY_DELETE">Palabras aprendidas: en Ajustes, Palabras aprendidas, una a una o todas a la vez. Borrar todo elimina también las palabras borradas que Lino guarda. Si vuelves a añadir una desde la barra de sugerencias, sale de esa lista. Las que se usan una sola vez se borran a los 30 días sin uso.\n\nEmojis recientes: en el panel de emojis, borra los recientes.\n\nTodo: desinstala la app o borra sus datos en los ajustes de Android.\n\nTambién puedes exportar tus palabras aprendidas a un archivo que elijas. A partir de ahí, ese archivo lo controlas tú.</string>
     <string name="PRIVACY_RIGHTS_TITLE">Quién es responsable</string>
     <string name="PRIVACY_RIGHTS">Lino lo desarrolla acdc14. Como ningún dato llega al desarrollador, no puede verlos, compartirlos ni borrarlos: el control es todo tuyo, en tu dispositivo.</string>
     <string name="PRIVACY_CONTACT_TITLE">Contacto</string>
@@ -146,12 +146,18 @@
         <item quantity="many">%1$d palabras</item>
         <item quantity="other">%1$d palabras</item>
     </plurals>
+    <plurals name="LEARNED_DELETED_COUNT">
+        <item quantity="one">%1$d palabra borrada no se volverá a aprender</item>
+        <item quantity="many">%1$d palabras borradas no se volverán a aprender</item>
+        <item quantity="other">%1$d palabras borradas no se volverán a aprender</item>
+    </plurals>
     <string name="LEARNED_EMPTY">Aún no hay palabras aprendidas. Elige Manual o Automático en Aprender palabras nuevas para empezar.</string>
     <string name="LEARNED_ERROR">No se pudieron leer las palabras aprendidas.</string>
-    <string name="LEARNED_DELETED">Se borró «%1$s»</string>
+    <string name="LEARNED_DELETED">Se borró «%1$s». Ya no se aprenderá al escribirla.</string>
     <string name="LEARNED_DELETE_ALL">Borrar todo</string>
     <string name="LEARNED_DELETE_ALL_TITLE">¿Borrar todas las palabras aprendidas?</string>
     <string name="LEARNED_DELETE_ALL_TEXT">Se borran al momento y no se pueden recuperar.</string>
+    <string name="LEARNED_DELETE_ALL_FORGETS">Las palabras que borraste antes se podrán volver a aprender.</string>
     <string name="LEARNED_EXPORTED">Palabras aprendidas exportadas</string>
     <string name="LEARNED_EXPORT_FAILED">No se pudieron exportar las palabras aprendidas</string>
     <string name="A11Y_DELETE_WORD">Borrar %1$s</string>

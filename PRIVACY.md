@@ -16,6 +16,8 @@ What you type goes only to the app you are writing in. Lino doesn’t log it or 
 
 Learned words: only if you turn learning on (it is off by default). Each word is stored with its language, how many times you used it and when you last used it. Nothing is learned in password, email or web address fields, or when an app asks for private typing.
 
+Deleted words: when you delete a learned word, Lino keeps that word and its language, only so typing doesn’t teach it again.
+
 Recent emoji: the last 30 you used, except in password fields and private typing.
 
 Settings: the options you choose in the app.
@@ -24,7 +26,7 @@ This data stays in the app’s private storage and is excluded from system backu
 
 ### How to delete it
 
-Learned words: in Settings, Learned words, one by one or all at once. Words used only once are deleted after 30 days without use.
+Learned words: in Settings, Learned words, one by one or all at once. Delete all also erases the deleted words Lino keeps. Adding one again from the suggestion bar erases it from that list. Words used only once are deleted after 30 days without use.
 
 Recent emoji: in the emoji panel, clear the recents.
 
@@ -52,6 +54,8 @@ Lo que escribes llega solo a la app en la que estás escribiendo. Lino no lo reg
 
 Palabras aprendidas: solo si activas el aprendizaje (viene desactivado). De cada palabra se guarda su idioma, cuántas veces la has usado y cuándo la usaste por última vez. No se aprende nada en campos de contraseña, correo o dirección web, ni cuando una app pide escritura privada.
 
+Palabras borradas: cuando borras una palabra aprendida, Lino guarda esa palabra y su idioma, solo para no volver a aprenderla cuando la escribas.
+
 Emojis recientes: los últimos 30 que has usado, salvo en campos de contraseña y en escritura privada.
 
 Ajustes: las opciones que eliges en la app.
@@ -60,7 +64,7 @@ Estos datos se quedan en el almacenamiento privado de la app y no se incluyen en
 
 ### Cómo borrarlo
 
-Palabras aprendidas: en Ajustes, Palabras aprendidas, una a una o todas a la vez. Las que se usan una sola vez se borran a los 30 días sin uso.
+Palabras aprendidas: en Ajustes, Palabras aprendidas, una a una o todas a la vez. Borrar todo elimina también las palabras borradas que Lino guarda. Si vuelves a añadir una desde la barra de sugerencias, sale de esa lista. Las que se usan una sola vez se borran a los 30 días sin uso.
 
 Emojis recientes: en el panel de emojis, borra los recientes.
 

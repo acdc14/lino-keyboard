@@ -97,3 +97,10 @@ security ✓ new personal data, see Security · ui ✓ · data ✓ · performanc
 - Risks: the migration runs on the owner's real words: Verify installs v0.2.0 on the emulator with learned words, updates over it and compares the list.
 
 ## Result
+- Check: `.setout/run-check.sh` → pass
+- Verify: `tools/e2e.sh` → OK (47 tests), with `deletedWordIsNotRelearned`
+- Verify, update: published v0.2.0 with four learned words in two languages, this build (minified) installed over it → same words, counts and dates; database version 1 → 2; same list on screen
+- Manual: learning/R5 AC9 → list, message, empty list and dialog in en and es, light and dark: nothing clipped
+- Out of scope, test only: `SettingsAccessibilityTest` failed at times on text scrolled behind Android's translucent navigation bar, now also in the longer privacy notice; it no longer judges the contrast of what that bar covers, and checks the notice at the top and at the end
+- Security review: `/security-review` and the security lens → no vulnerabilities; records change in one transaction, nothing logged, private fields never touch them
+- Reviews: security PASS (its two CONCERNS were missing evidence: the check on the final code and the line above) · data PASS · ui CONCERNS (the dialog's "words you deleted before" can be misread; with an empty list its title still says "learned words"; approved wording kept) · testing PASS (broke R8 AC4 and AC8, both caught)

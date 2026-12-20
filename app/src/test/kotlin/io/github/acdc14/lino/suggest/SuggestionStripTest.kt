@@ -257,6 +257,41 @@ class SuggestionStripTest {
     }
 
     @Test
+    fun `adding a deleted word lifts the block`() {
+        for (mode in listOf(LearningMode.MANUAL, LearningMode.AUTOMATIC)) {
+            val store = FakeLearnedWords().apply { deleted += "es" to "zorblat" }
+            val ime = SuggestFixtures.harness {
+                learnedStore = { store }
+                prefs.putString(SettingsRepository.KEY_LEARNING, mode.name.lowercase())
+            }
+            ime.typeAndWait("zorblat")
+            assertEquals("$mode", Icon.ADD_WORD, ime.frame.strip.centerIcon)
+            ime.tapStripSlot(1)
+            ime.idle()
+            assertEquals(3, store.count("zorblat"))
+            assertEquals(0, store.deletedCount())
+            // The check undoes it: gone, and deleted again.
+            assertEquals(Icon.WORD_ADDED, ime.frame.strip.centerIcon)
+            ime.tapStripSlot(1)
+            ime.idle()
+            assertEquals(0, store.count("zorblat"))
+            assertEquals(setOf("es" to "zorblat"), store.deleted)
+            // Added again: suggested, and typing it counts in Automatic.
+            ime.tapStripSlot(1)
+            ime.idle()
+            ime.tap(Key.Type.SPACE)
+            ime.typeAndWait("zorb")
+            assertEquals("zorblat", ime.frame.strip.slots[1])
+            ime.clear("zorb")
+            ime.typeAndWait("zorblat")
+            ime.tap(Key.Type.SPACE)
+            ime.typeAndWait("x")
+            assertEquals("$mode", mode == LearningMode.AUTOMATIC, store.count("zorblat") > 3)
+            assertEquals(0, store.deletedCount())
+        }
+    }
+
+    @Test
     fun `tap replaces the word with the emoji`() {
         val ime = SuggestFixtures.harness()
         ime.typeAndWait("pizza")

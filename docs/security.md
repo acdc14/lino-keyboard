@@ -3,6 +3,7 @@
 ## Assets
 - What the user types, including passwords and private messages.
 - Learned words (opt-in): reveal vocabulary, names, habits.
+- Deleted words (043): learned words the user deleted, kept so typing doesn't teach them again.
 - Recent emoji and settings (low sensitivity).
 - The release signing key (015): whoever has it can sign an APK that updates Lino; if it is lost, users can't update.
 
@@ -22,9 +23,10 @@
 - No `INTERNET` permission: nothing can leave the device, even a compromised dependency.
 - Only normal permissions: `VIBRATE` (008, the vibration "on" setting); no runtime permissions.
 - The settings screen is the only exported activity (launcher and system keyboard settings); it takes no input from intents.
-- Typed text is never persisted or logged; only learned words, opt-in.
+- Typed text is never persisted or logged; only learned words, opt-in, and the learned words the user deleted.
 - No learning or suggestions stored in password fields or when `IME_FLAG_NO_PERSONALIZED_LEARNING` is set; no learning in email or URL fields, and words with digits are never learned (013). Adding a word by hand from the strip follows the same field policy and word rules (026).
 - Learning is Off by default; the prefs migration maps only an explicit `learn_words` "true" to Automatic, so nobody is opted in by an update (026).
+- Deleted words are stored as plain text, the word and its language only (no count or date): a hash of a single word is easy to guess, so it would protect nothing (043).
 - App data excluded from system and device-transfer backups.
 - Release builds minified (R8), not debuggable, no debug tooling.
 - Signing: keystore and passwords outside the repo, the keystore with an offline backup; `.env` only has the path of the signing file; Gradle runs in a container without the key or its passwords, and a second one only signs and checks, after making sure the build left the repo unchanged (`tools/release.sh`). Limit: Gradle can write to the repo folder, `.git` included, so a build dependency attacking this script on purpose could hide the change; dependencies are locked. Each release publishes the SHA-256 of the APK and of the certificate.
@@ -36,6 +38,7 @@ Privacy baseline: GDPR.
 | Data | Why | Who can see it | Retention |
 |---|---|---|---|
 | Learned words (opt-in): word, language, use count, last use | Better suggestions | Entered by typing (Automatic) or by hand from the strip (Manual and Automatic); only the user, on the device (Room database, no backup); export only to a file the user picks | Until the user deletes them (in settings) or uninstalls; words used once are deleted after 30 days without use (daily, off the main thread, no words logged); turning learning off keeps them until deleted |
+| Deleted words: word, language | So a deleted word isn't learned again | Entered by deleting a learned word; only the user, on the device (same Room database, no backup); never exported or suggested | Until the user adds the word by hand, deletes all learned words, clears the app's data or uninstalls |
 | Recent emoji (last 30) | Emoji panel recents tab (009); not recorded in incognito or password fields; emoji searches are never stored | Only the user, on the device (prefs store, no backup) | Rolling, last 30; clearable in the panel |
 | Settings | Preferences | Only the user, on the device | Until uninstall |
 

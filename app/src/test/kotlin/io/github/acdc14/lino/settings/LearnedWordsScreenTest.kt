@@ -17,6 +17,7 @@ import io.github.acdc14.lino.theme.ThemeFixtures
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -82,6 +83,59 @@ class LearnedWordsScreenTest {
         assertTrue(store.rows.isEmpty())
         rule.onNodeWithText("No learned words yet. Choose Manual or Automatic in Learn new words to start.").assertIsDisplayed()
         rule.onNodeWithText("Export").assertDoesNotExist()
+    }
+
+    @Test
+    fun `undo lifts the block`() {
+        val store = FakeLearnedWords("zorblat" to 3)
+        val before = store.rows.single()
+        show(store)
+        rule.onNodeWithContentDescription("Delete zorblat").performClick()
+        assertNull(store.learn("es", "zorblat", 1))
+        rule.onNodeWithText("Deleted “zorblat”. Typing it won’t teach it again.").assertIsDisplayed()
+        rule.onNodeWithText("Undo").performClick()
+        rule.onNodeWithTag(LEARNED_DELETED_COUNT_TAG).assertDoesNotExist()
+        assertEquals(before, store.rows.single())
+        assertEquals(4, store.learn("es", "zorblat", 1))
+    }
+
+    @Test
+    fun `delete all forgets deleted words`() {
+        val store = FakeLearnedWords("Lino" to 2, "zorblat" to 3)
+        show(store)
+        rule.onNodeWithText("Delete all").performClick()
+        rule.onNodeWithText("They are erased at once and can't be recovered.").assertIsDisplayed()
+        rule.onNodeWithText("Cancel").performClick()
+        rule.onNodeWithContentDescription("Delete zorblat").performClick()
+        rule.onNodeWithTag(LEARNED_DELETED_COUNT_TAG).assertTextEquals("1 deleted word won’t be learned again")
+        rule.onNodeWithText("Delete all").performClick()
+        rule.onNodeWithText("The words you deleted before can be learned again.", substring = true).assertIsDisplayed()
+        rule.onNodeWithText("Delete").performClick()
+        assertEquals(0, store.total())
+        assertEquals(0, store.deletedCount())
+        rule.onNodeWithTag(LEARNED_DELETED_COUNT_TAG).assertDoesNotExist()
+        assertEquals(1, store.learn("es", "zorblat", 1))
+    }
+
+    @Test
+    fun `deleted words can be forgotten with an empty list`() {
+        val empty = "No learned words yet. Choose Manual or Automatic in Learn new words to start."
+        val store = FakeLearnedWords("zorblat" to 3)
+        show(store)
+        rule.onNodeWithContentDescription("Delete zorblat").performClick()
+        // The message covers the bar until it goes.
+        rule.mainClock.advanceTimeBy(SNACKBAR_GONE_MS)
+        rule.waitForIdle()
+        rule.onNodeWithText(empty).assertIsDisplayed()
+        rule.onNodeWithTag(LEARNED_DELETED_COUNT_TAG).assertTextEquals("1 deleted word won’t be learned again")
+        rule.onNodeWithTag(LEARNED_COUNT_TAG).assertDoesNotExist()
+        rule.onNodeWithText("Export").assertDoesNotExist()
+        rule.onNodeWithText("Delete all").performClick()
+        rule.onNodeWithText("Delete").performClick()
+        rule.onNodeWithText(empty).assertIsDisplayed()
+        rule.onNodeWithTag(LEARNED_DELETED_COUNT_TAG).assertDoesNotExist()
+        rule.onNodeWithText("Delete all").assertDoesNotExist()
+        assertEquals(0, store.deletedCount())
     }
 
     @Test

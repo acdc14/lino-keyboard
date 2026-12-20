@@ -38,7 +38,11 @@ class SettingsAccessibilityTest {
         check("license")
         settings.closePage()
         settings.openPage(settings.string(R.string.ABOUT_PRIVACY_TEXT))
-        check("privacy notice")
+        // Longer than the screen: what is behind the navigation bar at the top is in view at the end.
+        check("privacy notice, top")
+        device.swipe(device.displayWidth / 2, device.displayHeight * 3 / 4, device.displayWidth / 2, device.displayHeight / 4, SCROLL_STEPS)
+        device.swipe(device.displayWidth / 2, device.displayHeight * 3 / 4, device.displayWidth / 2, device.displayHeight / 4, SCROLL_STEPS)
+        check("privacy notice, end")
         settings.closePage()
         check("main, bottom")
         settings.tap(settings.string(R.string.SETTINGS_SOUND))
@@ -103,7 +107,7 @@ class SettingsAccessibilityTest {
                 it.type == AccessibilityCheckResultType.ERROR ||
                     (it.type == AccessibilityCheckResultType.WARNING && it.sourceCheckClass == TextContrastCheck::class.java)
             }
-            .filterNot { it.sourceCheckClass == TextContrastCheck::class.java && inactive(it.element) }
+            .filterNot { it.sourceCheckClass == TextContrastCheck::class.java && (inactive(it.element) || behindNavigationBar(it.element)) }
             .forEach {
                 errors +=
                     "$where: ${it.sourceCheckClass.simpleName}: ${it.getMessage(
@@ -115,4 +119,15 @@ class SettingsAccessibilityTest {
     /** Text in a disabled row is dimmed on purpose; WCAG 1.4.3 exempts inactive components. */
     private fun inactive(element: ViewHierarchyElement?): Boolean =
         generateSequence(element) { it.parentView }.any { it.isEnabled == false }
+
+    /** Lists scroll behind the system's navigation bar, which veils them: that contrast is the bar's, not the text's. */
+    private fun behindNavigationBar(element: ViewHierarchyElement?): Boolean {
+        val bounds = element?.boundsInScreen ?: return false
+        val height = context.resources.getIdentifier("navigation_bar_height", "dimen", "android")
+        return (bounds.top + bounds.bottom) / 2 >= device.displayHeight - context.resources.getDimensionPixelSize(height)
+    }
+
+    private companion object {
+        const val SCROLL_STEPS = 20
+    }
 }
