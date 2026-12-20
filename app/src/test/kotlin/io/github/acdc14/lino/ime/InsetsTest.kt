@@ -8,6 +8,7 @@ import io.github.acdc14.lino.layout.Layer
 import io.github.acdc14.lino.settings.SettingsRepository
 import io.github.acdc14.lino.suggest.SuggestFixtures
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -44,22 +45,27 @@ class InsetsTest {
     }
 
     @Test
-    fun `strip appears without moving the keys`() {
+    fun `height never changes while typing`() {
         val ime = SuggestFixtures.harness()
-        // Distances from the window's bottom, where the keyboard is anchored.
-        val keys = ime.frame.height - ime.frame.keysTop
-        assertEquals(keys, ime.frame.height - ime.frame.contentTop)
-        ime.type("cancio")
-        ime.idle()
-        // The touchable and visible area grows up by the strip once; the keys stay put (suggestions/R9).
-        val strip = ime.frame.strip.height
-        assertEquals(true, strip > 0)
-        assertEquals(keys, ime.frame.height - ime.frame.keysTop)
-        assertEquals(keys + strip, ime.frame.height - ime.frame.contentTop)
-        ime.tap(" ")
-        ime.type("hola")
-        ime.idle()
-        assertEquals(keys + strip, ime.frame.height - ime.frame.contentTop)
+        ime.setting(LinoInputMethodService.KEY_ENABLED, "es,en")
+
+        fun sizes() = listOf(ime.frame.height, ime.frame.height - ime.frame.contentTop, ime.frame.height - ime.frame.keysTop)
+        val opened = sizes()
+        assertTrue(opened[1] > opened[2])
+
+        fun step(name: String, action: () -> Unit) {
+            action()
+            ime.idle()
+            assertEquals(name, opened, sizes())
+        }
+        step("no candidates") { ime.type("zzq") }
+        step("space") { ime.tap(Key.Type.SPACE) }
+        step("candidates") { ime.type("cancio") }
+        step("deleted") { repeat(6) { ime.tap(Key.Type.DELETE) } }
+        step("language") { ime.service.languages.cycle(1) }
+        for (label in listOf("?123", "=\\<", "ABC")) step(label) { ime.tapLabel(label) }
+        step("panel") { ime.openEmoji() }
+        step("panel closed") { ime.frame.mode = ImeFrame.Mode.LETTERS }
     }
 
     @Test

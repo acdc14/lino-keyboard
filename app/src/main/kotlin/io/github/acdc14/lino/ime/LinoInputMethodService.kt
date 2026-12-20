@@ -169,9 +169,6 @@ class LinoInputMethodService : InputMethodService() {
     /** The current word, while it is the one just added by hand: the strip shows its check (learning/R6). */
     private var added: String? = null
 
-    /** The strip has been needed since the keyboard window was shown; it stays until the window hides (suggestions/R9). Memory only. */
-    private var stripShown = false
-
     /** The word a space just ended, as committed: its emoji stays offered until the next key or cursor move (suggestions/R8). Memory only. */
     private var justTyped: String? = null
 
@@ -265,23 +262,8 @@ class LinoInputMethodService : InputMethodService() {
             onPress = { feedback.press(PANEL_KEY) }
             describe = { emojiCatalog?.name(it, uiLanguage()) ?: it }
         }
-        f.stripShown = stripShown
         frame = f
         keyboard = f.keyboard
-    }
-
-    /** The keyboard window hid: the strip starts hidden at the next show (suggestions/R9). */
-    override fun onWindowHidden() {
-        super.onWindowHidden()
-        stripShown = false
-        frame?.stripShown = false
-    }
-
-    /** The strip has something to show: it appears, in the same frame as that content, and stays (suggestions/R9). */
-    private fun revealStrip() {
-        if (stripShown) return
-        stripShown = true
-        frame?.stripShown = true
     }
 
     override fun onFinishInputView(finishingInput: Boolean) {
@@ -862,11 +844,7 @@ class LinoInputMethodService : InputMethodService() {
         if (withEmoji) loadEmoji()
         suggestions.lookup(current, corrects(current), withEmoji, neighbours()) { found ->
             pending = found.correction?.let { current to it }
-            val add = addState(current)
-            // The typed word alone doesn't bring the strip: something to tap does (suggestions/R9).
-            val tappable = found.completions.isNotEmpty() || found.corrections.words.isNotEmpty() || found.correction != null
-            if (tappable || found.emoji != null || add != AddState.NONE) revealStrip()
-            strip?.show(current, found.completions, found.correction, add, found.emoji, found.corrections)
+            strip?.show(current, found.completions, found.correction, addState(current), found.emoji, found.corrections)
         }
     }
 
@@ -887,7 +865,6 @@ class LinoInputMethodService : InputMethodService() {
         loadEmoji()
         suggestions.emojiFor(committed) { emoji ->
             if (justTyped == committed && word.word.isEmpty()) {
-                if (emoji != null) revealStrip()
                 frame?.strip?.show("", emptyList(), emoji = emoji)
             }
         }

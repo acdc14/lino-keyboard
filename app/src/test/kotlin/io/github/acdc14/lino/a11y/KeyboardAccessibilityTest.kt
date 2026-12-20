@@ -3,6 +3,7 @@ package io.github.acdc14.lino.a11y
 import android.graphics.Rect
 import android.provider.Settings
 import android.text.InputType
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.accessibility.AccessibilityEvent
@@ -21,6 +22,7 @@ import io.github.acdc14.lino.settings.SettingsRepository
 import io.github.acdc14.lino.suggest.SuggestFixtures
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -409,17 +411,24 @@ class KeyboardAccessibilityTest {
     }
 
     @Test
-    fun `hidden strip exposes no nodes`() {
+    fun `blank strip exposes no nodes`() {
         RuntimeEnvironment.setQualifiers("en")
         val ime = SuggestFixtures.harness()
-        // Hidden: out of the accessibility tree.
-        assertEquals(View.GONE, ime.frame.strip.visibility)
+        val strip = ime.frame.strip
+        assertEquals(View.VISIBLE, strip.visibility)
+        val provider = strip.accessibilityNodeProvider
+        assertEquals(0, provider.createAccessibilityNodeInfo(View.NO_ID)!!.childCount)
+        for (i in 0..3) assertNull(provider.createAccessibilityNodeInfo(i))
+        // A tap on it does nothing, and it is the keyboard's: touches reach the app only above contentTop.
+        assertEquals(strip.top, ime.frame.contentTop)
+        val down = MotionEvent.obtain(0, 0, MotionEvent.ACTION_DOWN, strip.width / 2f, strip.top + strip.height / 2f, 0)
+        assertTrue(ime.frame.dispatchTouchEvent(down))
+        down.recycle()
+        ime.tapIn(ime.frame, strip.width / 2f, strip.top + strip.height / 2f)
+        assertEquals("", ime.text)
         ime.type("cancio")
         ime.idle()
-        assertEquals(View.VISIBLE, ime.frame.strip.visibility)
-        val provider = ime.frame.strip.accessibilityNodeProvider
         assertEquals("Suggestion: canción", provider.createAccessibilityNodeInfo(1)!!.contentDescription.toString())
-        // Appearing is not announced.
         assertTrue(ime.announcements.toString(), ime.announcements.isEmpty())
     }
 

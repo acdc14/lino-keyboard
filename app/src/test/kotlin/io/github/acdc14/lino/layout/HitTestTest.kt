@@ -48,6 +48,18 @@ class HitTestTest {
     }
 
     @Test
+    fun `every point of a keyboard with a number row belongs to the key under it`() {
+        for (pitch in RowPitch.entries) {
+            val tall = KeyboardGeometry.place(FieldLayouts.withNumberRow(LayoutFixtures.ES, on = true), 360f * density, density, pitch)
+            for (key in tall.keys) {
+                for (y in listOf(key.hit.top + 1f, key.hit.centerY(), key.hit.bottom - 1f)) {
+                    assertEquals("$pitch ${key.key.label}", key, tall.keys[tall.keyAt(key.hit.centerX(), y)])
+                }
+            }
+        }
+    }
+
+    @Test
     fun `outside the keyboard is no key`() {
         assertEquals(-1, frame.keyAt(10f, -1f))
         assertEquals(-1, frame.keyAt(-1f, 10f))

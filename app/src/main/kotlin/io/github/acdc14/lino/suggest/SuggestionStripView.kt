@@ -19,6 +19,7 @@ import io.github.acdc14.lino.theme.KeyboardPainter
 import io.github.acdc14.lino.theme.LinoTheme
 import io.github.acdc14.lino.theme.PaintSet
 import io.github.acdc14.lino.theme.Spacing
+import io.github.acdc14.lino.theme.Strip
 import io.github.acdc14.lino.theme.SuggestionState
 import io.github.acdc14.lino.theme.Touch
 import io.github.acdc14.lino.theme.Weave
@@ -31,7 +32,7 @@ enum class AddState { NONE, ADDABLE, ADDED }
  * best candidate and the second; long words end in an ellipsis. Content changes without
  * animation. Words shown here are never stored or logged. An addable word with no candidates
  * shows an add icon in the center, with its best correction, if any, on the right; a word just added shows a check there (learning/R6). Where the
- * field allows emoji, a fixed square slot at the right end shows the word's emoji, if any, and the
+ * field allows emoji, a fixed slot at the right end shows the word's emoji, if any, and the
  * word slots share the rest (suggestions/R8).
  */
 class SuggestionStripView(context: Context) : View(context) {
@@ -149,17 +150,17 @@ class SuggestionStripView(context: Context) : View(context) {
         }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), (Touch.MIN_TARGET * density).toInt())
+        setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), (Strip.HEIGHT * density).toInt())
     }
 
     /** Slot [i]'s bounds in this view, into [out]: the word slots, then [EMOJI] at the right end. */
     internal fun slot(i: Int, out: RectF = RectF()): RectF {
-        val square = if (emojiSlot) Touch.MIN_TARGET * density else 0f
+        val emojiWidth = if (emojiSlot) Touch.MIN_TARGET * density else 0f
         if (i == EMOJI) {
-            out.set(width - square, 0f, width.toFloat(), height.toFloat())
+            out.set(width - emojiWidth, 0f, width.toFloat(), height.toFloat())
             return out
         }
-        val w = (width - square) / slots.size
+        val w = (width - emojiWidth) / slots.size
         out.set(i * w, 0f, (i + 1) * w, height.toFloat())
         return out
     }

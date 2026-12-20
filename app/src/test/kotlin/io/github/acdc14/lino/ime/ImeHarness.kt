@@ -231,7 +231,7 @@ class ImeHarness(
         service.onUpdateSelection(old, old, start, end, input.composingStart, input.composingEnd)
     }
 
-    /** Runs what the main looper has queued (the emoji catalog arriving), then lays the frame out as the next pass would (the strip appearing, suggestions/R9). */
+    /** Runs what the main looper has queued (the emoji catalog arriving), then lays the frame out as the next pass would. */
     fun idle() {
         shadowOf(Looper.getMainLooper()).idle()
         layOut(frame)

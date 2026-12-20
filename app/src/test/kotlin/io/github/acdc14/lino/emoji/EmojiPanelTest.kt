@@ -176,17 +176,20 @@ class EmojiPanelTest {
     }
 
     @Test
-    fun `panel follows strip visibility`() {
+    fun `strip stays above the panel`() {
         val ime = SuggestFixtures.harness()
+        // Opened before anything is typed: the strip is there, blank.
         ime.openEmoji()
-        assertEquals(View.GONE, ime.frame.strip.visibility)
-        ime.frame.mode = ImeFrame.Mode.LETTERS
-        ime.type("cancio")
-        ime.idle()
-        ime.openEmoji()
-        ime.idle()
         assertEquals(View.VISIBLE, ime.frame.strip.visibility)
         assertEquals(listOf("", "", ""), ime.frame.strip.slots)
+        assertEquals(ime.frame.panel.top, ime.frame.strip.bottom)
+        assertEquals(ime.frame.strip.top, ime.frame.contentTop)
+        // Search puts its bar in the strip's place.
+        ime.tapPanel(EmojiPanelView.Kind.SEARCH)
+        ime.idle()
+        assertEquals(View.GONE, ime.frame.strip.visibility)
+        assertEquals(View.VISIBLE, ime.frame.search.visibility)
+        assertEquals(ime.frame.search.top, ime.frame.contentTop)
     }
 
     private fun cells(panel: EmojiPanelView) = panel.targets().filter { it.kind == EmojiPanelView.Kind.CELL }
@@ -275,9 +278,8 @@ class EmojiPanelTest {
             ime.type("gato")
             ime.idle()
             val result = ime.frame.search.resultCells().first().second
-            // The strip only has a height on the letters page, once it has shown (028).
+            // The strip has no height while searching.
             ime.frame.mode = ImeFrame.Mode.LETTERS
-            ime.frame.stripShown = true
             ime.idle()
             ime.frame.strip.show("gato", emptyList(), emoji = GRIN)
             val slot = ime.frame.strip.slot(SuggestionStripView.EMOJI)

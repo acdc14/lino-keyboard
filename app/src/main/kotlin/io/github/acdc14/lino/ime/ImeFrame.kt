@@ -11,8 +11,8 @@ import io.github.acdc14.lino.theme.LinoTheme
 /**
  * The input view: the keyboard, with the emoji panel in the keys' place at their height, or the
  * search bar right above the keys (emoji/R2, R3). The suggestion strip sits right above the keys
- * where the field allows suggestions (suggestions/R5), once it has been needed since the keyboard
- * was shown (suggestions/R9); the top row's press popups draw over it.
+ * wherever the field allows suggestions, blank when it has nothing to offer, so the height never
+ * changes while typing (suggestions/R11); the top row's press popups draw over it.
  * [contentTop] is where touches start: above it, taps reach the app (typing/R8).
  */
 class ImeFrame(context: Context) : ViewGroup(context) {
@@ -50,15 +50,6 @@ class ImeFrame(context: Context) : ViewGroup(context) {
             requestLayout()
         }
 
-    /** The strip has been needed since the keyboard window was shown (suggestions/R9). */
-    var stripShown: Boolean = false
-        set(value) {
-            if (field == value) return
-            field = value
-            apply(mode)
-            requestLayout()
-        }
-
     var theme: LinoTheme?
         get() = keyboard.theme
         set(value) {
@@ -72,7 +63,7 @@ class ImeFrame(context: Context) : ViewGroup(context) {
         keyboard.visibility = if (mode == Mode.PANEL) INVISIBLE else VISIBLE
         panel.visibility = if (mode == Mode.PANEL) VISIBLE else GONE
         search.visibility = if (mode == Mode.SEARCH) VISIBLE else GONE
-        strip.visibility = if (suggestions && stripShown && mode != Mode.SEARCH) VISIBLE else GONE
+        strip.visibility = if (suggestions && mode != Mode.SEARCH) VISIBLE else GONE
     }
 
     private val stripHeight: Int get() = if (strip.isVisible) strip.measuredHeight else 0

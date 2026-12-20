@@ -48,11 +48,19 @@ object KeyGeometry {
     const val MIN_WIDTH = 32f
     const val MIN_HEIGHT = 48f
 
+    /** The number row's pitch at every [RowPitch] (theme/R9); with the top padding its hit areas are [MIN_HEIGHT] tall. */
+    const val NUMBER_ROW_PITCH = 44f
+
     /** Bottom edge of the matte plate, drawn as a slightly darker band. */
     const val EDGE = 1.5f
 
     /** Dark mode only: separates popups from key plates of a similar shade. */
     const val POPUP_OUTLINE = 1f
+}
+
+/** The suggestion strip, shorter than [Touch.MIN_TARGET] (decisions.md, Exceptions); its slots are at least that wide. */
+object Strip {
+    const val HEIGHT = 40f
 }
 
 /** Keyboard type sizes in sp; labels follow the system font scale up to [MAX_FONT_SCALE]. */

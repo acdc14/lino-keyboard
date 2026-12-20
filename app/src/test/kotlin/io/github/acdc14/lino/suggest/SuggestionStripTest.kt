@@ -1,5 +1,8 @@
 package io.github.acdc14.lino.suggest
 
+import android.graphics.Paint
+import android.graphics.Rect
+import android.graphics.RectF
 import android.text.InputType
 import android.view.View
 import android.view.inputmethod.EditorInfo
@@ -11,12 +14,20 @@ import io.github.acdc14.lino.settings.SettingsRepository
 import io.github.acdc14.lino.suggest.SuggestFixtures.holdStripSlot
 import io.github.acdc14.lino.suggest.SuggestFixtures.tapStripSlot
 import io.github.acdc14.lino.theme.Icon
+import io.github.acdc14.lino.theme.IconSize
+import io.github.acdc14.lino.theme.KeyboardPainter
+import io.github.acdc14.lino.theme.PaintSet
+import io.github.acdc14.lino.theme.ThemeFixtures
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
 class SuggestionStripTest {
@@ -61,7 +72,6 @@ class SuggestionStripTest {
     @Test
     fun `hidden when policy disables suggestions`() {
         val text = SuggestFixtures.harness()
-        // Shown once a word has candidates (suggestions/R9).
         text.typeAndWait("cancio")
         val stripHeight = text.frame.strip.height
         assertEquals(View.VISIBLE, text.frame.strip.visibility)
@@ -274,10 +284,7 @@ class SuggestionStripTest {
         )
         assertEquals(View.GONE, password.frame.strip.visibility)
         // A strip without the emoji slot: three equal word slots, and an emoji is never shown.
-        val plain = SuggestFixtures.harness().apply {
-            frame.stripShown = true
-            idle()
-        }
+        val plain = SuggestFixtures.harness()
         val strip = plain.frame.strip
         strip.emojiSlot = false
         strip.show("pizza", emptyList(), emoji = "🍕")
@@ -290,8 +297,6 @@ class SuggestionStripTest {
     @Test
     fun `emoji slot keeps word slots in place`() {
         val ime = SuggestFixtures.harness()
-        ime.frame.stripShown = true
-        ime.idle()
         val strip = ime.frame.strip
         val density = strip.resources.displayMetrics.density
         val long = "extraordinariamente"
@@ -302,13 +307,42 @@ class SuggestionStripTest {
         assertEquals(without, (0 until 3).map { strip.slot(it) })
         val emoji = strip.slot(SuggestionStripView.EMOJI)
         assertEquals(48f * density, emoji.width(), 0.5f)
-        assertEquals(48f * density, emoji.height(), 0.5f)
+        assertEquals(40f * density, emoji.height(), 0.5f)
         assertEquals(strip.width.toFloat(), emoji.right, 0.5f)
         // 360 dp: 104 dp per word slot, side by side, the last ending where the emoji slot starts.
         for (i in 0 until 3) {
             assertEquals(104f * density, without[i].width(), 0.5f)
-            assertTrue(without[i].height() >= 48f * density)
+            assertEquals(40f * density, without[i].height(), 0.5f)
         }
         assertEquals(emoji.left, without[2].right, 0.5f)
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-xxhdpi")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `content fits the 40 dp strip`() {
+        for (fontScale in listOf(1f, 2f)) {
+            RuntimeEnvironment.setFontScale(fontScale)
+            val strip = SuggestFixtures.harness().frame.strip
+            val density = strip.resources.displayMetrics.density
+            assertEquals(40f * density, strip.height.toFloat(), 1f)
+            val paints = PaintSet(ThemeFixtures.theme("lino", dark = false), density, fontScale)
+
+            // Drawn centered on the paint's own baseline (KeyboardPainter.label): the ink must stay inside the slot.
+            fun inside(text: String, paint: Paint, slot: RectF) {
+                val ink = Rect().also { paint.getTextBounds(text, 0, text.length, it) }
+                assertFalse("no ink for $text", ink.isEmpty)
+                val baseline = slot.centerY() - (paint.ascent() + paint.descent()) / 2
+                assertTrue("$text at $fontScale", baseline + ink.top >= slot.top && baseline + ink.bottom <= slot.bottom)
+            }
+            for (word in listOf("Ángeles", "çgjpqy", "ÑÜÉ")) {
+                for (paint in listOf(paints.stripText, paints.stripTextHighlighted)) inside(word, paint, strip.slot(0))
+            }
+            inside("😀", paints.emojiGlyph, strip.slot(SuggestionStripView.EMOJI))
+            // The add icon and the check are drawn at their full size.
+            val icon = Rect().also { KeyboardPainter(density).iconBounds(strip.slot(1), it) }
+            assertEquals(IconSize.KEY * density, icon.height().toFloat(), 1f)
+            assertTrue(strip.slot(1).contains(RectF(icon)))
+        }
     }
 }

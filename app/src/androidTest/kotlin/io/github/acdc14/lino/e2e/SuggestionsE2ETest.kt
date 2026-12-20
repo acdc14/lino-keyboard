@@ -10,6 +10,7 @@ import io.github.acdc14.lino.ime.LinoInputMethodService
 import io.github.acdc14.lino.prefs.AppPrefs
 import io.github.acdc14.lino.settings.SettingsRepository
 import java.util.regex.Pattern
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Test
@@ -62,15 +63,20 @@ class SuggestionsE2ETest {
     }
 
     @Test
-    fun stripAppearsWhenNeeded() {
+    fun stripKeepsTheKeyboardHeight() {
         device.executeShellCommand("ime disable $LINO_ID")
         AppPrefs.of(context).putString(LinoInputMethodService.KEY_ENABLED, "es")
         keyboard.open()
-        // Hidden while it has nothing to offer (suggestions/R9).
-        val anySuggestion = Pattern.compile(Pattern.quote(context.getString(R.string.SUGGESTION_LABEL, "")) + ".*")
-        assertFalse("strip shown at open", device.hasObject(By.pkg(KeyboardDriver.PACKAGE).desc(anySuggestion)))
+        // The host resizes with the keyboard: its last view fills what the keyboard leaves.
+        val before = hostArea()
         keyboard.type("cancio")
-        keyboard.tap(context.getString(R.string.SUGGESTION_LABEL, "canción"))
+        val suggestion = context.getString(R.string.SUGGESTION_LABEL, "canción")
+        keyboard.waitKey(suggestion, shown = true)
+        assertEquals(before, hostArea())
+        keyboard.tap(suggestion)
         keyboard.waitText("field_text", "canción ")
+        assertEquals(before, hostArea())
     }
+
+    private fun hostArea() = device.findObject(By.res(KeyboardDriver.PACKAGE, "tap_target")).visibleBounds
 }
