@@ -17,9 +17,16 @@ object Touch {
     const val SWATCH = 40f
 }
 
-/** Finger travel, in dp, per cursor move or selected word in the keyboard's swipe gestures (gestures/R1, R2). */
+/** Finger travel, in dp, of the keyboard's swipe gestures (gestures/R1, R2). */
 object GestureStep {
+    /** Per cursor move. */
     const val DP = 12f
+
+    /** Per selected word, or part of an address. */
+    const val WORD = 18f
+
+    /** Back past the point that selected a word before it is dropped: a finger rolling on lift keeps it. */
+    const val WORD_BACK = 8f
 }
 
 object Radius {

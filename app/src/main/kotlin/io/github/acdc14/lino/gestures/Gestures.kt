@@ -2,13 +2,13 @@ package io.github.acdc14.lino.gestures
 
 import android.icu.text.BreakIterator
 
-/** Text rules of the cursor and word-delete gestures (gestures/R1, R2): pure, nothing kept. */
+/** Text rules of the cursor and word-delete gestures (gestures/R1, R2, R4): pure, nothing kept. */
 object Gestures {
     /** Text read around the cursor per gesture step: enough for one long grapheme (emoji sequences). */
     const val GRAPHEME_LOOKAROUND = 16
 
     /** Text read before the cursor for word deletion; words further back can't be selected in one gesture. */
-    const val WORDS_LOOKBEHIND = 512
+    const val WORDS_LOOKBEHIND = 2048
 
     /**
      * Chars the cursor moves for [steps] graphemes: negative into [before] (the text ending at the
@@ -30,12 +30,33 @@ object Gestures {
         }
     }
 
-    /** Chars that [words] whole words take at the end of [before], with the spaces after each: "dos tres" for 2 in "uno dos tres". */
-    fun wordsLength(before: CharSequence, words: Int): Int {
+    /**
+     * Chars that [steps] of the delete gesture take at the end of [before]: a whole word each, with the spaces
+     * after it ("dos tres" for 2 in "uno dos tres"), or a part of an address, as [addresses] says.
+     */
+    fun wordsLength(before: CharSequence, steps: Int, addresses: AddressParts.Scope = AddressParts.Scope.NONE): Int {
         var at = before.length
-        repeat(words) {
+        var left = steps
+        while (left > 0 && at > 0) {
             while (at > 0 && before[at - 1].isWhitespace()) at--
-            while (at > 0 && !before[at - 1].isWhitespace()) at--
+            var start = at
+            while (start > 0 && !before[start - 1].isWhitespace()) start--
+            val byParts =
+                when (addresses) {
+                    AddressParts.Scope.NONE -> false
+                    AddressParts.Scope.DETECTED -> AddressParts.isAddress(before.substring(start, at))
+                    AddressParts.Scope.ALL -> true
+                }
+            var parts = if (byParts) AddressParts.STEPS else 0
+            while (parts > 0 && left > 0 && at > start) {
+                at = AddressParts.lastPart(before, start, at)
+                parts--
+                left--
+            }
+            if (left > 0 && at > start) {
+                at = start
+                left--
+            }
         }
         return before.length - at
     }

@@ -34,6 +34,7 @@ import io.github.acdc14.lino.emoji.EmojiMatcher
 import io.github.acdc14.lino.emoji.EmojiRecents
 import io.github.acdc14.lino.emoji.EmojiSearch
 import io.github.acdc14.lino.field.LayoutKind
+import io.github.acdc14.lino.gestures.AddressParts
 import io.github.acdc14.lino.gestures.Gestures
 import io.github.acdc14.lino.language.ActiveLanguage
 import io.github.acdc14.lino.layout.AssetLayoutSource
@@ -480,7 +481,8 @@ class LinoInputMethodService : InputMethodService() {
 
     /**
      * The delete gesture covers [words] steps, shown selected before the cursor where it started. With text
-     * already selected, the first step covers just that and the rest add words before it (gestures/R2).
+     * already selected, the first step covers just that and the rest add words, or parts of an address, before it
+     * (gestures/R2, R4).
      */
     private fun selectWords(words: Int) {
         val ic = connection() ?: return
@@ -502,7 +504,7 @@ class LinoInputMethodService : InputMethodService() {
     /** Where the text covered by [words] steps of the delete gesture starts; it ends at [deleteEnd]. */
     private fun deleteStart(words: Int): Int {
         val added = if (deleteEnd > deleteAnchor) words - 1 else words
-        return deleteAnchor - Gestures.wordsLength(deleteBefore, added.coerceAtLeast(0))
+        return deleteAnchor - Gestures.wordsLength(deleteBefore, added.coerceAtLeast(0), AddressParts.Scope.of(field.policy.kind))
     }
 
     /** The delete gesture ended on [words] steps: what they cover is deleted; none puts the cursor or selection back (gestures/R2). */

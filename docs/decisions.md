@@ -42,6 +42,7 @@
 | 2026-12-19 | No globe key. Language switches from the menu on hold of the bottom row's comma (every page, and the `@` or `/` in its place), where it comes first; by the swipe on space while the cursor gesture is off; or with TalkBack's action on space. Holding space always opens the system keyboard picker (037) | Same bottom row on every page, so space never moves; one rule for the picker (owner) | Globe while the cursor gesture is on; menu only on the letters comma; no swipe to switch; hold on space typing a space |
 | 2026-12-19 | Everyday words AOSP flags as offensive are unblocked with a reviewed list at build time (`unblock-<language>.txt`); sexual words, slurs and insults stay flagged; a setting, off by default, suggests them; autocorrect never applies one (039) | The source flags "perro", "serie" or "screw", so they were never suggested nor used as corrections (owner) | Suggesting every flagged word; editing the vendored lists |
 | 2026-12-19 | The suggestion strip is always visible where the field allows suggestions (041, reverses 028) | No height jump while typing (owner) | Strip on demand |
+| 2026-12-20 | Delete gesture: 18 dp per word; web and email addresses go by parts, also in normal text, and the fourth step takes the whole address (046) | It took too much aiming, and one step deleted a whole URL; sliding further covers whoever wants it gone (owner) | 24 or 32 dp; parts only in address fields; a setting |
 
 ## Exceptions
 
