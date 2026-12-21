@@ -313,7 +313,7 @@ class EmojiPanelTest {
     @Test
     @Config(qualifiers = "w360dp-xxhdpi")
     fun `panel keeps inside the side margins`() {
-        val columns = mapOf(SideMargin.NONE to 7, SideMargin.SMALL to 7, SideMargin.MEDIUM to 6, SideMargin.LARGE to 6)
+        val columns = mapOf(SideMargin.NONE to 7, SideMargin.SMALL to 7, SideMargin.MEDIUM to 7, SideMargin.LARGE to 6)
         for ((margin, expected) in columns) {
             val ime = ImeHarness()
             ime.setting(SettingsRepository.KEY_SIDE_MARGIN, margin.name.lowercase())

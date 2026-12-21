@@ -71,9 +71,9 @@ object KeyGeometry {
  */
 enum class SideMargin(val dp: Float) {
     NONE(0f),
-    SMALL(8f),
-    MEDIUM(12f),
-    LARGE(16f)
+    SMALL(4f),
+    MEDIUM(8f),
+    LARGE(12f)
     ;
 
     /** The margin in px for a keyboard [widthPx] wide: narrow screens keep [MIN_KEYS_WIDTH] for the keys. */

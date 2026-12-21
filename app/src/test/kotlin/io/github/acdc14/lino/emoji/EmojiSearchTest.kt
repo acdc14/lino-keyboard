@@ -160,7 +160,7 @@ class EmojiSearchTest {
         ime.type("cara")
         val bar = ime.frame.search
         val density = bar.resources.displayMetrics.density
-        val m = 16f * density
+        val m = 12f * density
         val width = bar.width.toFloat()
         assertEquals(m, bar.sideMargin, 0.5f)
         assertTrue(bar.results.size > bar.resultCells().size)

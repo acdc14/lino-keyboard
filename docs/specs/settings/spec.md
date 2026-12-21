@@ -24,7 +24,7 @@
 | Number row always visible | on, off | off |
 | First on long-press | accents, numbers (editing/R8) | accents |
 | Keyboard height | low 48, normal 54, high 60 dp (row pitch, theme/R1) | normal |
-| Side margins | none 0, small 8, medium 12, large 16 dp per side (theme/R1) | none |
+| Side margins | none 0, small 4, medium 8, large 12 dp per side (theme/R1) | none |
 | Long-press delay | short, normal, long (editing/R2) | normal |
 | Suggest offensive words | on, off | off |
 

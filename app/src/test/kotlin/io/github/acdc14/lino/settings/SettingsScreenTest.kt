@@ -132,6 +132,6 @@ class SettingsScreenTest {
         row("Large").assertIsDisplayed()
         // Stored: the keyboard reads it at its next show.
         val ime = ImeHarness()
-        assertEquals(16f * ime.view.resources.displayMetrics.density, ime.view.frame!!.margin, 0.5f)
+        assertEquals(12f * ime.view.resources.displayMetrics.density, ime.view.frame!!.margin, 0.5f)
     }
 }

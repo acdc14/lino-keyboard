@@ -420,7 +420,7 @@ class SuggestionStripTest {
 
     @Test
     fun `slots keep inside the side margins`() {
-        val words = mapOf(SideMargin.NONE to 104f, SideMargin.SMALL to 98.67f, SideMargin.MEDIUM to 96f, SideMargin.LARGE to 93.33f)
+        val words = mapOf(SideMargin.NONE to 104f, SideMargin.SMALL to 101.33f, SideMargin.MEDIUM to 98.67f, SideMargin.LARGE to 96f)
         for ((margin, slotDp) in words) {
             val ime = SuggestFixtures.harness()
             ime.setting(SettingsRepository.KEY_SIDE_MARGIN, margin.name.lowercase())

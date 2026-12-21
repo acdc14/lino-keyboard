@@ -219,7 +219,7 @@ class KeyGeometryTest {
 
     @Test
     fun `side margins keep the minimum key size`() {
-        val keyDp = mapOf(SideMargin.NONE to 36f, SideMargin.SMALL to 34.4f, SideMargin.MEDIUM to 33.6f, SideMargin.LARGE to 32.8f)
+        val keyDp = mapOf(SideMargin.NONE to 36f, SideMargin.SMALL to 35.2f, SideMargin.MEDIUM to 34.4f, SideMargin.LARGE to 33.6f)
         for ((name, layout) in MarginFixtures.layouts()) {
             for (layer in MarginFixtures.layers(layout)) {
                 for (margin in SideMargin.entries) {
@@ -253,9 +253,10 @@ class KeyGeometryTest {
     @Test
     fun `margin shrinks on narrow screens`() {
         for (density in listOf(1f, 3f)) {
-            val large = listOf(320f to 0f, 340f to 10f, 352f to 16f, 411f to 16f)
+            val large = listOf(320f to 0f, 340f to 10f, 352f to 12f, 411f to 12f)
             for ((width, margin) in large) assertEquals("$width", margin * density, SideMargin.LARGE.px(width * density, density), EPS)
-            assertEquals(8f * density, SideMargin.SMALL.px(340f * density, density), EPS)
+            assertEquals(4f * density, SideMargin.SMALL.px(340f * density, density), EPS)
+            assertEquals(5f * density, SideMargin.MEDIUM.px(330f * density, density), EPS)
             assertEquals(0f, SideMargin.LARGE.px(300f * density, density), EPS)
             assertEquals(0f, SideMargin.NONE.px(411f * density, density), EPS)
         }
@@ -334,7 +335,7 @@ class KeyGeometryTest {
             for (language in listOf("es", "en")) {
                 ime.service.prefs.putString(LinoInputMethodService.KEY_LANGUAGE, language)
                 ime.setting(SettingsRepository.KEY_NUMBER_ROW, numberRow.toString())
-                assertEquals(16f * density, ime.view.frame!!.margin, EPS)
+                assertEquals(12f * density, ime.view.frame!!.margin, EPS)
                 for (layer in Layer.entries) {
                     ime.view.layer = layer
                     for (shift in listOf(ShiftState.OFF, ShiftState.ON)) {
