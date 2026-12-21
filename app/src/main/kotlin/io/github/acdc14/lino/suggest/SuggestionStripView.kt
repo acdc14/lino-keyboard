@@ -153,15 +153,25 @@ class SuggestionStripView(context: Context) : View(context) {
         setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), (Strip.HEIGHT * density).toInt())
     }
 
+    /** Each side margin in px, already capped for the width: the slots stay between them (typing/R17). */
+    var sideMargin: Float = 0f
+        set(value) {
+            if (field == value) return
+            field = value
+            invalidate()
+            accessibility.contentChanged()
+        }
+
     /** Slot [i]'s bounds in this view, into [out]: the word slots, then [EMOJI] at the right end. */
     internal fun slot(i: Int, out: RectF = RectF()): RectF {
         val emojiWidth = if (emojiSlot) Touch.MIN_TARGET * density else 0f
+        val end = width - sideMargin
         if (i == EMOJI) {
-            out.set(width - emojiWidth, 0f, width.toFloat(), height.toFloat())
+            out.set(end - emojiWidth, 0f, end, height.toFloat())
             return out
         }
-        val w = (width - emojiWidth) / slots.size
-        out.set(i * w, 0f, (i + 1) * w, height.toFloat())
+        val w = (end - sideMargin - emojiWidth) / slots.size
+        out.set(sideMargin + i * w, 0f, sideMargin + (i + 1) * w, height.toFloat())
         return out
     }
 

@@ -12,6 +12,7 @@ import android.view.accessibility.AccessibilityNodeInfo
 import android.view.inputmethod.EditorInfo
 import android.widget.FrameLayout
 import io.github.acdc14.lino.R
+import io.github.acdc14.lino.emoji.EmojiPanelView
 import io.github.acdc14.lino.ime.ALTERNATIVE_ID
 import io.github.acdc14.lino.ime.ImeHarness
 import io.github.acdc14.lino.ime.LinoInputMethodService
@@ -544,5 +545,46 @@ class KeyboardAccessibilityTest {
                 }
             }
         }
+    }
+
+    @Test
+    fun `no nodes in the side margins`() {
+        val ime = SuggestFixtures.harness()
+        ime.setting(SettingsRepository.KEY_SIDE_MARGIN, "large")
+        val width = ime.frame.width
+        val m = ime.view.frame!!.margin
+        assertTrue(m > 0f)
+        val rect = Rect()
+
+        fun check(where: String, view: View, count: Int? = null) {
+            val provider = view.accessibilityNodeProvider
+            val children = provider.createAccessibilityNodeInfo(-1)!!.childCount
+            count?.let { assertEquals(where, it, children) }
+            assertTrue(where, children > 0)
+            val location = IntArray(2).also(view::getLocationOnScreen)
+            for (i in 0 until children) {
+                provider.createAccessibilityNodeInfo(i)!!.getBoundsInScreen(rect)
+                rect.offset(-location[0], -location[1])
+                assertTrue("$where $i $rect", rect.left >= m - 1f && rect.right <= width - m + 1f)
+            }
+        }
+        for (layer in Layer.entries) {
+            ime.view.layer = layer
+            check("keys $layer", ime.view, ime.view.frame!!.keys.size)
+            // Exploring a margin finds no key.
+            for (key in ime.view.frame!!.keys) {
+                assertEquals(-1, ime.view.frame!!.keyAt(m / 2, key.hit.centerY()))
+                assertEquals(-1, ime.view.frame!!.keyAt(width - m / 2, key.hit.centerY()))
+            }
+        }
+        ime.view.layer = Layer.LETTERS
+        ime.type("pizza")
+        ime.idle()
+        check("strip", ime.frame.strip)
+        ime.openEmoji()
+        check("panel", ime.frame.panel)
+        ime.tapPanel(EmojiPanelView.Kind.SEARCH)
+        ime.type("cara")
+        check("search", ime.frame.search)
     }
 }

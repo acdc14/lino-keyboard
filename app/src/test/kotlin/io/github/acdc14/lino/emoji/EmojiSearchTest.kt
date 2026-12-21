@@ -1,11 +1,14 @@
 package io.github.acdc14.lino.emoji
 
 import android.graphics.Paint
+import android.os.SystemClock
+import android.view.MotionEvent
 import io.github.acdc14.lino.ime.ImeFrame
 import io.github.acdc14.lino.ime.ImeHarness
 import io.github.acdc14.lino.layout.DirLayoutSource
 import io.github.acdc14.lino.layout.Key
 import io.github.acdc14.lino.layout.Layer
+import io.github.acdc14.lino.settings.SettingsRepository
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -129,5 +132,51 @@ class EmojiSearchTest {
             }
             assertEquals("$align", 100f, left, 0.01f)
         }
+    }
+
+    @Test
+    fun `search keeps inside the side margins`() {
+        val ime = ImeHarness(languages = listOf("es"))
+        ime.setting(SettingsRepository.KEY_SIDE_MARGIN, "large")
+        ime.openEmoji()
+        ime.tapPanel(EmojiPanelView.Kind.SEARCH)
+        ime.type("cara")
+        val bar = ime.frame.search
+        val density = bar.resources.displayMetrics.density
+        val m = 12f * density
+        val width = bar.width.toFloat()
+        assertEquals(m, bar.sideMargin, 0.5f)
+        assertTrue(bar.results.size > bar.resultCells().size)
+        fun inside() = bar.resultCells().forEach { (emoji, cell) -> assertTrue("$emoji $cell", cell.right > m && cell.left < width - m) }
+        inside()
+        assertEquals(m, bar.resultCells().first().second.left, 0.5f)
+        // Scrolled to the end, the last result is whole, ending at the margin.
+        val y = bar.resultCells().first().second.centerY()
+        val now = SystemClock.uptimeMillis()
+        repeat(bar.results.size) {
+            for ((action, x) in listOf(
+                MotionEvent.ACTION_DOWN to width - m - 1f,
+                MotionEvent.ACTION_MOVE to m + 1f,
+                MotionEvent.ACTION_UP to m + 1f
+            )) {
+                val event = MotionEvent.obtain(now, now, action, x, y, 0)
+                bar.dispatchTouchEvent(event)
+                event.recycle()
+            }
+        }
+        inside()
+        val last = bar.resultCells().last()
+        assertEquals(bar.results.last(), last.first)
+        assertEquals(width - m, last.second.right, 0.5f)
+        // A tap in the margin does nothing.
+        val text = ime.text
+        val query = bar.query
+        for (x in listOf(m / 2, width - m / 2)) {
+            ime.tapIn(bar, x, y)
+            ime.tapIn(bar, x, bar.resultCells().first().second.top / 2)
+        }
+        assertEquals(text, ime.text)
+        assertEquals(query, bar.query)
+        assertEquals(ImeFrame.Mode.SEARCH, ime.frame.mode)
     }
 }

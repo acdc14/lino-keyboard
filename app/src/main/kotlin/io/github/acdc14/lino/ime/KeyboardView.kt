@@ -113,6 +113,9 @@ class KeyboardView(context: Context) : View(context) {
 
     /** Room under the keys for the navigation bar, in px; the emoji panel keeps the same. */
     internal val navigationInset: Int get() = bottomInset
+
+    /** Pointers that went down in a side margin, by id bit: ignored until they lift (typing/R17). */
+    private var marginPointers = 0
     private var swipePointer = NONE
     private var swipeX = 0f
     private var swipeY = 0f
@@ -167,6 +170,16 @@ class KeyboardView(context: Context) : View(context) {
             field = value
             requestLayout()
             place()
+        }
+
+    /** Each side margin in px, already capped for the width (typing/R17). */
+    var sideMargin: Float = 0f
+        set(value) {
+            if (field == value) return
+            field = value
+            cancelTouches()
+            place()
+            accessibility.contentChanged()
         }
 
     var theme: LinoTheme? = null
@@ -242,12 +255,12 @@ class KeyboardView(context: Context) : View(context) {
     /** Opens [key]'s popup: its alternatives, else the shortcuts offered now; false when there is neither. */
     private fun openPopup(index: Int, key: Key, plate: RectF, hit: RectF): Boolean {
         if (key.longPress.isNotEmpty()) {
-            longPress.open(index, cased(key.longPress), plate, hit, width.toFloat())
+            longPress.open(index, cased(key.longPress), plate, hit, width.toFloat(), margin = sideMargin)
             return true
         }
         val shortcuts = shortcuts(key)
         if (shortcuts.isEmpty()) return false
-        longPress.open(index, shortcuts.map(::shortcutLabel), plate, hit, width.toFloat(), shortcuts = shortcuts)
+        longPress.open(index, shortcuts.map(::shortcutLabel), plate, hit, width.toFloat(), shortcuts = shortcuts, margin = sideMargin)
         return true
     }
 
@@ -418,7 +431,7 @@ class KeyboardView(context: Context) : View(context) {
         val l = keyboardLayout
         frame =
             if (l != null && width > 0) {
-                KeyboardGeometry.place(l, width.toFloat(), density, pitch, keyboardTop.toFloat(), layer, emojiVisible)
+                KeyboardGeometry.place(l, width.toFloat(), density, pitch, keyboardTop.toFloat(), layer, emojiVisible, sideMargin)
             } else {
                 null
             }
@@ -568,6 +581,8 @@ class KeyboardView(context: Context) : View(context) {
         val f = frame ?: return false
         // A gesture that starts above the keys belongs to the suggestion strip under this view (suggestions/R5).
         if (event.actionMasked == MotionEvent.ACTION_DOWN && event.y < keyboardTop) return false
+        if (event.actionMasked == MotionEvent.ACTION_DOWN) marginPointers = 0
+        if (ignoresMargin(event, f)) return true
         val changed =
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
@@ -602,6 +617,7 @@ class KeyboardView(context: Context) : View(context) {
                     var any = false
                     for (i in 0 until event.pointerCount) {
                         val id = event.getPointerId(i)
+                        if (isMarginPointer(id)) continue
                         if (longPress.isOpen && id == longPressPointer) {
                             val before = longPress.selected
                             longPress.move(event.getX(i), event.getY(i))
@@ -635,6 +651,7 @@ class KeyboardView(context: Context) : View(context) {
                 }
 
                 MotionEvent.ACTION_CANCEL -> {
+                    marginPointers = 0
                     endSwipe(cancel = true)
                     val open = longPress.isOpen
                     closeLongPress()
@@ -648,6 +665,32 @@ class KeyboardView(context: Context) : View(context) {
         if (changed) invalidate()
         return true
     }
+
+    /**
+     * A finger that goes down in a side margin, and its lift, do nothing: no key, no feedback, and the
+     * other fingers' keys, popups and repeats go on (typing/R17). True when [event] is one of those.
+     */
+    private fun ignoresMargin(event: MotionEvent, f: KeyboardFrame): Boolean {
+        val i = event.actionIndex
+        val id = event.getPointerId(i)
+        return when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
+                val ignored = f.margin > 0f && f.inMargin(event.getX(i)) && id < Int.SIZE_BITS
+                if (ignored) marginPointers = marginPointers or (1 shl id)
+                ignored
+            }
+
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> {
+                val ignored = isMarginPointer(id)
+                if (ignored) marginPointers = marginPointers and (1 shl id).inv()
+                ignored
+            }
+
+            else -> false
+        }
+    }
+
+    private fun isMarginPointer(id: Int) = id < Int.SIZE_BITS && marginPointers and (1 shl id) != 0
 
     private fun pressed(index: Int, pointer: Int, f: KeyboardFrame) {
         val key = f.keys[index].key

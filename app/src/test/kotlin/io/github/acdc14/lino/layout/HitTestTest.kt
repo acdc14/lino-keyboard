@@ -1,6 +1,7 @@
 package io.github.acdc14.lino.layout
 
 import io.github.acdc14.lino.theme.RowPitch
+import io.github.acdc14.lino.theme.SideMargin
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -83,5 +84,43 @@ class HitTestTest {
             assertEquals("x=$x", -1, symbols.keyAt(x, first.top - 1f))
         }
         assertEquals("1", symbols.keys[symbols.keyAt(first.centerX(), first.top + 1f)].key.output)
+    }
+
+    @Test
+    fun `margins take no touch`() {
+        val dp = density
+        for ((name, layout) in MarginFixtures.layouts()) {
+            for (layer in MarginFixtures.layers(layout)) {
+                for (margin in SideMargin.entries) {
+                    val width = 360f * dp
+                    val m = margin.px(width, dp)
+                    val f = KeyboardGeometry.place(layout, width, dp, RowPitch.NORMAL, layer = layer, marginPx = m)
+                    var next = 0
+                    for (row in layout.rows(layer)) {
+                        val count = row.count { it.type != Key.Type.SPACER }
+                        if (count == 0) continue
+                        val first = f.keys[next]
+                        val last = f.keys[next + count - 1]
+                        next += count
+                        val y = first.hit.centerY()
+                        val where = "$name $layer $margin y=$y"
+                        assertEquals(where, -1, f.keyAt(m - dp, y))
+                        assertEquals(where, -1, f.keyAt(width - m + dp, y))
+                        assertEquals(where, if (row.first().type == Key.Type.SPACER) -1 else f.keys.indexOf(first), f.keyAt(m + dp, y))
+                        assertEquals(
+                            where,
+                            if (row.last().type ==
+                                Key.Type.SPACER
+                            ) {
+                                -1
+                            } else {
+                                f.keys.indexOf(last)
+                            },
+                            f.keyAt(width - m - dp, y)
+                        )
+                    }
+                }
+            }
+        }
     }
 }

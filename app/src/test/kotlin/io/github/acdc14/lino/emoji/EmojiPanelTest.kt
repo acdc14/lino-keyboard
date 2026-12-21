@@ -1,23 +1,30 @@
 package io.github.acdc14.lino.emoji
 
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Rect
 import android.graphics.RectF
 import android.inputmethodservice.InputMethodService
+import android.os.SystemClock
 import android.text.InputType
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
+import io.github.acdc14.lino.R
 import io.github.acdc14.lino.ime.ImeFrame
 import io.github.acdc14.lino.ime.ImeHarness
 import io.github.acdc14.lino.layout.Key
 import io.github.acdc14.lino.layout.Layer
+import io.github.acdc14.lino.settings.SettingsRepository
 import io.github.acdc14.lino.suggest.SuggestFixtures
 import io.github.acdc14.lino.suggest.SuggestionStripView
 import io.github.acdc14.lino.theme.PaintSet
+import io.github.acdc14.lino.theme.SideMargin
 import io.github.acdc14.lino.theme.Spacing
 import io.github.acdc14.lino.theme.ThemeFixtures
+import java.util.Locale
 import java.util.concurrent.Executor
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -301,5 +308,67 @@ class EmojiPanelTest {
 
     private companion object {
         const val GRIN = "😀"
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-xxhdpi")
+    fun `panel keeps inside the side margins`() {
+        val columns = mapOf(SideMargin.NONE to 7, SideMargin.SMALL to 7, SideMargin.MEDIUM to 7, SideMargin.LARGE to 6)
+        for ((margin, expected) in columns) {
+            val ime = ImeHarness()
+            ime.setting(SettingsRepository.KEY_SIDE_MARGIN, margin.name.lowercase())
+            ime.openEmoji()
+            val panel = ime.frame.panel
+            val density = panel.resources.displayMetrics.density
+            val m = margin.dp * density
+            val width = panel.width.toFloat()
+            val where = "$margin"
+            assertEquals(where, m, panel.sideMargin, 0.5f)
+            for (t in panel.targets()) {
+                assertTrue("$where ${t.kind} ${t.bounds}", t.bounds.left >= m - 0.5f && t.bounds.right <= width - m + 0.5f)
+            }
+            assertEquals(where, 9, panel.targets().count { it.kind == EmojiPanelView.Kind.TAB })
+            val row = cells(panel).filter { it.group == EmojiGroup.SMILEYS_PEOPLE }.groupBy { it.bounds.top }.values.first()
+            assertEquals(where, expected, row.size)
+            for (cell in cells(panel)) assertTrue(where, cell.bounds.width() >= 48 * density - 0.5f)
+            for (cell in row) assertTrue(where, cell.bounds.height() >= 48 * density - 0.5f)
+            // Clear and Undo fit whole, in en and es.
+            panel.hasRecents = true
+            panel.showTab(EmojiGroup.RECENTS)
+            val clear = panel.targets().first { it.kind == EmojiPanelView.Kind.CLEAR }.bounds
+            val paint = PaintSet(ThemeFixtures.theme("lino", dark = false), density, panel.resources.configuration.fontScale).stripText
+            for (language in listOf("en", "es")) {
+                val config = Configuration(panel.resources.configuration).apply { setLocale(Locale.forLanguageTag(language)) }
+                val strings = panel.context.createConfigurationContext(config).resources
+                for (id in listOf(R.string.EMOJI_CLEAR, R.string.EMOJI_UNDO)) {
+                    val text = strings.getString(id)
+                    assertTrue("$where $language $text", paint.measureText(text) <= clear.width())
+                }
+            }
+            // A tap or a drag that starts in the margin does nothing.
+            panel.showTab(EmojiGroup.SMILEYS_PEOPLE)
+            val before = cells(panel).map { it.emoji to RectF(it.bounds) }
+            val y = row.first().bounds.centerY()
+            if (m > 0f) {
+                for (x in listOf(m / 2, width - m / 2)) {
+                    ime.tapIn(panel, x, y)
+                    ime.tapIn(panel, x, panel.targets().first { it.kind == EmojiPanelView.Kind.TAB }.bounds.centerY())
+                    ime.tapIn(panel, x, panel.targets().first { it.kind == EmojiPanelView.Kind.DELETE }.bounds.centerY())
+                    val now = SystemClock.uptimeMillis()
+                    for ((action, dy) in listOf(
+                        MotionEvent.ACTION_DOWN to 0f,
+                        MotionEvent.ACTION_MOVE to -200f,
+                        MotionEvent.ACTION_UP to -200f
+                    )) {
+                        val event = MotionEvent.obtain(now, now, action, x, y + dy, 0)
+                        panel.dispatchTouchEvent(event)
+                        event.recycle()
+                    }
+                }
+            }
+            assertEquals(where, "", ime.text)
+            assertEquals(where, EmojiGroup.SMILEYS_PEOPLE, panel.selectedTab)
+            assertEquals(where, before, cells(panel).map { it.emoji to RectF(it.bounds) })
+        }
     }
 }

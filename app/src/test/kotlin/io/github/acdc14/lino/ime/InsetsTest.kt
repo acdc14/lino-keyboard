@@ -114,4 +114,57 @@ class InsetsTest {
     @Test
     @Config(qualifiers = "land")
     fun `automatic return keeps height and insets in landscape`() = assertReturnKeepsPlace()
+
+    @Test
+    fun `side margins keep height and insets`() {
+        fun place(margin: String): Pair<ImeHarness, List<Int>> {
+            val ime = SuggestFixtures.harness()
+            ime.setting(SettingsRepository.KEY_SIDE_MARGIN, margin)
+            ImeHarness.layOut(ime.frame)
+            return ime to listOf(ime.view.measuredHeight, ime.frame.height - ime.frame.contentTop, ime.frame.height - ime.frame.keysTop)
+        }
+        val (none, noneSizes) = place("none")
+        val (ime, sizes) = place("large")
+        assertEquals(noneSizes, sizes)
+        val width = ime.frame.width
+        val margin = ime.view.frame!!.margin
+        assertTrue(margin > 0f)
+        // The touchable region spans the whole width (onComputeInsets): the margins are inside it.
+        assertEquals(none.frame.width, width)
+        val space = RectF(ime.view.frame!!.keys[ime.index(Key.Type.SPACE)].hit)
+        val bottom = ime.view.frame!!.keys.filter { it.hit.bottom == ime.view.frame!!.height }.map { RectF(it.hit) }
+        for (label in listOf("?123", "=\\<")) {
+            ime.tapLabel(label)
+            ImeHarness.layOut(ime.frame)
+            assertEquals(
+                label,
+                sizes,
+                listOf(
+                    ime.view.measuredHeight,
+                    ime.frame.height - ime.frame.contentTop,
+                    ime.frame.height - ime.frame.keysTop
+                )
+            )
+            assertEquals(label, space, ime.view.frame!!.keys[ime.index(Key.Type.SPACE)].hit)
+            assertEquals(label, bottom.first(), ime.view.frame!!.keys.first { it.hit.bottom == ime.view.frame!!.height }.hit)
+            assertEquals(label, bottom.last(), ime.view.frame!!.keys.last { it.hit.bottom == ime.view.frame!!.height }.hit)
+        }
+        ime.tapLabel("ABC")
+        for (mode in listOf(ImeFrame.Mode.PANEL, ImeFrame.Mode.SEARCH)) {
+            ime.frame.mode = mode
+            none.frame.mode = mode
+            ImeHarness.layOut(ime.frame)
+            ImeHarness.layOut(none.frame)
+            val expected = listOf(none.frame.height, none.frame.height - none.frame.contentTop, none.frame.height - none.frame.keysTop)
+            assertEquals(
+                "$mode",
+                expected,
+                listOf(
+                    ime.frame.height,
+                    ime.frame.height - ime.frame.contentTop,
+                    ime.frame.height - ime.frame.keysTop
+                )
+            )
+        }
+    }
 }

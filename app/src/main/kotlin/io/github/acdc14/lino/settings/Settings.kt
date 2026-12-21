@@ -5,6 +5,7 @@ import io.github.acdc14.lino.layout.LongPressFirst
 import io.github.acdc14.lino.learning.LearningMode
 import io.github.acdc14.lino.theme.Palette
 import io.github.acdc14.lino.theme.RowPitch
+import io.github.acdc14.lino.theme.SideMargin
 import io.github.acdc14.lino.theme.ThemeMode
 
 /** A feedback switch: follow the system setting, or force it on or off (settings/R3). */
@@ -34,6 +35,8 @@ data class Settings(
     val cursorGesture: Boolean = true,
     val deleteGesture: Boolean = false,
     val height: RowPitch = RowPitch.NORMAL,
+    /** Portrait only (typing/R17). */
+    val sideMargin: SideMargin = SideMargin.NONE,
     val longPressDelay: LongPressDelay = LongPressDelay.NORMAL,
     /** Off by default: nothing is learned until the user opts in (learning/R1). */
     val learning: LearningMode = LearningMode.OFF

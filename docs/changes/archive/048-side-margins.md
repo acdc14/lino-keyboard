@@ -15,9 +15,9 @@ At 360 dp, 10 keys per row (the widest row of every layout; plate = key − 6 dp
 | Margin per side | Key, drawn and touched | Plate | Word slot in the strip | Emoji columns | Emoji tab |
 |---|---|---|---|---|---|
 | None, 0 dp (today) | 36 dp | 30 dp | 104 dp | 7 | 40 dp |
-| Small, 8 dp | 34.4 dp | 28.4 dp | 98.7 dp | 7 (cells 48 dp) | 38.2 dp |
-| Medium, 12 dp | 33.6 dp | 27.6 dp | 96 dp | 6 | 37.3 dp |
-| Large, 16 dp | 32.8 dp | 26.8 dp | 93.3 dp | 6 | 36.4 dp |
+| Small, 4 dp | 35.2 dp | 29.2 dp | 101.3 dp | 7 | 39.1 dp |
+| Medium, 8 dp | 34.4 dp | 28.4 dp | 98.7 dp | 7 (cells 48 dp) | 38.2 dp |
+| Large, 12 dp | 33.6 dp | 27.6 dp | 96 dp | 6 | 37.3 dp |
 
 ADDED typing/R17 Side margins: in portrait, the margin chosen in settings/R3 is left free on both sides. Everything the user aims at is drawn and touched in the width between the margins: the keys of every page, the number row's digits, the pads, the suggestion strip's slots, the emoji panel (tabs, grid, bar) and the emoji search bar with its results. Backgrounds (weave, number row band) still reach the screen edges. Press and long-press popups stay inside the margins. The margin is the same in every field, page and mode, so nothing moves sideways between them.
 - Touches in the margin: one that starts there does nothing, as if it hadn't happened, and doesn't reach the app. No key, slot, tab or button takes it, there is no feedback, and it doesn't disturb the other fingers: it doesn't commit the key being held (typing/R4), close a popup or stop a repeat. A finger that starts on a key and slides into the margin has left the key (typing/R4); a gesture already under way goes on.
@@ -25,7 +25,7 @@ ADDED typing/R17 Side margins: in portrait, the margin chosen in settings/R3 is 
 - System insets: the margin is measured from the edges of the keyboard's own window and adds nothing to the system's; the space for the navigation bar is as today. The keyboard's height never changes.
 - Landscape: no margin whatever the setting; there the left and right edges are the phone's top and bottom, which aren't curved.
 - AC1 es and en, 360 dp, number row on and off, each page, email, URL, password and the pads × every option → plates and hit areas between the margins, the outer hit areas ending exactly at them, key widths as in the table, every hit area ≥ 32 × 48 dp · test: app/src/test/kotlin/io/github/acdc14/lino/layout/KeyGeometryTest.kt "side margins keep the minimum key size"
-- AC2 Width 320, 340, 352 and 411 dp with Large → margin 0, 10, 16 and 16 dp; 340 dp with Small → 8 dp · test: app/src/test/kotlin/io/github/acdc14/lino/layout/KeyGeometryTest.kt "margin shrinks on narrow screens"
+- AC2 Width 320, 340, 352 and 411 dp with Large → margin 0, 10, 12 and 12 dp; 340 dp with Small → 4 dp; 330 dp with Medium → 5 dp · test: app/src/test/kotlin/io/github/acdc14/lino/layout/KeyGeometryTest.kt "margin shrinks on narrow screens"
 - AC3 None → frames of every page identical to the parent commit's · test: app/src/test/kotlin/io/github/acdc14/lino/layout/KeyGeometryTest.kt "no margin changes nothing"
 - AC4 Each option, every row of every page and pad: 1 dp outside each margin → no key (index −1); 1 dp inside → the outer key, or nothing on a pad's empty slot · test: app/src/test/kotlin/io/github/acdc14/lino/layout/HitTestTest.kt "margins take no touch"
 - AC5 Large, portrait: the bottom row has the same bounds on letters, symbols and symbols2; height and insets equal to None's in letters, symbols, panel and search, the margins inside the touchable region · test: app/src/test/kotlin/io/github/acdc14/lino/ime/InsetsTest.kt "side margins keep height and insets"
@@ -42,20 +42,20 @@ ADDED typing/R17 Side margins: in portrait, the margin chosen in settings/R3 is 
 
 MODIFIED typing/R4 Touch: "Hit areas tile the keyboard (a touch in a gap goes to the nearest key)" becomes "Hit areas tile the keyboard between the side margins (typing/R17; a touch in a gap goes to the nearest key)". ACs unchanged.
 
-MODIFIED settings/R3: new row "Side margins | none 0, small 8, medium 12, large 16 dp per side (theme/R1) | none". Rest unchanged.
+MODIFIED settings/R3: new row "Side margins | none 0, small 4, medium 8, large 12 dp per side (theme/R1) | none". Rest unchanged.
 - AC12 Empty store → none; "small", "medium" and "large" → themselves; "garbage" → none, other settings kept · test: app/src/test/kotlin/io/github/acdc14/lino/settings/SettingsRepositoryTest.kt "side margins default to none"
 - AC13 Row in Typing, right after "Keyboard height", with the current value; tap → dialog with the four options; choose → stored; labels in en and es · test: app/src/test/kotlin/io/github/acdc14/lino/settings/SettingsScreenTest.kt "side margins choice"; app/src/test/kotlin/io/github/acdc14/lino/i18n/StringsTest.kt "every key exists in every language"
 - AC14 Row and dialog at 360 dp, en and es, light and dark → nothing clipped · manual: `.evidence/048/settings/`
 
 MODIFIED settings/R4: "side margins" joins the settings applied at the next show (portrait only, typing/R17). ACs unchanged except AC1, which covers it.
 
-MODIFIED theme/R1 Token set: adds "side margin none 0 · small 8 · medium 12 · large 16 dp per side". ACs unchanged.
+MODIFIED theme/R1 Token set: adds "side margin none 0 · small 4 · medium 8 · large 12 dp per side". ACs unchanged.
 
 MODIFIED suggestions/R8: "(104 dp each at 360 dp)" becomes "(104 dp each at 360 dp without side margins, typing/R17)". ACs unchanged.
 
 MODIFIED emoji/R8: "7 columns at 360 dp (cells about 50 × 48 dp)" adds "without side margins; typing/R17 with them". ACs unchanged.
 
-MODIFIED emoji/R2 Panel: after the category tabs, adds "(9 tabs sharing the width between the side margins, 48 dp tall: 40 dp wide each at 360 dp without margins, 36.4 dp with the largest, an exception to the 48 dp minimum)". ACs unchanged.
+MODIFIED emoji/R2 Panel: after the category tabs, adds "(9 tabs sharing the width between the side margins, 48 dp tall: 40 dp wide each at 360 dp without margins, 37.3 dp with the largest, an exception to the 48 dp minimum)". ACs unchanged.
 
 ## Lenses
 security ✗ · ui ✓ · data ✓ one new prefs key, no migration · performance ✗ geometry is computed on size or setting changes, as today · ops ✗ · testing ✓
@@ -65,7 +65,7 @@ security ✗ · ui ✓ · data ✓ one new prefs key, no migration · performanc
 - ui: option set → fixed, 4 options, in the single-choice dialog "Keyboard height" uses; mockup → none, no new screen.
 - ui: motion → none; it applies at the next show like the height.
 - ui: narrower keys → same limits as today (≥ 32 × 48 dp, with a press popup); on a 411 dp wide phone Large leaves keys of 37.9 dp.
-- ui: emoji tabs → they can't ignore the margin: 9 tabs of 40 dp fill the 360 dp, so 8 to 16 dp of the first and the last would sit in the margin, where touches do nothing. They go inside like the rest. They are under the 48 dp minimum today too, with no exception recorded; the new one covers both.
+- ui: emoji tabs → they can't ignore the margin: 9 tabs of 40 dp fill the 360 dp, so 4 to 12 dp of the first and the last would sit in the margin, where touches do nothing. They go inside like the rest. They are under the 48 dp minimum today too, with no exception recorded; the new one covers both.
 - ui: TalkBack → nodes keep matching the hit areas, so there are none in the margins.
 - ui: more misses at the edges → a thumb that lands outside "q" or "p" types nothing, while today the edge still counts; the owner chose it (session 2026-12-20).
 - Pads use the same margin, though their keys are far wider than 32 dp: one rule for every field.
@@ -86,3 +86,11 @@ security ✗ · ui ✓ · data ✓ one new prefs key, no migration · performanc
 
 ## Result
 - Approved: in session, 2026-12-20
+- Build: check passes (`.setout/run-check.sh`); new unit tests for every AC in KeyGeometryTest, HitTestTest, TouchTest, LongPressTest, PopupTest, InsetsTest, SettingsApplyTest, SuggestionStripTest, EmojiPanelTest, EmojiSearchTest, KeyboardAccessibilityTest, SettingsRepositoryTest, SettingsScreenTest.
+- Fixed during build: emoji search results cut by a margin left their TalkBack node inside it; nodes are now clipped to what shows (AC13 caught it).
+- Verify: captures on the reference emulator (360 dp), `SideMarginsCaptureE2ETest`: none and large in letters with the number row and strip, symbols, number pad, emoji panel, emoji search, popups of q and p; small and medium letters; landscape with large; settings row and dialog in en and es; light and dark. Margins even, backgrounds to the edge, nothing clipped, landscape unchanged. Ready for the owner's visual review.
+- How it feels on a real curved screen is for the owner's phone test of the next beta.
+- Review ui: PASS — Large captures light and dark: margins even at 16 dp (before the 4 / 8 / 12 change), keys, strip slots, emoji tabs, bar and search inside them, backgrounds to the edge, nothing clipped; landscape matches None; es settings dialog not clipped.
+- Review data: PASS — `side_margins` stored by name with the existing helpers, invalid or missing → none, other settings kept, written only when changed; older stores need no migration, a downgrade ignores the key.
+- Review testing: PASS — AC4 (margin accepted in `keyAt`) and AC9 (`ignoresMargin` disabled) broken on purpose: their tests fail; files restored.
+- Owner decision: options 4, 8 and 12 dp instead of 8, 12 and 16 (16 dp was wider than curved edges) · session 2026-12-20, after the captures. Tests, tables and captures updated.

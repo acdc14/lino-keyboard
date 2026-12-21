@@ -113,6 +113,17 @@ class EmojiPanelView(context: Context) : View(context) {
             rebuild()
         }
 
+    /** Each side margin in px, already capped for the width: tabs, grid and bar stay between them (typing/R17). */
+    var sideMargin: Float = 0f
+        set(value) {
+            if (field == value) return
+            field = value
+            rebuild()
+        }
+
+    /** The width between the side margins. */
+    private val inner get() = width - sideMargin * 2
+
     /** A grid row: up to [columns] emoji of one group, or the recents' empty state. */
     private class Row(val group: EmojiGroup, val items: List<String>)
 
@@ -166,7 +177,7 @@ class EmojiPanelView(context: Context) : View(context) {
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) = rebuild()
 
     private fun rebuild() {
-        columns = floor((width - padding * 2) / cellMinWidth).toInt().coerceAtLeast(1)
+        columns = floor((inner - padding * 2) / cellMinWidth).toInt().coerceAtLeast(1)
         val out = ArrayList<Row>()
         val starts = IntArray(EmojiGroup.entries.size) { -1 }
         starts[EmojiGroup.RECENTS.ordinal] = 0
@@ -192,7 +203,7 @@ class EmojiPanelView(context: Context) : View(context) {
 
     private fun firstVisibleRow() = rowAt(scroll)
 
-    private val cellWidth get() = (width - padding * 2) / columns
+    private val cellWidth get() = (inner - padding * 2) / columns
 
     // Targets: everything that takes a tap, in reading order. TalkBack nodes use the same list.
 
@@ -205,7 +216,7 @@ class EmojiPanelView(context: Context) : View(context) {
         val out = ArrayList<Target>(chrome.tabs)
         visibleRows { r, top ->
             rows[r].items.forEachIndexed { c, emoji ->
-                val left = padding + c * cellWidth
+                val left = sideMargin + padding + c * cellWidth
                 val cell = RectF(left, top, left + cellWidth, top + cellHeight)
                 // A row just below the grid's edge has no visible part: it takes no tap.
                 if (cell.intersect(0f, gridTop, width.toFloat(), gridBottom)) {
@@ -230,26 +241,29 @@ class EmojiPanelView(context: Context) : View(context) {
             cached.key[0] == width &&
             cached.key[1] == gridBottom &&
             cached.key[2] == showsClear &&
-            cached.key[3] === groupStart
+            cached.key[3] === groupStart &&
+            cached.key[4] == sideMargin
         ) {
             return cached
         }
         val tabs = ArrayList<Target>()
-        val tabWidth = width.toFloat() / EmojiGroup.entries.size
+        val start = sideMargin
+        val end = width - sideMargin
+        val tabWidth = inner / EmojiGroup.entries.size
         EmojiGroup.entries.forEachIndexed { i, g ->
             if (groupStart.getOrNull(g.ordinal)?.let { it >= 0 } == true) {
-                tabs += Target(Kind.TAB, RectF(i * tabWidth, 0f, (i + 1) * tabWidth, tabHeight), group = g)
+                tabs += Target(Kind.TAB, RectF(start + i * tabWidth, 0f, start + (i + 1) * tabWidth, tabHeight), group = g)
             }
         }
         val bar = ArrayList<Target>()
         val barTop = gridBottom
         val barBottom = barTop + barHeight
         val side = barHeight * SIDE_KEY
-        bar += Target(Kind.LETTERS, RectF(0f, barTop, side, barBottom))
-        bar += Target(Kind.SEARCH, RectF(side, barTop, side + barHeight, barBottom))
-        if (showsClear) bar += Target(Kind.CLEAR, RectF(side + barHeight, barTop, width - side, barBottom))
-        bar += Target(Kind.DELETE, RectF(width - side, barTop, width.toFloat(), barBottom))
-        return Chrome(listOf(width, gridBottom, showsClear, groupStart), tabs, bar).also { chromeCache = it }
+        bar += Target(Kind.LETTERS, RectF(start, barTop, start + side, barBottom))
+        bar += Target(Kind.SEARCH, RectF(start + side, barTop, start + side + barHeight, barBottom))
+        if (showsClear) bar += Target(Kind.CLEAR, RectF(start + side + barHeight, barTop, end - side, barBottom))
+        bar += Target(Kind.DELETE, RectF(end - side, barTop, end, barBottom))
+        return Chrome(listOf(width, gridBottom, showsClear, groupStart, sideMargin), tabs, bar).also { chromeCache = it }
     }
 
     private inline fun visibleRows(each: (row: Int, top: Float) -> Unit) {
@@ -316,11 +330,11 @@ class EmojiPanelView(context: Context) : View(context) {
                 drawn++
                 val row = rows[r]
                 if (row.items.isEmpty()) {
-                    rect.set(0f, top, this@EmojiPanelView.width.toFloat(), top + cellHeight)
+                    rect.set(sideMargin, top, this@EmojiPanelView.width - sideMargin, top + cellHeight)
                     painter.label(canvas, rect, resources.getString(R.string.EMOJI_RECENTS_EMPTY), p.secondarySmall)
                 }
                 row.items.forEachIndexed { c, emoji ->
-                    val left = padding + c * cellWidth
+                    val left = sideMargin + padding + c * cellWidth
                     rect.set(left, top, left + cellWidth, top + cellHeight)
                     painter.emojiCell(canvas, rect, emoji, pressed?.emoji == emoji && pressed?.kind == Kind.CELL, p)
                 }
@@ -365,9 +379,14 @@ class EmojiPanelView(context: Context) : View(context) {
     private var lastY = 0f
     private var dragging = false
 
+    /** The gesture went down in a side margin: it does nothing until the next one (typing/R17). */
+    private var inMargin = false
+
     // Targets are virtual accessibility nodes (TargetAccessibility); taps are not view clicks.
     @Suppress("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (event.actionMasked == MotionEvent.ACTION_DOWN) inMargin = event.x < sideMargin || event.x >= width - sideMargin
+        if (inMargin) return true
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 scroller.forceFinished(true)

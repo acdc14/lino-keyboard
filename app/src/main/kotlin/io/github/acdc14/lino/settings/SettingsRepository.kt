@@ -37,6 +37,7 @@ class SettingsRepository(
             cursorGesture = bool(KEY_CURSOR_GESTURE, defaults.cursorGesture),
             deleteGesture = bool(KEY_DELETE_GESTURE, defaults.deleteGesture),
             height = enum(KEY_HEIGHT, defaults.height),
+            sideMargin = enum(KEY_SIDE_MARGIN, defaults.sideMargin),
             longPressDelay = enum(KEY_LONG_PRESS, defaults.longPressDelay),
             learning = enum(KEY_LEARNING, defaults.learning)
         )
@@ -65,6 +66,7 @@ class SettingsRepository(
         put(KEY_CURSOR_GESTURE, current.cursorGesture, settings.cursorGesture)
         put(KEY_DELETE_GESTURE, current.deleteGesture, settings.deleteGesture)
         put(KEY_HEIGHT, current.height, settings.height)
+        put(KEY_SIDE_MARGIN, current.sideMargin, settings.sideMargin)
         put(KEY_LONG_PRESS, current.longPressDelay, settings.longPressDelay)
         put(KEY_LEARNING, current.learning, settings.learning)
     }
@@ -105,6 +107,7 @@ class SettingsRepository(
         const val KEY_CURSOR_GESTURE = "cursor_gesture"
         const val KEY_DELETE_GESTURE = "delete_gesture"
         const val KEY_HEIGHT = "keyboard_height"
+        const val KEY_SIDE_MARGIN = "side_margins"
         const val KEY_LONG_PRESS = "long_press_delay"
         const val KEY_LEARNING = PrefsStore.KEY_LEARNING
         private const val TRUE = "true"
