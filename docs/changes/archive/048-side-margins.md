@@ -86,3 +86,10 @@ security ✗ · ui ✓ · data ✓ one new prefs key, no migration · performanc
 
 ## Result
 - Approved: in session, 2026-12-20
+- Build: check passes (`.setout/run-check.sh`); new unit tests for every AC in KeyGeometryTest, HitTestTest, TouchTest, LongPressTest, PopupTest, InsetsTest, SettingsApplyTest, SuggestionStripTest, EmojiPanelTest, EmojiSearchTest, KeyboardAccessibilityTest, SettingsRepositoryTest, SettingsScreenTest.
+- Fixed during build: emoji search results cut by a margin left their TalkBack node inside it; nodes are now clipped to what shows (AC13 caught it).
+- Verify: captures on the reference emulator (360 dp), `SideMarginsCaptureE2ETest`: none and large in letters with the number row and strip, symbols, number pad, emoji panel, emoji search, popups of q and p; small and medium letters; landscape with large; settings row and dialog in en and es; light and dark. Margins even, backgrounds to the edge, nothing clipped, landscape unchanged. Ready for the owner's visual review.
+- How it feels on a real curved screen is for the owner's phone test of the next beta.
+- Review ui: PASS — Large captures light and dark: margins even at 16 dp, keys, strip slots, emoji tabs, bar and search inside them, backgrounds to the edge, nothing clipped; landscape matches None; es settings dialog not clipped.
+- Review data: PASS — `side_margins` stored by name with the existing helpers, invalid or missing → none, other settings kept, written only when changed; older stores need no migration, a downgrade ignores the key.
+- Review testing: PASS — AC4 (margin accepted in `keyAt`) and AC9 (`ignoresMargin` disabled) broken on purpose: their tests fail; files restored.
