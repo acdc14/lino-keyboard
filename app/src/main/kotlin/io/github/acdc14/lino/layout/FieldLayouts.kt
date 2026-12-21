@@ -6,7 +6,7 @@ import io.github.acdc14.lino.field.LayoutKind
 
 /**
  * The layout a field shows (field-layouts/R2–R5): the active language's letters, with `@` or `/`
- * in place of the bottom row's comma for email and URL, or a pad from `assets/pads/`. Letters get
+ * in place of the bottom row's comma for email and URL, or a pad from `assets/pads/`. Letters and symbols get
  * the number row on top when it is on (settings/R4), and digits on long-press when it's off (editing/R8). Each result is built once and kept.
  * A missing or invalid pad is a packaging error: logged, letters shown.
  */
@@ -97,11 +97,27 @@ class FieldLayouts(private val pads: LayoutSource, private val log: (String) -> 
             return letters.copy(rows = letters.rows.dropLast(1) + listOf(bottom.toMutableList().also { it[comma] = key }))
         }
 
-        /** The symbols page's digits row above the letters when [on] (settings/R4); unchanged without one. */
+        /**
+         * The symbols page's digits row above the letters when [on] (settings/R4); unchanged without one. Both symbols
+         * pages show it too, page 1 with page 2's first row in place of its own digits (typing/R15); without a page 2,
+         * page 1 stays as it is.
+         */
         internal fun withNumberRow(letters: Layout, on: Boolean): Layout {
-            val digits = letters.layers[Layer.SYMBOLS]?.firstOrNull()
+            val symbols = letters.layers[Layer.SYMBOLS]
+            val digits = symbols?.firstOrNull()
             if (!on || digits == null || digits.any { it.type != Key.Type.CHARACTER }) return letters
-            return letters.copy(rows = listOf(digits) + letters.rows, numberRow = true)
+            val symbols2 = letters.layers[Layer.SYMBOLS_2]
+            val layers =
+                if (symbols2.isNullOrEmpty()) {
+                    letters.layers
+                } else {
+                    letters.layers +
+                        mapOf(
+                            Layer.SYMBOLS to listOf(digits, symbols2.first()) + symbols.drop(1),
+                            Layer.SYMBOLS_2 to listOf(digits) + symbols2
+                        )
+                }
+            return letters.copy(rows = listOf(digits) + letters.rows, layers = layers, numberRow = true)
         }
 
         /**

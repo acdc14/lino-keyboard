@@ -182,6 +182,33 @@ class BackToLettersTest {
     }
 
     @Test
+    fun `number row digits on symbols count`() {
+        val ime = ImeHarness()
+        ime.setting(SettingsRepository.KEY_NUMBER_ROW, "true")
+        for ((page, sum) in listOf(Layer.SYMBOLS_2 to "5×3=", Layer.SYMBOLS to "5+3")) {
+            ime.input.set("")
+            ime.open(page)
+            for (c in sum) {
+                ime.tap(c.toString())
+                assertEquals("$page $c", page, ime.view.layer)
+                ime.space()
+                assertEquals("$page $c space", page, ime.view.layer)
+            }
+            ime.tapLabel("ABC")
+        }
+        ime.input.set("")
+        ime.tap("5")
+        ime.open(Layer.SYMBOLS)
+        ime.tap("+")
+        ime.space()
+        assertEquals(Layer.LETTERS, ime.view.layer)
+        ime.open(Layer.SYMBOLS)
+        ime.tap("~")
+        ime.space()
+        assertEquals(Layer.LETTERS, ime.view.layer)
+    }
+
+    @Test
     fun `pads and emoji search keep their page`() {
         val phone = ImeHarness(info = EditorInfo().apply { inputType = InputType.TYPE_CLASS_PHONE })
         phone.tapLabel("( )-")

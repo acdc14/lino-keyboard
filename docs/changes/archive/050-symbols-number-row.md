@@ -81,3 +81,7 @@ security ✗ · ui ✓ · data ✗ · performance ✗ built once per layout and 
 
 ## Result
 - Approved: in session, 2026-12-20
+- Build: `withNumberRow` builds both symbols pages from the layout data; the strip draws on every page with all the letters' rows; geometry unchanged (a full page already got the number row pitch). Unit tests for typing/R15 AC2, AC3, AC6, AC9, AC10, AC11, editing/R1 AC6, editing/R7 AC11, theme/R9 AC3, AC8; check OK.
+- Verify: `tools/e2e.sh` OK (59 tests). Captures before/after (360 dp, light/dark, low/normal/high, landscape, password field, large side margin, emoji search) and the page recording (`SymbolsNumberRowCaptureE2ETest`): digits stay put on every page, nothing clipped; with emoji search the pages are as with the number row off (emoji/R3).
+- Review ui: PASS (digits at the same place on every page, nothing clipped, band and plates per theme/R9; the recording is for the owner to watch).
+- Review testing: PASS (typing/R15 AC9 and theme/R9 AC8 broken on purpose → their tests failed; the AC9 break also failed the moved-row geometry and symbols-typing tests, same behavior).

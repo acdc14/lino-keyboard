@@ -72,8 +72,8 @@ object KeyboardGeometry {
         topPadding: Boolean = true
     ): KeyboardFrame {
         val rows = layout.rows(layer).let { if (emoji) it else withoutEmoji(it) }
-        // Every page keeps the letters' key size and height; a page with fewer rows (symbols under the
-        // number row) leaves the missing rows empty at the top, where the number row sits (typing/R15).
+        // Every page keeps the letters' key size and height; a page with fewer rows (a single symbols page under
+        // the number row) leaves the missing rows empty at the top, where the number row sits (typing/R15).
         val pitchPx = pitch.pitchDp * density
         val missing = layout.rows.size - rows.size
         val firstPitch = if (layout.numberRow && missing == 0) KeyGeometry.NUMBER_ROW_PITCH * density else pitchPx
