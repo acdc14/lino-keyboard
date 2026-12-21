@@ -44,7 +44,7 @@ Each release lists the SHA-256 of its APK. Every APK is signed with the same cer
 To see the certificate of the APK you downloaded:
 
 ```
-apksigner verify --print-certs lino-keyboard-v0.3.0.apk
+apksigner verify --print-certs lino-keyboard-v0.4.0.apk
 ```
 
 ## En español

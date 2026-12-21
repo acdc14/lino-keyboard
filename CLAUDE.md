@@ -12,7 +12,7 @@ Managed files (the check fails if edited): listed in `.setout/setout.lock`. Usag
 - Merge: auto · method: squash (`process.md`, Merge)
 - Design (UI projects): `docs/design-system.md`
 - Check (pre-commit and CI), from the host: `.setout/run-check.sh` (runs `tools/check.sh` in the container)
-- Release: `docs/release.md` (written with the next release) · order and rules: `.setout/method/rules/release.md`
+- Release: `docs/release.md` · order and rules: `.setout/method/rules/release.md`
 - Run: `docker compose run --rm app <cmd>`
   - test: `./gradlew testDebugUnitTest testReleaseUnitTest` · lint: `./gradlew lint` and `ktlint "**/*.kt" "**/*.kts" "!**/build/**"` · build: `./gradlew assembleDebug`
   - E2E: `tools/e2e.sh` from the host (builds the APKs, boots the emulator service; needs `/dev/kvm`)
