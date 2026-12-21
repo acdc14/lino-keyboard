@@ -90,4 +90,5 @@ security ✗ no code; same signing flow and key, its values never read or printe
 - Publishing: the owner's explicit OK · session 2026-12-21
 - R5 AC3: https://github.com/acdc14/lino-keyboard/releases/tag/v0.4.0 → pre-release on `4028b81`, three assets, both SHA-256 in the notes · built again from `main`, so the APK SHA-256 is now `d8104e913b549ae8e31a6c3747194c096763636b97a93de8a55a61a573f9183a` (3,906,561 bytes, same certificate)
 - R8 AC2: anonymous download → 200, same SHA-256 as the build
-- Needs owner (2026-12-21): install the published APK from the release on the phone (R5 AC4) · report OK, or what fails · everything else is verified
+- Needs owner (2026-12-21): install the published APK from the release on the phone (R5 AC4) · report OK, or what fails · everything else is verified · answered 2026-12-21: "apk aprobada"
+- R5 AC4: the owner installed the published APK on their phone: "apk aprobada" (owner's word) · session 2026-12-21
