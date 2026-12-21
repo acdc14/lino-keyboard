@@ -201,6 +201,40 @@ class FieldLayoutsTest {
     }
 
     @Test
+    fun `number row on the symbols pages`() {
+        val pads = FieldLayouts(DirLayoutSource(File("src/main/assets/pads"))) { throw AssertionError(it) }
+        val es = LayoutFixtures.ES
+        // A new language: its own rows on each page, read from its data.
+        val newLanguage =
+            es.copy(
+                language = "xx",
+                layers = es.layers.mapValues { (_, rows) -> rows.mapIndexed { r, row -> if (r == 0) row else row.reversed() } }
+            )
+        val text = InputType.TYPE_CLASS_TEXT
+        val fields =
+            listOf(
+                0,
+                InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS,
+                InputType.TYPE_TEXT_VARIATION_URI,
+                InputType.TYPE_TEXT_VARIATION_PASSWORD
+            )
+        for (letters in listOf(es, LayoutFixtures.EN, newLanguage)) {
+            val page1 = letters.layers.getValue(Layer.SYMBOLS)
+            val page2 = letters.layers.getValue(Layer.SYMBOLS_2)
+            val digits = page1.first()
+            for (variation in fields) {
+                val shown = pads.select(FieldPolicy.from(text or variation, 0), letters, numberRow = true)
+                val where = "${letters.language} $variation"
+                assertEquals(where, digits, shown.rows.first())
+                assertEquals(where, listOf(digits, page2.first()) + page1.drop(1), shown.layers.getValue(Layer.SYMBOLS))
+                assertEquals(where, listOf(digits) + page2, shown.layers.getValue(Layer.SYMBOLS_2))
+            }
+        }
+        val one = LayoutFixtures.ONE_SYMBOLS_PAGE
+        assertEquals(one.layers, FieldLayouts.withNumberRow(one, on = true).layers)
+    }
+
+    @Test
     fun `digits follow the layout data`() {
         val es = LayoutFixtures.ES
         val extra = es.rows.first().last().copy(label = "x", output = "x", shiftedOutput = "X")

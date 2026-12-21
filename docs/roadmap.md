@@ -2,7 +2,7 @@
 
 | # | Change | Depends on | Size | Status |
 |---|---|---|---|---|
-| 050 | Symbols with the number row | 029, 031, 040, 048, 049 | S | approved |
+| 050 | Symbols with the number row | 029, 031, 040, 048, 049 | S | verify |
 | 016 | Performance pass | 003–014, 015 | M | approved |
 
 ## Ideas

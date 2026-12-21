@@ -861,10 +861,10 @@ class KeyboardView(context: Context) : View(context) {
         Key.Type.ENTER -> KeyKind.ACTION
     }
 
-    /** How many of the frame's first keys form the number row strip (theme/R9): letters page only. */
+    /** How many of the frame's first keys form the number row strip (theme/R9): every page that shows it, with all its rows. */
     internal fun numberRowKeys(): Int {
         val l = keyboardLayout ?: return 0
-        return if (l.numberRow && layer == Layer.LETTERS) l.rows.first().size else 0
+        return if (l.numberRow && l.rows(layer).size == l.rows.size) l.rows.first().size else 0
     }
 
     private fun labelPaint(index: Int, key: Key, p: PaintSet): Paint = if (index < numberRowKeys()) p.numberRowLabel else labelPaint(key, p)

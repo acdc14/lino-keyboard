@@ -69,9 +69,9 @@ class HitTestTest {
     }
 
     @Test
-    fun `freed row under the number row takes no touch`() {
+    fun `missing row takes no touch`() {
         val symbols = KeyboardGeometry.place(
-            FieldLayouts.withNumberRow(LayoutFixtures.ES, on = true),
+            FieldLayouts.withNumberRow(LayoutFixtures.ONE_SYMBOLS_PAGE, on = true),
             360f * density,
             density,
             RowPitch.NORMAL,

@@ -1,6 +1,7 @@
 package io.github.acdc14.lino.ime
 
 import io.github.acdc14.lino.layout.Layer
+import io.github.acdc14.lino.settings.SettingsRepository
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -31,6 +32,21 @@ class SymbolsLayerTest {
         assertEquals(Layer.SYMBOLS, ime.view.layer)
         ime.tap("$")
         assertEquals("€$", ime.text)
+    }
+
+    @Test
+    fun `symbols with the number row`() {
+        val ime = ImeHarness()
+        ime.setting(SettingsRepository.KEY_NUMBER_ROW, "true")
+        ime.tapLabel("?123")
+        ime.type("~×7")
+        assertEquals("~×7", ime.text)
+        assertEquals(Layer.SYMBOLS, ime.view.layer)
+        ime.input.set("")
+        ime.tapLabel("=\\<")
+        ime.type("1=")
+        assertEquals("1=", ime.text)
+        assertEquals(Layer.SYMBOLS_2, ime.view.layer)
     }
 
     @Test

@@ -16,8 +16,10 @@ import io.github.acdc14.lino.emoji.EmojiPanelView
 import io.github.acdc14.lino.ime.ALTERNATIVE_ID
 import io.github.acdc14.lino.ime.ImeHarness
 import io.github.acdc14.lino.ime.LinoInputMethodService
+import io.github.acdc14.lino.layout.FieldLayouts
 import io.github.acdc14.lino.layout.Key
 import io.github.acdc14.lino.layout.Layer
+import io.github.acdc14.lino.layout.LayoutFixtures
 import io.github.acdc14.lino.learning.FakeLearnedWords
 import io.github.acdc14.lino.settings.SettingsRepository
 import io.github.acdc14.lino.suggest.SuggestFixtures
@@ -434,10 +436,31 @@ class KeyboardAccessibilityTest {
     }
 
     @Test
-    fun `freed row exposes no node`() {
+    fun `number row nodes on symbols`() {
         val ime = ImeHarness()
         ime.setting(SettingsRepository.KEY_NUMBER_ROW, "true")
         ime.tapLabel("?123")
+        for (page in listOf(Layer.SYMBOLS, Layer.SYMBOLS_2)) {
+            if (page == Layer.SYMBOLS_2) ime.tapLabel("=\\<")
+            assertEquals(page, ime.view.layer)
+            val provider = ime.view.accessibilityNodeProvider
+            val location = IntArray(2)
+            ime.view.getLocationOnScreen(location)
+            for (digit in (0..9).map(Int::toString)) {
+                val i = ime.index(digit)
+                val bounds = Rect()
+                val expected = Rect()
+                provider.createAccessibilityNodeInfo(i)!!.getBoundsInScreen(bounds)
+                ime.view.frame!!.keys[i].hit.roundOut(expected)
+                expected.offset(location[0], location[1])
+                assertEquals("$page $digit", expected, bounds)
+                assertTrue("$page $digit in the number row", i < ime.view.numberRowKeys())
+            }
+        }
+        // A layout without a second symbols page leaves the row empty, with no node over it.
+        ime.view.keyboardLayout = FieldLayouts.withNumberRow(LayoutFixtures.ONE_SYMBOLS_PAGE, on = true)
+        ime.view.layer = Layer.SYMBOLS
+        ImeHarness.layOut(ime.frame)
         val frame = ime.view.frame!!
         val provider = ime.view.accessibilityNodeProvider
         val bounds = Rect()

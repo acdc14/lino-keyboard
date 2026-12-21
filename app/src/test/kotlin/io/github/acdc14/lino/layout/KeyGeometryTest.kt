@@ -364,6 +364,7 @@ class KeyGeometryTest {
     private companion object {
         const val MIN_WIDTH_DP = 32f
         const val SCREEN_DP = 360f
+        const val SHORT_ROW = 6
         const val EPS = 0.01f
         const val NUMBER_ROW_DP = 44f
         const val LANDSCAPE_DP = 800f
@@ -387,7 +388,7 @@ class KeyGeometryTest {
                         val where = "${layout.language} row=$on $pitch $layer"
                         assertEquals(where, height, frame.height, 0.01f)
                         // The number row has its own height.
-                        val sized = rows(frame).drop(if (on && layer == Layer.LETTERS) 1 else 0)
+                        val sized = rows(frame).drop(if (on) 1 else 0)
                         sized.flatten().forEach { assertEquals(where, pitch.pitchDp - gap, it.plate.height(), 0.01f) }
                         sized.drop(1).dropLast(1).forEach { row -> assertEquals(where, pitch.pitchDp, row[0].hit.height(), 0.01f) }
                     }
@@ -397,22 +398,53 @@ class KeyGeometryTest {
     }
 
     @Test
-    fun `symbols pages line up with the letters' bottom rows`() {
+    fun `symbols pages line up with the letters' rows`() {
         for (letters in listOf(LayoutFixtures.ES, LayoutFixtures.EN)) {
             val layout = FieldLayouts.withNumberRow(letters, on = true)
             for (pitch in RowPitch.entries) {
-                val lettersRows = rows(KeyboardGeometry.place(layout, 360f, 1f, pitch))
+                val lettersFrame = KeyboardGeometry.place(layout, 360f, 1f, pitch)
+                val lettersRows = rows(lettersFrame)
+                val digits = lettersRows[0].map { Triple(it.key, it.hit, it.plate) }
                 for (layer in listOf(Layer.SYMBOLS, Layer.SYMBOLS_2)) {
                     val frame = KeyboardGeometry.place(layout, 360f, 1f, pitch, layer = layer)
                     val pageRows = rows(frame)
                     val where = "${layout.language} $pitch $layer"
-                    assertEquals(where, lettersRows.size - 1, pageRows.size)
+                    assertEquals(where, lettersRows.size, pageRows.size)
+                    assertEquals(where, lettersFrame.height, frame.height, 0.01f)
+                    assertEquals(where, digits, pageRows[0].map { Triple(it.key, it.hit, it.plate) })
                     pageRows.forEachIndexed { r, row ->
-                        assertEquals(where, lettersRows[r + 1][0].plate.top, row[0].plate.top, 0.01f)
-                        assertEquals(where, lettersRows[r + 1][0].plate.bottom, row[0].plate.bottom, 0.01f)
+                        assertEquals(where, lettersRows[r][0].plate.top, row[0].plate.top, 0.01f)
+                        assertEquals(where, lettersRows[r][0].plate.bottom, row[0].plate.bottom, 0.01f)
                     }
-                    // The freed area is as tall as the number row.
-                    assertEquals(where, NUMBER_ROW_DP, pageRows[0][0].hit.top - frame.top, 0.01f)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `moved row follows its layout data`() {
+        val es = LayoutFixtures.ES
+        val page2 = es.layers.getValue(Layer.SYMBOLS_2)
+        val currency = Key(Key.Type.CURRENCY, "", "", "", 1f, emptyList(), null, slot = 1)
+        val short = page2.first().take(SHORT_ROW) + currency
+        val fixture = es.copy(layers = es.layers + (Layer.SYMBOLS_2 to listOf(short) + page2.drop(1)))
+        val layout = CurrencyFixtures.shipped().resolve(FieldLayouts.withNumberRow(fixture, on = true), "ES")
+        val moved = layout.layers.getValue(Layer.SYMBOLS)[1]
+        assertEquals(layout.layers.getValue(Layer.SYMBOLS_2)[1], moved)
+        assertEquals(SHORT_ROW + 1, moved.size)
+        assertTrue(moved.none { it.type == Key.Type.CURRENCY })
+        for (pitch in RowPitch.entries) {
+            for (margin in SideMargin.entries) {
+                val m = margin.px(SCREEN_DP, 1f)
+                val (page1, page2Rows) =
+                    listOf(Layer.SYMBOLS, Layer.SYMBOLS_2).map { layer ->
+                        rows(KeyboardGeometry.place(layout, SCREEN_DP, 1f, pitch, layer = layer, marginPx = m))
+                    }
+                val where = "$pitch $margin"
+                assertEquals(where, page2Rows[1].map { it.hit to it.plate }, page1[1].map { it.hit to it.plate })
+                for (k in page1.flatten()) {
+                    assertTrue("$where '${k.key.label}' ${k.hit}", k.hit.width() >= MIN_WIDTH_DP - EPS)
+                    assertTrue("$where '${k.key.label}' ${k.hit}", k.hit.height() >= KeyGeometry.MIN_HEIGHT - EPS)
                 }
             }
         }

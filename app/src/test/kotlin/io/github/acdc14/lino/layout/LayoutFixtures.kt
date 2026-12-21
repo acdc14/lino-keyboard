@@ -29,5 +29,8 @@ object LayoutFixtures {
     val ES: Layout get() = layout("es")
     val EN: Layout get() = layout("en")
 
+    /** es without a second symbols page: page 1 keeps its digits under the number row (typing/R15). */
+    val ONE_SYMBOLS_PAGE: Layout get() = ES.copy(layers = ES.layers - Layer.SYMBOLS_2)
+
     val LOCALE_ES: Locale = Locale.forLanguageTag("es-MX")
 }
