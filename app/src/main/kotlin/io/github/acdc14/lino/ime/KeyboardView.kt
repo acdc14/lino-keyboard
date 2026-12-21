@@ -172,6 +172,16 @@ class KeyboardView(context: Context) : View(context) {
             place()
         }
 
+    /** False while searching emoji: the search takes the top padding's place (emoji/R3). */
+    var topPadding: Boolean = true
+        set(value) {
+            if (field == value) return
+            field = value
+            cancelTouches()
+            requestLayout()
+            place()
+        }
+
     /** Each side margin in px, already capped for the width (typing/R17). */
     var sideMargin: Float = 0f
         set(value) {
@@ -421,7 +431,7 @@ class KeyboardView(context: Context) : View(context) {
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val width = MeasureSpec.getSize(widthMeasureSpec)
         keyboardTop = popupStrip(density, pitch)
-        val keyboard = KeyboardGeometry.heightDp(keyboardLayout, pitch) * density
+        val keyboard = KeyboardGeometry.heightDp(keyboardLayout, pitch, topPadding) * density
         setMeasuredDimension(width, keyboardTop + keyboard.toInt() + bottomInset)
     }
 
@@ -431,7 +441,17 @@ class KeyboardView(context: Context) : View(context) {
         val l = keyboardLayout
         frame =
             if (l != null && width > 0) {
-                KeyboardGeometry.place(l, width.toFloat(), density, pitch, keyboardTop.toFloat(), layer, emojiVisible, sideMargin)
+                KeyboardGeometry.place(
+                    l,
+                    width.toFloat(),
+                    density,
+                    pitch,
+                    keyboardTop.toFloat(),
+                    layer,
+                    emojiVisible,
+                    sideMargin,
+                    topPadding
+                )
             } else {
                 null
             }

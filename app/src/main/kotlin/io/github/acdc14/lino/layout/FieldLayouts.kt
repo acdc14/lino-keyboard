@@ -17,12 +17,19 @@ class FieldLayouts(private val pads: LayoutSource, private val log: (String) -> 
     /** Letters layouts are one instance per language (LayoutRepository), so the language names them. */
     private data class Variant(val language: String, val kind: LayoutKind, val signed: Boolean, val digits: Digits)
 
-    /** Where the letters offer the digits. */
-    private enum class Digits { ROW, AFTER_ACCENT, FIRST }
+    /** Where the letters offer the digits; [HIDDEN]: the number row is on but gives its place to emoji search (emoji/R3). */
+    private enum class Digits { ROW, HIDDEN, AFTER_ACCENT, FIRST }
 
-    fun select(policy: FieldPolicy, letters: Layout, numberRow: Boolean = false, first: LongPressFirst = LongPressFirst.ACCENTS): Layout {
+    fun select(
+        policy: FieldPolicy,
+        letters: Layout,
+        numberRow: Boolean = false,
+        first: LongPressFirst = LongPressFirst.ACCENTS,
+        searching: Boolean = false
+    ): Layout {
         val digits =
             when {
+                numberRow && searching -> Digits.HIDDEN
                 numberRow -> Digits.ROW
                 first == LongPressFirst.NUMBERS -> Digits.FIRST
                 else -> Digits.AFTER_ACCENT
@@ -43,6 +50,7 @@ class FieldLayouts(private val pads: LayoutSource, private val log: (String) -> 
 
     private fun withDigits(letters: Layout, digits: Digits): Layout = when (digits) {
         Digits.ROW -> withNumberRow(letters, on = true)
+        Digits.HIDDEN -> letters
         Digits.AFTER_ACCENT -> withHeldDigits(letters, LongPressFirst.ACCENTS)
         Digits.FIRST -> withHeldDigits(letters, LongPressFirst.NUMBERS)
     }

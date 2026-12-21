@@ -2,7 +2,6 @@
 
 | # | Change | Depends on | Size | Status |
 |---|---|---|---|---|
-| 049 | Emoji search in the number row's place | 009, 041, 046–048 | M | approved |
 | 050 | Symbols with the number row | 029, 031, 040, 048, 049 | S | approved |
 | 016 | Performance pass | 003–014, 015 | M | approved |
 

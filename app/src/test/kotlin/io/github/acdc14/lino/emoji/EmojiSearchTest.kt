@@ -1,20 +1,30 @@
 package io.github.acdc14.lino.emoji
 
 import android.graphics.Paint
+import android.graphics.Rect
+import android.graphics.RectF
 import android.os.SystemClock
 import android.view.MotionEvent
+import android.view.accessibility.AccessibilityNodeInfo
+import io.github.acdc14.lino.ime.ALTERNATIVE_ID
 import io.github.acdc14.lino.ime.ImeFrame
 import io.github.acdc14.lino.ime.ImeHarness
+import io.github.acdc14.lino.ime.LinoInputMethodService
+import io.github.acdc14.lino.ime.LongPressDelay
 import io.github.acdc14.lino.layout.DirLayoutSource
 import io.github.acdc14.lino.layout.Key
 import io.github.acdc14.lino.layout.Layer
 import io.github.acdc14.lino.settings.SettingsRepository
+import io.github.acdc14.lino.theme.KeyboardPainter
+import io.github.acdc14.lino.theme.ShiftState
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
 class EmojiSearchTest {
@@ -108,11 +118,18 @@ class EmojiSearchTest {
         val bar = ime.frame.search
         val density = bar.resources.displayMetrics.density
         assertTrue(bar.results.size > bar.resultCells().size)
-        assertEquals((96 * density).toInt(), bar.height)
-        assertTrue(bar.resultCells().all { it.second.top == 48 * density })
-        // The letters keep their height; the bar sits right above them.
-        assertEquals(keys, ime.view.height - ime.view.keyboardTop)
+        // A 40 dp query bar, a 48 dp results row.
+        assertEquals((88 * density).toInt(), bar.height)
+        assertTrue(bar.resultCells().all { it.second.top == 40 * density && it.second.height() == 48 * density })
+        // The letters lose only their top padding; the bar sits right above their first row.
+        assertEquals(keys - (4 * density).toInt(), ime.view.height - ime.view.keyboardTop)
         assertEquals(ime.frame.keysTop, bar.bottom)
+        assertEquals(ime.frame.keysTop.toFloat(), ime.view.top + ime.view.frame!!.keys[0].hit.top, 0.5f)
+        // Typing doesn't change the height.
+        val height = ime.frame.height
+        ime.type("s")
+        ImeHarness.layOut(ime.frame)
+        assertEquals(height, ime.frame.height)
     }
 
     @Test
@@ -178,5 +195,163 @@ class EmojiSearchTest {
         assertEquals(text, ime.text)
         assertEquals(query, bar.query)
         assertEquals(ImeFrame.Mode.SEARCH, ime.frame.mode)
+    }
+
+    private fun searchingWith(numberRow: Boolean, language: String = "es"): ImeHarness = ImeHarness(languages = ImeHarness.BOTH_LANGUAGES) {
+        prefs.putString(LinoInputMethodService.KEY_LANGUAGE, language)
+    }.apply {
+        setting(SettingsRepository.KEY_NUMBER_ROW, numberRow.toString())
+        openEmoji()
+        tapPanel(EmojiPanelView.Kind.SEARCH)
+        assertEquals(ImeFrame.Mode.SEARCH, frame.mode)
+    }
+
+    private fun ImeHarness.pageKeys() = view.frame!!.keys.map { it.key.label to RectF(it.plate) }
+
+    @Test
+    fun `number row gives its place to the search`() {
+        val on = searchingWith(numberRow = true)
+        val off = searchingWith(numberRow = false)
+        for ((page, label) in listOf(Layer.LETTERS to null, Layer.SYMBOLS to "?123", Layer.SYMBOLS_2 to "=\\<")) {
+            label?.let {
+                on.tapLabel(it)
+                off.tapLabel(it)
+            }
+            assertEquals(page, on.view.layer)
+            assertEquals("$page", off.pageKeys(), on.pageKeys())
+            assertEquals("$page", 0, on.view.numberRowKeys())
+            assertEquals("$page", off.view.frame!!.height, on.view.frame!!.height)
+            // No empty area above the first row, and a node per key only.
+            assertEquals("$page", on.view.keyboardTop.toFloat(), on.view.frame!!.keys[0].hit.top)
+            assertEquals("$page", on.view.frame!!.keys.size, on.view.accessibilityNodeProvider.createAccessibilityNodeInfo(-1)!!.childCount)
+        }
+        on.tapLabel("?123")
+        on.tap("1")
+        assertEquals("1", on.frame.search.query)
+        assertEquals("", on.text)
+        on.frame.search.onLetters()
+        assertTrue(on.view.numberRowKeys() > 0)
+        assertEquals("1", on.view.frame!!.keys[0].key.output)
+    }
+
+    private fun ImeHarness.holdAndLift(output: String, item: String? = null) {
+        val (x, y) = center(output)
+        touch(MotionEvent.ACTION_DOWN, 0, x, y)
+        advance(LongPressDelay.NORMAL.ms)
+        assertTrue(output, view.longPress.isOpen)
+        val i = item?.let { view.longPress.items.indexOf(it) } ?: 0
+        assertTrue("$output $item", i >= 0)
+        val cell = view.longPress.cell(i)
+        if (i != 0) touch(MotionEvent.ACTION_MOVE, 0, cell.centerX(), cell.centerY())
+        touch(MotionEvent.ACTION_UP, 0, if (i != 0) cell.centerX() else x, if (i != 0) cell.centerY() else y)
+    }
+
+    @Test
+    fun `accents go to the query`() {
+        val ime = searchingWith(numberRow = true)
+        ime.input.set("uno dos", 3, 5)
+        ime.holdAndLift("a")
+        ime.holdAndLift("u", "ü")
+        val provider = ime.view.accessibilityNodeProvider
+        assertTrue(provider.performAction(ime.index("e"), AccessibilityNodeInfo.ACTION_LONG_CLICK, null))
+        val acute = (0 until ime.view.longPress.items.size).first {
+            provider.createAccessibilityNodeInfo(ALTERNATIVE_ID + it)!!.contentDescription ==
+                "é"
+        }
+        assertTrue(provider.performAction(ALTERNATIVE_ID + acute, AccessibilityNodeInfo.ACTION_CLICK, null))
+        ime.tapLabel("?123")
+        ime.holdAndLift("?", "¿")
+        assertEquals("áüé¿", ime.frame.search.query)
+        assertEquals(Layer.SYMBOLS, ime.view.layer)
+        assertEquals("uno dos", ime.text)
+        assertEquals(3, ime.input.selStart)
+        assertEquals(5, ime.input.selEnd)
+    }
+
+    @Test
+    fun `accents follow shift and update the results`() {
+        val ime = searchingWith(numberRow = false)
+        ime.tap(Key.Type.SHIFT)
+        assertEquals(ShiftState.ON, ime.view.shift)
+        ime.holdAndLift("e", "é".uppercase())
+        assertEquals("É", ime.frame.search.query)
+        assertEquals(ShiftState.OFF, ime.view.shift)
+        val en = searchingWith(numberRow = false, language = "en")
+        val bundledEn = EmojiSearch(EmojiCatalog.load(DirLayoutSource(File("src/main/assets/emoji")), listOf("en")) { true })
+        // The results follow every step, the held ñ included.
+        val steps = listOf<() -> Unit>({ en.tap("n") }, { en.tap("i") }, { en.holdAndLift("n", "ñ") }, { en.tap("o") })
+        for (step in steps) {
+            step()
+            val query = en.frame.search.query
+            assertEquals(query, bundledEn.search(query, "en"), en.frame.search.results)
+        }
+        assertEquals("niño", en.frame.search.query)
+        assertTrue(bundledEn.search("ni", "en").isNotEmpty())
+    }
+
+    @Test
+    fun `top row popups draw over the results`() {
+        val ime = searchingWith(numberRow = true)
+        ime.type("gato")
+        val frame = ime.frame
+        assertTrue(frame.indexOfChild(frame.keyboard) > frame.indexOfChild(frame.search))
+        val search = frame.search
+        val results = search.resultCells().first().second.let { RectF(it).apply { offset(0f, search.top.toFloat()) } }
+        val (x, y) = ime.center("e")
+        ime.touch(MotionEvent.ACTION_DOWN, 0, x, y)
+        assertTrue(ime.view.isPopupShown(ime.index("e")))
+        val popup = RectF().also {
+            KeyboardPainter(
+                ime.view.resources.displayMetrics.density
+            ).pressPopupBounds(
+                ime.view.frame!!.keys[ime.index("e")].plate,
+                ime.view.frame!!.keys[ime.index("e")].hit,
+                ime.view.width.toFloat(),
+                it
+            )
+        }
+        popup.offset(0f, ime.view.top.toFloat())
+        assertTrue("$popup $results", popup.top < results.bottom)
+        ime.advance(LongPressDelay.NORMAL.ms)
+        val held = RectF(ime.view.longPress.bounds).apply { offset(0f, ime.view.top.toFloat()) }
+        assertTrue("$held $results", held.top < results.bottom)
+        ime.touch(MotionEvent.ACTION_CANCEL, 0, x, y)
+        // A tap on a result and on ABC, through the frame, still reaches the search.
+        val emoji = search.resultCells().first()
+        tapFrame(ime, emoji.second.centerX(), search.top + emoji.second.centerY())
+        assertEquals(emoji.first, ime.text)
+        tapFrame(ime, search.left + 20f, search.top + 10f)
+        assertEquals(ImeFrame.Mode.LETTERS, ime.frame.mode)
+    }
+
+    private fun tapFrame(ime: ImeHarness, x: Float, y: Float) {
+        val now = SystemClock.uptimeMillis()
+        for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
+            val event = MotionEvent.obtain(now, now, action, x, y, 0)
+            ime.frame.dispatchTouchEvent(event)
+            event.recycle()
+        }
+        ImeHarness.layOut(ime.frame)
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-xxhdpi", fontScale = 2f)
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `query fits the bar`() {
+        val ime = searchingWith(numberRow = false)
+        val bar = ime.frame.search
+        val density = bar.resources.displayMetrics.density
+        assertEquals(40f * density + 48f * density, bar.height.toFloat(), 1f)
+        val query = Rect()
+        val box = RectF()
+        val letters = Rect()
+        val plate = RectF()
+        for (typed in listOf("", "ágjpyÑ")) {
+            typed.forEach { bar.show(bar.query + it, emptyList()) }
+            bar.ink(query, box, letters, plate)
+            assertTrue("'$typed' $query in $box", query.top >= box.top && query.bottom <= box.bottom && query.left >= box.left)
+            assertTrue("ABC $letters in $plate", plate.contains(RectF(letters)))
+            assertTrue(box.bottom <= 40f * density)
+        }
     }
 }

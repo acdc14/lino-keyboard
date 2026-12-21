@@ -556,14 +556,14 @@ class LinoInputMethodService : InputMethodService() {
     private fun showPanel() {
         val f = frame ?: return
         f.keyboard.layer = Layer.LETTERS
-        f.mode = ImeFrame.Mode.PANEL
+        setMode(ImeFrame.Mode.PANEL)
     }
 
     private fun openSearch() {
         val f = frame ?: return
         query = ""
         f.keyboard.layer = Layer.LETTERS
-        f.mode = ImeFrame.Mode.SEARCH
+        setMode(ImeFrame.Mode.SEARCH)
         updateSearch()
     }
 
@@ -572,7 +572,23 @@ class LinoInputMethodService : InputMethodService() {
         recents.settle()
         frame?.panel?.canUndo = false
         query = ""
-        frame?.mode = ImeFrame.Mode.LETTERS
+        setMode(ImeFrame.Mode.LETTERS)
+    }
+
+    /**
+     * Entering or leaving emoji search: the search takes the number row's place and the top padding, so every
+     * page is as with the number row off (emoji/R3, typing/R15); the gestures that act on the app's field stop (gestures/R3).
+     */
+    private fun setMode(mode: ImeFrame.Mode) {
+        val f = frame ?: return
+        val was = f.mode
+        f.mode = mode
+        if ((was == ImeFrame.Mode.SEARCH) == (mode == ImeFrame.Mode.SEARCH)) return
+        // Leaving search shows the letters, as leaving the panel does.
+        f.keyboard.layer = Layer.LETTERS
+        f.keyboard.topPadding = mode != ImeFrame.Mode.SEARCH
+        f.keyboard.keyboardLayout = fieldLayout(languages.current)
+        updateGestures()
     }
 
     /** Letters type into the search query, not the host field (emoji/R3 AC4); false lets [onKey] handle [key]. */
@@ -740,9 +756,10 @@ class LinoInputMethodService : InputMethodService() {
         val several = languages.enabled.size > 1
         val exploring = touchExploration()
         val cursorGesture = current?.cursorGesture != false
-        // Explore-by-touch keeps every touch (gestures/R3).
-        view.cursorSwipe = cursorGesture && !exploring
-        view.deleteSwipe = current?.deleteGesture == true && !exploring
+        // Explore-by-touch keeps every touch; while searching emoji they would act on the app's field (gestures/R3).
+        val searching = frame?.mode == ImeFrame.Mode.SEARCH
+        view.cursorSwipe = cursorGesture && !exploring && !searching
+        view.deleteSwipe = current?.deleteGesture == true && !exploring && !searching
         view.languageSwipe = several && !cursorGesture && !exploring
         view.nextLanguage = if (several) layout(languages.peek(1)) else null
     }
@@ -755,7 +772,8 @@ class LinoInputMethodService : InputMethodService() {
             field.policy,
             layout(language),
             current?.numberRow == true,
-            current?.longPressFirst ?: LongPressFirst.ACCENTS
+            current?.longPressFirst ?: LongPressFirst.ACCENTS,
+            searching = frame?.mode == ImeFrame.Mode.SEARCH
         ),
         shownRegion
     )

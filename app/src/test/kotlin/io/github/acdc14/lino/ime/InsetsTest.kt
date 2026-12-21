@@ -2,7 +2,11 @@ package io.github.acdc14.lino.ime
 
 import android.graphics.Insets
 import android.graphics.RectF
+import android.text.InputType
+import android.view.View
 import android.view.WindowInsets
+import android.view.inputmethod.EditorInfo
+import io.github.acdc14.lino.emoji.EmojiPanelView
 import io.github.acdc14.lino.layout.Key
 import io.github.acdc14.lino.layout.Layer
 import io.github.acdc14.lino.settings.SettingsRepository
@@ -167,4 +171,77 @@ class InsetsTest {
             )
         }
     }
+
+    /** The visible height: from the touchable top to the bottom (the insets follow it). */
+    private fun ImeHarness.visible() = frame.height - frame.contentTop
+
+    /** Where [output]'s plate is, measured from the frame's bottom, or null when it isn't shown. */
+    private fun ImeHarness.place(output: String): RectF? = view.frame!!.keys.firstOrNull {
+        it.key.output == output
+    }?.plate?.let { RectF(it).apply { offset(0f, (view.top - frame.height).toFloat()) } }
+
+    private fun assertSearchKeepsHeight() {
+        for (height in listOf("low", "normal", "high")) {
+            val ime = SuggestFixtures.harness()
+            ime.service.prefs.putString(SettingsRepository.KEY_HEIGHT, height)
+            ime.setting(SettingsRepository.KEY_NUMBER_ROW, "true")
+            val sizes = ime.visible()
+            val q = ime.place("q")
+            val space = ime.place(" ")
+            fun step(name: String, action: () -> Unit) {
+                action()
+                ImeHarness.layOut(ime.frame)
+                assertEquals("$height $name", sizes, ime.visible())
+                ime.place("q")?.let { assertEquals("$height $name q", q, it) }
+                if (ime.frame.mode != ImeFrame.Mode.PANEL) assertEquals("$height $name space", space, ime.place(" "))
+            }
+            step("panel") { ime.openEmoji() }
+            step("search") { ime.tapPanel(EmojiPanelView.Kind.SEARCH) }
+            step("?123") { ime.tapLabel("?123") }
+            step("=\\<") { ime.tapLabel("=\\<") }
+            step("ABC key") { ime.tapLabel("ABC") }
+            step("leave search") { ime.frame.search.onLetters() }
+            assertEquals(ImeFrame.Mode.LETTERS, ime.frame.mode)
+        }
+    }
+
+    @Test
+    fun `search keeps the height with the number row`() = assertSearchKeepsHeight()
+
+    @Test
+    @Config(qualifiers = "land")
+    fun `search keeps the height with the number row in landscape`() = assertSearchKeepsHeight()
+
+    private fun assertSearchHeights(landscape: Boolean) {
+        val expected = mapOf("low" to 284, "normal" to 308, "high" to 332)
+        val plain = ImeHarness.textField()
+        val noSuggestions = EditorInfo().apply { inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS }
+        for ((height, dp) in expected) {
+            for ((name, info) in listOf("plain" to plain, "no suggestions" to noSuggestions)) {
+                for (row in listOf("false", "true")) {
+                    if (name == "plain" && row == "true") continue
+                    val ime = SuggestFixtures.harness(info)
+                    ime.service.prefs.putString(SettingsRepository.KEY_HEIGHT, height)
+                    ime.setting(SettingsRepository.KEY_NUMBER_ROW, row, info)
+                    val density = ime.view.resources.displayMetrics.density
+                    val letters = ime.visible()
+                    ime.openEmoji()
+                    ime.tapPanel(EmojiPanelView.Kind.SEARCH)
+                    ImeHarness.layOut(ime.frame)
+                    val where = "$height $name row=$row"
+                    val want = if (landscape) expected.getValue("low") else dp
+                    assertEquals(where, want.toFloat(), ime.visible() / density, 1f)
+                    if (name == "plain") assertEquals(where, 44f, (ime.visible() - letters) / density, 1f)
+                    if (name == "no suggestions") assertEquals(where, View.GONE, ime.frame.strip.visibility)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `search height at each setting`() = assertSearchHeights(landscape = false)
+
+    @Test
+    @Config(qualifiers = "land")
+    fun `search height at each setting in landscape`() = assertSearchHeights(landscape = true)
 }
