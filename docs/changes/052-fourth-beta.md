@@ -58,13 +58,13 @@ security ✗ no code; same signing flow and key, its values never read or printe
 - testing: why R11 is manual → it needs the release key, which the check and CI never have. One API level is enough: nothing stored depends on it.
 - testing: test data → invented words ("zorblat"), no test host: the signed APK is driven with `adb` in a system app's text field.
 - E2E in CI → label `e2e` added last, with the PR otherwise ready (release.md; `SETOUT_E2E` is `on-demand`); the minified build is tested locally.
-- `docs/release.md` doesn't exist yet (CLAUDE.md: written with the next release), so this change writes it from how v0.1.0–v0.3.0 were made (015, 038, 045, `tools/release.sh`), in the format of `.setout/method/formats/release.md`, and follows it. Compared with the order in `release.md` (rules), those releases lack one step: before publishing, checking that the E2E really ran on the PR (`gh pr checks <PR>`: `e2e` is `pass`, not `skipping`), else running it on `main` (`gh workflow run setout-e2e.yml`) and waiting for it to pass. [NEEDS CLARIFICATION: the rule asks the owner to choose for `docs/release.md`: (a) the way of 045 plus that missing step (recommended), (b) the way of 045 as it is, (c) the rules' order word for word.]
+- `docs/release.md` doesn't exist yet (CLAUDE.md: written with the next release), so this change writes it from how v0.1.0–v0.3.0 were made (015, 038, 045, `tools/release.sh`), in the format of `.setout/method/formats/release.md`, and follows it. Compared with the order in `release.md` (rules), those releases lack one step: before publishing, checking that the E2E really ran on the PR (`gh pr checks <PR>`: `e2e` is `pass`, not `skipping`), else running it on `main` (`gh workflow run setout-e2e.yml`) and waiting for it to pass. They also added the `e2e` label when the PR opened, where the rule adds it last (as this change does). Owner's choice (session 2026-12-20): the way of 045 plus what it lacked, both steps above. Rejected: 045 as it was; the rules' order word for word.
 
 ## Plan
 1. `version.properties`: `version=0.4.0`.
 2. `docs/release-notes/v0.4.0.md`, with the `{{APK_SHA256}}` and `{{CERT_SHA256}}` placeholders.
 3. `README.md`: the `apksigner` example → `lino-keyboard-v0.4.0.apk`; the three images.
-4. `docs/release.md`, as the owner chooses (Assumptions); linked from `CLAUDE.md`, which already names it.
+4. `docs/release.md`: the way of 045 plus the E2E label last and the E2E check before publishing (Assumptions); linked from `CLAUDE.md`, which already names it.
 5. Check, `tools/e2e.sh --benchmark` (API 36 and 29), then `tools/release.sh v0.4.0` from a clean tree; R11 AC1 and AC2 with that APK.
 6. PR with `needs-owner`: the owner updates their phone (R11 AC3) and does the TalkBack pass (R9). Reviews, Close; then `e2e` last, and the merge once it passes.
 7. With the owner's OK to publish: check the E2E ran on the PR (`gh pr checks`); `tools/release.sh v0.4.0 --publish` on `main`; pre-release with its assets (R5 AC3), anonymous download with the same SHA-256 (R8 AC2), the owner installs it (R5 AC4). Those results go in a docs-only PR from branch `052-fourth-beta`, as for v0.3.0.
