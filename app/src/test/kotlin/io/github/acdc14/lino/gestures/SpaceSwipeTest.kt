@@ -1,6 +1,7 @@
 package io.github.acdc14.lino.gestures
 
 import android.view.MotionEvent
+import io.github.acdc14.lino.emoji.EmojiPanelView
 import io.github.acdc14.lino.ime.ImeHarness
 import io.github.acdc14.lino.ime.LongPressDelay
 import io.github.acdc14.lino.layout.Key
@@ -137,5 +138,30 @@ class SpaceSwipeTest {
         ime.touch(MotionEvent.ACTION_UP, 0, key.centerX() - ime.steps(2), key.centerY())
         assertEquals(2, ime.input.selStart)
         assertEquals("hola", ime.text)
+    }
+
+    @Test
+    fun `gestures leave the field alone while searching`() {
+        val ime = ImeHarness(cursorGesture = true) { prefs.putString(SettingsRepository.KEY_DELETE_GESTURE, "true") }
+        ime.field("uno dos")
+        val start = ime.input.selStart
+        ime.openEmoji()
+        ime.tapPanel(EmojiPanelView.Kind.SEARCH)
+        ime.type("gato")
+        assertFalse(ime.view.cursorSwipe)
+        assertFalse(ime.view.deleteSwipe)
+        ime.drag(Key.Type.SPACE, -ime.steps(3))
+        ime.drag(Key.Type.DELETE, -ime.steps(2))
+        assertEquals("uno dos", ime.text)
+        assertEquals(start, ime.input.selStart)
+        assertEquals(start, ime.input.selEnd)
+        val query = ime.frame.search.query
+        assertTrue(query, query.removeSuffix(" ") in listOf("gato", "gat"))
+        // Search closed: both gestures work again.
+        ime.frame.search.onLetters()
+        assertTrue(ime.view.cursorSwipe)
+        assertTrue(ime.view.deleteSwipe)
+        ime.drag(Key.Type.SPACE, -ime.steps(2))
+        assertEquals(start - 2, ime.input.selStart)
     }
 }

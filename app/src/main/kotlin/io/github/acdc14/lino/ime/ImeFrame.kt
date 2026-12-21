@@ -11,7 +11,7 @@ import io.github.acdc14.lino.theme.SideMargin
 
 /**
  * The input view: the keyboard, with the emoji panel in the keys' place at their height, or the
- * search bar right above the keys (emoji/R2, R3). The suggestion strip sits right above the keys
+ * search bar right above the keys, where the strip and the number row go (emoji/R2, R3). The suggestion strip sits right above the keys
  * wherever the field allows suggestions, blank when it has nothing to offer, so the height never
  * changes while typing (suggestions/R11); the top row's press popups draw over it.
  * [contentTop] is where touches start: above it, taps reach the app (typing/R8).
@@ -25,12 +25,11 @@ class ImeFrame(context: Context) : ViewGroup(context) {
     val strip = SuggestionStripView(context)
 
     init {
-        // Under the keyboard: popups cover the strip; touches above the keys fall through to it.
+        // Under the keyboard: popups cover the strip and the search; touches above the keys fall through to them.
         addView(strip)
+        addView(search)
         addView(keyboard)
         addView(panel)
-        // Over the keyboard's popup strip.
-        addView(search)
         apply(Mode.LETTERS)
     }
 

@@ -8,6 +8,7 @@ import io.github.acdc14.lino.R
 import io.github.acdc14.lino.emoji.EmojiRecents
 import io.github.acdc14.lino.ime.LinoInputMethodService
 import io.github.acdc14.lino.prefs.AppPrefs
+import io.github.acdc14.lino.settings.SettingsRepository
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -73,6 +74,32 @@ class EmojiE2ETest {
         }
     }
 
+    /** With the number row on, a held accent goes to the query, never to the app; a result types only itself (049: emoji/R3 AC13). */
+    @Test
+    fun searchKeepsAccentsInTheQuery() {
+        device.executeShellCommand("ime disable $LINO_ID")
+        AppPrefs.of(context).apply {
+            putString(LinoInputMethodService.KEY_ENABLED, "es")
+            putString(SettingsRepository.KEY_NUMBER_ROW, "true")
+        }
+        try {
+            keyboard.open()
+            keyboard.tap(context.getString(R.string.KEY_EMOJI))
+            keyboard.tap(context.getString(R.string.EMOJI_SEARCH))
+            keyboard.waitKey("q", shown = true)
+            keyboard.hold("a")
+            keyboard.type("rbol")
+            // The query box reads the query.
+            keyboard.waitKey("árbol", shown = true)
+            val tree = name(TREE)
+            keyboard.tap(tree)
+            // Only the emoji: neither the held á nor the letters reached the field.
+            keyboard.waitText("field_text", TREE)
+        } finally {
+            AppPrefs.of(context).putString(SettingsRepository.KEY_NUMBER_ROW, "false")
+        }
+    }
+
     private fun topmost(label: String) = device.findObjects(By.pkg(KeyboardDriver.PACKAGE).desc(label))
         .map { it.visibleBounds }
         .minBy { it.top }
@@ -90,5 +117,6 @@ class EmojiE2ETest {
     private companion object {
         const val GRINNING = "😀"
         const val CAT = "🐱"
+        const val TREE = "🌳"
     }
 }

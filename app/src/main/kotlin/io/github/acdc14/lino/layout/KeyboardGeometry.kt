@@ -48,11 +48,14 @@ class KeyboardFrame(
 }
 
 object KeyboardGeometry {
-    /** The keys' area height, the same on every page: the letters' rows, the number row with its own pitch (theme/R9). */
-    fun heightDp(layout: Layout?, pitch: RowPitch): Float {
+    /**
+     * The keys' area height, the same on every page: the letters' rows, the number row with its own pitch (theme/R9).
+     * Without [topPadding] (emoji search, emoji/R3) the first row starts at the top.
+     */
+    fun heightDp(layout: Layout?, pitch: RowPitch, topPadding: Boolean = true): Float {
         val rows = layout?.rows?.size ?: 0
         val digits = if (layout?.numberRow == true) 1 else 0
-        return Spacing.XS * 2 + digits * KeyGeometry.NUMBER_ROW_PITCH + (rows - digits) * pitch.pitchDp
+        return Spacing.XS * (if (topPadding) 2 else 1) + digits * KeyGeometry.NUMBER_ROW_PITCH + (rows - digits) * pitch.pitchDp
     }
 
     fun place(
@@ -64,7 +67,9 @@ object KeyboardGeometry {
         layer: Layer = Layer.LETTERS,
         emoji: Boolean = true,
         /** Each side margin in px (typing/R17), already capped by [io.github.acdc14.lino.theme.SideMargin.px]. */
-        marginPx: Float = 0f
+        marginPx: Float = 0f,
+        /** False while searching emoji: the first row starts at the top (emoji/R3). */
+        topPadding: Boolean = true
     ): KeyboardFrame {
         val rows = layout.rows(layer).let { if (emoji) it else withoutEmoji(it) }
         // Every page keeps the letters' key size and height; a page with fewer rows (symbols under the
@@ -73,6 +78,7 @@ object KeyboardGeometry {
         val missing = layout.rows.size - rows.size
         val firstPitch = if (layout.numberRow && missing == 0) KeyGeometry.NUMBER_ROW_PITCH * density else pitchPx
         val padding = Spacing.XS * density
+        val padTop = if (topPadding) padding else 0f
         val halfGap = KeyGeometry.GAP * density / 2
         val freed =
             when {
@@ -80,14 +86,14 @@ object KeyboardGeometry {
                 layout.numberRow -> KeyGeometry.NUMBER_ROW_PITCH * density + pitchPx * (missing - 1)
                 else -> pitchPx * missing
             }
-        val height = topPx + freed + padding * 2 + firstPitch + pitchPx * (rows.size - 1)
+        val height = topPx + freed + padTop + padding + firstPitch + pitchPx * (rows.size - 1)
         val inner = widthPx - marginPx * 2
         val unit = inner / rows.maxOf { row -> row.sumOf { it.width.toDouble() } }.toFloat()
         val keys = ArrayList<PlacedKey>()
         val rowStarts = IntArray(rows.size)
         rows.forEachIndexed { r, row ->
             rowStarts[r] = keys.size
-            val top = topPx + freed + padding + if (r == 0) 0f else firstPitch + (r - 1) * pitchPx
+            val top = topPx + freed + padTop + if (r == 0) 0f else firstPitch + (r - 1) * pitchPx
             val bottom = top + if (r == 0) firstPitch else pitchPx
             var left = marginPx + (inner - unit * row.sumOf { it.width.toDouble() }.toFloat()) / 2
             row.forEachIndexed { k, key ->
@@ -105,7 +111,7 @@ object KeyboardGeometry {
                 left = right
             }
         }
-        return KeyboardFrame(keys.toTypedArray(), rowStarts, widthPx, height, topPx, padding, pitchPx, freed, firstPitch, marginPx)
+        return KeyboardFrame(keys.toTypedArray(), rowStarts, widthPx, height, topPx, padTop, pitchPx, freed, firstPitch, marginPx)
     }
 
     /** Rows without the emoji key; a row's space takes its width (emoji/R2). */

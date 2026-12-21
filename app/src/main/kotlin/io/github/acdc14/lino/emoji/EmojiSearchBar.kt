@@ -3,6 +3,7 @@ package io.github.acdc14.lino.emoji
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.Rect
 import android.graphics.RectF
 import android.view.MotionEvent
 import android.view.View
@@ -15,13 +16,15 @@ import io.github.acdc14.lino.theme.KeyboardPainter
 import io.github.acdc14.lino.theme.LinoTheme
 import io.github.acdc14.lino.theme.PaintSet
 import io.github.acdc14.lino.theme.Spacing
+import io.github.acdc14.lino.theme.Strip
 import io.github.acdc14.lino.theme.Touch
 import io.github.acdc14.lino.theme.Weave
 import kotlin.math.abs
 
 /**
- * Emoji search above the letters (emoji/R3): a query bar with ABC to leave, then one row of results
- * that scrolls sideways, best first, or "No emoji found". The query lives only here: the letters
+ * Emoji search right above the letters (emoji/R3): a 40 dp query bar with ABC to leave, then one 48 dp row of
+ * results that scrolls sideways, best first, or "No emoji found". With the number row on it takes the strip's and the
+ * number row's place, so the keyboard keeps its height. The query lives only here: the letters
  * type into it, never into the host field, and it is never stored or logged.
  */
 class EmojiSearchBar(context: Context) : View(context) {
@@ -34,6 +37,9 @@ class EmojiSearchBar(context: Context) : View(context) {
 
     private val density = resources.displayMetrics.density
     private val painter = KeyboardPainter(density)
+
+    /** The query bar, as tall as the suggestion strip; the results row under it keeps full touch targets (emoji/R3). */
+    private val bar = Strip.HEIGHT * density
     private val row = Touch.MIN_TARGET * density
     private val padding = Spacing.XS * density
     private val textStart = Spacing.M * density
@@ -73,7 +79,7 @@ class EmojiSearchBar(context: Context) : View(context) {
     val showsNoResults: Boolean get() = query.isNotBlank() && results.isEmpty()
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), (row * 2).toInt())
+        setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), (bar + row).toInt())
     }
 
     /** Each side margin in px, already capped for the width: everything stays between them (typing/R17). */
@@ -87,22 +93,22 @@ class EmojiSearchBar(context: Context) : View(context) {
         }
 
     private val end get() = width - sideMargin
-    private val letters get() = RectF(sideMargin, 0f, sideMargin + row * SIDE_KEY, row)
+    private val letters get() = RectF(sideMargin, 0f, sideMargin + row * SIDE_KEY, bar)
     private val maxScroll get() = (results.size * row - (end - sideMargin)).coerceAtLeast(0f)
 
     /** The result cells on screen, between the side margins. */
     internal fun resultCells(): List<Pair<String, RectF>> = results.mapIndexedNotNull { i, emoji ->
         val left = sideMargin + i * row - scroll
-        if (left + row <= sideMargin || left >= end) null else emoji to RectF(left, row, left + row, row * 2)
+        if (left + row <= sideMargin || left >= end) null else emoji to RectF(left, bar, left + row, bar + row)
     }
 
     private fun targets(): List<A11yTarget> {
         val out = ArrayList<A11yTarget>()
         out += A11yTarget(letters, resources.getString(R.string.KEY_LETTERS), click = onLetters)
-        val box = RectF(letters.right, 0f, end, row)
+        val box = RectF(letters.right, 0f, end, bar)
         out += A11yTarget(box, query.ifEmpty { resources.getString(R.string.EMOJI_SEARCH) }) {}
         if (showsNoResults) {
-            out += A11yTarget(RectF(sideMargin, row, end, row * 2), resources.getString(R.string.EMOJI_NO_RESULTS)) {}
+            out += A11yTarget(RectF(sideMargin, bar, end, bar + row), resources.getString(R.string.EMOJI_NO_RESULTS)) {}
         }
         // A result cut by the margin is a node only where it shows (typing/R17).
         resultCells().forEach { (emoji, bounds) ->
@@ -110,6 +116,30 @@ class EmojiSearchBar(context: Context) : View(context) {
             out += A11yTarget(bounds, describe(emoji)) { onEmoji(emoji) }
         }
         return out
+    }
+
+    private fun box(out: RectF) = out.set(letters.right + padding, padding, end - padding, bar - padding)
+
+    private fun queryPaint(p: PaintSet): Paint = if (query.isEmpty()) p.secondarySmall else p.stripText
+
+    private fun baseline(box: RectF, paint: Paint) = box.centerY() - (paint.ascent() + paint.descent()) / 2
+
+    /** Where the query, or the hint, and the ABC label draw their ink, with their plates; for tests. */
+    internal fun ink(query: Rect, queryBox: RectF, letters: Rect, lettersPlate: RectF) {
+        val p = checkNotNull(paints)
+        box(queryBox)
+        val paint = queryPaint(p)
+        val text = this.query.ifEmpty { resources.getString(R.string.EMOJI_SEARCH) }
+        paint.getTextBounds(text, 0, text.length, query)
+        // Drawn from [anchorFor], so the ink starts at the text start whatever the paint's alignment.
+        query.offset((queryBox.left + textStart).toInt(), baseline(queryBox, paint).toInt())
+        lettersPlate.set(this.letters)
+        lettersPlate.inset(padding, padding)
+        val label = p.keyLabelSmall
+        label.getTextBounds(EmojiPanelView.LETTERS, 0, EmojiPanelView.LETTERS.length, letters)
+        // KeyboardPainter.label: centered on the plate.
+        val width = label.measureText(EmojiPanelView.LETTERS)
+        letters.offset((lettersPlate.centerX() - width / 2).toInt(), baseline(lettersPlate, label).toInt())
     }
 
     /** Where [text] must be anchored so it starts at [left]: shared paints may be centered or right-aligned. */
@@ -128,18 +158,18 @@ class EmojiSearchBar(context: Context) : View(context) {
         painter.keyPlate(canvas, rect, KeyKind.FUNCTION, pressedLetters, p)
         painter.label(canvas, rect, EmojiPanelView.LETTERS, p.keyLabelSmall)
         // The query box: a key-colored field with the text, or the hint, and a caret.
-        rect.set(letters.right + padding, padding, end - padding, row - padding)
+        box(rect)
         painter.keyPlate(canvas, rect, KeyKind.CHARACTER, false, p)
-        val paint = if (query.isEmpty()) p.secondarySmall else p.stripText
+        val paint = queryPaint(p)
         val text = query.ifEmpty { resources.getString(R.string.EMOJI_SEARCH) }
-        val baseline = rect.centerY() - (paint.ascent() + paint.descent()) / 2
+        val baseline = baseline(rect, paint)
         val x = rect.left + textStart
         canvas.withClip(rect) {
             drawText(text, anchorFor(text, x, paint), baseline, paint)
             val caret = x + if (query.isEmpty()) 0f else paint.measureText(query)
             drawRect(caret, rect.top + padding * 2, caret + this@EmojiSearchBar.density * CARET, rect.bottom - padding * 2, p.indicator)
         }
-        rect.set(sideMargin, row, end, row * 2)
+        rect.set(sideMargin, bar, end, bar + row)
         if (showsNoResults) {
             painter.label(canvas, rect, resources.getString(R.string.EMOJI_NO_RESULTS), p.secondarySmall)
             return
@@ -174,7 +204,7 @@ class EmojiSearchBar(context: Context) : View(context) {
             }
 
             MotionEvent.ACTION_MOVE -> {
-                if (!dragging && event.y >= row && abs(event.x - downX) > touchSlop) {
+                if (!dragging && event.y >= bar && abs(event.x - downX) > touchSlop) {
                     dragging = true
                     pressed = null
                 }
