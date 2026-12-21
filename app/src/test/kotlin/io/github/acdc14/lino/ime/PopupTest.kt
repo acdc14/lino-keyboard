@@ -10,9 +10,11 @@ import io.github.acdc14.lino.layout.KeyboardFrame
 import io.github.acdc14.lino.layout.KeyboardGeometry
 import io.github.acdc14.lino.layout.Layer
 import io.github.acdc14.lino.layout.LayoutFixtures
+import io.github.acdc14.lino.layout.MarginFixtures
 import io.github.acdc14.lino.settings.SettingsRepository
 import io.github.acdc14.lino.theme.KeyboardPainter
 import io.github.acdc14.lino.theme.RowPitch
+import io.github.acdc14.lino.theme.SideMargin
 import io.github.acdc14.lino.theme.Spacing
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -171,6 +173,29 @@ class PopupTest {
                 }
             }
         }
+    }
+
+    @Test
+    fun `popups with side margins`() {
+        val margin = SideMargin.LARGE.px(SCREEN, 1f)
+        val popup = RectF()
+        var checked = 0
+        for ((name, layout) in MarginFixtures.layouts()) {
+            for (layer in MarginFixtures.layers(layout)) {
+                val frame = KeyboardGeometry.place(layout, SCREEN, 1f, RowPitch.NORMAL, layer = layer, marginPx = margin)
+                for (key in frame.keys.filter { it.key.type == Key.Type.CHARACTER }) {
+                    painter.pressPopupBounds(key.plate, key.hit, frame.width, popup)
+                    val where = "$name $layer '${key.key.output}' $popup"
+                    assertTrue(where, popup.left >= margin && popup.right <= SCREEN - margin)
+                    for (other in frame.keys) {
+                        if (other === key || other.plate.top != key.plate.top) continue
+                        assertFalse("$where covers ${other.key.output}", popup.left < other.plate.right && popup.right > other.plate.left)
+                    }
+                    checked++
+                }
+            }
+        }
+        assertTrue(checked > 0)
     }
 
     private companion object {

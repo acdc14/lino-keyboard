@@ -76,24 +76,39 @@ class EmojiSearchBar(context: Context) : View(context) {
         setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), (row * 2).toInt())
     }
 
-    private val letters get() = RectF(0f, 0f, row * SIDE_KEY, row)
-    private val maxScroll get() = (results.size * row - width).coerceAtLeast(0f)
+    /** Each side margin in px, already capped for the width: everything stays between them (typing/R17). */
+    var sideMargin: Float = 0f
+        set(value) {
+            if (field == value) return
+            field = value
+            scroll = scroll.coerceIn(0f, maxScroll)
+            invalidate()
+            accessibility.contentChanged()
+        }
 
-    /** The result cells on screen. */
+    private val end get() = width - sideMargin
+    private val letters get() = RectF(sideMargin, 0f, sideMargin + row * SIDE_KEY, row)
+    private val maxScroll get() = (results.size * row - (end - sideMargin)).coerceAtLeast(0f)
+
+    /** The result cells on screen, between the side margins. */
     internal fun resultCells(): List<Pair<String, RectF>> = results.mapIndexedNotNull { i, emoji ->
-        val left = i * row - scroll
-        if (left + row <= 0f || left >= width) null else emoji to RectF(left, row, left + row, row * 2)
+        val left = sideMargin + i * row - scroll
+        if (left + row <= sideMargin || left >= end) null else emoji to RectF(left, row, left + row, row * 2)
     }
 
     private fun targets(): List<A11yTarget> {
         val out = ArrayList<A11yTarget>()
         out += A11yTarget(letters, resources.getString(R.string.KEY_LETTERS), click = onLetters)
-        val box = RectF(letters.right, 0f, width.toFloat(), row)
+        val box = RectF(letters.right, 0f, end, row)
         out += A11yTarget(box, query.ifEmpty { resources.getString(R.string.EMOJI_SEARCH) }) {}
         if (showsNoResults) {
-            out += A11yTarget(RectF(0f, row, width.toFloat(), row * 2), resources.getString(R.string.EMOJI_NO_RESULTS)) {}
+            out += A11yTarget(RectF(sideMargin, row, end, row * 2), resources.getString(R.string.EMOJI_NO_RESULTS)) {}
         }
-        resultCells().forEach { (emoji, bounds) -> out += A11yTarget(bounds, describe(emoji)) { onEmoji(emoji) } }
+        // A result cut by the margin is a node only where it shows (typing/R17).
+        resultCells().forEach { (emoji, bounds) ->
+            bounds.intersect(sideMargin, bounds.top, end, bounds.bottom)
+            out += A11yTarget(bounds, describe(emoji)) { onEmoji(emoji) }
+        }
         return out
     }
 
@@ -113,7 +128,7 @@ class EmojiSearchBar(context: Context) : View(context) {
         painter.keyPlate(canvas, rect, KeyKind.FUNCTION, pressedLetters, p)
         painter.label(canvas, rect, EmojiPanelView.LETTERS, p.keyLabelSmall)
         // The query box: a key-colored field with the text, or the hint, and a caret.
-        rect.set(letters.right + padding, padding, width - padding, row - padding)
+        rect.set(letters.right + padding, padding, end - padding, row - padding)
         painter.keyPlate(canvas, rect, KeyKind.CHARACTER, false, p)
         val paint = if (query.isEmpty()) p.secondarySmall else p.stripText
         val text = query.ifEmpty { resources.getString(R.string.EMOJI_SEARCH) }
@@ -124,7 +139,7 @@ class EmojiSearchBar(context: Context) : View(context) {
             val caret = x + if (query.isEmpty()) 0f else paint.measureText(query)
             drawRect(caret, rect.top + padding * 2, caret + this@EmojiSearchBar.density * CARET, rect.bottom - padding * 2, p.indicator)
         }
-        rect.set(0f, row, width.toFloat(), row * 2)
+        rect.set(sideMargin, row, end, row * 2)
         if (showsNoResults) {
             painter.label(canvas, rect, resources.getString(R.string.EMOJI_NO_RESULTS), p.secondarySmall)
             return
@@ -140,9 +155,14 @@ class EmojiSearchBar(context: Context) : View(context) {
     private var lastX = 0f
     private var dragging = false
 
+    /** The gesture went down in a side margin: it does nothing until the next one (typing/R17). */
+    private var inMargin = false
+
     // Targets are virtual accessibility nodes (TargetAccessibility); taps are not view clicks.
     @Suppress("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (event.actionMasked == MotionEvent.ACTION_DOWN) inMargin = event.x < sideMargin || event.x >= end
+        if (inMargin) return true
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 downX = event.x

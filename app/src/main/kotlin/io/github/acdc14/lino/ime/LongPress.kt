@@ -18,7 +18,8 @@ enum class LongPressDelay(val ms: Long) {
  * It holds characters, or shortcuts (editing/R6) drawn as icons in 48 dp cells, with [items] as their labels.
  * In a single row the first item is over the key, the next ones go to its right and, when there's no more room,
  * to its left, nearest first. Several rows fill left to right, the first row next to the key; rows hold at most
- * [MAX_COLUMNS] items and wrap sooner when the keyboard is narrower. The popup is kept inside the view.
+ * [MAX_COLUMNS] items and wrap sooner when the keyboard is narrower. The popup is kept inside the view, between
+its side margins (typing/R17).
  * Allocation-free after [open].
  */
 class LongPressPopup(density: Float, private val touchSlop: Float) {
@@ -60,7 +61,10 @@ class LongPressPopup(density: Float, private val touchSlop: Float) {
 
     val isOpen: Boolean get() = key != NONE
 
-    /** Opens [items] for the key at [index]: [plate] is drawn, [hit] its touch area; first item selected. */
+    /**
+     * Opens [items] for the key at [index]: [plate] is drawn, [hit] its touch area; first item selected.
+     * [width] is the view's, [margin] the room kept free on each side.
+     */
     fun open(
         index: Int,
         items: List<String>,
@@ -69,7 +73,8 @@ class LongPressPopup(density: Float, private val touchSlop: Float) {
         width: Float,
         x: Float = plate.centerX(),
         y: Float = plate.centerY(),
-        shortcuts: List<Shortcut> = emptyList()
+        shortcuts: List<Shortcut> = emptyList(),
+        margin: Float = 0f
     ) {
         key = index
         this.items = items
@@ -77,15 +82,16 @@ class LongPressPopup(density: Float, private val touchSlop: Float) {
         // Shortcut cells are full touch targets, not character cells (ui-ux.md).
         itemWidth = maxOf(if (shortcuts.isEmpty()) minWidth else minHeight, hit.width())
         itemHeight = maxOf(minHeight, plate.height())
-        val perRow = ((width - inset * 4) / itemWidth).toInt().coerceIn(1, MAX_COLUMNS)
+        val inner = width - margin * 2
+        val perRow = ((inner - inset * 4) / itemWidth).toInt().coerceIn(1, MAX_COLUMNS)
         columns = minOf(items.size, perRow)
         rows = (items.size + columns - 1) / columns
         val w = columns * itemWidth + inset * 2
         val h = rows * itemHeight + inset * 2
         val center = plate.centerX()
-        val room = maxOf(0f, width - w)
+        val room = maxOf(0f, inner - w)
 
-        fun left(before: Int) = (center - itemWidth * (before + HALF) - inset).coerceIn(0f, room)
+        fun left(before: Int) = (center - itemWidth * (before + HALF) - inset).coerceIn(margin, margin + room)
         before = if (rows > 1) 0 else (0 until columns).firstOrNull { left(it) + inset + (it + 1) * itemWidth > center } ?: 0
         val left = left(before)
         // Above the key; moved down when it would leave the view.

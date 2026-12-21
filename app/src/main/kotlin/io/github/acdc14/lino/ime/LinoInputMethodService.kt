@@ -66,6 +66,7 @@ import io.github.acdc14.lino.theme.AssetPaletteSource
 import io.github.acdc14.lino.theme.PaletteRepository
 import io.github.acdc14.lino.theme.RowPitch
 import io.github.acdc14.lino.theme.ShiftState
+import io.github.acdc14.lino.theme.SideMargin
 import io.github.acdc14.lino.theme.ThemeChoice
 import java.io.IOException
 import java.util.concurrent.Executor
@@ -339,6 +340,8 @@ class LinoInputMethodService : InputMethodService() {
             refreshHints()
         }
         frame?.theme = keyboard?.theme
+        // Landscape's sides are the phone's top and bottom, not curved (typing/R17).
+        frame?.sideMargin = if (config.orientation == Configuration.ORIENTATION_LANDSCAPE) SideMargin.NONE else user.sideMargin
         frame?.suggestions = field.policy.suggestions
         frame?.strip?.emojiSlot = emojiSuggestions()
         updateAutoCaps()

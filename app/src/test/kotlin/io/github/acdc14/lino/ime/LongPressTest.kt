@@ -321,6 +321,44 @@ class LongPressTest {
     private fun withAlternatives(layout: Layout, output: String, items: List<String>) =
         layout.copy(rows = layout.rows.map { row -> row.map { if (it.output == output) it.copy(longPress = items) else it } })
 
+    @Test
+    fun `popup stays inside the side margins`() {
+        val ime = ImeHarness()
+        ime.setting(SettingsRepository.KEY_SIDE_MARGIN, "large")
+        val width = ime.view.width.toFloat()
+        val density = ime.view.resources.displayMetrics.density
+        val margin = 16f * density
+        assertEquals(margin, ime.view.frame!!.margin, 0.01f)
+        for (output in listOf("a", "p", ".", ",")) {
+            ime.clear()
+            val (x, y) = hold(ime, output)
+            val popup = ime.view.longPress
+            val placed = ime.view.frame!!.keys.last { it.key.output == output }
+            assertTrue(output, popup.isOpen)
+            assertTrue(
+                "$output: ${popup.bounds}",
+                popup.bounds.left >= margin && popup.bounds.right <= width - margin && popup.bounds.top >= 0f
+            )
+            if (popup.rows == 1) {
+                val first = popup.cell(0)
+                assertTrue(output, placed.plate.centerX() >= first.left && placed.plate.centerX() < first.right)
+            }
+            for (i in popup.items.indices) {
+                val cell = popup.cell(i)
+                if (popup.shortcuts.isEmpty()) {
+                    assertTrue(output, cell.width() / density >= MIN_WIDTH_DP && cell.height() / density >= MIN_HEIGHT_DP)
+                } else {
+                    assertEquals(output, MIN_HEIGHT_DP, cell.width() / density, 0.01f)
+                    assertTrue(output, cell.height() / density >= MIN_HEIGHT_DP)
+                }
+                ime.touch(MotionEvent.ACTION_MOVE, 0, cell.centerX(), cell.centerY())
+                assertEquals("$output $i", i, popup.selected)
+            }
+            ime.touch(MotionEvent.ACTION_CANCEL, 0, x, y)
+        }
+        assertTrue(ime.view.frame!!.keys.last { it.key.output == "," }.key.shortcuts.isNotEmpty())
+    }
+
     private companion object {
         const val LONG_LIST = 14
         const val PERIOD_ALTERNATIVES = 8

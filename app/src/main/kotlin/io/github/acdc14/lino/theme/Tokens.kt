@@ -65,6 +65,26 @@ object KeyGeometry {
     const val POPUP_OUTLINE = 1f
 }
 
+/**
+ * Room left free on each side of the keyboard in portrait, for screens with curved edges (typing/R17).
+ * Stored by name: the dp values can change without a migration.
+ */
+enum class SideMargin(val dp: Float) {
+    NONE(0f),
+    SMALL(8f),
+    MEDIUM(12f),
+    LARGE(16f)
+    ;
+
+    /** The margin in px for a keyboard [widthPx] wide: narrow screens keep [MIN_KEYS_WIDTH] for the keys. */
+    fun px(widthPx: Float, density: Float): Float = minOf(dp * density, (widthPx - MIN_KEYS_WIDTH * density) / 2).coerceAtLeast(0f)
+
+    companion object {
+        /** 10 keys of [KeyGeometry.MIN_WIDTH]. */
+        const val MIN_KEYS_WIDTH = 320f
+    }
+}
+
 /** The suggestion strip, shorter than [Touch.MIN_TARGET] (decisions.md, Exceptions); its slots are at least that wide. */
 object Strip {
     const val HEIGHT = 40f

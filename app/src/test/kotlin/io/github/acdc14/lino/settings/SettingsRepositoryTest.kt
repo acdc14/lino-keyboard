@@ -5,6 +5,7 @@ import io.github.acdc14.lino.layout.LongPressFirst
 import io.github.acdc14.lino.learning.LearningMode
 import io.github.acdc14.lino.prefs.PrefsStore
 import io.github.acdc14.lino.theme.RowPitch
+import io.github.acdc14.lino.theme.SideMargin
 import io.github.acdc14.lino.theme.ThemeMode
 import java.io.File
 import java.util.concurrent.Executor
@@ -133,5 +134,20 @@ class SettingsRepositoryTest {
         prefs.putString(SettingsRepository.KEY_AUTOCORRECT, "true")
         assertEquals(LongPressFirst.ACCENTS, repository().load().longPressFirst)
         assertEquals(true, repository().load().autocorrect)
+    }
+
+    @Test
+    fun `side margins default to none`() {
+        assertEquals(SideMargin.NONE, repository().load().sideMargin)
+        for (margin in listOf(SideMargin.SMALL, SideMargin.MEDIUM, SideMargin.LARGE)) {
+            prefs.putString(SettingsRepository.KEY_SIDE_MARGIN, margin.name.lowercase())
+            assertEquals(margin, repository().load().sideMargin)
+        }
+        prefs.putString(SettingsRepository.KEY_SIDE_MARGIN, "garbage")
+        prefs.putString(SettingsRepository.KEY_NUMBER_ROW, "true")
+        assertEquals(SideMargin.NONE, repository().load().sideMargin)
+        assertEquals(true, repository().load().numberRow)
+        repository().save(repository().load().copy(sideMargin = SideMargin.MEDIUM))
+        assertEquals("medium", prefs.string(SettingsRepository.KEY_SIDE_MARGIN))
     }
 }

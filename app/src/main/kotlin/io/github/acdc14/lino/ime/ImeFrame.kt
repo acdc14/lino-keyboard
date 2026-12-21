@@ -7,6 +7,7 @@ import io.github.acdc14.lino.emoji.EmojiPanelView
 import io.github.acdc14.lino.emoji.EmojiSearchBar
 import io.github.acdc14.lino.suggest.SuggestionStripView
 import io.github.acdc14.lino.theme.LinoTheme
+import io.github.acdc14.lino.theme.SideMargin
 
 /**
  * The input view: the keyboard, with the emoji panel in the keys' place at their height, or the
@@ -50,6 +51,14 @@ class ImeFrame(context: Context) : ViewGroup(context) {
             requestLayout()
         }
 
+    /** The side margins chosen in settings; each view gets them in px, capped for the width (typing/R17). */
+    var sideMargin: SideMargin = SideMargin.NONE
+        set(value) {
+            if (field == value) return
+            field = value
+            requestLayout()
+        }
+
     var theme: LinoTheme?
         get() = keyboard.theme
         set(value) {
@@ -74,6 +83,11 @@ class ImeFrame(context: Context) : ViewGroup(context) {
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val width = MeasureSpec.getSize(widthMeasureSpec)
+        val margin = sideMargin.px(width.toFloat(), resources.displayMetrics.density)
+        keyboard.sideMargin = margin
+        panel.sideMargin = margin
+        search.sideMargin = margin
+        strip.sideMargin = margin
         val exactWidth = MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY)
         keyboard.measure(exactWidth, MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
         val popups = keyboard.keyboardTop

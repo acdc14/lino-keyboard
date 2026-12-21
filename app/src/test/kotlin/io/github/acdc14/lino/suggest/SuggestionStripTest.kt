@@ -17,6 +17,7 @@ import io.github.acdc14.lino.theme.Icon
 import io.github.acdc14.lino.theme.IconSize
 import io.github.acdc14.lino.theme.KeyboardPainter
 import io.github.acdc14.lino.theme.PaintSet
+import io.github.acdc14.lino.theme.SideMargin
 import io.github.acdc14.lino.theme.ThemeFixtures
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -414,6 +415,48 @@ class SuggestionStripTest {
             val icon = Rect().also { KeyboardPainter(density).iconBounds(strip.slot(1), it) }
             assertEquals(IconSize.KEY * density, icon.height().toFloat(), 1f)
             assertTrue(strip.slot(1).contains(RectF(icon)))
+        }
+    }
+
+    @Test
+    fun `slots keep inside the side margins`() {
+        val words = mapOf(SideMargin.NONE to 104f, SideMargin.SMALL to 98.67f, SideMargin.MEDIUM to 96f, SideMargin.LARGE to 93.33f)
+        for ((margin, slotDp) in words) {
+            val ime = SuggestFixtures.harness()
+            ime.setting(SettingsRepository.KEY_SIDE_MARGIN, margin.name.lowercase())
+            val strip = ime.frame.strip
+            val density = strip.resources.displayMetrics.density
+            val m = margin.dp * density
+            val width = strip.width.toFloat()
+            assertEquals("$margin", m, strip.sideMargin, 0.5f)
+            for (emoji in listOf(true, false)) {
+                strip.emojiSlot = emoji
+                strip.show("pizza", listOf("pizzas", "pizzeria"), emoji = "🍕".takeIf { emoji })
+                val where = "$margin emoji=$emoji"
+                val slots = (0 until 3).map { strip.slot(it) }
+                assertEquals(where, m, slots.first().left, 0.5f)
+                if (emoji) {
+                    val e = strip.slot(SuggestionStripView.EMOJI)
+                    assertEquals(where, 48f * density, e.width(), 0.5f)
+                    assertEquals(where, width - m, e.right, 0.5f)
+                    assertEquals(where, e.left, slots.last().right, 0.5f)
+                    for (slot in slots) assertEquals(where, slotDp * density, slot.width(), 0.5f)
+                } else {
+                    assertEquals(where, width - m, slots.last().right, 0.5f)
+                    for (slot in slots) assertEquals(where, (width - 2 * m) / 3, slot.width(), 0.5f)
+                }
+                val picked = mutableListOf<String>()
+                strip.onPick = { picked += it }
+                strip.onEmoji = { picked += it }
+                val y = strip.height / 2f
+                if (m > 0f) {
+                    ime.tapIn(strip, m / 2, y)
+                    ime.tapIn(strip, width - m / 2, y)
+                }
+                assertEquals(where, emptyList<String>(), picked)
+                ime.tapIn(strip, slots.first().centerX(), y)
+                assertEquals(where, 1, picked.size)
+            }
         }
     }
 }

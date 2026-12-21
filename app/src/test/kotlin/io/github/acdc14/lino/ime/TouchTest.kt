@@ -3,12 +3,14 @@ package io.github.acdc14.lino.ime
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.view.MotionEvent
+import android.view.ViewConfiguration
 import io.github.acdc14.lino.layout.DirLayoutSource
 import io.github.acdc14.lino.layout.Key
 import io.github.acdc14.lino.layout.Layer
 import io.github.acdc14.lino.layout.LayoutFixtures
 import io.github.acdc14.lino.layout.LayoutRepository
 import io.github.acdc14.lino.layout.LayoutSource
+import io.github.acdc14.lino.settings.SettingsRepository
 import io.github.acdc14.lino.theme.ColorRole
 import io.github.acdc14.lino.theme.ThemeFixtures
 import java.util.Locale
@@ -169,6 +171,85 @@ class TouchTest {
         ime.touch(MotionEvent.ACTION_DOWN, 1, x, y)
         ime.touch(MotionEvent.ACTION_UP, 1, x, y)
         assertEquals(ImeFrame.Mode.PANEL, ime.frame.mode)
+        assertEquals("", ime.text)
+    }
+
+    @Test
+    fun `finger in the margin changes nothing`() {
+        val ime = ImeHarness()
+        ime.setting(SettingsRepository.KEY_SIDE_MARGIN, "large")
+        val width = ime.view.width.toFloat()
+        val margin = ime.view.frame!!.margin
+        assertTrue(margin > 0f)
+        var presses = 0
+        val press = ime.view.onPress
+        ime.view.onPress = {
+            presses++
+            press(it)
+        }
+        val keys = ime.view.frame!!.keys
+        fun beside(output: String) = keys.first { it.key.output == output }.let {
+            if (it.hit.centerX() <
+                width / 2
+            ) {
+                margin / 2
+            } else {
+                width - margin / 2
+            }
+        }
+        val delete = keys[ime.index(Key.Type.DELETE)]
+        // A tap in the margin beside q, a, p and delete: nothing.
+        val taps = listOf("q", "a", "p").map { beside(it) to ime.center(it).second } + ((width - margin / 2) to delete.plate.centerY())
+        for ((x, y) in taps) {
+            ime.touch(MotionEvent.ACTION_DOWN, 0, x, y)
+            assertTrue(keys.indices.none(ime.view::isKeyPressed))
+            ime.touch(MotionEvent.ACTION_UP, 0, x, y)
+        }
+        assertEquals("", ime.text)
+        assertEquals(0, presses)
+        // A finger resting in the margin: typing goes on as usual.
+        val restX = margin / 2
+        val restY = ime.center("a").second
+        ime.touch(MotionEvent.ACTION_DOWN, 5, restX, restY)
+        ime.type("hola")
+        assertEquals("hola", ime.text)
+        assertEquals(4, presses)
+        // Holding delete repeats.
+        ime.touch(MotionEvent.ACTION_DOWN, 0, delete.plate.centerX(), delete.plate.centerY())
+        ime.advance(ViewConfiguration.getKeyRepeatTimeout() + ViewConfiguration.getKeyRepeatDelay() * 2L)
+        assertTrue(ime.text, ime.text.length < "hola".length)
+        ime.touch(MotionEvent.ACTION_UP, 0, delete.plate.centerX(), delete.plate.centerY())
+        ime.touch(MotionEvent.ACTION_UP, 5, restX, restY)
+        // A key held when a finger lands in the margin: not committed until its own lift.
+        ime.clear()
+        val (hx, hy) = ime.center("h")
+        ime.touch(MotionEvent.ACTION_DOWN, 0, hx, hy)
+        ime.touch(MotionEvent.ACTION_DOWN, 1, restX, restY)
+        assertEquals("", ime.text)
+        assertTrue(ime.view.isKeyPressed(ime.index("h")))
+        ime.touch(MotionEvent.ACTION_UP, 1, restX, restY)
+        assertEquals("", ime.text)
+        ime.touch(MotionEvent.ACTION_UP, 0, hx, hy)
+        assertEquals("h", ime.text)
+        // A popup open then stays open and commits on lift.
+        ime.clear()
+        val (ex, ey) = ime.center("e")
+        ime.touch(MotionEvent.ACTION_DOWN, 0, ex, ey)
+        ime.advance(LongPressDelay.NORMAL.ms)
+        assertTrue(ime.view.longPress.isOpen)
+        ime.touch(MotionEvent.ACTION_DOWN, 1, width - margin / 2, ey)
+        assertTrue(ime.view.longPress.isOpen)
+        ime.touch(MotionEvent.ACTION_UP, 1, width - margin / 2, ey)
+        assertTrue(ime.view.longPress.isOpen)
+        ime.touch(MotionEvent.ACTION_UP, 0, ex, ey)
+        assertEquals("é", ime.text)
+        // A finger that starts on a key and slides into the margin has left it.
+        ime.clear()
+        val (qx, qy) = ime.center("q")
+        ime.touch(MotionEvent.ACTION_DOWN, 0, qx, qy)
+        ime.touch(MotionEvent.ACTION_MOVE, 0, margin / 2, qy)
+        assertFalse(ime.view.isKeyPressed(ime.index("q")))
+        ime.touch(MotionEvent.ACTION_UP, 0, margin / 2, qy)
         assertEquals("", ime.text)
     }
 }

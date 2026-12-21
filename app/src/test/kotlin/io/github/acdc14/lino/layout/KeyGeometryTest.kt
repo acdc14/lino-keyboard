@@ -3,7 +3,10 @@ package io.github.acdc14.lino.layout
 import android.graphics.Rect
 import android.graphics.RectF
 import android.view.View
+import io.github.acdc14.lino.ime.ImeHarness
 import io.github.acdc14.lino.ime.KeyboardView
+import io.github.acdc14.lino.ime.LinoInputMethodService
+import io.github.acdc14.lino.settings.SettingsRepository
 import io.github.acdc14.lino.theme.EnterIcon
 import io.github.acdc14.lino.theme.IconSize
 import io.github.acdc14.lino.theme.Icons
@@ -12,6 +15,7 @@ import io.github.acdc14.lino.theme.KeyType
 import io.github.acdc14.lino.theme.KeyboardPainter
 import io.github.acdc14.lino.theme.RowPitch
 import io.github.acdc14.lino.theme.ShiftState
+import io.github.acdc14.lino.theme.SideMargin
 import io.github.acdc14.lino.theme.Spacing
 import io.github.acdc14.lino.theme.ThemeFixtures
 import org.junit.Assert.assertEquals
@@ -213,8 +217,153 @@ class KeyGeometryTest {
         assertEquals(IconSize.KEY * density, icon.width().toFloat(), 1f)
     }
 
+    @Test
+    fun `side margins keep the minimum key size`() {
+        val keyDp = mapOf(SideMargin.NONE to 36f, SideMargin.SMALL to 34.4f, SideMargin.MEDIUM to 33.6f, SideMargin.LARGE to 32.8f)
+        for ((name, layout) in MarginFixtures.layouts()) {
+            for (layer in MarginFixtures.layers(layout)) {
+                for (margin in SideMargin.entries) {
+                    val m = margin.px(SCREEN_DP, 1f)
+                    val frame = KeyboardGeometry.place(layout, SCREEN_DP, 1f, RowPitch.NORMAL, layer = layer, marginPx = m)
+                    val where = "$name $layer $margin"
+                    for (k in frame.keys) {
+                        val at = "$where '${k.key.label}' ${k.hit}"
+                        assertTrue(at, k.hit.left >= m - EPS && k.hit.right <= SCREEN_DP - m + EPS)
+                        assertTrue(at, k.plate.left > k.hit.left && k.plate.right < k.hit.right)
+                        assertTrue(at, k.hit.width() >= MIN_WIDTH_DP - EPS && k.hit.height() >= KeyGeometry.MIN_HEIGHT - EPS)
+                    }
+                    // The outer hit areas end exactly at the margins, unless the row starts or ends with an empty slot.
+                    var next = 0
+                    for (row in layout.rows(layer)) {
+                        val placed = frame.keys.copyOfRange(next, next + row.count { it.type != Key.Type.SPACER })
+                        next += placed.size
+                        if (row.first().type != Key.Type.SPACER) assertEquals(where, m, placed.first().hit.left, EPS)
+                        if (row.last().type != Key.Type.SPACER) assertEquals(where, SCREEN_DP - m, placed.last().hit.right, EPS)
+                    }
+                    if (layer == Layer.LETTERS && name.contains("text")) {
+                        val q = frame.keys.first { it.key.output == "q" }
+                        assertEquals(where, keyDp.getValue(margin), q.hit.width(), EPS)
+                        assertEquals(where, keyDp.getValue(margin) - KeyGeometry.GAP, q.plate.width(), EPS)
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `margin shrinks on narrow screens`() {
+        for (density in listOf(1f, 3f)) {
+            val large = listOf(320f to 0f, 340f to 10f, 352f to 16f, 411f to 16f)
+            for ((width, margin) in large) assertEquals("$width", margin * density, SideMargin.LARGE.px(width * density, density), EPS)
+            assertEquals(8f * density, SideMargin.SMALL.px(340f * density, density), EPS)
+            assertEquals(0f, SideMargin.LARGE.px(300f * density, density), EPS)
+            assertEquals(0f, SideMargin.NONE.px(411f * density, density), EPS)
+        }
+    }
+
+    @Test
+    fun `no margin changes nothing`() {
+        val width = SCREEN_DP * 3
+        for ((name, layout) in MarginFixtures.layouts()) {
+            for (layer in MarginFixtures.layers(layout)) {
+                for (pitch in RowPitch.entries) {
+                    for (emoji in listOf(true, false)) {
+                        val frame = KeyboardGeometry.place(layout, width, 3f, pitch, 9f, layer, emoji, SideMargin.NONE.px(width, 3f))
+                        val before = previousColumns(layout, width, layer, emoji)
+                        val where = "$name $layer $pitch $emoji"
+                        assertEquals(where, before.size, frame.keys.size)
+                        frame.keys.forEachIndexed { i, k ->
+                            assertEquals(where, before[i].toList(), listOf(k.hit.left, k.hit.right, k.plate.left, k.plate.right))
+                        }
+                        assertEquals(where, -1, frame.keyAt(-1f, frame.height - 1f))
+                        assertEquals(where, -1, frame.keyAt(frame.width, frame.height - 1f))
+                        assertTrue(where, frame.keyAt(0f, frame.height - 1f) >= 0)
+                        assertTrue(where, frame.keyAt(frame.width - 1f, frame.height - 1f) >= 0)
+                    }
+                }
+            }
+        }
+    }
+
+    /** The parent commit's horizontal placement, as it was: hit left and right, plate left and right of each key. */
+    private fun previousColumns(layout: Layout, widthPx: Float, layer: Layer, emoji: Boolean): List<FloatArray> {
+        val halfGap = KeyGeometry.GAP * 3f / 2
+        val rows = layout.rows(layer).let { if (emoji) it else it.map(::spaceTakesEmoji) }
+        val unit = widthPx / rows.maxOf { row -> row.sumOf { it.width.toDouble() } }.toFloat()
+        val out = ArrayList<FloatArray>()
+        for (row in rows) {
+            var left = (widthPx - unit * row.sumOf { it.width.toDouble() }.toFloat()) / 2
+            row.forEachIndexed { k, key ->
+                val right = left + unit * key.width
+                if (key.type != Key.Type.SPACER) {
+                    out +=
+                        floatArrayOf(if (k == 0) 0f else left, if (k == row.lastIndex) widthPx else right, left + halfGap, right - halfGap)
+                }
+                left = right
+            }
+        }
+        return out
+    }
+
+    private fun spaceTakesEmoji(row: List<Key>): List<Key> {
+        val freed = row.filter { it.type == Key.Type.EMOJI }.sumOf { it.width.toDouble() }.toFloat()
+        if (freed == 0f) return row
+        val space = row.indexOfFirst { it.type == Key.Type.SPACE }
+        return row.mapIndexedNotNull { i, key ->
+            when {
+                key.type == Key.Type.EMOJI -> null
+                i == space -> key.copy(width = key.width + freed)
+                else -> key
+            }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-xxhdpi", fontScale = 2f)
+    fun `labels fit with side margins`() {
+        val ime = ImeHarness()
+        val density = ime.view.resources.displayMetrics.density
+        val painter = KeyboardPainter(density)
+        val label = RectF()
+        val hint = RectF()
+        val inkLabel = RectF()
+        val icon = Rect()
+        ime.service.prefs.putString(SettingsRepository.KEY_SIDE_MARGIN, "large")
+        ime.service.prefs.putString(SettingsRepository.KEY_HEIGHT, "low")
+        for (numberRow in listOf(false, true)) {
+            for (language in listOf("es", "en")) {
+                ime.service.prefs.putString(LinoInputMethodService.KEY_LANGUAGE, language)
+                ime.setting(SettingsRepository.KEY_NUMBER_ROW, numberRow.toString())
+                assertEquals(16f * density, ime.view.frame!!.margin, EPS)
+                for (layer in Layer.entries) {
+                    ime.view.layer = layer
+                    for (shift in listOf(ShiftState.OFF, ShiftState.ON)) {
+                        ime.view.shift = shift
+                        ime.view.frame!!.keys.forEachIndexed { i, k ->
+                            val where = "$language row=$numberRow $layer $shift '${k.key.label}'"
+                            if (Icons.forKey(k.key.type, shift, EnterIcon.RETURN) != null) {
+                                painter.iconBounds(k.plate, icon)
+                                assertTrue("$where $icon", k.plate.contains(RectF(icon)))
+                            } else if (k.key.label.isNotEmpty() || k.key.type == Key.Type.SPACE) {
+                                assertTrue(ime.view.labelBounds(i, label))
+                                assertTrue("$where $label ${k.plate}", k.plate.contains(label))
+                            }
+                            if (ime.view.shownHint(i) != null) {
+                                ime.view.hintInk(i, hint, inkLabel)
+                                assertTrue("$where $hint", k.plate.contains(hint))
+                            }
+                        }
+                    }
+                }
+                ime.view.layer = Layer.LETTERS
+            }
+        }
+    }
+
     private companion object {
         const val MIN_WIDTH_DP = 32f
+        const val SCREEN_DP = 360f
+        const val EPS = 0.01f
         const val NUMBER_ROW_DP = 44f
         const val LANDSCAPE_DP = 800f
         const val MIN_PLATE_W = 26f

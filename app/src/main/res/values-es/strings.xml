@@ -99,6 +99,11 @@
     <string name="HEIGHT_LOW">Baja</string>
     <string name="HEIGHT_NORMAL">Normal</string>
     <string name="HEIGHT_HIGH">Alta</string>
+    <string name="SETTINGS_SIDE_MARGINS">Márgenes laterales</string>
+    <string name="SIDE_MARGIN_NONE">Ninguno</string>
+    <string name="SIDE_MARGIN_SMALL">Pequeño</string>
+    <string name="SIDE_MARGIN_MEDIUM">Mediano</string>
+    <string name="SIDE_MARGIN_LARGE">Grande</string>
     <string name="SETTINGS_LONG_PRESS">Tiempo de pulsación larga</string>
     <string name="DELAY_SHORT">Corto</string>
     <string name="DELAY_NORMAL">Normal</string>

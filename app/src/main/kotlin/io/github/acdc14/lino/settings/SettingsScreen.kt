@@ -53,6 +53,7 @@ import io.github.acdc14.lino.theme.Icon as LinoIcon
 import io.github.acdc14.lino.theme.IconSize
 import io.github.acdc14.lino.theme.RowPitch
 import io.github.acdc14.lino.theme.SectionHeader
+import io.github.acdc14.lino.theme.SideMargin
 import io.github.acdc14.lino.theme.SingleChoiceDialog
 import io.github.acdc14.lino.theme.Spacing
 import io.github.acdc14.lino.theme.Swatch
@@ -73,7 +74,7 @@ data class SettingsCatalog(val languages: List<LanguageOption>, val palettes: Li
 
 private enum class Page { MAIN, LANGUAGES, PALETTES, LEARNED, LICENSE, PRIVACY, NOTICES }
 
-private enum class Choice { THEME, HEIGHT, LONG_PRESS, LONG_PRESS_FIRST, SOUND, VIBRATION, INTENSITY, LEARNING }
+private enum class Choice { THEME, HEIGHT, SIDE_MARGIN, LONG_PRESS, LONG_PRESS_FIRST, SOUND, VIBRATION, INTENSITY, LEARNING }
 
 /**
  * The settings (settings/R1): one scrolling main page and its sub-pages. Which page and dialog are
@@ -229,6 +230,9 @@ private fun MainSections(
         summary = stringResource(R.string.SETTINGS_DELETE_GESTURE_HINT)
     )
     ValueListItem(stringResource(R.string.SETTINGS_HEIGHT), heightLabel(settings.height), onClick = { choose(Choice.HEIGHT) })
+    ValueListItem(stringResource(R.string.SETTINGS_SIDE_MARGINS), marginLabel(settings.sideMargin), onClick = {
+        choose(Choice.SIDE_MARGIN)
+    })
     ValueListItem(stringResource(R.string.SETTINGS_LONG_PRESS), delayLabel(settings.longPressDelay), onClick = {
         choose(Choice.LONG_PRESS)
     })
@@ -441,6 +445,10 @@ private fun ChoiceDialog(choice: Choice, settings: Settings, onChange: (Settings
             heightLabel(it)
         }) { settings.copy(height = it) }
 
+        Choice.SIDE_MARGIN -> dialog(R.string.SETTINGS_SIDE_MARGINS, SideMargin.entries, settings.sideMargin, {
+            marginLabel(it)
+        }) { settings.copy(sideMargin = it) }
+
         Choice.LONG_PRESS -> {
             dialog(R.string.SETTINGS_LONG_PRESS, LongPressDelay.entries, settings.longPressDelay, { delayLabel(it) }) {
                 settings.copy(longPressDelay = it)
@@ -544,6 +552,16 @@ private fun heightLabel(pitch: RowPitch) = stringResource(
         RowPitch.LOW -> R.string.HEIGHT_LOW
         RowPitch.NORMAL -> R.string.HEIGHT_NORMAL
         RowPitch.HIGH -> R.string.HEIGHT_HIGH
+    }
+)
+
+@Composable
+private fun marginLabel(margin: SideMargin) = stringResource(
+    when (margin) {
+        SideMargin.NONE -> R.string.SIDE_MARGIN_NONE
+        SideMargin.SMALL -> R.string.SIDE_MARGIN_SMALL
+        SideMargin.MEDIUM -> R.string.SIDE_MARGIN_MEDIUM
+        SideMargin.LARGE -> R.string.SIDE_MARGIN_LARGE
     }
 )
 

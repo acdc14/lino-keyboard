@@ -113,4 +113,25 @@ class SettingsScreenTest {
         rule.onNodeWithText("Number row").performScrollTo().performClick()
         row("Numbers").performScrollTo().assertIsEnabled()
     }
+
+    @Test
+    fun `side margins choice`() {
+        val title = "Side margins"
+        fun row(value: String) = rule.onNode(hasText(title) and hasText(value))
+        rule.onNodeWithText(title).performScrollTo()
+        row("None").assertIsDisplayed()
+        val above = rule.onNodeWithText("Keyboard height").getUnclippedBoundsInRoot()
+        val below = rule.onNodeWithText("Long-press delay").getUnclippedBoundsInRoot()
+        val own = row("None").getUnclippedBoundsInRoot()
+        assertTrue(own.top >= above.bottom && own.bottom <= below.top)
+        row("None").performClick()
+        for (option in listOf("None", "Small", "Medium", "Large")) {
+            rule.onNode(hasText(option) and hasAnyAncestor(isDialog())).assertIsDisplayed()
+        }
+        rule.onNode(hasText("Large") and hasAnyAncestor(isDialog())).performClick()
+        row("Large").assertIsDisplayed()
+        // Stored: the keyboard reads it at its next show.
+        val ime = ImeHarness()
+        assertEquals(16f * ime.view.resources.displayMetrics.density, ime.view.frame!!.margin, 0.5f)
+    }
 }

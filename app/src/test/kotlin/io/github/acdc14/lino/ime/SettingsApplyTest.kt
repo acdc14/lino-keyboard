@@ -1,5 +1,6 @@
 package io.github.acdc14.lino.ime
 
+import android.graphics.RectF
 import android.view.MotionEvent
 import io.github.acdc14.lino.layout.Key
 import io.github.acdc14.lino.layout.Layer
@@ -9,6 +10,7 @@ import io.github.acdc14.lino.settings.SettingsRepository
 import io.github.acdc14.lino.suggest.SuggestFixtures
 import io.github.acdc14.lino.theme.RowPitch
 import io.github.acdc14.lino.theme.ShiftState
+import io.github.acdc14.lino.theme.SideMargin
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -154,5 +156,17 @@ class SettingsApplyTest {
         ime.setting(SettingsRepository.KEY_NUMBER_ROW, "false")
         assertEquals("3 é è ë ê", items(ime, "e"))
         assertEquals("3", ime.view.shownHint(ime.index("e")))
+    }
+
+    @Test
+    @Config(qualifiers = "land")
+    fun `no side margins in landscape`() {
+        val ime = ImeHarness()
+        ime.setting(SettingsRepository.KEY_SIDE_MARGIN, "none")
+        val none = ime.view.frame!!.keys.map { RectF(it.hit) to RectF(it.plate) }
+        ime.setting(SettingsRepository.KEY_SIDE_MARGIN, "large")
+        assertEquals(SideMargin.NONE, ime.frame.sideMargin)
+        assertEquals(0f, ime.view.frame!!.margin)
+        assertEquals(none, ime.view.frame!!.keys.map { RectF(it.hit) to RectF(it.plate) })
     }
 }
