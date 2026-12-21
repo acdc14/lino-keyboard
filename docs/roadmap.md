@@ -2,7 +2,6 @@
 
 | # | Change | Depends on | Size | Status |
 |---|---|---|---|---|
-| 052 | Fourth beta (v0.4.0) | 046–051 | S | verify |
 | 016 | Performance pass | 003–014, 015 | M | approved |
 
 ## Ideas
