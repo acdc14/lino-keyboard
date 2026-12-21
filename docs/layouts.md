@@ -50,3 +50,5 @@ Pads are language-independent, in `app/src/main/assets/pads/<pad>.json`: `number
 ## Number row (008)
 
 With the number row setting on, letter layouts (text, password, email, URL) show the first row of the `symbols` page above the letters; it must be all character keys (the digits). Every page keeps the letters' key size and height: a page with fewer rows (the symbols pages under the number row) leaves the missing rows empty at the top, where the number row sits, so switching pages never moves the bottom rows or changes the keyboard's height (031). Pads never get the number row.
+
+With it off, each key of the first letters row gets on long-press the digit at its index in that `symbols` row (none past the last digit): after the first alternative, or first with the "numbers first" setting, or alone (047). Keys with something on long-press show a corner hint, derived from the popup, never from layout data.

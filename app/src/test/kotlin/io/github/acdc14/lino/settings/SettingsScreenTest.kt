@@ -1,6 +1,8 @@
 package io.github.acdc14.lino.settings
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -86,5 +88,29 @@ class SettingsScreenTest {
         ime.tapLabel("?123")
         ime.tap("'")
         assertEquals(Layer.SYMBOLS, ime.view.layer)
+    }
+
+    @Test
+    fun `first on long-press choice`() {
+        val title = "First on long-press"
+        fun row(value: String) = rule.onNode(hasText(title) and hasText(value))
+        rule.onNodeWithText(title).performScrollTo()
+        row("Accents").assertIsDisplayed()
+        val above = rule.onNodeWithText("Number row").getUnclippedBoundsInRoot()
+        val below = rule.onNodeWithText("Move cursor with space").getUnclippedBoundsInRoot()
+        val own = row("Accents").getUnclippedBoundsInRoot()
+        assertTrue(own.top >= above.bottom && own.bottom <= below.top)
+        row("Accents").performClick()
+        rule.onNodeWithText("Holding e types é; the 3 is beside it").assertIsDisplayed()
+        rule.onNodeWithText("Holding e types 3; the é is beside it").assertIsDisplayed()
+        rule.onNode(hasText("Numbers") and hasAnyAncestor(isDialog())).performClick()
+        row("Numbers").assertIsDisplayed()
+        // Stored: the keyboard reads it at its next show.
+        val ime = ImeHarness()
+        assertEquals("3", ime.view.shownHint(ime.index("e")))
+        rule.onNodeWithText("Number row").performScrollTo().performClick()
+        row("Available with the number row off").performScrollTo().assertIsNotEnabled()
+        rule.onNodeWithText("Number row").performScrollTo().performClick()
+        row("Numbers").performScrollTo().assertIsEnabled()
     }
 }

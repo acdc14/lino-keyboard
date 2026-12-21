@@ -4,7 +4,10 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.RectF
 import android.view.View
+import io.github.acdc14.lino.ime.KeyHints
 import io.github.acdc14.lino.ime.LongPressPopup
+import io.github.acdc14.lino.layout.Key
+import io.github.acdc14.lino.layout.PlacedKey
 import io.github.acdc14.lino.theme.EnterIcon
 import io.github.acdc14.lino.theme.Icon
 import io.github.acdc14.lino.theme.Icons
@@ -13,6 +16,7 @@ import io.github.acdc14.lino.theme.KeyIcons
 import io.github.acdc14.lino.theme.KeyKind
 import io.github.acdc14.lino.theme.KeyboardPainter
 import io.github.acdc14.lino.theme.LinoTheme
+import io.github.acdc14.lino.theme.PaintSet
 import io.github.acdc14.lino.theme.PaintSetCache
 import io.github.acdc14.lino.theme.RowPitch
 import io.github.acdc14.lino.theme.ShiftState
@@ -42,6 +46,7 @@ class GalleryKeyboardView(context: Context) : View(context) {
     private val gap = (RowPitch.NORMAL.pitchDp - RowPitch.NORMAL.plateDp) * density
     private val popupSpace = pitch * POPUP_ROWS
     private val stripH = STRIP_DP * density
+    private val keyHints = KeyHints(density)
     private val longPress = LongPressPopup(density, 0f)
     private val cellOf: (Int) -> RectF = longPress::cell
 
@@ -154,6 +159,25 @@ class GalleryKeyboardView(context: Context) : View(context) {
             painter.keyPlate(canvas, r, KeyKind.CHARACTER, false, p)
             painter.label(canvas, r, LETTERS[i], p.keyLabel)
         }
+        hints(top, ::key, canvas, p)
+    }
+
+    /** The corner hints of the last letter row (editing/R9). */
+    private fun hints(top: Float, key: (Int, Float) -> Unit, canvas: Canvas, p: PaintSet) {
+        val keys =
+            Array(KEYS_PER_ROW) {
+                key(it, top)
+                PlacedKey(Key(Key.Type.CHARACTER, LETTERS[it], LETTERS[it], LETTERS[it], 1f, emptyList(), null), RectF(r), RectF(r))
+            }
+        val sizes = FloatArray(KEYS_PER_ROW) { p.keyLabel.textSize }
+        keyHints.fit(
+            keys,
+            Array(KEYS_PER_ROW) { KeyHints.Text(HINTS[it], HINTS[it]) },
+            { KeyHints.Text(LETTERS[it], LETTERS[it]) },
+            sizes,
+            p.keyHint
+        ) { p.keyLabel }
+        for (i in 0 until KEYS_PER_ROW) keyHints.draw(canvas, i, shifted = false, p.keyHint)
     }
 
     private companion object {
@@ -164,6 +188,7 @@ class GalleryKeyboardView(context: Context) : View(context) {
         const val CLOCK = "🕘"
         val ACCENTS = listOf("é", "è", "ê", "ë")
         val LETTERS = listOf("q", "w", "e", "r", "t", "y", "u", "i")
+        val HINTS = listOf("1", "2", "é", "4", "5", "6", "ú", "…")
         val SUGGESTIONS =
             listOf(
                 "hola" to SuggestionState.NORMAL,

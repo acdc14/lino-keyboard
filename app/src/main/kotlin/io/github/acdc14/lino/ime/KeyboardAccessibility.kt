@@ -141,7 +141,7 @@ class KeyboardAccessibility(private val view: KeyboardView) : AccessibilityNodeP
 
     private fun alternativeNode(virtualViewId: Int): AccessibilityNodeInfo? {
         val i = virtualViewId - ALTERNATIVE_ID
-        val item = view.longPress.items.getOrNull(i) ?: return null
+        val item = view.describeAlternative(i) ?: return null
         return newNode(virtualViewId).apply {
             setParent(view)
             setSource(view, virtualViewId)
@@ -199,7 +199,7 @@ class KeyboardAccessibility(private val view: KeyboardView) : AccessibilityNodeP
         event.packageName = view.context.packageName
         event.className = KEY_CLASS
         if (virtualViewId >= ALTERNATIVE_ID) {
-            event.contentDescription = view.longPress.items.getOrNull(virtualViewId - ALTERNATIVE_ID)
+            event.contentDescription = view.describeAlternative(virtualViewId - ALTERNATIVE_ID)
         } else {
             view.frame?.keys?.getOrNull(virtualViewId)?.let { event.contentDescription = view.describe(it.key) }
         }

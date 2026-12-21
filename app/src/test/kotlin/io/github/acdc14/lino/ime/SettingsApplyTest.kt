@@ -1,7 +1,9 @@
 package io.github.acdc14.lino.ime
 
+import android.view.MotionEvent
 import io.github.acdc14.lino.layout.Key
 import io.github.acdc14.lino.layout.Layer
+import io.github.acdc14.lino.layout.LongPressFirst
 import io.github.acdc14.lino.settings.Intensity
 import io.github.acdc14.lino.settings.SettingsRepository
 import io.github.acdc14.lino.suggest.SuggestFixtures
@@ -36,6 +38,7 @@ class SettingsApplyTest {
         prefs.putString(SettingsRepository.KEY_DOUBLE_SPACE, "false")
         prefs.putString(SettingsRepository.KEY_BACK_TO_LETTERS, "false")
         prefs.putString(SettingsRepository.KEY_NUMBER_ROW, "true")
+        prefs.putString(SettingsRepository.KEY_LONG_PRESS_FIRST, "numbers")
         prefs.putString(SettingsRepository.KEY_HEIGHT, "high")
         prefs.putString(SettingsRepository.KEY_LONG_PRESS, "long")
         // Not live: nothing changes until the next show.
@@ -57,6 +60,7 @@ class SettingsApplyTest {
         val one = view.frame!!.keys[ime.index("1")]
         val q = view.frame!!.keys[ime.index("q")]
         assertTrue(one.plate.bottom <= q.plate.top)
+        assertEquals(LongPressFirst.NUMBERS, ime.service.settings.load().longPressFirst)
         // Auto caps off: an empty sentence field starts lowercase.
         assertEquals(ShiftState.OFF, view.shift)
         // Double space off.
@@ -117,5 +121,38 @@ class SettingsApplyTest {
         val page = ime.view.keyboardLayout!!.rows(Layer.SYMBOLS).flatten().map { it.output }
         assertTrue("$" in page)
         assertFalse("€" in page)
+    }
+
+    private fun items(ime: ImeHarness, output: String) = ime.view.frame!!.keys[ime.index(output)].key.longPress.joinToString(" ")
+
+    @Test
+    fun `digits on hold follow the number row`() {
+        val ime = ImeHarness { prefs.putString(SettingsRepository.KEY_NUMBER_ROW, "true") }
+        assertEquals("", items(ime, "q"))
+        assertEquals("é è ë ê", items(ime, "e"))
+        val (x, y) = ime.center("q")
+        ime.touch(MotionEvent.ACTION_DOWN, 0, x, y)
+        ime.advance(LongPressDelay.NORMAL.ms)
+        assertFalse(ime.view.longPress.isOpen)
+        ime.touch(MotionEvent.ACTION_UP, 0, x, y)
+        assertEquals("q", ime.text)
+        ime.service.prefs.putString(SettingsRepository.KEY_NUMBER_ROW, "false")
+        assertEquals("", items(ime, "q"))
+        ime.setting(SettingsRepository.KEY_NUMBER_ROW, "false")
+        assertEquals("1", items(ime, "q"))
+        assertEquals("é 3 è ë ê", items(ime, "e"))
+    }
+
+    @Test
+    fun `numbers first only without the number row`() {
+        val ime = ImeHarness {
+            prefs.putString(SettingsRepository.KEY_NUMBER_ROW, "true")
+            prefs.putString(SettingsRepository.KEY_LONG_PRESS_FIRST, "numbers")
+        }
+        assertEquals("é è ë ê", items(ime, "e"))
+        assertEquals("é", ime.view.shownHint(ime.index("e")))
+        ime.setting(SettingsRepository.KEY_NUMBER_ROW, "false")
+        assertEquals("3 é è ë ê", items(ime, "e"))
+        assertEquals("3", ime.view.shownHint(ime.index("e")))
     }
 }

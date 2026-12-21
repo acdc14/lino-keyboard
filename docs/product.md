@@ -7,7 +7,7 @@ A lightweight Android keyboard with only what's essential today, for people who 
 - In v1:
   - Layouts per language: es, en (adding a language is data, not code).
   - Explicit language switch (the comma's menu, or swipe on space) that changes layout and dictionary.
-  - Long-press for accents and symbols; symbols/number layer; auto-capitalization; double space → period.
+  - Long-press for accents, symbols and, without the number row, the top row's digits (accents or digits first, a setting; corner hints show what holding types); symbols/number layer; auto-capitalization; double space → period.
   - Layouts per field type: text, number, phone, email, URL, password.
   - Enter key follows the field's action (send, search, next…).
   - System (Unicode) emoji with search and recents; no text emoticons.

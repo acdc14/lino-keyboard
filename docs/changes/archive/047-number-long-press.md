@@ -149,3 +149,10 @@ security ✓ password fields · ui ✓ a hint on every key with a popup, popup a
 
 ## Result
 - Approved: in session, 2026-12-20
+- Build: unit tests 480 OK (debug and release); check OK. The first pre-commit run failed once in the Gradle step and passed on the next three runs (cause not found; release tests rerun twice, clean).
+- Verify: before/after captures of letters, shift, popups q e u i o p, numbers first, symbols pages, email/password/phone, heights, number row, landscape and 328 dp, light and dark; settings row, dialog and disabled row in en/es, light and dark (ready for the owner's review). Popup of `o`: ô ö ò ó 9, ó over the key. Local E2E: OK (49 tests).
+- Security review: no findings (TalkBack items neutral in password fields; held alternatives stay in the emoji query; preference through the allowlist).
+- Review security: CONCERNS, code sound; only the security review line was missing (now above).
+- Review ui: PASS; "…", ";" and "+" hints small and faint but legible.
+- Review data: PASS; a malformed symbols row drops the digits without a log line (non-blocking).
+- Review testing: PASS; digit order break caught by FieldLayoutsTest and LongPressTest (12 failures), first-item placement break caught by 3 LongPressTest tests; tree left clean.

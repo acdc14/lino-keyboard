@@ -317,7 +317,7 @@ class EmojiPanelView(context: Context) : View(context) {
                 val row = rows[r]
                 if (row.items.isEmpty()) {
                     rect.set(0f, top, this@EmojiPanelView.width.toFloat(), top + cellHeight)
-                    painter.label(canvas, rect, resources.getString(R.string.EMOJI_RECENTS_EMPTY), p.keyHint)
+                    painter.label(canvas, rect, resources.getString(R.string.EMOJI_RECENTS_EMPTY), p.secondarySmall)
                 }
                 row.items.forEachIndexed { c, emoji ->
                     val left = padding + c * cellWidth

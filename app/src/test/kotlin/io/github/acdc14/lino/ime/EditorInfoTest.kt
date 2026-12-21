@@ -3,6 +3,8 @@ package io.github.acdc14.lino.ime
 import android.text.InputType
 import android.view.inputmethod.EditorInfo
 import io.github.acdc14.lino.field.LayoutKind
+import io.github.acdc14.lino.layout.FieldLayouts
+import io.github.acdc14.lino.layout.LongPressFirst
 import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -25,7 +27,8 @@ class EditorInfoTest {
             // The shown layout has its currency resolved (editing/R5); the letters are the device language's.
             val expected = ime.service.layouts.forLocale(Locale.getDefault())
             assertEquals(expected.language, ime.view.keyboardLayout!!.language)
-            assertEquals(expected.rows, ime.view.keyboardLayout!!.rows)
+            // Its rows, with the digits on long-press (editing/R8).
+            assertEquals(FieldLayouts.withHeldDigits(expected, LongPressFirst.ACCENTS).rows, ime.view.keyboardLayout!!.rows)
             ime.type("ok")
             assertEquals("ok", ime.text)
         }

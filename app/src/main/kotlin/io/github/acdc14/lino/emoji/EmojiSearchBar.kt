@@ -115,7 +115,7 @@ class EmojiSearchBar(context: Context) : View(context) {
         // The query box: a key-colored field with the text, or the hint, and a caret.
         rect.set(letters.right + padding, padding, width - padding, row - padding)
         painter.keyPlate(canvas, rect, KeyKind.CHARACTER, false, p)
-        val paint = if (query.isEmpty()) p.keyHint else p.stripText
+        val paint = if (query.isEmpty()) p.secondarySmall else p.stripText
         val text = query.ifEmpty { resources.getString(R.string.EMOJI_SEARCH) }
         val baseline = rect.centerY() - (paint.ascent() + paint.descent()) / 2
         val x = rect.left + textStart
@@ -126,7 +126,7 @@ class EmojiSearchBar(context: Context) : View(context) {
         }
         rect.set(0f, row, width.toFloat(), row * 2)
         if (showsNoResults) {
-            painter.label(canvas, rect, resources.getString(R.string.EMOJI_NO_RESULTS), p.keyHint)
+            painter.label(canvas, rect, resources.getString(R.string.EMOJI_NO_RESULTS), p.secondarySmall)
             return
         }
         canvas.withClip(rect) {

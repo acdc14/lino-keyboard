@@ -148,6 +148,70 @@ class FieldLayoutsTest {
         }
     }
 
+    private fun topRow(layout: Layout) = layout.rows.first().associate { it.output to it.longPress.joinToString(" ") }
+
+    @Test
+    fun `top row gets its digits`() {
+        for (letters in listOf(LayoutFixtures.ES, LayoutFixtures.EN)) {
+            val layout = FieldLayouts.withHeldDigits(letters, LongPressFirst.ACCENTS)
+            val expected =
+                mapOf(
+                    "q" to "1", "w" to "2", "e" to "é 3 è ë ê", "r" to "4", "t" to "5",
+                    "y" to "6", "u" to "ú 7 ü ù û", "i" to "í 8 ï ì î", "o" to "ó 9 ò ö ô", "p" to "0"
+                )
+            assertEquals(letters.language, expected, topRow(layout))
+            assertEquals(letters.rows.drop(1), layout.rows.drop(1))
+            assertEquals(letters.layers, layout.layers)
+        }
+    }
+
+    @Test
+    fun `digits on every field with letters`() {
+        val pads = FieldLayouts(DirLayoutSource(File("src/main/assets/pads"))) { throw AssertionError(it) }
+        val text = InputType.TYPE_CLASS_TEXT
+        val variations =
+            listOf(
+                0,
+                InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS,
+                InputType.TYPE_TEXT_VARIATION_URI,
+                InputType.TYPE_TEXT_VARIATION_PASSWORD,
+                InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD,
+                InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD
+            )
+        for (variation in variations) {
+            val policy = FieldPolicy.from(text or variation, 0)
+            val shown = pads.select(policy, LayoutFixtures.ES)
+            assertEquals("$variation", "1", topRow(shown)["q"])
+            assertEquals("$variation", "é 3 è ë ê", topRow(shown)["e"])
+            assertEquals("$variation", "3 é è ë ê", topRow(pads.select(policy, LayoutFixtures.ES, first = LongPressFirst.NUMBERS))["e"])
+            assertEquals("$variation", LayoutFixtures.ES.rows.first(), pads.select(policy, LayoutFixtures.ES, numberRow = true).rows[1])
+            assertTrue("$variation", shown === pads.select(policy, LayoutFixtures.ES))
+        }
+        val number = InputType.TYPE_CLASS_NUMBER
+        for (type in listOf(
+            number,
+            number or InputType.TYPE_NUMBER_VARIATION_PASSWORD,
+            InputType.TYPE_CLASS_PHONE,
+            InputType.TYPE_CLASS_DATETIME
+        )) {
+            val held = pads.select(FieldPolicy.from(type, 0), LayoutFixtures.ES).rows.flatten().filter { it.longPress.isNotEmpty() }
+            val expected = if (type == InputType.TYPE_CLASS_PHONE) listOf("0" to listOf("+")) else emptyList()
+            assertEquals("$type", expected, held.map { it.output to it.longPress })
+        }
+    }
+
+    @Test
+    fun `digits follow the layout data`() {
+        val es = LayoutFixtures.ES
+        val extra = es.rows.first().last().copy(label = "x", output = "x", shiftedOutput = "X")
+        val wide = es.copy(rows = listOf(es.rows.first() + extra) + es.rows.drop(1))
+        val top = topRow(FieldLayouts.withHeldDigits(wide, LongPressFirst.ACCENTS))
+        assertEquals("0", top["p"])
+        assertEquals("", top["x"])
+        val bare = es.copy(layers = emptyMap())
+        for (first in LongPressFirst.entries) assertEquals(bare, FieldLayouts.withHeldDigits(bare, first))
+    }
+
     private companion object {
         const val MIN_WIDTH_DP = 32f
     }

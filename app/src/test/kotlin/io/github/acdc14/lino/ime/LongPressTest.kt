@@ -1,8 +1,13 @@
 package io.github.acdc14.lino.ime
 
 import android.view.MotionEvent
+import android.view.ViewConfiguration
+import io.github.acdc14.lino.emoji.EmojiPanelView
 import io.github.acdc14.lino.layout.Key
+import io.github.acdc14.lino.layout.Layer
 import io.github.acdc14.lino.layout.Layout
+import io.github.acdc14.lino.settings.SettingsRepository
+import io.github.acdc14.lino.suggest.SuggestFixtures
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -36,7 +41,7 @@ class LongPressTest {
         assertFalse(ime.view.longPress.isOpen)
         ime.advance(1)
         assertTrue(ime.view.longPress.isOpen)
-        assertEquals(listOf("é", "è", "ë", "ê"), ime.view.longPress.items)
+        assertEquals(listOf("é", "3", "è", "ë", "ê"), ime.view.longPress.items)
         // The press popup gives way to the alternatives.
         assertFalse(ime.view.isPopupShown(ime.index("e")))
         ime.touch(MotionEvent.ACTION_UP, 0, x, y)
@@ -103,16 +108,19 @@ class LongPressTest {
     @Test
     fun `rollover before the delay types both keys`() {
         val ime = ImeHarness()
-        val (ex, ey) = ime.center("e")
-        val (tx, ty) = ime.center("t")
-        ime.touch(MotionEvent.ACTION_DOWN, 0, ex, ey)
-        ime.advance(delay / 2)
-        ime.touch(MotionEvent.ACTION_DOWN, 1, tx, ty)
-        ime.advance(delay)
-        assertFalse(ime.view.longPress.isOpen)
-        ime.touch(MotionEvent.ACTION_UP, 1, tx, ty)
-        ime.touch(MotionEvent.ACTION_UP, 0, ex, ey)
-        assertEquals("et", ime.text)
+        for ((first, second) in listOf("e" to "s", "q" to "w")) {
+            ime.clear()
+            val (ax, ay) = ime.center(first)
+            val (bx, by) = ime.center(second)
+            ime.touch(MotionEvent.ACTION_DOWN, 0, ax, ay)
+            ime.advance(delay / 2)
+            ime.touch(MotionEvent.ACTION_DOWN, 1, bx, by)
+            ime.advance(delay - 1)
+            assertFalse(ime.view.longPress.isOpen)
+            ime.touch(MotionEvent.ACTION_UP, 1, bx, by)
+            ime.touch(MotionEvent.ACTION_UP, 0, ax, ay)
+            assertEquals(first + second, ime.text)
+        }
     }
 
     @Test
@@ -171,6 +179,143 @@ class LongPressTest {
         // The row of five sits next to the key, below the row of three.
         assertTrue(popup.cell(0).top > popup.cell(MAX_PER_ROW).top)
         assertTrue(popup.bounds.left >= 0f && popup.bounds.right <= width && popup.bounds.top >= 0f)
+    }
+
+    private val topRow = "qwertyuiop".map(Char::toString)
+
+    /** What holding [output] types: lifted in place, or [keys] keys to the right. */
+    private fun held(ime: ImeHarness, output: String, keys: Int = 0): String {
+        ime.clear()
+        val (x, y) = hold(ime, output)
+        val to = x + keys * ime.view.frame!!.keys[ime.index(output)].hit.width()
+        if (keys != 0) ime.touch(MotionEvent.ACTION_MOVE, 0, to, y)
+        ime.touch(MotionEvent.ACTION_UP, 0, to, y)
+        return ime.text
+    }
+
+    private fun each(language: String, configure: LinoInputMethodService.() -> Unit = {}) = ImeHarness {
+        prefs.putString(LinoInputMethodService.KEY_LANGUAGE, language)
+        configure()
+    }
+
+    @Test
+    fun `hold types digits and keeps accents`() {
+        for (language in listOf("es", "en")) {
+            val ime = each(language)
+            assertEquals(language, "1 2 é 4 5 6 ú í ó 0", topRow.joinToString(" ") { held(ime, it) })
+        }
+    }
+
+    @Test
+    fun `digit is beside the accent`() {
+        val ime = ImeHarness()
+        assertEquals("3 7 8 9", listOf("e", "u", "i", "o").joinToString(" ") { held(ime, it, keys = 1) })
+    }
+
+    @Test
+    fun `numbers first swaps digit and accent`() {
+        for (language in listOf("es", "en")) {
+            val ime = each(language) { prefs.putString(SettingsRepository.KEY_LONG_PRESS_FIRST, "numbers") }
+
+            fun items(output: String) = ime.view.frame!!.keys[ime.index(output)].key.longPress.joinToString(" ")
+            assertEquals(listOf("3 é è ë ê", "7 ú ü ù û", "8 í ï ì î", "9 ó ò ö ô"), listOf("e", "u", "i", "o").map(::items))
+            assertEquals("1 2 3 4 5 6 7 8 9 0", topRow.joinToString(" ") { held(ime, it) })
+            assertEquals("é ú í ó", listOf("e", "u", "i", "o").joinToString(" ") { held(ime, it, keys = 1) })
+            val accents = each(language)
+            for (output in listOf("a", "c", "n", ".")) {
+                assertEquals(accents.view.frame!!.keys[accents.index(output)].key.longPress.joinToString(" "), items(output))
+            }
+        }
+    }
+
+    @Test
+    fun `digit on hold is typed like the number row's`() {
+        val row = SuggestFixtures.harness { prefs.putString(SettingsRepository.KEY_NUMBER_ROW, "true") }
+        val ime = SuggestFixtures.harness { prefs.putString(SettingsRepository.KEY_NUMBER_ROW, "false") }
+        for (harness in listOf(row, ime)) {
+            harness.type("hola")
+            harness.idle()
+        }
+        row.tap("1")
+        val (x, y) = hold(ime, "q")
+        ime.touch(MotionEvent.ACTION_UP, 0, x, y)
+        for (harness in listOf(row, ime)) {
+            harness.idle()
+            assertEquals("hola1", harness.text)
+            assertEquals(listOf("", "", ""), harness.frame.strip.slots)
+            harness.tap(Key.Type.SHIFT)
+        }
+        row.tap("1")
+        held(ime, "q")
+        assertEquals("1", ime.text)
+        assertEquals(row.view.shift, ime.view.shift)
+    }
+
+    @Test
+    fun `alternatives go to the emoji search`() {
+        val ime = ImeHarness()
+        ime.openEmoji()
+        ime.tapPanel(EmojiPanelView.Kind.SEARCH)
+        assertEquals("", held(ime, "q"))
+        assertEquals("", held(ime, "e"))
+        assertEquals("1é", ime.frame.search.query)
+    }
+
+    @Test
+    fun `first alternative stays over the key`() {
+        val ime = ImeHarness()
+        val width = ime.view.width.toFloat()
+        for (language in listOf("es", "en")) {
+            for (row in listOf("true", "false")) {
+                ime.service.prefs.putString(LinoInputMethodService.KEY_LANGUAGE, language)
+                ime.setting(SettingsRepository.KEY_NUMBER_ROW, row)
+                for (layer in Layer.entries) {
+                    ime.view.layer = layer
+                    for (i in ime.view.frame!!.keys.indices) {
+                        val placed = ime.view.frame!!.keys[i]
+                        if (!ime.view.openAlternatives(i)) continue
+                        val popup = ime.view.longPress
+                        val where = "$language $row $layer '${placed.key.output}'"
+                        assertTrue(where, popup.bounds.left >= 0f && popup.bounds.right <= width && popup.bounds.top >= 0f)
+                        if (popup.rows == 1) {
+                            val first = popup.cell(0)
+                            assertTrue(where, placed.plate.centerX() >= first.left && placed.plate.centerX() < first.right)
+                            // Every item is selected where it is drawn.
+                            for (k in popup.items.indices) {
+                                assertEquals(where, k, popup.itemAt(popup.cell(k).centerX(), popup.cell(k).centerY()))
+                            }
+                        }
+                        ime.view.closeLongPress()
+                    }
+                }
+            }
+        }
+        ime.view.layer = Layer.LETTERS
+        val slop = ViewConfiguration.get(ime.view.context).scaledTouchSlop + 1f
+        val (x, y) = hold(ime, "o")
+        val side = ime.view.frame!!.keys[ime.index("o")].plate.width() / 3
+        for ((dx, dy) in listOf(0f to slop, side to slop, -side to slop)) {
+            ime.touch(MotionEvent.ACTION_MOVE, 0, x + dx, y + dy)
+            assertEquals("$dx $dy", 0, ime.view.longPress.selected)
+        }
+        ime.touch(MotionEvent.ACTION_UP, 0, x - side, y + slop)
+        assertEquals("ó", ime.text)
+    }
+
+    @Test
+    fun `accents and digit fit one row`() {
+        val ime = ImeHarness()
+        val density = ime.view.resources.displayMetrics.density
+        for (output in listOf("e", "u", "i", "o")) {
+            ime.view.openAlternatives(ime.index(output))
+            val popup = ime.view.longPress
+            assertEquals(5, popup.items.size)
+            assertEquals(1, popup.rows)
+            for (i in 0 until 5) {
+                assertTrue(popup.cell(i).width() / density >= MIN_WIDTH_DP && popup.cell(i).height() / density >= MIN_HEIGHT_DP)
+            }
+            ime.view.closeLongPress()
+        }
     }
 
     private fun withAlternatives(layout: Layout, output: String, items: List<String>) =

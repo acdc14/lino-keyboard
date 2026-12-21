@@ -7,7 +7,7 @@ import io.github.acdc14.lino.field.LayoutKind
 /**
  * The layout a field shows (field-layouts/R2–R5): the active language's letters, with `@` or `/`
  * in place of the bottom row's comma for email and URL, or a pad from `assets/pads/`. Letters get
- * the number row on top when it is on (settings/R4). Each result is built once and kept.
+ * the number row on top when it is on (settings/R4), and digits on long-press when it's off (editing/R8). Each result is built once and kept.
  * A missing or invalid pad is a packaging error: logged, letters shown.
  */
 class FieldLayouts(private val pads: LayoutSource, private val log: (String) -> Unit = { Log.w(TAG, it) }) {
@@ -15,23 +15,36 @@ class FieldLayouts(private val pads: LayoutSource, private val log: (String) -> 
     private val cache = HashMap<Variant, Layout>()
 
     /** Letters layouts are one instance per language (LayoutRepository), so the language names them. */
-    private data class Variant(val language: String, val kind: LayoutKind, val signed: Boolean, val numberRow: Boolean)
+    private data class Variant(val language: String, val kind: LayoutKind, val signed: Boolean, val digits: Digits)
 
-    fun select(policy: FieldPolicy, letters: Layout, numberRow: Boolean = false): Layout {
-        val plain = policy.kind == LayoutKind.TEXT || policy.kind == LayoutKind.PASSWORD
-        if (plain && !numberRow) return letters
-        val variant = Variant(letters.language, policy.kind, policy.signed, numberRow)
+    /** Where the letters offer the digits. */
+    private enum class Digits { ROW, AFTER_ACCENT, FIRST }
+
+    fun select(policy: FieldPolicy, letters: Layout, numberRow: Boolean = false, first: LongPressFirst = LongPressFirst.ACCENTS): Layout {
+        val digits =
+            when {
+                numberRow -> Digits.ROW
+                first == LongPressFirst.NUMBERS -> Digits.FIRST
+                else -> Digits.AFTER_ACCENT
+            }
+        val variant = Variant(letters.language, policy.kind, policy.signed, digits)
         return cache.getOrPut(variant) { build(variant, letters) }
     }
 
     private fun build(v: Variant, letters: Layout): Layout = when (v.kind) {
-        LayoutKind.TEXT, LayoutKind.PASSWORD -> withNumberRow(letters, v.numberRow)
-        LayoutKind.EMAIL -> withNumberRow(withBottomKey(letters, EMAIL_KEY), v.numberRow)
-        LayoutKind.URL -> withNumberRow(withBottomKey(letters, URL_KEY), v.numberRow)
+        LayoutKind.TEXT, LayoutKind.PASSWORD -> withDigits(letters, v.digits)
+        LayoutKind.EMAIL -> withDigits(withBottomKey(letters, EMAIL_KEY), v.digits)
+        LayoutKind.URL -> withDigits(withBottomKey(letters, URL_KEY), v.digits)
         LayoutKind.NUMBER -> pad(NUMBER)?.let { numberPad(it, v.signed, separators = true) } ?: letters
         LayoutKind.NUMERIC_PASSWORD -> pad(NUMBER)?.let { numberPad(it, signed = false, separators = false) } ?: letters
         LayoutKind.DATETIME -> pad(DATETIME) ?: letters
         LayoutKind.PHONE -> pad(PHONE) ?: letters
+    }
+
+    private fun withDigits(letters: Layout, digits: Digits): Layout = when (digits) {
+        Digits.ROW -> withNumberRow(letters, on = true)
+        Digits.AFTER_ACCENT -> withHeldDigits(letters, LongPressFirst.ACCENTS)
+        Digits.FIRST -> withHeldDigits(letters, LongPressFirst.NUMBERS)
     }
 
     private fun pad(name: String): Layout? {
@@ -81,6 +94,23 @@ class FieldLayouts(private val pads: LayoutSource, private val log: (String) -> 
             val digits = letters.layers[Layer.SYMBOLS]?.firstOrNull()
             if (!on || digits == null || digits.any { it.type != Key.Type.CHARACTER }) return letters
             return letters.copy(rows = listOf(digits) + letters.rows, numberRow = true)
+        }
+
+        /**
+         * The symbols page's digits on long-press in the first row of letters (editing/R8): after the first accent, or
+         * before it, as [first] says. A key past the last digit gets none; unchanged without a symbols page.
+         */
+        internal fun withHeldDigits(letters: Layout, first: LongPressFirst): Layout {
+            val digits = letters.layers[Layer.SYMBOLS]?.firstOrNull()
+            if (digits == null || digits.any { it.type != Key.Type.CHARACTER }) return letters
+            val at = if (first == LongPressFirst.NUMBERS) 0 else 1
+            val top =
+                letters.rows.first().mapIndexed { i, key ->
+                    val digit = digits.getOrNull(i)?.output
+                    if (digit == null || key.type != Key.Type.CHARACTER) return@mapIndexed key
+                    key.copy(longPress = key.longPress.take(at) + digit + key.longPress.drop(at))
+                }
+            return letters.copy(rows = listOf(top) + letters.rows.drop(1))
         }
 
         /**
