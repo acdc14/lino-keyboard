@@ -96,3 +96,9 @@ security ✗ nothing stored or sent; it stops query text from reaching the app �
 
 ## Result
 - Approved: in session, 2026-12-20
+- Build: unit tests for AC5–AC12 and the gestures AC (`EmojiSearchTest`, `InsetsTest`, `SpaceSwipeTest`) pass; full check OK.
+- Fixes during build: leaving search now shows the letters page (a search left on symbols kept the page); the search's height counts from the touchable top, so it stays the same with the number row.
+- Verify: `tools/e2e.sh` OK (54 tests, `searchKeepsAccentsInTheQuery` included). Captures before/after at 360 dp, light and dark, es and en, number row on and off, landscape: 60 + 60. AC14 is covered by the capture frames `steps-1..5` (letters → panel → search → symbols → back), not a video: nothing moves between them.
+- Capture test: a repeated letter ("qqq") tapped the query box, which reads as the query; the capture types "zxq".
+- Review ui: PASS — captures match the spec and mockup in both languages, themes and number-row settings; popups over the results, nothing clipped in landscape; exceptions recorded in decisions.md.
+- Review testing: PASS — AC8 broken (`Digits.HIDDEN` → `ROW`) → "number row gives its place to the search" failed; AC9 broken (alternatives to the host field) → "accents go to the query" failed, and "accents follow shift…" (AC10, same path) too. Files restored.
