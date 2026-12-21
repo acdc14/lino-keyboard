@@ -327,7 +327,7 @@ class LongPressTest {
         ime.setting(SettingsRepository.KEY_SIDE_MARGIN, "large")
         val width = ime.view.width.toFloat()
         val density = ime.view.resources.displayMetrics.density
-        val margin = 16f * density
+        val margin = 12f * density
         assertEquals(margin, ime.view.frame!!.margin, 0.01f)
         for (output in listOf("a", "p", ".", ",")) {
             ime.clear()

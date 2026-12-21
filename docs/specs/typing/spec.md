@@ -101,12 +101,12 @@
 | Margin per side | Key, drawn and touched | Plate | Word slot in the strip | Emoji columns | Emoji tab |
 |---|---|---|---|---|---|
 | None, 0 dp (today) | 36 dp | 30 dp | 104 dp | 7 | 40 dp |
-| Small, 8 dp | 34.4 dp | 28.4 dp | 98.7 dp | 7 (cells 48 dp) | 38.2 dp |
-| Medium, 12 dp | 33.6 dp | 27.6 dp | 96 dp | 6 | 37.3 dp |
-| Large, 16 dp | 32.8 dp | 26.8 dp | 93.3 dp | 6 | 36.4 dp |
+| Small, 4 dp | 35.2 dp | 29.2 dp | 101.3 dp | 7 | 39.1 dp |
+| Medium, 8 dp | 34.4 dp | 28.4 dp | 98.7 dp | 7 (cells 48 dp) | 38.2 dp |
+| Large, 12 dp | 33.6 dp | 27.6 dp | 96 dp | 6 | 37.3 dp |
 
   - AC1 es and en, 360 dp, number row on and off, each page, email, URL, password and the pads × every option → plates and hit areas between the margins, the outer hit areas ending exactly at them, key widths as in the table, every hit area ≥ 32 × 48 dp · test: app/src/test/kotlin/io/github/acdc14/lino/layout/KeyGeometryTest.kt "side margins keep the minimum key size"
-  - AC2 Width 320, 340, 352 and 411 dp with Large → margin 0, 10, 16 and 16 dp; 340 dp with Small → 8 dp · test: app/src/test/kotlin/io/github/acdc14/lino/layout/KeyGeometryTest.kt "margin shrinks on narrow screens"
+  - AC2 Width 320, 340, 352 and 411 dp with Large → margin 0, 10, 12 and 12 dp; 340 dp with Small → 4 dp; 330 dp with Medium → 5 dp · test: app/src/test/kotlin/io/github/acdc14/lino/layout/KeyGeometryTest.kt "margin shrinks on narrow screens"
   - AC3 None → frames of every page identical to the parent commit's · test: app/src/test/kotlin/io/github/acdc14/lino/layout/KeyGeometryTest.kt "no margin changes nothing"
   - AC4 Each option, every row of every page and pad: 1 dp outside each margin → no key (index −1); 1 dp inside → the outer key, or nothing on a pad's empty slot · test: app/src/test/kotlin/io/github/acdc14/lino/layout/HitTestTest.kt "margins take no touch"
   - AC5 Large, portrait: the bottom row has the same bounds on letters, symbols and symbols2; height and insets equal to None's in letters, symbols, panel and search, the margins inside the touchable region · test: app/src/test/kotlin/io/github/acdc14/lino/ime/InsetsTest.kt "side margins keep height and insets"
