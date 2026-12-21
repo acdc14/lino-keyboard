@@ -72,3 +72,4 @@ security ✗ no code; same signing flow and key, its values never read or printe
 - Risks: the owner's phone has a build other than the published v0.3.0 (a debug or benchmark build) → it can't update in place: export the learned words before uninstalling.
 
 ## Result
+- Approved: in session, 2026-12-20
