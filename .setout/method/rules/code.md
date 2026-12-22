@@ -28,7 +28,7 @@
 - Every project has automated tests from day one. Every feature and fix ships with tests; bug fixes include a regression test. No coverage percentage target: each change's acceptance criteria define the required tests.
 - Tests wait for conditions (with a timeout), never fixed sleeps. A flaky test is a bug.
 - Unit tests for the domain, integration tests for data and API, a few UI/E2E tests for critical flows.
-- Web E2E: Playwright, run from the official pinned image (`mcr.microsoft.com/playwright:vX.Y.Z-<distro>`) as a compose service. Added per project when its first critical flow exists.
+- Web E2E: Playwright, run from the official pinned image (`mcr.microsoft.com/playwright:vX.Y.Z-<distro>`) as a compose service. UI projects have the service from 001, for captures; the E2E tests come with the first critical flow.
 - Speed without losing coverage: while working, run only the tests for the changed area (the hook runs the full check); tests are independent so the runner can parallelize them, enabled where the stack supports it; dependency and build caches (npm, Gradle) persist in Docker volumes.
 - When the check gets slow, fix the slowest tests from the runner's timing report. Never skip or drop tests to save time.
 

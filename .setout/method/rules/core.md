@@ -53,7 +53,7 @@ When several reasonable options exist: list them, explain the differences briefl
 ## Autonomy
 
 - **Automatic:** read and search files, run tests/lint/typecheck/build in the container, inspect git, edit files within the change's scope, commit, amend or rebase unpushed commits on the change's own branch, push the change's branch and open or update its PR.
-- **Ask first:** add dependencies (tooling too, even in gitignored folders; tools the method pins, like the osv-scanner and Playwright images, are pre-approved), change critical config or infrastructure, delete important files, change public APIs, run data migrations, amend or rebase pushed commits, create tags or releases, add the `spec-approved` label.
+- **Ask first:** add dependencies (tooling too, even in gitignored folders; tools the method pins, like the osv-scanner and Playwright images, are pre-approved), change critical config or infrastructure, delete important files, change public APIs, run data migrations, create tags or releases, add the `spec-approved` label (already answered when the user approves that spec in the session: `process.md`, Approvals).
 - **Never:** push to `main`, merge (except auto-merge through `.setout/merge.sh`, `process.md`), force-push, `git reset --hard`, delete branches you didn't create, rewrite pushed history, install on the host, commit secrets.
 - **Plans:** run the whole approved plan without stopping between steps. Stop only when a step needs something that requires approval or a decision the plan doesn't cover.
 - **Settings:** Claude may edit the project's `.claude/settings.json`; changes to `permissions` or `hooks` go through a PR the user reviews.

@@ -12,7 +12,7 @@ The change creates or modifies something the user sees or operates: screens, com
 - Themes. [light + dark; initial = system (a light or dark start is a project decision); user choice persists]
 - Text scaling. [yes]
 - Design system in `docs/design-system.md`: direction, tokens (color, type, spacing, radius, elevation, motion), components with states, patterns. Built in the first UI change, before any feature screen.
-- Motion tokens. [short 150 ms · medium 250 ms · long 400 ms; standard, enter and exit easings; exits faster than entries]
+- Motion tokens. [short 150 ms · medium 250 ms · long 400 ms (full-screen transitions); standard, enter and exit easings; exits faster than entries]
 - Brand: logo or wordmark to show, if any. [none; generic placeholder launcher icon]
 
 ## Surface modes
@@ -55,11 +55,11 @@ The change creates or modifies something the user sees or operates: screens, com
 - New screens: the design skill's reviewer, if it has one, passes; its findings resolved or listed.
 
 ## Verify
-- Captures: smallest width, light/dark, each supported language, 200 % text with strict; mandatory, since layout bugs show up only in captures. They use the project's fonts (served by the app or installed in the capture image): the Playwright image lacks most weights.
+- Captures: smallest width, each theme, each supported language, 200 % text with strict; mandatory, since layout bugs show up only in captures. They use the project's fonts (served by the app or installed in the capture image): the Playwright image lacks most weights.
 - Short video of each new transition.
 - Keyboard walkthrough (web).
 - Automated accessibility checks (axe on web; Android accessibility checks). Screen-reader pass before each release, not per change.
-- Changes with new screens: the agent adds the `visual-review` label to the PR (the user checks the captures on PC before merging) and describes each capture in Result, since media stays local.
+- Changes that alter what the user sees (new screens or visible changes, not internal UI fixes): the main session adds the `visual-review` label if the PR doesn't have it yet (the user checks the captures on PC before merging) and describes each capture in Result, since media stays local.
 
 ## Escapes
 - 2026-12 · a long-press popup · its layout for the largest content was left to the build and changed at review · Spec question on dense or overflowing surfaces, AC pattern.

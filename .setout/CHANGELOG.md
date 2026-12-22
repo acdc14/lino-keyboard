@@ -2,6 +2,35 @@
 
 Semver, 0.x while in beta: patch = wording and fixes · minor = additions, and may break things (with migration notes) · 1.0 once the format is stable.
 
+## v0.7.1 (2026-12-22)
+
+Steps the rules let slip, found in the first real change built on v0.7.0 and in an audit of the instructions.
+
+- `visual-review` is set when the PR opens if the spec has visible changes, and checked again in Verify and before marking the PR ready. Two rules contradicted each other and it could be missed; with auto-merge, such a PR would merge without the owner's `visual-ok`.
+- `/security-review` runs in the Review step, before the reviewers: the security reviewer checks its line in Result.
+- The spec recheck at the start of Build leaves a line in Result, `- Spec recheck:`.
+- A spec approved in the session gets `spec-approved` without asking again; `core.md` said otherwise.
+- The local run for CI that can't start is now the skill `setout-local-ci`, loaded when used. Repeated rules trimmed.
+- Migration: nothing to do. In PRs already open with visible changes, check that they have `visual-review`.
+
+## v0.7.0 (2026-12-22)
+
+Fewer CI minutes, a recheck of the spec before building, and fixes from a review of the whole method.
+
+- CI skips drafts: `check` and `approval` run once the PR is marked ready, and on every push from then on (`approval` also when the PR opens, so a number already in use shows early). Every PR opens as a draft with its labels in the same command, and the owner is told it's ready only once CI is green. `merge.sh` refuses until both have really run. Merging by hand, wait for the green checks: for a few seconds after a PR is marked ready, GitHub counts the skipped ones as passed.
+- CI that can't start (no Actions minutes left, a failed payment): after confirming that no job ran, Claude runs the same checks on a clean local copy, records it in Result, and the owner merges, also with auto-merge (`workflow.md`).
+- Build starts with two short steps: check that the approved spec still holds against the living specs, the decisions and what merged since, and write the change's Plan. Only a change to something approved, or an important decision, goes to the owner.
+- Skills `setout-queue` ("run the queue") and `setout-update` (update or roll back Setout), loaded when used instead of in every session.
+- The check removes the Docker Compose network it leaves behind, unless the project has containers: there was one per folder or worktree, and Docker runs out of them at about 30.
+- Rules that contradicted each other:
+  - A bug fix is a short change (Goal, the AC it restores, its regression test) and needs `spec-approved` like any other: the `approval` check never let it through without.
+  - Pushed commits are never amended or rebased; a branch catches up by merging `main`.
+  - `visual-review` goes on every change the user can see, not only new screens.
+  - `/security-review` runs whenever the security lens is triggered, new dependencies included.
+  - Motion lasts 100–400 ms, the long end only for full-screen transitions. UI projects have Playwright from 001 for captures; E2E tests come with the first critical flow. The captures of a UI change are listed only in the ui lens.
+- No default frame rate target: a project that needs one sets it.
+- Migration: nothing to do. PRs already open get the new CI behavior once they're updated from `main` after the update. Networks left by earlier checks: `docker network prune` removes the ones no container uses.
+
 ## v0.6.0 (2026-12-22)
 
 UI projects keep their visual style as images, next to the written design system.

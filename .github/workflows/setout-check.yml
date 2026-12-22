@@ -1,7 +1,10 @@
 name: check
 
+# Not on drafts: the pre-commit hook already ran the same check, and a draft can't be merged.
+# Marking the PR ready runs it.
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
 
@@ -10,12 +13,13 @@ permissions:
   pull-requests: read # push: the merged PR
   checks: read # push: its head's check, and main's previous one
 
-concurrency:
-  group: check-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
 jobs:
   check:
+    if: github.event_name == 'push' || !github.event.pull_request.draft
+    # On the job, not the workflow: a run skipped on a draft must not cancel a real one.
+    concurrency:
+      group: check-${{ github.ref }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

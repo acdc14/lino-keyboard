@@ -1,8 +1,10 @@
 name: approval
 
+# When the PR opens (a change number already in use shows early), then only once it's ready:
+# a draft can't be merged, and every label and push would be one more run.
 on:
   pull_request:
-    types: [opened, synchronize, reopened, labeled, unlabeled]
+    types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled]
 
 permissions:
   contents: read
@@ -12,6 +14,7 @@ permissions:
 # one can block the merge. Each run reads the PR's labels as they are now, so they all agree.
 jobs:
   approval:
+    if: github.event.action == 'opened' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

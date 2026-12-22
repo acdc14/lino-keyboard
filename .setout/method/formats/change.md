@@ -10,7 +10,7 @@ ADDED <capability>/R<n> <requirement>
 - AC1 <input or situation> → <expected result> · test: <file> "<test name>"
 - AC2 <…> · manual: <evidence to capture>
 
-## Security (if it touches auth, crypto, permissions, personal data or network)
+## Security (when the security lens is triggered)
 - <threat or control>
 
 ## Mockup (new screen or flow)
@@ -22,14 +22,16 @@ security ✓|✗ <note> · ui ✓|✗ · data ✓|✗ · performance ✓|✗ · 
 ## Assumptions
 - <lens question> → <default taken>
 
-## Plan
+## Plan (the main session, at the start of Build)
 1. <file or component: what changes>
 - Tests: <which ACs, where>
 - Risks: <…>
 
 ## Result
 - Approved: in session, <date> (only when the spec was approved in a session, not by the user's own label; `process.md`, Approvals)
+- Spec recheck: <date> · still right | <what changed, and who decided it>
 - Check: <command> → pass
+- Local CI: <commit> · <what ran> → pass · Actions didn't start (<reason>) (only then; the `setout-local-ci` skill)
 - Security review: <n findings, resolved | justified> (`/security-review`, when the security lens is triggered)
 - Reviews: <lens> PASS|CONCERNS|FAIL|WAIVED <note>
 - Verify: <what was run for real and what it showed>
