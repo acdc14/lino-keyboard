@@ -4,7 +4,8 @@
 The change creates or modifies something the user sees or operates: screens, components, navigation, copy, themes, motion.
 
 ## Init
-- [!] Visual direction: Claude renders 2–3 directions (with palettes) as local pages, captures them with Playwright into `.evidence/init/`, and the user picks. A mix of directions is captured and confirmed before it's recorded. Colors recorded as hex or oklch.
+- References the user likes? [none; up to 3 images, sites or apps, with what they like and don't like in each; they feed the directions below] Local only (`ui-ux.md`, Visual reference).
+- [!] Visual direction: Claude renders 2–3 directions (with palettes) as local pages, captures them with Playwright into `.evidence/init/`, and the user picks. A mix of directions is captured and confirmed before it's recorded. Colors recorded as hex or oklch. The chosen one becomes the visual reference in `docs/design/` (`ui-ux.md`): `guide.html`, `foundations.png`, `screens.png`.
 - [!] Target devices. Design width. [360 px; 320 px with strict accessibility]
 - Accessibility mode. [common; strict for a public or wide audience] (`ui-ux.md`, Accessibility)
 - Languages. [from the profile, else ask; device language, first listed as fallback]
@@ -44,6 +45,8 @@ The change creates or modifies something the user sees or operates: screens, com
 
 ## Review
 - Follows the design system: no loose styles, colors, sizes or animations; everything from tokens and components.
+- Captures match the style of the images in `docs/design/`, if the project has them; the text of `design-system.md` and the spec win.
+- A change to the style, or to the design system's components, updates `design-system.md`, `guide.html` and the images.
 - Every state in the spec exists; matches the agreed mockup.
 - No literal copy; keys in every language.
 - Accessibility checks for the project's mode.
