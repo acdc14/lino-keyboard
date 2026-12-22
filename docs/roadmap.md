@@ -2,6 +2,9 @@
 
 | # | Change | Depends on | Size | Status |
 |---|---|---|---|---|
+| 053 | Small leftovers | – | S | approved |
+| 054 | Style screen | 053 | M | approved |
+| 055 | Weave off and more colors | 054 | S | approved |
 | 016 | Performance pass | 003–014, 015 | M | approved |
 
 ## Ideas
@@ -13,4 +16,3 @@
 - one-handed-mode: narrower keyboard docked to one side
 - play-open-beta: Google Play: AAB, Play App Signing with the project key (so Play and GitHub builds update each other), data safety form, store listing, privacy URL on GitHub Pages, open beta track
 - emoji-variants: skin-tone and gender variant picker (from 009)
-- theme-preview-field: test input in the theme and keyboard settings to try changes before applying them
