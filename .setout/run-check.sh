@@ -6,11 +6,14 @@
 # With --base <commit> (CI on a PR), when every file changed since <commit> is under docs/,
 # gitleaks replaces tools/check.sh.
 # Runs every step so one run shows all failures.
+# At the end it removes the Compose network it leaves behind, unless the project has containers:
+# there is one per folder (each worktree too), and Docker runs out of them at about 30.
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel)" || exit 1
 failed="" e2e="" base=""
-run=(docker compose run --build --rm -T app)
-[ ! -f compose.check.yaml ] || run=(docker compose -f compose.check.yaml run --build --rm -T check)
+compose=(docker compose) service=app
+[ ! -f compose.check.yaml ] || { compose=(docker compose -f compose.check.yaml); service=check; }
+run=("${compose[@]}" run --build --rm -T "$service")
 while [ $# -gt 0 ]; do
   case $1 in
     --e2e) e2e=1 ;;
@@ -56,6 +59,14 @@ if [ -n "$e2e" ]; then
   else
     echo "== tools/e2e.sh: none in this project"
   fi
+fi
+
+# Best effort: it never changes the result.
+name=$("${compose[@]}" config 2>/dev/null | sed -n 's/^name: //p')
+if [ -n "$name" ] && containers=$(docker ps -aq --filter "label=com.docker.compose.project=$name" 2>/dev/null) \
+  && [ -z "$containers" ]; then
+  docker network ls -q --filter "label=com.docker.compose.project=$name" 2>/dev/null \
+    | xargs -r docker network rm >/dev/null 2>&1 || true
 fi
 
 if [ -n "$failed" ]; then

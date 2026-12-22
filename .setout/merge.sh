@@ -3,7 +3,8 @@
 # nothing waits on the owner. Refuses unless the PR is open and ready, is a change (branch <NNN>-...,
 # not the roadmap, a specs PR or a Setout update), has no needs-owner, has visual-ok when it has visual-review,
 # every check passed and GitHub reports it mergeable. Merges only the commit it checked.
-# A check counts by its last run that wasn't skipped. With the label e2e, or in a release change
+# A check counts by its last run that wasn't skipped, and check and approval must have run
+# (they skip drafts). With the label e2e, or in a release change
 # (capability release in its spec's title), the E2E must have run and passed, unless the project's is local.
 #   .setout/merge.sh <PR number> <merge|squash|rebase>
 set -euo pipefail
@@ -16,6 +17,7 @@ info=$(gh pr view "$pr" --json state,isDraft,headRefName,headRefOid,baseRefName,
   "state=\(.state)", "draft=\(.isDraft)", "branch=\(.headRefName)", "head=\(.headRefOid)", "base=\(.baseRefName)",
   "mergeable=\(.mergeStateStatus)", "labels= \(.labels | map(.name) | join(" ")) ",
   "checks=\(.statusCheckRollup | length)",
+  "passed= \([.statusCheckRollup[] | select(.workflowName == .name and .conclusion == "SUCCESS") | .name] | unique | join(" ")) ",
   "failed=\([.statusCheckRollup[] | select((.workflowName == "e2e" and .name == "e2e") | not)
     | {check: [.workflowName, .name // .context], at: .startedAt,
        result: (if .status and .status != "COMPLETED" then "PENDING" else .conclusion // .state end)}]
@@ -35,6 +37,9 @@ branch=$(val branch)
 [[ $labels != *" visual-review "* || $labels == *" visual-ok "* ]] \
   || die "PR #$pr needs the owner's visual-ok after checking the captures"
 [ "$(val checks)" -gt 0 ] && [ "$(val failed)" -eq 0 ] || die "PR #$pr has checks not passed (or none)"
+for c in check approval; do
+  [[ $(val passed) == *" $c "* ]] || die "$c hasn't run on PR #$pr since it was marked ready: wait for it"
+done
 
 spec_title() { # <ref>: first line of the change's spec there, archived or not
   local folder text

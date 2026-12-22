@@ -3,7 +3,7 @@
 ## Per project
 
 - Threat model in `docs/security.md`: assets, attackers, trust boundaries, and a personal data inventory (what, why, retention). Written at setup; updated when the scope changes.
-- A spec that touches auth, crypto, permissions, personal data or network has a **Security** bullet list. The main session runs `/security-review` before the PR is ready.
+- A change that triggers the security lens (`../lenses/security.md`, Applies when) has a **Security** bullet list, and the main session runs `/security-review` before its reviewers (`process.md`, Review).
 - Before the first public release: `SECURITY.md` with a private way to report vulnerabilities.
 
 ## Secrets
@@ -14,8 +14,7 @@
 
 ## Code
 
-- Validate external input.
-- Validate at trust boundaries with a schema (allowlists, not blocklists).
+- Validate external input at trust boundaries with a schema (allowlists, not blocklists).
 - Queries are parameterized only; never build SQL or shell commands from strings.
 - Encode output for its context; never render user data as HTML (`v-html`, `innerHTML`).
 - Uploads: size and type limits, checked on the server.

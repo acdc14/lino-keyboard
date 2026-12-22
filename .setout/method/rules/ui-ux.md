@@ -3,7 +3,7 @@
 ## Design process
 
 - A new screen or flow gets a low-fi mockup (ASCII or a quick HTML page) and its states in the spec, agreed before code. Small UI changes skip it.
-- Before its PR is ready, a UI change lists screenshots to check as manual checks: smallest width, light and dark, each supported language, and 200% text with strict accessibility.
+- Captures of a UI change, and who checks them: the ui lens, Verify.
 
 ## Design direction
 
@@ -29,7 +29,7 @@
 
 - Motion explains change: navigation, show/hide, list add/remove/reorder, state and progress. No purely decorative motion.
 - Durations and easing are theme tokens (M3 motion tokens on apps); no hardcoded values.
-- Short (about 100–300 ms) and never blocks input.
+- Short (about 100–400 ms, the long end only for full-screen transitions) and never blocks input.
 - Respect the reduced-motion setting: use a fade or no animation.
 
 ## Layout
