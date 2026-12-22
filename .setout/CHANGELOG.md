@@ -2,6 +2,16 @@
 
 Semver, 0.x while in beta: patch = wording and fixes · minor = additions, and may break things (with migration notes) · 1.0 once the format is stable.
 
+## v0.6.0 (2026-12-22)
+
+UI projects keep their visual style as images, next to the written design system.
+
+- `docs/design/`: `foundations.png` (color, type, spacing, shape) and `screens.png` (1–3 key screens) from Init, `components.png` with the first UI change, all captured from `guide.html` in the same folder. Every theme, invented data, only the current style.
+- `docs/design-system.md` links the images and wins over them; each screen's spec decides its content.
+- Init asks for references the user likes before proposing visual directions. They are inspiration only: third-party images are never committed.
+- UI lens: the review compares captures with the images, and a change to the style or the components updates the text, `guide.html` and the images in the same PR.
+- Migration: nothing to do when updating. A project adds `docs/design/` the next time its style changes; one that already has it keeps only the current style there and adds `guide.html` then. Optional: the `Design` line of `CLAUDE.md` names the folder (seed suggestion).
+
 ## v0.5.0 (2026-12-20)
 
 Files that agents read whole no longer grow with the project's history, and a guide to publish versions.

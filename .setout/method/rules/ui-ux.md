@@ -13,6 +13,18 @@
 - Owner decisions beat the skill's guidance; record the override in `decisions.md`.
 - Apps (Compose): Material 3 components and canonical layouts. The skill shapes them through the theme (color, type, shape, spacing, motion) and composition, never by replacing M3 components.
 
+## Visual reference
+
+`docs/design/` holds the project's style as images, linked from the section of `docs/design-system.md` they illustrate:
+
+- `foundations.png` (color, type, spacing, shape) and `screens.png` (1–3 key screens), from Init; `components.png` (each component with its states), added by the first UI change. Every theme in each.
+- `guide.html`: the page the images are captured from, committed with them. No other source.
+- Only the current style, never a before and after: the previous one is in git history. Invented data only.
+- `design-system.md` wins over the images, and each screen's spec decides its content.
+- Look at them before building or changing a screen. A change to the style or the components updates the text, `guide.html` and the images in the same PR.
+- Images the user brings as inspiration are not this reference: take the traits they like, don't copy the design, and never commit third-party images.
+- A project from before this rule adds the folder the next time its style changes.
+
 ## Motion
 
 - Motion explains change: navigation, show/hide, list add/remove/reorder, state and progress. No purely decorative motion.
