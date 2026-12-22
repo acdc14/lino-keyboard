@@ -153,3 +153,4 @@ security ✓ untrusted field, text typed in the test field · ui ✓ new screen,
 - Risks: a dialog's window hides the keyboard, so showing it again needs care on API 29 to 36 (settings/R11 AC8); applying changes on an open keyboard must not reset the current word (settings/R12 AC4); the Playwright image lacks Android's font, so one is installed in the capture image; if the build runs long, the visual reference (theme/R14) can be split off.
 
 ## Result
+- Approved: in session, 2026-12-22

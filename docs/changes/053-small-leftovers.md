@@ -72,3 +72,4 @@ security ✓ learned words copy, logs · ui ✓ hint size, dialog copy · data �
 - Risks: "¿" at the larger size beside "?" on the narrowest plates (editing/R9 AC5).
 
 ## Result
+- Approved: in session, 2026-12-22

@@ -93,3 +93,4 @@ security ✗ · ui ✓ new palettes, a new row, the visual reference · data ✓
 - Risks: in Ink, plates, popups and selected states have little or no color to tell them apart, light popups above all (popup surface = key = white): AC6; `LinoTheme` is compared to decide rebuilds, so the new field must take part in it.
 
 ## Result
+- Approved: in session, 2026-12-22
