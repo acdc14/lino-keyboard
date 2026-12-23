@@ -26,6 +26,7 @@ security ✓|✗ <note> · ui ✓|✗ · data ✓|✗ · performance ✓|✗ · 
 1. <file or component: what changes>
 - Tests: <which ACs, where>
 - Risks: <…>
+- Pending from <NNN>: <what that change left for this one> (only when there is; `process.md`, Close)
 
 ## Result
 - Approved: in session, <date> (only when the spec was approved in a session, not by the user's own label; `process.md`, Approvals)
