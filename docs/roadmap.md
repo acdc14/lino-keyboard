@@ -2,7 +2,7 @@
 
 | # | Change | Depends on | Size | Status |
 |---|---|---|---|---|
-| 053 | Small leftovers | – | S | approved |
+| 053 | Small leftovers | – | S | building |
 | 054 | Style screen | 053 | M | approved |
 | 055 | Weave off and more colors | 054 | S | approved |
 | 016 | Performance pass | 003–014, 015 | M | approved |

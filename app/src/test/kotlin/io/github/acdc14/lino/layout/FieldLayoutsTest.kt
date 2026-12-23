@@ -234,6 +234,34 @@ class FieldLayoutsTest {
         assertEquals(one.layers, FieldLayouts.withNumberRow(one, on = true).layers)
     }
 
+    private fun shownInEveryField(letters: Layout, log: (String) -> Unit): List<Layout> {
+        val pads = FieldLayouts(DirLayoutSource(File("src/main/assets/pads")), log)
+        return listOf(true, false).flatMap { row ->
+            listOf(0, InputType.TYPE_TEXT_VARIATION_PASSWORD, InputType.TYPE_TEXT_VARIATION_NORMAL).map {
+                pads.select(FieldPolicy.from(InputType.TYPE_CLASS_TEXT or it, 0), letters, numberRow = row)
+            }
+        }
+    }
+
+    @Test
+    fun `wrong digits row is logged once`() {
+        val es = LayoutFixtures.ES
+        val delete = es.rows.flatten().first { it.type == Key.Type.DELETE }
+        val symbols = es.layers.getValue(Layer.SYMBOLS)
+        val wrong = es.copy(layers = es.layers + (Layer.SYMBOLS to listOf(symbols.first().drop(1) + delete) + symbols.drop(1)))
+        val logs = mutableListOf<String>()
+        for (shown in shownInEveryField(wrong, logs::add)) assertEquals(wrong, shown)
+        assertEquals(listOf("digits row invalid: es"), logs)
+    }
+
+    @Test
+    fun `valid layouts log nothing`() {
+        val es = LayoutFixtures.ES
+        for (letters in listOf(es, LayoutFixtures.EN, es.copy(layers = emptyMap()))) {
+            shownInEveryField(letters) { throw AssertionError(it) }
+        }
+    }
+
     @Test
     fun `digits follow the layout data`() {
         val es = LayoutFixtures.ES

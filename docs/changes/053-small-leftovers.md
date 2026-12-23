@@ -67,9 +67,12 @@ security ✓ learned words copy, logs · ui ✓ hint size, dialog copy · data �
 2. `layout/FieldLayouts.kt`: both digit helpers share one check that logs.
 3. `theme/Tokens.kt`, `theme/PaintSet.kt`, `ime/KeyHints.kt`: size and weight of punctuation hints.
 4. `settings/LearnedWordsPage.kt`, strings in en and es (`LEARNED_DELETE_ALL_FORGETS` replaced).
-5. `docs/design-system.md` (type, key plate).
+5. `docs/design-system.md` (type, key plate); `docs/decisions.md`, only the reason of the on-demand E2E (the repo is public now).
+6. `KeyHintsCaptureE2ETest`, `DeletedWordsCaptureE2ETest`: the captures of editing/R9 AC10 and learning/R5 AC12.
 - Tests: as listed.
 - Risks: "¿" at the larger size beside "?" on the narrowest plates (editing/R9 AC5).
 
 ## Result
 - Approved: in session, 2026-12-22
+- Spec recheck: 2026-12-22 · still right: nothing merged since the approval touches this code
+- Owner decision: correct the reason of the on-demand E2E in `docs/decisions.md` here · session 2026-12-22

@@ -38,6 +38,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowLog
 import org.robolectric.util.ReflectionHelpers
 
 @RunWith(RobolectricTestRunner::class)
@@ -180,6 +181,60 @@ class EmojiPanelTest {
         ime.idle()
         assertEquals(1, loads)
         assertNotNull(ime.frame.panel.catalog)
+    }
+
+    /** What the emoji loader logged when it failed. */
+    private fun failures() = ShadowLog.getLogs().filter { "emoji unavailable" in it.msg }
+
+    @Test
+    fun `failed load is tried again`() {
+        ShadowLog.clear()
+        val ime = SuggestFixtures.harness { emojiRenderable = { throw IllegalStateException("secreto") } }
+        ime.service.recents.add("🐱")
+        ime.type("gato")
+        ime.idle()
+        assertEquals("gato", ime.text)
+        assertEquals(listOf("emoji unavailable: IllegalStateException"), failures().map { it.msg })
+        assertNull(failures().single().throwable)
+
+        // The panel tries again; failing, it stays as while loading.
+        ime.openEmoji()
+        ime.idle()
+        assertEquals(2, failures().size)
+        assertNull(ime.frame.panel.catalog)
+        assertEquals(listOf("🐱"), cells(ime.frame.panel).map { it.emoji })
+
+        ime.service.emojiRenderable = { true }
+        ime.tapPanel(EmojiPanelView.Kind.LETTERS)
+        ime.openEmoji()
+        ime.idle()
+        ime.tapPanel(EmojiPanelView.Kind.TAB, EmojiGroup.FOOD_DRINK)
+        assertEquals(EmojiGroup.FOOD_DRINK, cells(ime.frame.panel).first().group)
+        assertEquals(2, failures().size)
+    }
+
+    @Test
+    fun `failed load is not repeated at every word`() {
+        var loads = 0
+        val ime = SuggestFixtures.harness {
+            emojiRenderable = { throw IllegalStateException() }
+            emojiLoader = Executor {
+                loads++
+                it.run()
+            }
+        }
+        repeat(10) {
+            ime.type("gato ")
+            ime.idle()
+        }
+        assertEquals(1, loads)
+        ime.service.onFinishInputView(true)
+        ime.service.onStartInputView(ImeHarness.textField(), false)
+        repeat(2) {
+            ime.type("gato ")
+            ime.idle()
+        }
+        assertEquals(2, loads)
     }
 
     @Test

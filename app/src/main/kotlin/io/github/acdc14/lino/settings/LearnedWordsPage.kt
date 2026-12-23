@@ -151,12 +151,19 @@ internal fun LearnedWordsPage(model: LearnedWordsModel, languageName: (String) -
         }
     }
     if (confirm) {
+        val onlyDeleted = model.total == 0 && model.deleted > 0
         AlertDialog(
             onDismissRequest = { confirm = false },
-            title = { Text(stringResource(R.string.LEARNED_DELETE_ALL_TITLE)) },
+            title = { Text(stringResource(if (onlyDeleted) R.string.LEARNED_FORGET_DELETED_TITLE else R.string.LEARNED_DELETE_ALL_TITLE)) },
             text = {
                 val erased = stringResource(R.string.LEARNED_DELETE_ALL_TEXT)
-                Text(if (model.deleted > 0) erased + " " + stringResource(R.string.LEARNED_DELETE_ALL_FORGETS) else erased)
+                Text(
+                    when {
+                        onlyDeleted -> stringResource(R.string.LEARNED_FORGET_DELETED_TEXT)
+                        model.deleted > 0 -> erased + " " + stringResource(R.string.LEARNED_DELETE_ALL_FORGETS)
+                        else -> erased
+                    }
+                )
             },
             confirmButton = {
                 TextButton(onClick = {

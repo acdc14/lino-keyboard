@@ -169,7 +169,9 @@
     <string name="LEARNED_DELETE_ALL">Borrar todo</string>
     <string name="LEARNED_DELETE_ALL_TITLE">¿Borrar todas las palabras aprendidas?</string>
     <string name="LEARNED_DELETE_ALL_TEXT">Se borran al momento y no se pueden recuperar.</string>
-    <string name="LEARNED_DELETE_ALL_FORGETS">Las palabras que borraste antes se podrán volver a aprender.</string>
+    <string name="LEARNED_DELETE_ALL_FORGETS">También se borra la lista de palabras que ya habías borrado, así que Lino podrá volver a aprenderlas si las escribes.</string>
+    <string name="LEARNED_FORGET_DELETED_TITLE">¿Borrar la lista de palabras borradas?</string>
+    <string name="LEARNED_FORGET_DELETED_TEXT">Lino dejará de recordar qué palabras borraste y podrá volver a aprenderlas si las escribes. No se puede deshacer.</string>
     <string name="LEARNED_EXPORTED">Palabras aprendidas exportadas</string>
     <string name="LEARNED_EXPORT_FAILED">No se pudieron exportar las palabras aprendidas</string>
     <string name="A11Y_DELETE_WORD">Borrar %1$s</string>

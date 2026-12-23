@@ -109,12 +109,46 @@ class LearnedWordsScreenTest {
         rule.onNodeWithContentDescription("Delete zorblat").performClick()
         rule.onNodeWithTag(LEARNED_DELETED_COUNT_TAG).assertTextEquals("1 deleted word won’t be learned again")
         rule.onNodeWithText("Delete all").performClick()
-        rule.onNodeWithText("The words you deleted before can be learned again.", substring = true).assertIsDisplayed()
+        rule.onNodeWithText("The list of words you had deleted is erased too", substring = true).assertIsDisplayed()
         rule.onNodeWithText("Delete").performClick()
         assertEquals(0, store.total())
         assertEquals(0, store.deletedCount())
         rule.onNodeWithTag(LEARNED_DELETED_COUNT_TAG).assertDoesNotExist()
         assertEquals(1, store.learn("es", "zorblat", 1))
+    }
+
+    @Test
+    fun `delete all says what it deletes`() {
+        val erased = "They are erased at once and can't be recovered."
+        val all = "Delete all learned words?"
+        val cases =
+            listOf(
+                Triple(true, false, all to erased),
+                Triple(
+                    true,
+                    true,
+                    all to "$erased The list of words you had deleted is erased too, so Lino can learn those again if you type them."
+                ),
+                Triple(
+                    false,
+                    true,
+                    "Delete the list of deleted words?" to
+                        "Lino will no longer remember which words you deleted and can learn them again if you type them. " +
+                        "This can't be undone."
+                )
+            )
+        for ((learned, deleted, texts) in cases) {
+            val store = if (learned) FakeLearnedWords("Lino" to 2) else FakeLearnedWords()
+            if (deleted) store.deleted += "es" to "zorblat"
+            show(store)
+            rule.onNodeWithText("Delete all").performClick()
+            rule.onNodeWithText(texts.first).assertIsDisplayed()
+            rule.onNodeWithText(texts.second).assertIsDisplayed()
+            rule.onNodeWithText("Delete").performClick()
+            rule.onNode(isDialog()).assertDoesNotExist()
+            assertEquals(0, store.total())
+            assertEquals(0, store.deletedCount())
+        }
     }
 
     @Test

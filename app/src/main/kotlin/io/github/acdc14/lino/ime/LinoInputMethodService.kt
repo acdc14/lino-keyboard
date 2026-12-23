@@ -45,6 +45,7 @@ import io.github.acdc14.lino.layout.KeyNeighbours
 import io.github.acdc14.lino.layout.Layer
 import io.github.acdc14.lino.layout.Layout
 import io.github.acdc14.lino.layout.LayoutRepository
+import io.github.acdc14.lino.layout.LayoutSource
 import io.github.acdc14.lino.layout.LongPressFirst
 import io.github.acdc14.lino.layout.Shortcut
 import io.github.acdc14.lino.learning.LearnedStore
@@ -144,6 +145,9 @@ class LinoInputMethodService : InputMethodService() {
     /** Loads the emoji catalog off the main thread (emoji/R6); tests run it when they choose. */
     internal var emojiLoader: Executor = Executor { EMOJI_THREAD.execute(it) }
 
+    /** Where the emoji list and names are read from; tests fake it. Called on the loader thread. */
+    internal var emojiSource: () -> LayoutSource = { AssetLayoutSource(assets, EmojiAsset.DIR) }
+
     /** Whether the device font draws an emoji (emoji/R1); tests fake it. Called on the loader thread. */
     internal var emojiRenderable: (String) -> Boolean = { Paint().hasGlyph(it) }
 
@@ -187,6 +191,9 @@ class LinoInputMethodService : InputMethodService() {
     internal val word = CurrentWord(::onWordChanged)
     private var emojiCatalog: EmojiCatalog? = null
     private var emojiLoading = false
+
+    /** The last load failed: the next one waits for the panel to open or the keyboard to show again (emoji/R6). */
+    private var emojiFailed = false
     private var emojiSearch: EmojiSearch? = null
     internal val recents by lazy { EmojiRecents({ prefs.string(EmojiRecents.KEY) }, { prefs.putString(EmojiRecents.KEY, it) }) }
 
@@ -304,7 +311,10 @@ class LinoInputMethodService : InputMethodService() {
         justTyped = null
         pending = null
         undo = null
-        if (!restarting) rejected.clear()
+        if (!restarting) {
+            rejected.clear()
+            emojiFailed = false
+        }
         showLetters()
         if (!restarting) shift.reset()
         lastSpace = NEVER
@@ -545,6 +555,7 @@ class LinoInputMethodService : InputMethodService() {
         val f = frame ?: return
         dropJustTyped()
         word.finish(editor())
+        emojiFailed = false
         loadEmoji()
         syncRecents()
         f.panel.uiLanguage = uiLanguage()
@@ -656,18 +667,31 @@ class LinoInputMethodService : InputMethodService() {
     }
 
     private fun loadEmoji() {
-        if (emojiCatalog != null || emojiLoading) return
+        if (emojiCatalog != null || emojiLoading || emojiFailed) return
         emojiLoading = true
-        val source = AssetLayoutSource(assets, EmojiAsset.DIR)
+        val source = emojiSource
         val names = (languages.enabled + uiLanguage()).distinct()
         val renderable = emojiRenderable
         val language = languages.current
         emojiLoader.execute {
-            val catalog = EmojiCatalog.load(source, names, renderable)
-            val search = EmojiSearch(catalog).apply { prepare(language) }
-            val matcher = EmojiMatcher(catalog).apply { prepare(language) }
-            mainHandler.post { onEmojiLoaded(catalog, search, matcher) }
+            try {
+                val catalog = EmojiCatalog.load(source(), names, renderable)
+                // Kept as good, an empty list would delete the stored recents.
+                check(catalog.emoji.isNotEmpty()) { "no emoji" }
+                val search = EmojiSearch(catalog).apply { prepare(language) }
+                val matcher = EmojiMatcher(catalog).apply { prepare(language) }
+                mainHandler.post { onEmojiLoaded(catalog, search, matcher) }
+            } catch (e: Exception) {
+                Log.w(TAG, "emoji unavailable: ${e.javaClass.simpleName}")
+                mainHandler.post(::onEmojiFailed)
+            }
         }
+    }
+
+    /** Nothing stored or shown changes: the panel stays as while loading (emoji/R6). */
+    private fun onEmojiFailed() {
+        emojiLoading = false
+        emojiFailed = true
     }
 
     private fun onEmojiLoaded(catalog: EmojiCatalog, search: EmojiSearch, matcher: EmojiMatcher) {

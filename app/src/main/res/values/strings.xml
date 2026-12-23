@@ -168,7 +168,9 @@
     <string name="LEARNED_DELETE_ALL">Delete all</string>
     <string name="LEARNED_DELETE_ALL_TITLE">Delete all learned words?</string>
     <string name="LEARNED_DELETE_ALL_TEXT">They are erased at once and can\'t be recovered.</string>
-    <string name="LEARNED_DELETE_ALL_FORGETS">The words you deleted before can be learned again.</string>
+    <string name="LEARNED_DELETE_ALL_FORGETS">The list of words you had deleted is erased too, so Lino can learn those again if you type them.</string>
+    <string name="LEARNED_FORGET_DELETED_TITLE">Delete the list of deleted words?</string>
+    <string name="LEARNED_FORGET_DELETED_TEXT">Lino will no longer remember which words you deleted and can learn them again if you type them. This can\'t be undone.</string>
     <string name="LEARNED_EXPORTED">Learned words exported</string>
     <string name="LEARNED_EXPORT_FAILED">Couldn\'t export the learned words</string>
     <string name="A11Y_DELETE_WORD">Delete %1$s</string>

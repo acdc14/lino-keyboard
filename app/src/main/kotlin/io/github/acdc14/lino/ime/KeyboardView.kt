@@ -483,7 +483,7 @@ class KeyboardView(context: Context) : View(context) {
             },
             labels::get,
             labelSizes,
-            p.keyHint
+            p
         ) { labelPaint(it, f.keys[it].key, p) }
         val space = f.keys.firstOrNull { it.key.type == Key.Type.SPACE }
         val l = keyboardLayout
@@ -517,13 +517,13 @@ class KeyboardView(context: Context) : View(context) {
     /** The hint drawn now on [index], or null. */
     internal fun shownHint(index: Int): String? = if (tracker.isPressed(index)) null else hints.text(index, shift != ShiftState.OFF)
 
-    /** Text size of the hints, and where the pixels of [index]'s hint and label go, for tests. */
+    /** Text size of [index]'s hint, and where its pixels and the label's go, for tests. */
     internal fun hintInk(index: Int, hint: RectF, label: RectF): Float {
         val p = checkNotNull(paints)
         val placed = checkNotNull(frame).keys[index]
-        hints.bounds(index, shift != ShiftState.OFF, p.keyHint, hint)
+        hints.bounds(index, shift != ShiftState.OFF, p, hint)
         hints.labelInk(placed.plate, displayLabel(placed.key), labelSizes[index], labelPaint(index, placed.key, p), label)
-        return hints.size
+        return hints.sizeOf(index)
     }
 
     internal fun labelSize(index: Int) = labelSizes[index]
@@ -584,7 +584,7 @@ class KeyboardView(context: Context) : View(context) {
             }
         }
         for (i in keys.indices) {
-            if (!tracker.isPressed(i)) hints.draw(canvas, i, shift != ShiftState.OFF, p.keyHint)
+            if (!tracker.isPressed(i)) hints.draw(canvas, i, shift != ShiftState.OFF, p)
         }
         // Popups last, over the neighbouring keys.
         for (i in keys.indices) {
