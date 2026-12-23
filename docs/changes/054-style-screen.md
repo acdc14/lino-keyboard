@@ -161,4 +161,5 @@ security ✓ untrusted field, text typed in the test field · ui ✓ new screen,
 - Review security: PASS · the temporary style needs the marker and Lino's own uid from the system, and only while the screen is in front; the test field leaves no learned words, recents, saved state or logs.
 - Review data: PASS · `key_hints` defaults on, an invalid value falls back to on; `saveStyle` re-reads and writes only changed style keys; the temporary style is never persisted. Minor: no direct test that only style keys are written.
 - Review ui: PASS (after a FAIL for missing captures: tallest keyboard, 360 × 640 dp, landscape with the keyboard open, palette page with the keyboard; added) · nothing clipped or covered, a whole row above the field at 360 × 640 dp.
+- Review testing: PASS · broke settings/R12 AC2 (uid check removed) and settings/R11 AC3 (`saveStyle` drops the changes): their named tests failed; code restored, nothing else broken.
 - Out of scope, found in Verify (settings/R10, before 054): after a display size change (`wm size`), the settings screens keep light system bars in the dark theme, the main page too; rotation is fine. A bug change of its own.
