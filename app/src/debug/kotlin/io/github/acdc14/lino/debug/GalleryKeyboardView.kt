@@ -175,9 +175,9 @@ class GalleryKeyboardView(context: Context) : View(context) {
             Array(KEYS_PER_ROW) { KeyHints.Text(HINTS[it], HINTS[it]) },
             { KeyHints.Text(LETTERS[it], LETTERS[it]) },
             sizes,
-            p.keyHint
+            p
         ) { p.keyLabel }
-        for (i in 0 until KEYS_PER_ROW) keyHints.draw(canvas, i, shifted = false, p.keyHint)
+        for (i in 0 until KEYS_PER_ROW) keyHints.draw(canvas, i, shifted = false, p)
     }
 
     private companion object {

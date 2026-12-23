@@ -67,9 +67,21 @@ security ✓ learned words copy, logs · ui ✓ hint size, dialog copy · data �
 2. `layout/FieldLayouts.kt`: both digit helpers share one check that logs.
 3. `theme/Tokens.kt`, `theme/PaintSet.kt`, `ime/KeyHints.kt`: size and weight of punctuation hints.
 4. `settings/LearnedWordsPage.kt`, strings in en and es (`LEARNED_DELETE_ALL_FORGETS` replaced).
-5. `docs/design-system.md` (type, key plate).
+5. `docs/design-system.md` (type, key plate); `docs/decisions.md`, only the reason of the on-demand E2E (the repo is public now).
+6. `KeyHintsCaptureE2ETest`, `DeletedWordsCaptureE2ETest`: the captures of editing/R9 AC10 and learning/R5 AC12.
 - Tests: as listed.
 - Risks: "¿" at the larger size beside "?" on the narrowest plates (editing/R9 AC5).
 
 ## Result
 - Approved: in session, 2026-12-22
+- Spec recheck: 2026-12-22 · still right: nothing merged since the approval touches this code
+- Owner decision: correct the reason of the on-demand E2E in `docs/decisions.md` here · session 2026-12-22
+- Check: `.setout/run-check.sh` OK (2026-12-23).
+- Security review: 2026-12-23 · no findings (logs hold only the exception type and the language code).
+- E2E (`tools/e2e.sh`, local emulator): OK, 59 tests and first show after boot in es and en. Two earlier runs failed in the boot checks only, unrelated to this change: a System UI "not responding" dialog took the first tap (es), then `nav_height` read no nav bar inset right after the en reboot.
+- Verify editing/R9 AC10: 60 captures in `.evidence/053/before/` (parent's app code) and `.evidence/053/after/`, sheets in `sheets/`: "…", ";", "+", "¡", "¿" bold and larger in Lino and Graphite, light and dark, on letters, symbols 1 and phone pad; one baseline, no hint touches a label; "€" and digits unchanged.
+- Verify learning/R5 AC12: the three dialogs in en and es, light and dark (`.evidence/053/dialog/`, 12 captures): each case shows its title and body, nothing clipped.
+- Review security: PASS · logs hold the exception type and the language code only; "Delete all" still empties both tables in the three cases; a failed load touches nothing stored.
+- Review ui: PASS · punctuation hints bold ×1.4 on one baseline, quieter than labels, "¿" clear of "?"; "€" and digits unchanged; the three dialogs show their own copy in en and es, nothing clipped.
+- Review data: PASS · a failed load never reaches `recents.keepOnly`; stored format unchanged; `deleteAll` still clears both tables in one transaction.
+- Review testing: PASS · AC8 `LinoInputMethodService.kt:558` (no reset on panel open) → test fails; AC9 `LinoInputMethodService.kt:680` (no empty-list check) → test fails. Out of scope: the AC8 break also fails RecentsTest "failed load keeps the recents" (its next good load goes through a panel open).

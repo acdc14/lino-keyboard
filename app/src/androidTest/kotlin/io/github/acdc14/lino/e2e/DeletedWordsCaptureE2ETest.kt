@@ -45,27 +45,33 @@ class DeletedWordsCaptureE2ETest {
             settings.openPage(settings.string(R.string.SETTINGS_LEARNED_WORDS))
         }
 
+        fun dialog(name: String, theme: String) {
+            settings.waitText(settings.string(R.string.LEARNED_DELETE_ALL)).click()
+            settings.waitText(settings.string(R.string.ACTION_CANCEL))
+            shot(name, theme)
+            settings.waitText(settings.string(R.string.ACTION_CANCEL)).click()
+            assertTrue(c.device.wait(Until.gone(By.text(settings.string(R.string.ACTION_CANCEL))), KeyboardDriver.TIMEOUT_MS))
+        }
+
         for (theme in listOf("light", "dark")) {
             AppPrefs.of(c.context).putString(SettingsRepository.KEY_THEME, theme)
             words.deleteAll()
             listOf("Lino", "zorba", "zorblat").forEach { words.put(LearnedWord(it, "es", 3, 0)) }
             open()
             settings.waitText("zorblat")
+            dialog("dialog-learned", theme)
             c.device.findObject(By.desc(localized.getString(R.string.A11Y_DELETE_WORD, "zorblat"))).click()
             settings.waitText(localized.getString(R.string.LEARNED_DELETED, "zorblat"))
             shot("message", theme)
             open()
             settings.waitText("zorba")
             shot("list", theme)
-            settings.waitText(settings.string(R.string.LEARNED_DELETE_ALL)).click()
-            settings.waitText(settings.string(R.string.ACTION_CANCEL))
-            shot("dialog", theme)
-            settings.waitText(settings.string(R.string.ACTION_CANCEL)).click()
-            assertTrue(c.device.wait(Until.gone(By.text(settings.string(R.string.ACTION_CANCEL))), KeyboardDriver.TIMEOUT_MS))
+            dialog("dialog-both", theme)
             words.firstPage(10).forEach { words.delete(it) }
             open()
             settings.waitText(settings.string(R.string.LEARNED_EMPTY))
             shot("empty", theme)
+            dialog("dialog-deleted", theme)
         }
     }
 }

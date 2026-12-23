@@ -1,5 +1,7 @@
 package io.github.acdc14.lino.ime
 
+import android.graphics.Paint
+import android.graphics.Rect
 import android.graphics.RectF
 import android.text.InputType
 import android.view.MotionEvent
@@ -9,9 +11,13 @@ import io.github.acdc14.lino.layout.Key
 import io.github.acdc14.lino.layout.Layer
 import io.github.acdc14.lino.settings.SettingsRepository
 import io.github.acdc14.lino.theme.KeyHint
+import io.github.acdc14.lino.theme.PaintSet
 import io.github.acdc14.lino.theme.RowPitch
 import io.github.acdc14.lino.theme.ShiftState
+import io.github.acdc14.lino.theme.ThemeFixtures
+import kotlin.math.roundToInt
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -154,6 +160,43 @@ class KeyHintTest {
     }
 
     @Test
+    fun `punctuation hints are larger`() {
+        val ime = ImeHarness { region = { "MX" } }
+        val density = ime.view.resources.displayMetrics.density
+        val ink = RectF()
+        val paints = PaintSet(ThemeFixtures.theme("lino", dark = false), density, 1f)
+        assertTrue(paints.keyHintPunctuation.typeface.isBold)
+        assertFalse(paints.keyHint.typeface.isBold)
+
+        /** The page's hints, and that each one's pixels are where one baseline and its own paint put them. */
+        fun sizes(): Map<String, Float> {
+            val keys = ime.view.frame!!.keys
+            val baselines = mutableSetOf<Int>()
+            val sizes = keys.indices.mapNotNull { i ->
+                val hint = ime.view.shownHint(i) ?: return@mapNotNull null
+                val size = ime.view.hintInk(i, ink, RectF())
+                val paint = Paint(if (hint in PUNCTUATION) paints.keyHintPunctuation else paints.keyHint).apply { textSize = size }
+                val bounds = Rect().also { paint.getTextBounds(hint, 0, hint.length, it) }
+                assertEquals(hint, bounds.width().toFloat(), ink.width(), 0.01f)
+                baselines += (ink.bottom - bounds.bottom - keys[i].plate.top).roundToInt()
+                hint to size / density
+            }.toMap()
+            assertEquals(1, baselines.size)
+            return sizes
+        }
+
+        ime.view.layer = Layer.LETTERS
+        for ((hint, size) in sizes()) assertEquals(hint, if (hint in PUNCTUATION) 14f else 10f, size, 0.01f)
+        ime.view.layer = Layer.SYMBOLS
+        val symbols = sizes()
+        assertEquals(setOf("€", "¡", "¿", "…", ";"), symbols.keys)
+        for ((hint, size) in symbols) assertEquals(hint, if (hint in PUNCTUATION) 14f else 10f, size, 0.01f)
+        ime.service.onStartInputView(info(InputType.TYPE_CLASS_PHONE), false)
+        ImeHarness.layOut(ime.frame)
+        assertEquals(mapOf("+" to 14f), sizes())
+    }
+
+    @Test
     fun `hint fits beside the label`() = checkFit()
 
     @Test
@@ -226,5 +269,7 @@ class KeyHintTest {
     private companion object {
         /** A label shrinks at most this far to make room. */
         const val MIN_LABEL_DP = 18f
+
+        val PUNCTUATION = setOf("…", ";", "+", "¡", "¿")
     }
 }

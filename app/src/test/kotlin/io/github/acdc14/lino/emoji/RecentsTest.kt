@@ -4,7 +4,10 @@ import android.graphics.RectF
 import android.text.InputType
 import android.view.inputmethod.EditorInfo
 import io.github.acdc14.lino.ime.ImeHarness
+import io.github.acdc14.lino.ime.LinoInputMethodService
+import io.github.acdc14.lino.layout.DirLayoutSource
 import io.github.acdc14.lino.layout.Key
+import io.github.acdc14.lino.layout.LayoutSource
 import io.github.acdc14.lino.prefs.AppPrefs
 import io.github.acdc14.lino.prefs.PrefsStore
 import io.github.acdc14.lino.suggest.SuggestFixtures
@@ -14,6 +17,8 @@ import java.io.File
 import java.util.concurrent.Executor
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -107,6 +112,29 @@ class RecentsTest {
     }
 
     @Test
+    fun `failed load keeps the recents`() {
+        val shipped = DirLayoutSource(File("src/main/assets/emoji"))
+        for (list in listOf(null, "", "# no emoji\n")) {
+            var broken = true
+            val ime = seeded("😀", "🐱") {
+                emojiSource = {
+                    object : LayoutSource by shipped {
+                        override fun read(name: String) = if (broken && name == EmojiAsset.LIST) list else shipped.read(name)
+                    }
+                }
+            }
+            ime.idle()
+            assertNull(ime.frame.panel.catalog)
+            assertEquals(listOf("😀", "🐱"), ime.service.recents.items)
+            assertEquals(listOf("😀", "🐱"), ImeHarness().service.recents.items)
+            broken = false
+            reopen(ime)
+            assertNotNull(ime.frame.panel.catalog)
+            assertEquals(listOf("😀", "🐱"), ime.frame.panel.recents)
+        }
+    }
+
+    @Test
     fun `strip insert follows learning policy`() {
         val text = SuggestFixtures.harness()
         text.type("pizza")
@@ -134,8 +162,8 @@ class RecentsTest {
         }
     }
 
-    private fun seeded(vararg newestFirst: String): ImeHarness {
-        val ime = ImeHarness()
+    private fun seeded(vararg newestFirst: String, configure: LinoInputMethodService.() -> Unit = {}): ImeHarness {
+        val ime = ImeHarness(configure = configure)
         // Harnesses share the prefs file: start from no recents.
         ime.service.recents.clear()
         ime.service.recents.settle()

@@ -14,6 +14,9 @@ class FieldLayouts(private val pads: LayoutSource, private val log: (String) -> 
     private val padCache = HashMap<String, Layout?>()
     private val cache = HashMap<Variant, Layout>()
 
+    /** Languages whose wrong digits row is already logged (field-layouts/R7). */
+    private val reported = HashSet<String>()
+
     /** Letters layouts are one instance per language (LayoutRepository), so the language names them. */
     private data class Variant(val language: String, val kind: LayoutKind, val signed: Boolean, val digits: Digits)
 
@@ -48,11 +51,14 @@ class FieldLayouts(private val pads: LayoutSource, private val log: (String) -> 
         LayoutKind.PHONE -> pad(PHONE) ?: letters
     }
 
-    private fun withDigits(letters: Layout, digits: Digits): Layout = when (digits) {
-        Digits.ROW -> withNumberRow(letters, on = true)
-        Digits.HIDDEN -> letters
-        Digits.AFTER_ACCENT -> withHeldDigits(letters, LongPressFirst.ACCENTS)
-        Digits.FIRST -> withHeldDigits(letters, LongPressFirst.NUMBERS)
+    private fun withDigits(letters: Layout, digits: Digits): Layout {
+        if (wrongDigitsRow(letters) && reported.add(letters.language)) log("digits row invalid: ${letters.language}")
+        return when (digits) {
+            Digits.ROW -> withNumberRow(letters, on = true)
+            Digits.HIDDEN -> letters
+            Digits.AFTER_ACCENT -> withHeldDigits(letters, LongPressFirst.ACCENTS)
+            Digits.FIRST -> withHeldDigits(letters, LongPressFirst.NUMBERS)
+        }
     }
 
     private fun pad(name: String): Layout? {
@@ -82,6 +88,12 @@ class FieldLayouts(private val pads: LayoutSource, private val log: (String) -> 
         private const val MINUS = "-"
         private const val POINT = "."
 
+        /** The symbols page's first row, or null without one or with a key that isn't a character (field-layouts/R7). */
+        private fun digitsRow(letters: Layout): List<Key>? =
+            letters.layers[Layer.SYMBOLS]?.firstOrNull()?.takeIf { row -> row.all { it.type == Key.Type.CHARACTER } }
+
+        private fun wrongDigitsRow(letters: Layout) = !letters.layers[Layer.SYMBOLS].isNullOrEmpty() && digitsRow(letters) == null
+
         /** The letters with the bottom row's comma replaced by [output], its shortcuts kept (field-layouts/R4); unchanged without one. */
         internal fun withBottomKey(letters: Layout, output: String): Layout {
             val bottom = letters.rows.last()
@@ -103,9 +115,8 @@ class FieldLayouts(private val pads: LayoutSource, private val log: (String) -> 
          * page 1 stays as it is.
          */
         internal fun withNumberRow(letters: Layout, on: Boolean): Layout {
-            val symbols = letters.layers[Layer.SYMBOLS]
-            val digits = symbols?.firstOrNull()
-            if (!on || digits == null || digits.any { it.type != Key.Type.CHARACTER }) return letters
+            val digits = digitsRow(letters)
+            if (!on || digits == null) return letters
             val symbols2 = letters.layers[Layer.SYMBOLS_2]
             val layers =
                 if (symbols2.isNullOrEmpty()) {
@@ -113,7 +124,7 @@ class FieldLayouts(private val pads: LayoutSource, private val log: (String) -> 
                 } else {
                     letters.layers +
                         mapOf(
-                            Layer.SYMBOLS to listOf(digits, symbols2.first()) + symbols.drop(1),
+                            Layer.SYMBOLS to listOf(digits, symbols2.first()) + letters.layers.getValue(Layer.SYMBOLS).drop(1),
                             Layer.SYMBOLS_2 to listOf(digits) + symbols2
                         )
                 }
@@ -125,8 +136,7 @@ class FieldLayouts(private val pads: LayoutSource, private val log: (String) -> 
          * before it, as [first] says. A key past the last digit gets none; unchanged without a symbols page.
          */
         internal fun withHeldDigits(letters: Layout, first: LongPressFirst): Layout {
-            val digits = letters.layers[Layer.SYMBOLS]?.firstOrNull()
-            if (digits == null || digits.any { it.type != Key.Type.CHARACTER }) return letters
+            val digits = digitsRow(letters) ?: return letters
             val at = if (first == LongPressFirst.NUMBERS) 0 else 1
             val top =
                 letters.rows.first().mapIndexed { i, key ->

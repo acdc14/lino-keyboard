@@ -108,6 +108,9 @@ object KeyType {
 object KeyHint {
     const val INSET = 2f
 
+    /** A hint that is neither a letter, a digit nor a currency sign covers few pixels: drawn this much larger, in bold. */
+    const val PUNCTUATION_SCALE = 1.4f
+
     /** Smallest text size before the key's label shrinks instead. */
     const val MIN_SIZE = 8f
     const val SHRINK_STEP = 0.5f

@@ -88,7 +88,7 @@ Typing from a key or from a long-press popup counts the same. Moving between the
 - With the shortcuts menu (editing/R6): "…", since nothing is typed. No hint while the menu has nothing to offer (one language and the device locked); decided when the keyboard is shown.
 - Any other key: none. Space and delete, which do something when held but have no popup, show none either.
 On every page and layout, pads and emoji search included, portrait and landscape, with the number row on or off; no setting to hide them.
-Drawn in the key hint size (theme/R1) and the secondary text color, 2 dp inside the plate's edges, never touching the key's own label: the hint shrinks first, down to a text size of 8 dp, then the label. Not drawn while the key is pressed. Not read by TalkBack, which already announces the long-press action.
+Drawn in the key hint size (theme/R1) and the secondary text color. A hint that is neither a letter, a digit nor a currency sign ('…', ';', '+', '¡', '¿') is drawn in bold at 1.4 times that size, on the same baseline. When a hint would touch a label, these give up their extra size first; then the rule below applies. Hints sit 2 dp inside the plate's edges, never touching the key's own label: the hint shrinks first, down to a text size of 8 dp, then the label. Not drawn while the key is pressed. Not read by TalkBack, which already announces the long-press action. (053)
 
 | Page | Hints |
 |---|---|
@@ -118,10 +118,12 @@ Drawn in the key hint size (theme/R1) and the secondary text color, 2 dp inside 
   - AC2 Each key with a hint that is a character: hold and lift without moving → types exactly its hint, with shift off and on, accents and numbers first · test: app/src/test/kotlin/io/github/acdc14/lino/ime/KeyHintTest.kt "the hint is what holding types"
   - AC3 Regions es-MX, es-ES and en-GB → the currency key shows "€", "$", "$" · test: app/src/test/kotlin/io/github/acdc14/lino/ime/KeyHintTest.kt "currency hint follows the region"
   - AC4 One language: comma shows "…"; also locked → none; unlocked at the next show → "…" again · test: app/src/test/kotlin/io/github/acdc14/lino/ime/KeyHintTest.kt "menu hint follows the menu"
-  - AC5 Every page at each row pitch, font scale 1.0 and 1.3, shift off and on, es and en, at widths of 360 and 328 dp (plates of 30 and 26.8 dp, the narrowest with 048's margins) → the hint's bounds inside the plate and not touching the label's, text size ≥ 8 dp · test: app/src/test/kotlin/io/github/acdc14/lino/ime/KeyHintTest.kt "hint fits beside the label"
+  - AC5 Every page at each row pitch, font scale 1.0 and 1.3, shift off and on, es and en, at widths of 360 and 328 dp (plates of 30 and 26.8 dp, the narrowest with 048's margins) → the hint's bounds inside the plate and not touching the label's, text size ≥ 8 dp; punctuation hints included · test: app/src/test/kotlin/io/github/acdc14/lino/ime/KeyHintTest.kt "hint fits beside the label"
   - AC6 Pressed key → no hint drawn; lifted → drawn again · test: app/src/test/kotlin/io/github/acdc14/lino/ime/KeyHintTest.kt "hint hides while pressed"
   - AC7 TalkBack: labels of the keys with hints → the same as without them · test: app/src/test/kotlin/io/github/acdc14/lino/a11y/KeyboardAccessibilityTest.kt "hints are not read"
   - AC8 Before and after at 360 dp, light and dark in Lino and Graphite, es: letters with the number row off and on, shift on, low and high, landscape; symbols 1 and 2; email, password, phone pad; popups of `q e u i o p`; letters at 328 dp; and, with numbers first, the letters and the popups of `e` and `o` → hints readable and quieter than the letters, popups fully on screen · manual: captures in `.evidence/047/before/` (parent commit) and `.evidence/047/after/`
+  - AC9 360 dp, font scale 1.0 → "…", ";" and "+" at 14 sp in bold; "é", "1" and "€" at 10 sp, regular; one baseline per page · test: app/src/test/kotlin/io/github/acdc14/lino/ime/KeyHintTest.kt "punctuation hints are larger"
+  - AC10 Before and after at 360 dp, light and dark, in Lino and Graphite: letters, symbols 1, phone pad → the three hints readable at a glance and still quieter than the labels · manual: captures in `.evidence/053/before/` (parent commit) and `.evidence/053/after/`
 
 <!--
 Living truth for one capability, in docs/specs/<capability>/spec.md.

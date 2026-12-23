@@ -24,6 +24,7 @@ class KeyHintsCaptureE2ETest {
         try {
             open(SettingsRepository.KEY_PALETTE to "graphite")
             c.shot("letters-graphite-$theme")
+            punctuation(theme)
             open()
             c.shot("letters-$theme")
             for (key in listOf("q", "e", "u", "i", "o", "p")) c.hold(key, "popup-$key-$theme")
@@ -51,6 +52,16 @@ class KeyHintsCaptureE2ETest {
             c.device.executeShellCommand("wm size reset")
             c.rotate(landscape = false)
         }
+    }
+
+    /** The pages with "…", ";" and "+" in the other palette (053: editing/R9 AC10). */
+    private fun punctuation(theme: String) {
+        c.keyboard.tap(c.context.getString(R.string.KEY_SYMBOLS))
+        c.keyboard.waitKey("?", shown = true)
+        c.shot("symbols1-graphite-$theme")
+        c.device.findObject(By.res(KeyboardDriver.PACKAGE, "field_phone")).click()
+        c.keyboard.waitKey("#", shown = true)
+        c.shot("phone-graphite-$theme")
     }
 
     private fun pages(theme: String) {

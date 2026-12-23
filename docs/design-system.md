@@ -27,7 +27,7 @@ Code: `app/src/main/kotlin/io/github/acdc14/lino/theme/` (`Tokens.kt`, `Motion.k
 | number row | #CCCFCB | #252A2D |
 | number row pressed | #B3B8B4 | #373C3E |
 
-- Type: system font. Keyboard (sp): key label 22, key label small 14, number row label 18, popup label 30, strip text 16, emoji glyph 24 (035), key hint 10 (047); they follow the system font scale up to 1.3×. Settings: M3 type scale; display, headline and title large in the system serif.
+- Type: system font. Keyboard (sp): key label 22, key label small 14, number row label 18, popup label 30, strip text 16, emoji glyph 24 (035), key hint 10 (047; 14 in bold for punctuation, 053); they follow the system font scale up to 1.3×. Settings: M3 type scale; display, headline and title large in the system serif.
 - Spacing: 4 dp base: XS 4 · S 8 · M 12 · L 16 · XL 24 · XXL 32.
 - Radius: key 7 · popup 10 · card 16.
 - Elevation: popup 6 (drawn as an offset shadow band) · card 1.
@@ -79,7 +79,7 @@ Checked in every palette, mode and the dynamic mapping (`ContrastTest`).
 
 ## Components
 Keyboard (Canvas, `KeyboardPainter` + `PaintSet`; paints rebuilt only when the theme changes):
-- Key plate: character (key / key pressed), function (function key / function key pressed), action (accent / accent pressed, label on accent). Matte plate, radius 7, darker 1.5 dp bottom edge. Key hint (047): a key with something on long-press shows, 2 dp inside its plate's top-right corner in secondary text, the popup's first alternative cased like the popup, or "…" when it offers shortcuts; one size and baseline per page (key hint size, shrinking to 8 dp when it would touch a label, then the label shrinks); hidden while the key is pressed; not read by TalkBack.
+- Key plate: character (key / key pressed), function (function key / function key pressed), action (accent / accent pressed, label on accent). Matte plate, radius 7, darker 1.5 dp bottom edge. Key hint (047): a key with something on long-press shows, 2 dp inside its plate's top-right corner in secondary text, the popup's first alternative cased like the popup, or "…" when it offers shortcuts; one size and baseline per page (key hint size, shrinking to 8 dp when it would touch a label, then the label shrinks); a hint that is neither a letter, a digit nor a currency sign ("…", ";", "+", "¡", "¿") is bold and 1.4 times as large, an extra it gives up first (053); hidden while the key is pressed; not read by TalkBack.
 - Shift: `shift` outline (off), `shift` filled (on), `shift_lock` filled (caps lock): three icons of the set (Icons), shape, not color.
 - Key press popup: popup surface above the key, 1.25× key width clamped at the middle of the gap to each neighbouring key (the screen inset at the edges), never shifted (033), popup label; appears in the same frame, no enter animation. Dark mode adds a 1 dp outline (secondary text at 45 % alpha) so popups stand apart from key plates of a similar shade; the long-press popup too.
 - Long-press popup: row of alternatives on popup surface; in one row the first item sits over the key, the next ones to its right and, without room, to its left, nearest first (047); selected item = accent fill with on-accent label. Shortcut items (029, 037; the bottom row's comma on every page, or the `@` or `/` in its place: switch language, settings) are 48 × 48 dp cells with a 24 dp icon, `text`, and `onAccent` when selected; their names are TalkBack labels only.

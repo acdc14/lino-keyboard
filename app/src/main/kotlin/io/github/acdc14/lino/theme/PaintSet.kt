@@ -40,6 +40,12 @@ class PaintSet(val theme: LinoTheme, private val density: Float, private val fon
 
     /** The corner hint (editing/R9), drawn from its left edge. */
     val keyHint = text(ColorRole.SECONDARY_TEXT, KeyType.KEY_HINT).apply { textAlign = Paint.Align.LEFT }
+
+    /** The same for "…", ";" or "+", larger and in bold. */
+    val keyHintPunctuation = text(ColorRole.SECONDARY_TEXT, KeyType.KEY_HINT * KeyHint.PUNCTUATION_SCALE).apply {
+        textAlign = Paint.Align.LEFT
+        typeface = Typeface.DEFAULT_BOLD
+    }
     val onAccentLabel = text(ColorRole.ON_ACCENT, KeyType.KEY_LABEL)
     val tabUnselected = text(ColorRole.SECONDARY_TEXT, KeyType.KEY_LABEL)
     val popupLabel = text(ColorRole.TEXT, KeyType.POPUP_LABEL)

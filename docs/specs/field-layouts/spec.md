@@ -21,3 +21,6 @@
 - R6 Moving focus to another field swaps the layout before the keyboard's next frame; no stale layout is drawn. (007)
   - AC1 Text field then number field → first frame after the switch is the number pad · test: app/src/test/kotlin/io/github/acdc14/lino/ime/FieldSwitchTest.kt "layout swaps on field change"
   - AC2 Each field kind at 360 dp, light and dark → no clipping, keys ≥ 32 × 48 dp hit area · manual: captures in `.evidence/007/`
+- R7 Digits row check: when the first row of a language's symbols page has a key that isn't a character, the letters show without number row and without digits on hold, as today, and a log line names the language, once per language. A layout without a symbols page is valid and logs nothing. (053)
+  - AC1 Symbols page whose first row has a delete key, number row on and off, shown three times → letters as in the layout file, one log line with the language · test: app/src/test/kotlin/io/github/acdc14/lino/layout/FieldLayoutsTest.kt "wrong digits row is logged once"
+  - AC2 No symbols page; and es and en as shipped → no log line · test: app/src/test/kotlin/io/github/acdc14/lino/layout/FieldLayoutsTest.kt "valid layouts log nothing"
