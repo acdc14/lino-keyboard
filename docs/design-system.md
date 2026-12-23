@@ -1,10 +1,12 @@
 # Design system
 
+Visual reference (theme/R14): [`design/`](design/) holds the current style as images captured from `design/guide.html` (`tools/design-export.sh`), every shipped palette, light and dark. This document wins over them.
+
 ## Direction
-"Lino" (chosen at Init, 2026-12-09; capture `.evidence/init/1-lino.png`): undyed linen surfaces with the blue of the flax flower as the only accent. Matte key plates with a soft bottom edge; a barely visible linen weave on the keyboard background is the one signature move. Surface mode: operate. Keyboard and settings use the system font (no bundled fonts); settings headings use the system serif.
+"Lino" (chosen at Init, 2026-12-09): undyed linen surfaces with the blue of the flax flower as the only accent. Matte key plates with a soft bottom edge; a barely visible linen weave on the keyboard background is the one signature move. Surface mode: operate. Keyboard and settings use the system font (no bundled fonts); settings headings use the system serif.
 
 ## Tokens
-Code: `app/src/main/kotlin/io/github/acdc14/lino/theme/` (`Tokens.kt`, `Motion.kt`, `ColorRole.kt`). Sizes in dp/sp.
+Code: `app/src/main/kotlin/io/github/acdc14/lino/theme/` (`Tokens.kt`, `Motion.kt`, `ColorRole.kt`). Sizes in dp/sp. Image: [foundations](design/foundations.png).
 
 - Color roles (JSON key): keyboard background (`keyboardBackground`), key (`key`), function key (`functionKey`), key pressed (`keyPressed`), function key pressed (`functionKeyPressed`), text (`text`), secondary text (`secondaryText`), accent (`accent`; Enter, toggles, cursor, indicators), accent pressed (`accentPressed`), on accent (`onAccent`), popup surface (`popupSurface`), app background (`appBackground`), card (`card`), number row (`numberRow`; the number row band, 1.05–1.25 from keyboard background), number row pressed (`numberRowPressed`; ≥ 1.2 from number row).
 - Lino palette:
@@ -39,7 +41,7 @@ Code: `app/src/main/kotlin/io/github/acdc14/lino/theme/` (`Tokens.kt`, `Motion.k
 ## Palettes
 One JSON file per palette in `app/src/main/assets/palettes/` (`id`, `name` = string key `PALETTE_*`, `light` and `dark` with every role as `#RRGGBB`). Adding a palette = one file + its name key in `values/` and `values-es/`. Invalid files are skipped and logged; Lino must be valid (packaging error otherwise).
 
-Extra palettes (owner pick 2026-12-09 from `.evidence/002/` captures; Sage dropped to stay within 4):
+Extra palettes (owner pick 2026-12-09 from 002's captures; Sage dropped to stay within 4):
 
 | id | Name (en / es) | Light accent | Dark accent | Character |
 |---|---|---|---|---|
@@ -78,6 +80,8 @@ Checked in every palette, mode and the dynamic mapping (`ContrastTest`).
 - Key plates vs keyboard background: no requirement (keys are identified by their labels).
 
 ## Components
+Image: [components](design/components.png); whole screens: [screens](design/screens.png).
+
 Keyboard (Canvas, `KeyboardPainter` + `PaintSet`; paints rebuilt only when the theme changes):
 - Key plate: character (key / key pressed), function (function key / function key pressed), action (accent / accent pressed, label on accent). Matte plate, radius 7, darker 1.5 dp bottom edge. Key hint (047): a key with something on long-press shows, 2 dp inside its plate's top-right corner in secondary text, the popup's first alternative cased like the popup, or "…" when it offers shortcuts; one size and baseline per page (key hint size, shrinking to 8 dp when it would touch a label, then the label shrinks); a hint that is neither a letter, a digit nor a currency sign ("…", ";", "+", "¡", "¿") is bold and 1.4 times as large, an extra it gives up first (053); hidden while the key is pressed; not read by TalkBack.
 - Shift: `shift` outline (off), `shift` filled (on), `shift_lock` filled (caps lock): three icons of the set (Icons), shape, not color.
@@ -94,7 +98,13 @@ Emoji (009, `emoji/`): the emoji key in the bottom row of the letters and symbol
 
 Settings (Compose M3, `SettingsComponents.kt`): section header (title small, accent), list item with switch (whole row toggles), value list item (summary row opening a picker; disabled rows dimmed to 38 % and not tappable), single-choice dialog (radio rows ≥ 48 dp; an option can carry a hint line in body medium, on surface variant), palette swatch (keyboard-background ring + accent dot; selected shows a check mark; 48 dp target; the drawing alone, `Swatch`, leads rows that carry the name and the target).
 
-Settings screens (008, `settings/SettingsScreen.kt`): one scrolling main page with sections Setup (card, only when Lino isn't enabled or in use), Languages, Appearance, Typing, Sound and vibration, Privacy, About; sub-pages (languages, palettes, learned words, open-source notices) with a top app bar and a back arrow; single choices in dialogs. Option sets that grow (languages, palettes) show one summary row on the main page.
+Settings screens (008, `settings/SettingsScreen.kt`): one scrolling main page with sections Setup (card, only when Lino isn't enabled or in use), Languages, Appearance, Typing, Sound and vibration, Privacy, About; sub-pages (languages, style, learned words, open-source notices) with a top app bar and a back arrow; single choices in dialogs. Option sets that grow (languages, palettes) show one summary row on their page.
+
+Style screen (054, `settings/StyleScreen.kt`): Appearance holds one row, "Keyboard style" (swatch, summary "palette · theme"), opening the style screen: theme, palette (its own page), height, side margins, number row, first on long-press, key hints, key press popup.
+- Top bar actions: Discard and Save, text buttons in accent, enabled (else dimmed to 38 %) only with unsaved changes. Save shows the snackbar "Style saved"; Discard shows "Changes discarded" with Undo. Snackbars use M3's inverse surface.
+- Bottom bar, above the system keyboard and the navigation bar, on card: with Lino active, the test field (single underlined text field, up to 3 lines, accent underline when focused); otherwise a line of text and the keyboard drawing, the real keyboard view at the screen's width with the unsaved style, read by TalkBack as one image, taking no touches. In landscape the drawing moves to the top of the scrolling list. The palette page shows the same bar.
+- Leave dialog: M3 alert dialog, title and text, three stacked text buttons aligned to the end: Save, Discard, Keep editing; outside tap and back = Keep editing.
+- The screen itself (settings theme, bars) follows the unsaved theme and palette while it's open.
 
 Debug gallery: `ThemeGalleryActivity` (debug builds only) renders every component and state; `--es palette <id> --es mode light|dark`.
 
