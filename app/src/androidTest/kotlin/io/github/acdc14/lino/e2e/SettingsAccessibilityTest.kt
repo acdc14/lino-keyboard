@@ -82,13 +82,13 @@ class SettingsAccessibilityTest {
             "keyboard not shown",
             device.wait(Until.hasObject(By.res(KeyboardDriver.PACKAGE, "keyboard")), KeyboardDriver.TIMEOUT_MS)
         )
-        check("style screen, keyboard open")
+        check("style screen, keyboard open", still = false)
         // The keyboard closes first, then back asks: the changes aren't saved.
         device.pressBack()
         device.wait(Until.gone(By.res(KeyboardDriver.PACKAGE, "keyboard")), KeyboardDriver.TIMEOUT_MS)
         device.pressBack()
         settings.waitText(settings.string(R.string.STYLE_KEEP_EDITING))
-        check("leave dialog")
+        check("leave dialog", still = false)
         settings.tap(settings.string(R.string.STYLE_DISCARD))
         device.pressHome()
         assertTrue(errors.joinToString("\n"), errors.isEmpty())
@@ -127,8 +127,15 @@ class SettingsAccessibilityTest {
         assertTrue(errors.joinToString("\n"), errors.isEmpty())
     }
 
-    private fun check(where: String) {
-        val screen = settings.settledScreen(instrumentation.uiAutomation)
+    /** [still]: the screen holds still; false once a text field has the focus, whose caret blinks. */
+    private fun check(where: String, still: Boolean = true) {
+        val screen =
+            if (still) {
+                settings.settledScreen(instrumentation.uiAutomation)
+            } else {
+                device.waitForIdle()
+                checkNotNull(instrumentation.uiAutomation.takeScreenshot()) { "no screenshot: $where" }
+            }
         Captures.save(context, "a11y-$where", screen)
         val root = checkNotNull(instrumentation.uiAutomation.rootInActiveWindow) { "no window: $where" }
         val hierarchy = AccessibilityHierarchyAndroid.newBuilder(root, context).build()
