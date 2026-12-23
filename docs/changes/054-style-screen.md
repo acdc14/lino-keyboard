@@ -155,3 +155,6 @@ security ✓ untrusted field, text typed in the test field · ui ✓ new screen,
 ## Result
 - Approved: in session, 2026-12-22
 - Spec recheck: still right; since approval only 053 (its dependency) and Setout updates merged; the idea it absorbs is gone from the roadmap. Settings/R12 AC9's saved-state half is tested in `StyleScreenTest` "test field text is not saved" (test target only).
+- Build: unit tests and check OK (`.setout/run-check.sh`).
+- Verify: `tools/e2e.sh` OK (62 tests; one earlier run stopped at the boot check's navigation bar inset, the known emulator flake, and the first full run found the test field 45 dp tall and in platform colors on dark, fixed). Captures generated in `.evidence/054/` (en, es; settings, style screen, test field with the temporary style, leave dialog, messages) and `.evidence/054/drawing/` (Lino not active, portrait and landscape): they found that a drag on the drawing didn't scroll the list in landscape, fixed with a regression test (`StyleScreenTest` "drawing scrolls with the list in landscape"). `docs/design/` images from `tools/design-export.sh`.
+- Security review (`/security-review`): no findings.
