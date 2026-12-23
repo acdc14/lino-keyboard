@@ -1,6 +1,7 @@
 package io.github.acdc14.lino.ime
 
 import android.os.Process
+import android.text.InputType
 import android.view.inputmethod.EditorInfo
 import io.github.acdc14.lino.layout.LongPressFirst
 import io.github.acdc14.lino.settings.SettingsActivity
@@ -89,6 +90,23 @@ class TemporaryStyleTest {
             }
         )
         assertEquals(savedLook, look(ime))
+    }
+
+    @Test
+    fun `keyboard listens only while it shows the test field`() {
+        // Other tests' keyboards may still show a test field: count from here.
+        val before = StyleSession.listening
+        val ime = harness()
+        assertEquals(before + 1, StyleSession.listening)
+        ime.newField(EditorInfo().apply { inputType = InputType.TYPE_CLASS_TEXT })
+        assertEquals(before, StyleSession.listening)
+        ime.newField(testField())
+        assertEquals(before + 1, StyleSession.listening)
+        ime.service.onFinishInputView(true)
+        assertEquals(before, StyleSession.listening)
+        // A keyboard shown in other fields only, never destroyed, isn't kept by the session.
+        ImeHarness(EditorInfo().apply { inputType = InputType.TYPE_CLASS_TEXT })
+        assertEquals(before, StyleSession.listening)
     }
 
     @Test

@@ -237,7 +237,6 @@ class LinoInputMethodService : InputMethodService() {
     override fun onCreate() {
         super.onCreate()
         accessibilityManager?.addTouchExplorationStateChangeListener(touchExplorationListener)
-        StyleSession.listen(temporaryStyle)
     }
 
     override fun onDestroy() {
@@ -294,6 +293,7 @@ class LinoInputMethodService : InputMethodService() {
     override fun onFinishInputView(finishingInput: Boolean) {
         super.onFinishInputView(finishingInput)
         testField = false
+        StyleSession.stopListening(temporaryStyle)
         learnPending()
         // The field loses the keyboard: its word stays as typed (suggestions/R7).
         word.finish(editor())
@@ -334,6 +334,8 @@ class LinoInputMethodService : InputMethodService() {
         lastSpace = NEVER
         // The field's own words are untrusted: only the uid the system reports proves it is Lino's (settings/R12).
         testField = info?.privateImeOptions == StyleSession.FIELD_MARKER && callerUid() == Process.myUid()
+        // Listens only while the test field is shown: the session keeps no keyboard alive otherwise.
+        if (testField) StyleSession.listen(temporaryStyle) else StyleSession.stopListening(temporaryStyle)
         val user = styled(settings.load()).also { current = it }
         if (user.languages != languages.enabled) activeLanguage = buildLanguages(user.languages)
         suggestions.setLanguage(languages.current)

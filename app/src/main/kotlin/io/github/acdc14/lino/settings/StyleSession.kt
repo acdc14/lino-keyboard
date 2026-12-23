@@ -27,6 +27,9 @@ object StyleSession {
         listeners -= listener
     }
 
+    /** How many listen now; a keyboard listens only while it shows the test field. */
+    internal val listening: Int get() = listeners.size
+
     /** What the style screen's test field says of itself; only a hint, the caller's uid decides (settings/R12). */
     const val FIELD_MARKER = "io.github.acdc14.lino.styleTestField"
 }
