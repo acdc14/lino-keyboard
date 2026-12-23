@@ -248,6 +248,15 @@ class KeyboardView(context: Context) : View(context) {
     /** Press popups on character keys; off in password fields, against shoulder-surfing (field-layouts/R5). */
     var pressPopups: Boolean = true
 
+    /** The corner hints (editing/R9); off, no key shows one and the labels get the room back. */
+    var showHints: Boolean = true
+        set(value) {
+            if (field == value) return
+            field = value
+            fitLabels()
+            invalidate()
+        }
+
     /** Whether [index] shows its press popup: character keys only, never space or function keys. */
     fun isPopupShown(index: Int): Boolean {
         val f = frame ?: return false
@@ -498,6 +507,7 @@ class KeyboardView(context: Context) : View(context) {
 
     /** What holding [key] does, for its corner: the popup's first alternative, or [MENU_HINT]; null when it opens nothing (editing/R9). */
     private fun hintOf(key: Key): KeyHints.Text? {
+        if (!showHints) return null
         val first = key.longPress.firstOrNull()
         return when {
             first != null -> KeyHints.Text(first, uppercase(first))

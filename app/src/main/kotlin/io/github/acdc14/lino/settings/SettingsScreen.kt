@@ -28,6 +28,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -46,6 +47,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import io.github.acdc14.lino.R
+import io.github.acdc14.lino.ime.ImeFrame
 import io.github.acdc14.lino.ime.LongPressDelay
 import io.github.acdc14.lino.layout.LongPressFirst
 import io.github.acdc14.lino.learning.LearningMode
@@ -72,9 +74,12 @@ data class PaletteOption(val id: String, val name: String, val light: ThemeColor
 /** What the screens list: available languages and palettes (fakes in tests). */
 data class SettingsCatalog(val languages: List<LanguageOption>, val palettes: List<PaletteOption>)
 
-private enum class Page { MAIN, LANGUAGES, PALETTES, LEARNED, LICENSE, PRIVACY, NOTICES }
+private enum class Page { MAIN, LANGUAGES, STYLE, STYLE_PALETTES, LEARNED, LICENSE, PRIVACY, NOTICES }
 
-private enum class Choice { THEME, HEIGHT, SIDE_MARGIN, LONG_PRESS, LONG_PRESS_FIRST, SOUND, VIBRATION, INTENSITY, LEARNING }
+internal enum class Choice { THEME, HEIGHT, SIDE_MARGIN, LONG_PRESS, LONG_PRESS_FIRST, SOUND, VIBRATION, INTENSITY, LEARNING }
+
+/** The choices of the style screen: they change the temporary style, not the store (settings/R12). */
+private val STYLE_CHOICES = setOf(Choice.THEME, Choice.HEIGHT, Choice.SIDE_MARGIN, Choice.LONG_PRESS_FIRST)
 
 /**
  * The settings (settings/R1): one scrolling main page and its sub-pages. Which page and dialog are
@@ -96,12 +101,38 @@ fun SettingsScreen(
     onChoose: () -> Unit,
     /** The learned words screen's state; null hides its row (learning/R5). */
     learnedWords: LearnedWordsModel? = null,
-    onExport: () -> Unit = {}
+    onExport: () -> Unit = {},
+    /** The style screen's changes (settings/R11). */
+    style: StyleEditor,
+    /** The drawing's setup; Lino being active comes from [setup] (settings/R13). */
+    drawKeyboard: (ImeFrame, Style) -> Unit = { _, _ -> },
+    /** The style screen or its palette page is shown, or not: the activity publishes the temporary style meanwhile (settings/R12). */
+    onStylePage: (Boolean) -> Unit = {}
 ) {
     var page by rememberSaveable { mutableStateOf(Page.MAIN) }
     var choice by rememberSaveable { mutableStateOf<Choice?>(null) }
     val mainScroll = rememberScrollState()
-    BackHandler(enabled = page != Page.MAIN) { page = Page.MAIN }
+    val keyboard = remember { KeyboardReturn() }
+    val trial = StyleTrial(setup == SetupState.READY, drawKeyboard)
+    val onStyle = page == Page.STYLE || page == Page.STYLE_PALETTES
+    DisposableEffect(onStyle) {
+        onStylePage(onStyle)
+        onDispose { onStylePage(false) }
+    }
+    if (onStyle) TrackKeyboard(keyboard, dialogOpen = choice != null || page == Page.STYLE_PALETTES)
+    val leaveStyle = {
+        style.close()
+        page = Page.MAIN
+    }
+    // With the keyboard open, the system's back closes it first; then the screen leaves, asking only with changes (settings/R11).
+    BackHandler(enabled = page != Page.MAIN) {
+        when {
+            page == Page.STYLE_PALETTES -> page = Page.STYLE
+            page == Page.STYLE && style.changed -> style.leaving = true
+            page == Page.STYLE -> leaveStyle()
+            else -> page = Page.MAIN
+        }
+    }
     when (page) {
         Page.MAIN -> {
             PageScaffold(stringResource(R.string.APP_NAME), onBack = null) { padding ->
@@ -113,10 +144,10 @@ fun SettingsScreen(
                         .testTag(MAIN_TAG)
                 ) {
                     if (setup != SetupState.READY) SetupCard(setup, onEnable, onChoose)
-                    MainSections(settings, catalog, dark, version, learnedWords != null, onChange, open = { page = it }, choose = {
-                        choice =
-                            it
-                    })
+                    MainSections(settings, catalog, dark, version, learnedWords != null, onChange, open = {
+                        if (it == Page.STYLE) style.open(settings.style)
+                        page = it
+                    }, choose = { choice = it })
                 }
             }
         }
@@ -125,8 +156,17 @@ fun SettingsScreen(
             LanguagesPage(settings, catalog, onChange, back = { page = Page.MAIN })
         }
 
-        Page.PALETTES -> {
-            PalettesPage(settings, catalog, dark, onChange, back = { page = Page.MAIN })
+        Page.STYLE -> {
+            StylePage(style, catalog, dark, trial, choose = {
+                choice = it
+            }, openPalettes = { page = Page.STYLE_PALETTES }, leave = leaveStyle, keyboard)
+        }
+
+        Page.STYLE_PALETTES -> {
+            // Back returns to the style screen and asks nothing (settings/R11).
+            PalettesPage(settings.with(style.draft), catalog, dark, { style.change(it.style) }, back = { page = Page.STYLE }) {
+                TrialBar(style, trial, keyboard)
+            }
         }
 
         Page.LEARNED -> {
@@ -151,7 +191,13 @@ fun SettingsScreen(
             NoticesPage(notices, licenseText, back = { page = Page.MAIN })
         }
     }
-    choice?.let { ChoiceDialog(it, settings, onChange, close = { choice = null }) }
+    choice?.let { c ->
+        if (c in STYLE_CHOICES) {
+            ChoiceDialog(c, settings.with(style.draft), { style.change(it.style) }, close = { choice = null })
+        } else {
+            ChoiceDialog(c, settings, onChange, close = { choice = null })
+        }
+    }
 }
 
 @Composable
@@ -176,13 +222,12 @@ private fun MainSections(
     )
 
     SectionHeader(stringResource(R.string.SETTINGS_APPEARANCE))
-    ValueListItem(stringResource(R.string.SETTINGS_THEME), themeLabel(settings.theme), onClick = { choose(Choice.THEME) })
     val palette = catalog.palettes.firstOrNull { it.id == settings.palette } ?: catalog.palettes.first()
     ValueListItem(
-        title = stringResource(R.string.SETTINGS_PALETTE),
-        value = palette.name,
-        onClick = { open(Page.PALETTES) },
-        modifier = Modifier.testTag(PALETTE_SUMMARY_TAG),
+        title = stringResource(R.string.SETTINGS_STYLE),
+        value = stringResource(R.string.STYLE_SUMMARY, palette.name, themeLabel(settings.theme)),
+        onClick = { open(Page.STYLE) },
+        modifier = Modifier.testTag(STYLE_ROW_TAG),
         leading = { Swatch(if (dark) palette.dark else palette.light, selected = false) }
     )
 
@@ -202,21 +247,6 @@ private fun MainSections(
         { onChange(settings.copy(backToLetters = it)) },
         summary = stringResource(R.string.SETTINGS_BACK_TO_LETTERS_HINT)
     )
-    SwitchListItem(stringResource(R.string.SETTINGS_KEY_POPUP), settings.keyPopup, { onChange(settings.copy(keyPopup = it)) })
-    SwitchListItem(
-        stringResource(R.string.SETTINGS_NUMBER_ROW),
-        settings.numberRow,
-        { onChange(settings.copy(numberRow = it)) },
-        summary = stringResource(R.string.SETTINGS_NUMBER_ROW_HINT)
-    )
-    val first = longPressFirstLabel(settings.longPressFirst)
-    ValueListItem(
-        title = stringResource(R.string.SETTINGS_LONG_PRESS_FIRST),
-        value = first,
-        onClick = { choose(Choice.LONG_PRESS_FIRST) },
-        enabled = settings.longPressFirstEnabled,
-        supporting = { Text(if (settings.longPressFirstEnabled) first else stringResource(R.string.SETTINGS_LONG_PRESS_FIRST_HINT)) }
-    )
     SwitchListItem(
         stringResource(R.string.SETTINGS_CURSOR_GESTURE),
         settings.cursorGesture,
@@ -229,10 +259,6 @@ private fun MainSections(
         { onChange(settings.copy(deleteGesture = it)) },
         summary = stringResource(R.string.SETTINGS_DELETE_GESTURE_HINT)
     )
-    ValueListItem(stringResource(R.string.SETTINGS_HEIGHT), heightLabel(settings.height), onClick = { choose(Choice.HEIGHT) })
-    ValueListItem(stringResource(R.string.SETTINGS_SIDE_MARGINS), marginLabel(settings.sideMargin), onClick = {
-        choose(Choice.SIDE_MARGIN)
-    })
     ValueListItem(stringResource(R.string.SETTINGS_LONG_PRESS), delayLabel(settings.longPressDelay), onClick = {
         choose(Choice.LONG_PRESS)
     })
@@ -351,8 +377,15 @@ private fun LanguagesPage(settings: Settings, catalog: SettingsCatalog, onChange
 }
 
 @Composable
-private fun PalettesPage(settings: Settings, catalog: SettingsCatalog, dark: Boolean, onChange: (Settings) -> Unit, back: () -> Unit) {
-    PageScaffold(stringResource(R.string.SETTINGS_PALETTE), onBack = back) { padding ->
+private fun PalettesPage(
+    settings: Settings,
+    catalog: SettingsCatalog,
+    dark: Boolean,
+    onChange: (Settings) -> Unit,
+    back: () -> Unit,
+    bottomBar: @Composable () -> Unit = {}
+) {
+    PageScaffold(stringResource(R.string.SETTINGS_PALETTE), onBack = back, bottomBar = bottomBar) { padding ->
         LazyColumn(Modifier.fillMaxSize().testTag(PALETTES_TAG), contentPadding = padding) {
             items(catalog.palettes, key = { it.id }) { palette ->
                 val selected = palette.id == settings.palette
@@ -538,7 +571,7 @@ private fun learningHint(mode: LearningMode) = stringResource(
 )
 
 @Composable
-private fun themeLabel(mode: ThemeMode) = stringResource(
+internal fun themeLabel(mode: ThemeMode) = stringResource(
     when (mode) {
         ThemeMode.SYSTEM -> R.string.THEME_SYSTEM
         ThemeMode.LIGHT -> R.string.THEME_LIGHT
@@ -547,7 +580,7 @@ private fun themeLabel(mode: ThemeMode) = stringResource(
 )
 
 @Composable
-private fun heightLabel(pitch: RowPitch) = stringResource(
+internal fun heightLabel(pitch: RowPitch) = stringResource(
     when (pitch) {
         RowPitch.LOW -> R.string.HEIGHT_LOW
         RowPitch.NORMAL -> R.string.HEIGHT_NORMAL
@@ -556,7 +589,7 @@ private fun heightLabel(pitch: RowPitch) = stringResource(
 )
 
 @Composable
-private fun marginLabel(margin: SideMargin) = stringResource(
+internal fun marginLabel(margin: SideMargin) = stringResource(
     when (margin) {
         SideMargin.NONE -> R.string.SIDE_MARGIN_NONE
         SideMargin.SMALL -> R.string.SIDE_MARGIN_SMALL
@@ -584,7 +617,7 @@ private fun overrideLabel(value: Override) = stringResource(
 )
 
 @Composable
-private fun longPressFirstLabel(value: LongPressFirst) = stringResource(
+internal fun longPressFirstLabel(value: LongPressFirst) = stringResource(
     when (value) {
         LongPressFirst.ACCENTS -> R.string.LONG_PRESS_FIRST_ACCENTS
         LongPressFirst.NUMBERS -> R.string.LONG_PRESS_FIRST_NUMBERS

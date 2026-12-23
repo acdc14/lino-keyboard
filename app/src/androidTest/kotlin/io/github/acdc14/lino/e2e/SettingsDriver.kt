@@ -35,17 +35,21 @@ class SettingsDriver(private val device: UiDevice, private val context: Context)
         return found
     }
 
-    /** Scrolls the main screen down, then back up, until [text] shows, then taps it. */
+    /**
+     * Scrolls the page down, then back up, until [text] shows, then taps it. The swipes stay in the
+     * upper half: the style screen's bottom holds the test field or the drawing (settings/R11).
+     */
     fun tap(text: String) {
         val selector = By.pkg(KeyboardDriver.PACKAGE).text(text)
-        val third = device.displayHeight / 4
+        val top = device.displayHeight / SWIPE_TOP
+        val middle = device.displayHeight / 2
         for (down in listOf(true, false)) {
             repeat(MAX_SCROLLS) {
                 settled(selector)?.let {
                     it.click()
                     return
                 }
-                val (from, to) = if (down) third * 3 to third else third to third * 3
+                val (from, to) = if (down) middle to top else top to middle
                 device.swipe(device.displayWidth / 2, from, device.displayWidth / 2, to, SWIPE_STEPS)
                 device.waitForIdle()
             }
@@ -57,6 +61,30 @@ class SettingsDriver(private val device: UiDevice, private val context: Context)
     fun openPage(title: String) {
         tap(title)
         assertTrue("\"$title\" didn't open its page", device.wait(Until.hasObject(backArrow()), KeyboardDriver.TIMEOUT_MS))
+    }
+
+    /** The style screen, from the main page's "Keyboard style" row (settings/R11). */
+    fun openStyle() {
+        openPage(string(R.string.SETTINGS_STYLE))
+        waitText(string(R.string.STYLE_TITLE))
+    }
+
+    /** The style screen's palette page, from its row. */
+    fun openPalettes() {
+        tap(string(R.string.SETTINGS_PALETTE))
+        waitText(string(R.string.PALETTE_SLATE))
+    }
+
+    /** Back from the palette page to the style screen; it asks nothing. */
+    fun closePalettes() {
+        device.pressBack()
+        waitText(string(R.string.STYLE_TITLE))
+    }
+
+    /** Saves the style screen's changes and waits for its message. */
+    fun saveStyle() {
+        assertNotNull("no Save", settled(By.pkg(KeyboardDriver.PACKAGE).text(string(R.string.STYLE_SAVE)))?.also { it.click() })
+        waitText(string(R.string.STYLE_SAVED))
     }
 
     /** System back from a page to the main screen. */
@@ -117,7 +145,10 @@ class SettingsDriver(private val device: UiDevice, private val context: Context)
     private companion object {
         const val POLL_MS = 50L
         const val STABLE_MS = 500L
-        const val MAX_SCROLLS = 8
+        const val MAX_SCROLLS = 12
+
+        /** Swipes reach up to this fraction of the screen's height from the top. */
+        const val SWIPE_TOP = 5
         const val SWIPE_STEPS = 20
     }
 }

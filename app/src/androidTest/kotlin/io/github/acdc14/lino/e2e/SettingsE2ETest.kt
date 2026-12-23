@@ -49,12 +49,15 @@ class SettingsE2ETest {
     fun settingsAndThemePersistAfterRestart() {
         selectLino(device)
         settings.open(settings.launcherIntent())
+        settings.openStyle()
         settings.tap(settings.string(R.string.SETTINGS_THEME))
         settings.tap(settings.string(R.string.THEME_DARK))
-        settings.openPage(settings.string(R.string.SETTINGS_PALETTE))
+        settings.openPalettes()
         settings.tap(settings.string(R.string.PALETTE_GRAPHITE))
-        settings.closePage()
+        settings.closePalettes()
         settings.waitText(settings.string(R.string.PALETTE_GRAPHITE))
+        settings.saveStyle()
+        settings.closePage()
         device.pressHome()
 
         // What a new process would read: the file on disk.

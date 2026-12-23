@@ -183,4 +183,19 @@
     <string name="ACTION_UNDO">Undo</string>
     <string name="ACTION_DELETE">Delete</string>
     <string name="ACTION_CANCEL">Cancel</string>
+    <string name="SETTINGS_STYLE">Keyboard style</string>
+    <string name="STYLE_SUMMARY">%1$s · %2$s</string>
+    <string name="STYLE_TITLE">Style</string>
+    <string name="STYLE_DISCARD">Discard</string>
+    <string name="STYLE_SAVE">Save</string>
+    <string name="STYLE_FIELD">Try the keyboard here</string>
+    <string name="STYLE_SAVED">Style saved</string>
+    <string name="STYLE_DISCARDED">Changes discarded</string>
+    <string name="STYLE_LEAVE_TITLE">Save the changes?</string>
+    <string name="STYLE_LEAVE_TEXT">You changed the keyboard’s style and haven’t saved it.</string>
+    <string name="STYLE_KEEP_EDITING">Keep editing</string>
+    <string name="STYLE_DRAWING_HINT">Choose Lino as your keyboard to try it by typing.</string>
+    <string name="A11Y_KEYBOARD_DRAWING">Keyboard drawing</string>
+    <string name="SETTINGS_KEY_HINTS">Key hints</string>
+    <string name="SETTINGS_KEY_HINTS_HINT">Small characters in the corner of a key: what holding it does.</string>
 </resources>

@@ -95,6 +95,34 @@ class PrivacyTest {
     }
 
     @Test
+    fun `test field leaves no trace`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val database = Room.inMemoryDatabaseBuilder(context, LearnedWordsDatabase::class.java).allowMainThreadQueries().build()
+        val ime =
+            SuggestFixtures.harness(info = TemporaryStyleTest.testField(), language = "es") {
+                learnedStore = { RoomLearnedWords(database.words()) }
+                prefs.putString(SettingsRepository.KEY_LEARNING, "automatic")
+                callerUid = { android.os.Process.myUid() }
+            }
+        val recents = ime.service.recents.items
+        ShadowLog.clear()
+        repeat(3) {
+            ime.type("zorblat")
+            ime.idle()
+            ime.tap(Key.Type.SPACE)
+        }
+        ime.openEmoji()
+        ime.tapEmoji("🐱")
+        assertEquals("zorblat zorblat zorblat 🐱", ime.text)
+        // Learning on Automatic, yet the field asks for no personalized learning (settings/R12).
+        assertEquals(null, database.words().find("es", "zorblat"))
+        assertEquals(recents, ime.service.recents.items)
+        val logs = ShadowLog.getLogs().joinToString("\n") { "${it.tag}: ${it.msg} ${it.throwable}" }
+        assertFalse(logs, "zorblat" in logs.lowercase())
+        database.close()
+    }
+
+    @Test
     fun `corrections never log typed text`() {
         val ime = SuggestFixtures.harness()
         ShadowLog.clear()

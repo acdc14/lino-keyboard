@@ -22,6 +22,21 @@ class ScreenFixture(
     var enables = 0
     var chooses = 0
 
+    /** Every Save of the style screen, in order (settings/R11). */
+    val styleSaves = mutableListOf<Style>()
+
+    /** The style screen's changes, as the activity's ViewModel would keep them. */
+    val style = StyleEditor(settings.style) { saved ->
+        styleSaves += saved
+        this.settings = this.settings.with(saved)
+        state = this.settings
+        saved
+    }
+
+    /** Lino is active by default: the style screen shows its test field (settings/R13). */
+    var drawn: Style? = null
+    var stylePage = false
+
     /** Shows other settings and catalog in the same content (a test sets content once). */
     fun replace(settings: Settings, catalog: SettingsCatalog = this.catalog) {
         this.settings = settings
@@ -53,7 +68,10 @@ class ScreenFixture(
                         settings = it
                     },
                     onEnable = { enables++ },
-                    onChoose = { chooses++ }
+                    onChoose = { chooses++ },
+                    style = style,
+                    drawKeyboard = { _, s -> drawn = s },
+                    onStylePage = { stylePage = it }
                 )
             }
         }

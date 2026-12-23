@@ -10,10 +10,13 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.lifecycleScope
 import io.github.acdc14.lino.BuildConfig
 import io.github.acdc14.lino.layout.AssetLayoutSource
@@ -26,11 +29,13 @@ import io.github.acdc14.lino.theme.AssetPaletteSource
 import io.github.acdc14.lino.theme.LinoComposeTheme
 import io.github.acdc14.lino.theme.PaletteRepository
 import io.github.acdc14.lino.theme.ThemeChoice
+import kotlinx.coroutines.launch
 
 /**
  * The settings app (settings/R1), opened from the launcher and from the system keyboard settings.
  * Values are read before the first frame, so no defaults flash; each change is saved at once and
- * the keyboard applies it at its next show (settings/R4).
+ * the keyboard applies it at its next show (settings/R4), except the style screen's, which wait for
+ * Save and meanwhile reach only its test field (settings/R11, R12).
  */
 class SettingsActivity : ComponentActivity() {
     private val layouts by lazy { LayoutRepository(AssetLayoutSource(assets)) }
@@ -38,6 +43,14 @@ class SettingsActivity : ComponentActivity() {
     private val repository by lazy { AndroidSettings.repository(this, layouts, palettes) }
     private var settings by mutableStateOf<Settings?>(null)
     private var setup by mutableStateOf(SetupState.READY)
+    private val styleModel by viewModels<StyleModel>()
+
+    /** The style screen's changes, for tests. */
+    internal val styleEditor: StyleEditor get() = checkNotNull(styleModel.editor)
+
+    /** The style screen or its palette page is shown, and the activity is in front: only then is the temporary style published (settings/R12). */
+    private var styleOpen by mutableStateOf(false)
+    private var resumed by mutableStateOf(false)
 
     /** Learned words (learning/R5); the database opens only when its screen loads. */
     private val learned by lazy { LearnedWordsModel(RoomLearnedWords(LearnedWordsDatabase.get(this).words()), lifecycleScope) }
@@ -55,9 +68,17 @@ class SettingsActivity : ComponentActivity() {
         setup = AndroidSettings.setupState(this)
         val catalog = AndroidSettings.catalog(this, layouts, palettes)
         val resolver = AndroidTheme.resolver(this, palettes)
+        val drawing = StyleDrawing(this, layouts, palettes)
+        val editor = styleModel.editor ?: StyleEditor(checkNotNull(settings).style) { it }.also { styleModel.editor = it }
+        editor.store = { style -> repository.saveStyle(style).also { settings = repository.load() } }
+        lifecycleScope.launch {
+            snapshotFlow { if (resumed && styleOpen) editor.draft else null }.collect(StyleSession::publish)
+        }
         setContent {
             val current = settings ?: return@setContent
-            val theme = resolver.resolve(ThemeChoice(current.theme, current.palette), AndroidTheme.isNight(this))
+            // The style screen and its palette page follow the temporary style (settings/R11).
+            val look = if (styleOpen) current.with(editor.draft) else current
+            val theme = resolver.resolve(ThemeChoice(look.theme, look.palette), AndroidTheme.isNight(this))
             DisposableEffect(theme.isDark) {
                 applyBars(theme.isDark)
                 onDispose {}
@@ -76,7 +97,10 @@ class SettingsActivity : ComponentActivity() {
                     onEnable = { startActivity(Intent(SystemSettings.ACTION_INPUT_METHOD_SETTINGS)) },
                     onChoose = { getSystemService(InputMethodManager::class.java)?.showInputMethodPicker() },
                     learnedWords = learned,
-                    onExport = { exportTo.launch(LearnedExport.FILE_NAME) }
+                    onExport = { exportTo.launch(LearnedExport.FILE_NAME) },
+                    style = editor,
+                    drawKeyboard = { frame, style -> drawing.draw(frame, style, current.languages.first()) },
+                    onStylePage = { styleOpen = it }
                 )
             }
         }
@@ -92,6 +116,12 @@ class SettingsActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         setup = AndroidSettings.setupState(this)
+        resumed = true
+    }
+
+    override fun onPause() {
+        resumed = false
+        super.onPause()
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -102,6 +132,15 @@ class SettingsActivity : ComponentActivity() {
     private fun update(next: Settings) {
         repository.save(next)
         settings = repository.load()
+    }
+
+    /** Keeps the style screen's changes across rotation and theme changes; a new process starts without them (settings/R12). */
+    class StyleModel : ViewModel() {
+        var editor: StyleEditor? = null
+
+        override fun onCleared() {
+            StyleSession.publish(null)
+        }
     }
 
     private fun notices(): Notices = Notices.parse(text(Notices.ASSET))
