@@ -1,5 +1,6 @@
 package io.github.acdc14.lino.settings
 
+import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.text.InputType
 import android.view.View
@@ -36,8 +37,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -50,6 +53,7 @@ import io.github.acdc14.lino.ime.ImeFrame
 import io.github.acdc14.lino.theme.Spacing
 import io.github.acdc14.lino.theme.Swatch
 import io.github.acdc14.lino.theme.SwitchListItem
+import io.github.acdc14.lino.theme.Touch
 import io.github.acdc14.lino.theme.ValueListItem
 import kotlinx.coroutines.launch
 
@@ -177,6 +181,8 @@ internal fun TrialBar(editor: StyleEditor, trial: StyleTrial, keyboard: Keyboard
 @Composable
 private fun TestField(editor: StyleEditor, keyboard: KeyboardReturn) {
     val placeholder = stringResource(R.string.STYLE_FIELD)
+    val colors = MaterialTheme.colorScheme
+    val minHeight = with(LocalDensity.current) { Touch.MIN_TARGET.dp.roundToPx() }
     AndroidView(
         factory = { context ->
             EditText(context).apply {
@@ -194,6 +200,14 @@ private fun TestField(editor: StyleEditor, keyboard: KeyboardReturn) {
                 doAfterTextChanged { editor.text = it?.toString().orEmpty() }
                 keyboard.attach(this)
             }
+        },
+        // A platform view: its colors follow the screen's (temporary) theme, not the platform's.
+        update = {
+            it.minimumHeight = minHeight
+            it.setTextColor(colors.onSurface.toArgb())
+            it.setHintTextColor(colors.onSurfaceVariant.toArgb())
+            it.backgroundTintList = ColorStateList.valueOf(colors.primary.toArgb())
+            it.highlightColor = colors.primary.copy(alpha = SELECTION_ALPHA).toArgb()
         },
         onRelease = { keyboard.detach(it) },
         modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.L.dp, vertical = Spacing.S.dp).testTag(TEST_FIELD_TAG)
@@ -310,6 +324,10 @@ internal fun TrackKeyboard(keyboard: KeyboardReturn, dialogOpen: Boolean) {
 }
 
 private const val TEST_FIELD_LINES = 3
+
+/** The selected text's fill, the accent faded like the platform's default. */
+private const val SELECTION_ALPHA = 0.4f
+
 internal const val STYLE_TAG = "settings_style"
 internal const val STYLE_ROW_TAG = "settings_style_row"
 internal const val TEST_FIELD_TAG = "settings_style_field"
