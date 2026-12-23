@@ -17,6 +17,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
@@ -392,6 +393,19 @@ class StyleScreenTest {
         assertTrue(keys.none { frame.keyboard.isKeyPressed(it) })
         assertFalse(frame.keyboard.longPress.isOpen)
         assertEquals(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS, frame.importantForAccessibility)
+    }
+
+    @Test
+    @Config(qualifiers = "w800dp-h360dp-land")
+    fun `drawing scrolls with the list in landscape`() {
+        openStyle()
+        val node = rule.onNodeWithContentDescription("Keyboard drawing")
+        val before = node.getUnclippedBoundsInRoot().top
+        node.performTouchInput { swipeUp(startY = bottom - 1f, endY = top + 1f) }
+        rule.waitForIdle()
+        assertTrue("the list didn't scroll", node.getUnclippedBoundsInRoot().top < before)
+        val frame = drawing()
+        assertTrue(frame.keyboard.frame!!.keys.indices.none { frame.keyboard.isKeyPressed(it) })
     }
 
     @Test

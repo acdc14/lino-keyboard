@@ -230,11 +230,11 @@ private fun DrawingBlock(style: Style, trial: StyleTrial) {
                 update = { trial.draw(it, style) },
                 modifier = Modifier.fillMaxWidth()
             )
-            // On top of the keys: every touch stops here.
+            // On top of the keys, so no touch reaches them; it consumes nothing, so a drag still scrolls the list (landscape).
             Box(
                 Modifier.matchParentSize().pointerInput(Unit) {
                     awaitPointerEventScope {
-                        while (true) awaitPointerEvent().changes.forEach { it.consume() }
+                        while (true) awaitPointerEvent()
                     }
                 }
             )
