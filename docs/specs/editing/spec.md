@@ -123,7 +123,7 @@ Drawn in the key hint size (theme/R1) and the secondary text color. A hint that 
   - AC7 TalkBack: labels of the keys with hints → the same as without them · test: app/src/test/kotlin/io/github/acdc14/lino/a11y/KeyboardAccessibilityTest.kt "hints are not read"
   - AC8 Before and after at 360 dp, light and dark in Lino and Graphite, es: letters with the number row off and on, shift on, low and high, landscape; symbols 1 and 2; email, password, phone pad; popups of `q e u i o p`; letters at 328 dp; and, with numbers first, the letters and the popups of `e` and `o` → hints readable and quieter than the letters, popups fully on screen · manual: captures in `.evidence/047/before/` (parent commit) and `.evidence/047/after/`
   - AC9 360 dp, font scale 1.0 → "…", ";" and "+" at 14 sp in bold; "é", "1" and "€" at 10 sp, regular; one baseline per page · test: app/src/test/kotlin/io/github/acdc14/lino/ime/KeyHintTest.kt "punctuation hints are larger"
-  - AC10 Before and after at 360 dp, light and dark, in Lino and Graphite: letters, symbols 1, phone pad → the three hints readable at a glance and still quieter than the labels · manual: captures before (parent commit) and after
+  - AC10 Before and after at 360 dp, light and dark, in Lino and Graphite: letters, symbols 1, phone pad → the three hints readable at a glance and still quieter than the labels · manual: captures in `.evidence/053/before/` (parent commit) and `.evidence/053/after/`
 
 <!--
 Living truth for one capability, in docs/specs/<capability>/spec.md.

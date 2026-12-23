@@ -27,7 +27,7 @@ ADDED field-layouts/R7 Digits row check: when the first row of a language's symb
 MODIFIED editing/R9 Key hints: after "Drawn in the key hint size (theme/R1) and the secondary text color", adds: "A hint that is neither a letter, a digit nor a currency sign ('…', ';', '+', '¡', '¿') is drawn in bold at 1.4 times that size, on the same baseline. When a hint would touch a label, these give up their extra size first; then the rule below applies."
 - AC1 to AC8 unchanged; AC5 also covers the larger hints.
 - AC9 360 dp, font scale 1.0 → "…", ";" and "+" at 14 sp in bold; "é", "1" and "€" at 10 sp, regular; one baseline per page · test: app/src/test/kotlin/io/github/acdc14/lino/ime/KeyHintTest.kt "punctuation hints are larger"
-- AC10 Before and after at 360 dp, light and dark, in Lino and Graphite: letters, symbols 1, phone pad → the three hints readable at a glance and still quieter than the labels · manual: captures before (parent commit) and after
+- AC10 Before and after at 360 dp, light and dark, in Lino and Graphite: letters, symbols 1, phone pad → the three hints readable at a glance and still quieter than the labels · manual: captures in `.evidence/053/before/` (parent commit) and `.evidence/053/after/`
 
 MODIFIED theme/R1 Token set: key hint adds "punctuation hints × 1.4, bold (editing/R9)". ACs unchanged.
 
@@ -45,7 +45,7 @@ MODIFIED learning/R5: "its dialog says it forgets them too" becomes "its dialog 
 - AC1 to AC9 unchanged.
 - AC10 Each of the three cases → its title and body; confirm → both tables empty · test: app/src/test/kotlin/io/github/acdc14/lino/settings/LearnedWordsScreenTest.kt "delete all says what it deletes"
 - AC11 Texts in en and es · test: app/src/test/kotlin/io/github/acdc14/lino/i18n/StringsTest.kt "every key exists in every language"
-- AC12 The three dialogs at 360 dp, en and es, light and dark → nothing clipped · manual: captures of the three dialogs
+- AC12 The three dialogs at 360 dp, en and es, light and dark → nothing clipped · manual: captures in `.evidence/053/dialog/`
 
 ## Security
 - Personal data: nothing new. "Delete all" still empties both lists; a failed emoji load no longer deletes the recents.
@@ -79,8 +79,8 @@ security ✓ learned words copy, logs · ui ✓ hint size, dialog copy · data �
 - Check: `.setout/run-check.sh` OK (2026-12-23).
 - Security review: 2026-12-23 · no findings (logs hold only the exception type and the language code).
 - E2E (`tools/e2e.sh`, local emulator): OK, 59 tests and first show after boot in es and en. Two earlier runs failed in the boot checks only, unrelated to this change: a System UI "not responding" dialog took the first tap (es), then `nav_height` read no nav bar inset right after the en reboot.
-- Verify editing/R9 AC10: 60 captures generated before (parent's app code) and after, with side-by-side sheets: "…", ";", "+", "¡", "¿" bold and larger in Lino and Graphite, light and dark, on letters, symbols 1 and phone pad; one baseline, no hint touches a label; "€" and digits unchanged.
-- Verify learning/R5 AC12: the three dialogs in en and es, light and dark (12 captures generated): each case shows its title and body, nothing clipped.
+- Verify editing/R9 AC10: 60 captures in `.evidence/053/before/` (parent's app code) and `.evidence/053/after/`, sheets in `sheets/`: "…", ";", "+", "¡", "¿" bold and larger in Lino and Graphite, light and dark, on letters, symbols 1 and phone pad; one baseline, no hint touches a label; "€" and digits unchanged.
+- Verify learning/R5 AC12: the three dialogs in en and es, light and dark (`.evidence/053/dialog/`, 12 captures): each case shows its title and body, nothing clipped.
 - Review security: PASS · logs hold the exception type and the language code only; "Delete all" still empties both tables in the three cases; a failed load touches nothing stored.
 - Review ui: PASS · punctuation hints bold ×1.4 on one baseline, quieter than labels, "¿" clear of "?"; "€" and digits unchanged; the three dialogs show their own copy in en and es, nothing clipped.
 - Review data: PASS · a failed load never reaches `recents.keepOnly`; stored format unchanged; `deleteAll` still clears both tables in one transaction.
