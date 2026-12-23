@@ -76,3 +76,8 @@ security ✓ learned words copy, logs · ui ✓ hint size, dialog copy · data �
 - Approved: in session, 2026-12-22
 - Spec recheck: 2026-12-22 · still right: nothing merged since the approval touches this code
 - Owner decision: correct the reason of the on-demand E2E in `docs/decisions.md` here · session 2026-12-22
+- Check: `.setout/run-check.sh` OK (2026-12-23).
+- Security review: 2026-12-23 · no findings (logs hold only the exception type and the language code).
+- E2E (`tools/e2e.sh`, local emulator): OK, 59 tests and first show after boot in es and en. Two earlier runs failed in the boot checks only, unrelated to this change: a System UI "not responding" dialog took the first tap (es), then `nav_height` read no nav bar inset right after the en reboot.
+- Verify editing/R9 AC10: 60 captures in `.evidence/053/before/` (parent's app code) and `.evidence/053/after/`, sheets in `sheets/`: "…", ";", "+", "¡", "¿" bold and larger in Lino and Graphite, light and dark, on letters, symbols 1 and phone pad; one baseline, no hint touches a label; "€" and digits unchanged.
+- Verify learning/R5 AC12: the three dialogs in en and es, light and dark (`.evidence/053/dialog/`, 12 captures): each case shows its title and body, nothing clipped.
