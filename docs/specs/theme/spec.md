@@ -77,6 +77,10 @@
   
 - R13 Third-party record: the icon set's license and provenance live in `third_party/material-symbols/` (`LICENSE`, the upstream Apache-2.0 text; `README.md`: source URL, pinned commit, style axes, changes from upstream per Apache-2.0 §4(b), or "none"). In-app attribution and license text are shown by About (008, settings/R6, which covers bundled data). (020)
   - AC1 `third_party/material-symbols/LICENSE` exists and is the Apache License 2.0; README names the pinned commit · test: app/src/test/kotlin/io/github/acdc14/lino/theme/IconSetTest.kt "icon license is in the repo"
+
+- R14 Visual reference (054): `docs/design/` holds the current style as images: `foundations.png` (color, type, spacing, shape), `components.png` (each keyboard and settings component with its states) and `screens.png` (keyboard, emoji panel, style screen), all captured from `guide.html` in the same folder. Each image shows every shipped palette, light and dark, with invented data only. `docs/design-system.md` links each image from the section it illustrates, cites no capture outside the repo (today `.evidence/init/1-lino.png` in Direction and `.evidence/002/` in Palettes), and wins over the images. The Design line of `CLAUDE.md` names the folder.
+  - AC1 `guide.html` has every color of every shipped palette, light and dark; the three images exist, `design-system.md` links them and has no `.evidence/` path · test: app/src/test/kotlin/io/github/acdc14/lino/theme/DesignReferenceTest.kt "guide matches the palettes"
+  - AC2 The three images beside this change's captures → same look · manual: `docs/design/` and `.evidence/054/`
   
 
 <!--

@@ -2,7 +2,6 @@
 
 | # | Change | Depends on | Size | Status |
 |---|---|---|---|---|
-| 054 | Style screen | 053 | M | approved |
 | 055 | Weave off and more colors | 054 | S | approved |
 | 016 | Performance pass | 003–014, 015 | M | approved |
 
@@ -15,3 +14,4 @@
 - one-handed-mode: narrower keyboard docked to one side
 - play-open-beta: Google Play: AAB, Play App Signing with the project key (so Play and GitHub builds update each other), data safety form, store listing, privacy URL on GitHub Pages, open beta track
 - emoji-variants: skin-tone and gender variant picker (from 009)
+- settings-bars-display-size: Bug (settings/R10): after a display size change (`wm size`), the settings screens keep light system bars in the dark theme, the main page too; rotation is fine. Found in 054's Verify.
