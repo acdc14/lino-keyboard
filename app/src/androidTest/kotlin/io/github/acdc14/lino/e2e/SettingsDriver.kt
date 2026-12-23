@@ -37,24 +37,24 @@ class SettingsDriver(private val device: UiDevice, private val context: Context)
 
     /**
      * Scrolls the page down, then back up, until [text] shows, then taps it. The swipes stay in the
-     * upper half: the style screen's bottom holds the test field or the drawing (settings/R11).
+     * upper part: the style screen's bottom holds the test field or the drawing (settings/R11).
      */
-    fun tap(text: String) {
+    fun tap(text: String) = show(text).click()
+
+    /** Scrolls the page down, then back up, until [text] shows, and returns it once it has stopped moving. */
+    fun show(text: String): UiObject2 {
         val selector = By.pkg(KeyboardDriver.PACKAGE).text(text)
         val top = device.displayHeight / SWIPE_TOP
-        val middle = device.displayHeight / 2
+        val middle = device.displayHeight * SWIPE_FROM / SWIPE_TOP
         for (down in listOf(true, false)) {
             repeat(MAX_SCROLLS) {
-                settled(selector)?.let {
-                    it.click()
-                    return
-                }
+                settled(selector)?.let { return it }
                 val (from, to) = if (down) middle to top else top to middle
                 device.swipe(device.displayWidth / 2, from, device.displayWidth / 2, to, SWIPE_STEPS)
                 device.waitForIdle()
             }
         }
-        assertNotNull("\"$text\" not shown", settled(selector)?.also { it.click() })
+        return checkNotNull(settled(selector)) { "\"$text\" not shown" }
     }
 
     /** Taps the row [title] and waits for its page, the only place with a back arrow. */
@@ -145,10 +145,11 @@ class SettingsDriver(private val device: UiDevice, private val context: Context)
     private companion object {
         const val POLL_MS = 50L
         const val STABLE_MS = 500L
-        const val MAX_SCROLLS = 12
+        const val MAX_SCROLLS = 20
 
-        /** Swipes reach up to this fraction of the screen's height from the top. */
+        /** Swipes run between 1 and [SWIPE_FROM] fifths of the screen's height from the top. */
         const val SWIPE_TOP = 5
+        const val SWIPE_FROM = 2
         const val SWIPE_STEPS = 20
     }
 }
