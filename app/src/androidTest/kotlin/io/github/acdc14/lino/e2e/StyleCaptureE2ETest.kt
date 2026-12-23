@@ -47,16 +47,56 @@ class StyleCaptureE2ETest {
 
     @After
     fun restore() {
+        c.device.executeShellCommand("wm size reset")
         c.device.setOrientationNatural()
         selectLino(c.device)
         saved("system", "lino")
         c.device.pressHome()
     }
 
+    /** Taps the test field, empty or not, and waits for the keyboard. */
+    private fun focusField() {
+        val field = c.device.wait(Until.findObject(By.pkg(KeyboardDriver.PACKAGE).clazz(EDIT_TEXT)), KeyboardDriver.TIMEOUT_MS)
+        assertTrue("no test field", field != null)
+        field.click()
+        keyboardShown()
+    }
+
+    private fun hideKeyboard() {
+        c.device.pressBack()
+        c.device.wait(Until.gone(By.res(KeyboardDriver.PACKAGE, "keyboard")), KeyboardDriver.TIMEOUT_MS)
+    }
+
+    /** 360 x 640 dp on the reference device (480 dpi), then back to its own size. */
+    private fun small(block: () -> Unit) {
+        c.device.executeShellCommand("wm size $SMALL_SIZE")
+        try {
+            c.device.waitForIdle()
+            block()
+        } finally {
+            c.device.executeShellCommand("wm size reset")
+            c.device.waitForIdle()
+        }
+    }
+
+    /** The list keeps its scroll from portrait; its top is where the landscape drawing is. */
+    private fun scrollToTop() = repeat(TOP_SWIPES) {
+        c.device.swipe(
+            c.device.displayWidth / 2,
+            c.device.displayHeight / 4,
+            c.device.displayWidth / 2,
+            c.device.displayHeight - 1,
+            SWIPE_STEPS
+        )
+    }
+
+    // Names: the saved theme, then what is tried without saving. Once the field has the focus its caret
+    // blinks and the screen never holds still: those captures don't wait for it.
     @Test
     fun captureStyleScreen() {
         selectLino(c.device)
         for (theme in listOf("light", "dark")) {
+            val tried = if (theme == "light") "dark" else "light"
             saved(theme, "lino")
             settings.open(settings.launcherIntent())
             settings.show(s(R.string.SETTINGS_STYLE))
@@ -69,30 +109,45 @@ class StyleCaptureE2ETest {
             settings.waitText(s(R.string.STYLE_DISCARDED))
             shot("discarded-$theme")
 
-            // Unsaved: the other theme and Graphite, tried in the test field.
             settings.tap(s(R.string.SETTINGS_THEME))
             settings.tap(s(if (theme == "light") R.string.THEME_DARK else R.string.THEME_LIGHT))
             settings.openPalettes()
             settings.tap(s(R.string.PALETTE_GRAPHITE))
-            shot("palettes-$theme")
+            focusField()
+            c.keyboard.type("hola")
+            c.shot("palettes-keyboard-$theme-tried_graphite_$tried")
+            hideKeyboard()
             settings.closePalettes()
             settings.tap(s(R.string.SETTINGS_KEY_HINTS))
-            settings.tap(s(R.string.STYLE_FIELD))
+            focusField()
+            c.shot("field-$theme-tried_graphite_$tried")
+
+            // The tallest keyboard: High with the number row.
+            settings.tap(s(R.string.SETTINGS_HEIGHT))
+            settings.tap(s(R.string.HEIGHT_HIGH))
             keyboardShown()
-            c.keyboard.type("hola")
-            // The caret blinks from here on: the screen never holds still.
-            c.shot("field-$theme")
-            c.device.pressBack()
-            c.device.wait(Until.gone(By.res(KeyboardDriver.PACKAGE, "keyboard")), KeyboardDriver.TIMEOUT_MS)
+            settings.tap(s(R.string.SETTINGS_NUMBER_ROW))
+            keyboardShown()
+            c.shot("field-tallest-$theme-tried_graphite_$tried")
+            small {
+                focusField()
+                c.shot("field-tallest-360x640-$theme-tried_graphite_$tried")
+            }
+            c.rotate(landscape = true)
+            focusField()
+            c.shot("field-landscape-$theme-tried_graphite_$tried")
+            hideKeyboard()
+            c.rotate(landscape = false)
+
             c.device.pressBack()
             settings.waitText(s(R.string.STYLE_KEEP_EDITING))
-            c.shot("leave-$theme")
+            c.shot("leave-$theme-tried_graphite_$tried")
             settings.tap(s(R.string.STYLE_KEEP_EDITING))
             settings.saveStyle()
-            c.shot("saved-$theme")
+            c.shot("saved-$theme-now_graphite_$tried")
             c.device.pressBack()
             settings.waitText(s(R.string.SETTINGS_STYLE))
-            shot("main-after-save-$theme")
+            shot("main-after-save-$theme-now_graphite_$tried")
         }
     }
 
@@ -109,22 +164,18 @@ class StyleCaptureE2ETest {
             shot("drawing-$theme")
             settings.openPalettes()
             settings.tap(s(R.string.PALETTE_CLAY))
+            shot("drawing-palettes-$theme-tried_clay")
             settings.closePalettes()
             settings.tap(s(R.string.SETTINGS_NUMBER_ROW))
-            shot("drawing-changed-$theme")
+            shot("drawing-$theme-tried_clay_number_row")
+            settings.tap(s(R.string.SETTINGS_HEIGHT))
+            settings.tap(s(R.string.HEIGHT_HIGH))
+            shot("drawing-tallest-$theme-tried_clay")
+            small { shot("drawing-tallest-360x640-$theme-tried_clay") }
             c.rotate(landscape = true)
             settings.waitText(s(R.string.STYLE_TITLE))
-            // The list keeps its scroll from portrait; the drawing is at its top.
-            repeat(TOP_SWIPES) {
-                c.device.swipe(
-                    c.device.displayWidth / 2,
-                    c.device.displayHeight / 4,
-                    c.device.displayWidth / 2,
-                    c.device.displayHeight - 1,
-                    SWIPE_STEPS
-                )
-            }
-            shot("drawing-landscape-$theme")
+            scrollToTop()
+            shot("drawing-landscape-$theme-tried_clay")
             c.rotate(landscape = false)
             settings.tap(s(R.string.STYLE_DISCARD))
             c.device.pressBack()
@@ -134,6 +185,10 @@ class StyleCaptureE2ETest {
     private companion object {
         const val TOP_SWIPES = 3
         const val SWIPE_STEPS = 10
+        const val EDIT_TEXT = "android.widget.EditText"
+
+        // 360 x 640 dp at the reference device's 480 dpi.
+        const val SMALL_SIZE = "1080x1920"
 
         fun localized(context: Context): Context {
             val locales =
