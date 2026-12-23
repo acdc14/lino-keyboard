@@ -2,6 +2,17 @@
 
 Semver, 0.x while in beta: patch = wording and fixes · minor = additions, and may break things (with migration notes) · 1.0 once the format is stable.
 
+## v0.7.2 (2026-12-22)
+
+What closing the first real change built on v0.7.0 showed.
+
+- The check's time limit in CI can be set per project: the repo variable `SETOUT_CHECK_TIMEOUT`, in minutes, 20 when unset. A large project may not fit in 20 starting from empty volumes.
+- What a change leaves pending is copied, before archiving, to the Plan of the change that will do it (`- Pending from <NNN>:`) or to the roadmap's Ideas. It could stay only in an archived spec.
+- An acceptance criterion whose test is the `e2e` workflow gets the label `e2e` before the PR is marked ready. If the E2E doesn't run, the criterion is pending.
+- Fixes made in Review repeat the part of Verify they affect, or Result says what wasn't repeated and why.
+- `setout-local-ci`: a server that refuses a download (429, 5xx) isn't a failure of the check. It's run again on the same volumes, up to 3 tries.
+- Migration: nothing to do. If the check comes close to 20 minutes in CI: `gh variable set SETOUT_CHECK_TIMEOUT --body <minutes>`.
+
 ## v0.7.1 (2026-12-22)
 
 Steps the rules let slip, found in the first real change built on v0.7.0 and in an audit of the instructions.
