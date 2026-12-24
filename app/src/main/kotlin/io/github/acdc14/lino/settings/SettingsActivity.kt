@@ -52,6 +52,12 @@ class SettingsActivity : ComponentActivity() {
     private var styleOpen by mutableStateOf(false)
     private var resumed by mutableStateOf(false)
 
+    /** Whether the resolved theme is dark; null until the first frame resolves it, and the bars follow the system's mode. */
+    private var barsDark: Boolean? = null
+
+    /** Android replays the first style given on each configuration change, so it reads the theme then (settings/R10). */
+    private val barStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { barsDark ?: AndroidTheme.isNight(this) }
+
     /** Learned words (learning/R5); the database opens only when its screen loads. */
     private val learned by lazy { LearnedWordsModel(RoomLearnedWords(LearnedWordsDatabase.get(this).words()), lifecycleScope) }
 
@@ -62,7 +68,7 @@ class SettingsActivity : ComponentActivity() {
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        enableEdgeToEdge()
+        applyBars()
         super.onCreate(savedInstanceState)
         settings = repository.load()
         setup = AndroidSettings.setupState(this)
@@ -80,7 +86,8 @@ class SettingsActivity : ComponentActivity() {
             val look = if (styleOpen) current.with(editor.draft) else current
             val theme = resolver.resolve(ThemeChoice(look.theme, look.palette), AndroidTheme.isNight(this))
             DisposableEffect(theme.isDark) {
-                applyBars(theme.isDark)
+                barsDark = theme.isDark
+                applyBars()
                 onDispose {}
             }
             LinoComposeTheme(theme) {
@@ -107,10 +114,7 @@ class SettingsActivity : ComponentActivity() {
     }
 
     /** Transparent bars whose icons follow the resolved theme, not the system's mode (settings/R10). */
-    private fun applyBars(dark: Boolean) {
-        val style = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
-        enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
-    }
+    private fun applyBars() = enableEdgeToEdge(statusBarStyle = barStyle, navigationBarStyle = barStyle)
 
     /** The setup card follows the system: re-checked on resume and when the picker closes (settings/R2). */
     override fun onResume() {

@@ -1,5 +1,6 @@
 package io.github.acdc14.lino.settings
 
+import android.content.res.Configuration
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
@@ -57,5 +58,46 @@ class SettingsBarsTest {
             assertEquals(label, light to light, darkIcons())
             assertSame(activity, rule.activity)
         }
+    }
+
+    @Test
+    fun `system bars survive a configuration change`() {
+        for ((theme, night) in listOf("dark" to false, "light" to true)) {
+            RuntimeEnvironment.setQualifiers(if (night) "+night" else "+notnight")
+            AppPrefs.of(rule.activity).putString(SettingsRepository.KEY_THEME, theme)
+            rule.activityRule.scenario.recreate()
+            assertBarsSurviveResize("$theme, system night=$night", light = theme == "light")
+        }
+    }
+
+    @Test
+    fun `system bars keep the temporary theme after a configuration change`() {
+        // The saved theme is the system's, the opposite of the unsaved one.
+        rule.onNodeWithText("Keyboard style").performScrollTo().performClick()
+        for ((label, night) in listOf("Dark" to false, "Light" to true)) {
+            RuntimeEnvironment.setQualifiers(if (night) "+night" else "+notnight")
+            rule.activityRule.scenario.recreate() // the style screen stays open
+            rule.onNodeWithText("Theme").performScrollTo().performClick()
+            rule.onNode(hasText(label) and hasAnyAncestor(isDialog())).performClick()
+            assertBarsSurviveResize("$label unsaved, system night=$night", light = label == "Light")
+            rule.onNodeWithText("Discard").performClick()
+        }
+    }
+
+    /** The screen gets smaller and back in the same activity: Android only tells its views (057). */
+    private fun assertBarsSurviveResize(case: String, light: Boolean) {
+        val activity = rule.activity
+        assertEquals(case, light to light, darkIcons())
+        val before = Configuration(activity.resources.configuration)
+        val smaller = Configuration(before).apply { screenHeightDp -= RESIZE_DP }
+        for ((step, config) in listOf("resized" to smaller, "size back" to before)) {
+            rule.runOnUiThread { activity.window.decorView.dispatchConfigurationChanged(config) }
+            assertEquals("$case, $step", light to light, darkIcons())
+            assertSame(activity, rule.activity)
+        }
+    }
+
+    private companion object {
+        const val RESIZE_DP = 160
     }
 }

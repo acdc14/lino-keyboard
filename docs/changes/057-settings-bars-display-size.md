@@ -25,5 +25,11 @@ security ✗ · ui ✓ system bars only · data ✗ · performance ✗ · ops �
 - testing: Verify scenario → on the emulator, `wm size 1080x1920` and `wm size reset` with settings open, on the main page and on the style screen with an unsaved theme, dark on light and light on dark; captures in `.evidence/057/`, which already has the bug's.
 
 ## Plan
+1. `SettingsBarsTest.kt`: the two regression tests, seen failing first.
+2. `SettingsActivity.kt`: one bar style for every `enableEdgeToEdge` call, whose dark detection reads the resolved theme once known (before the first frame, the system's mode, as today).
+- Tests: AC4 and AC5 in `SettingsBarsTest`, the configuration change sent to the window's views without recreating the activity.
+- Risks: Robolectric may not deliver the change as Android does → the emulator scenario in Verify covers it.
 
 ## Result
+- Approved: in session, 2026-12-23
+- Spec recheck: 2026-12-23 · still right; nothing merged since
