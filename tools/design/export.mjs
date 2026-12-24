@@ -4,7 +4,7 @@ import { join, resolve } from "node:path";
 import { encode, shoot } from "../headless.mjs";
 
 const DIR = "docs/design";
-const WINDOW = { width: 4200, height: 2600 };
+const WINDOW = { width: 4200, height: 4400 };
 const MARGIN = 32;
 const WHITE = 250;
 

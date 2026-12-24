@@ -50,6 +50,8 @@
 | 2026-12-22 | The temporary style lives only in memory, in the app's process, and reaches only the test field: the field must carry the screen's marker and belong to Lino's own uid (`currentInputBinding.uid`), and the screen must be in front (054) | `EditorInfo` is untrusted: a marker alone could be copied by any app; the uid comes from the system. A mistake only changes a look | A file or setting for the trial style (survives crashes, reaches other fields); the marker alone |
 | 2026-12-22 | First on long-press moves to the style screen, after Number row (054) | It only works with the number row off; the hints show it at once and the test field tries it | Keep it in Typing (its disabled state would point to another screen) |
 | 2026-12-22 | Visual reference `docs/design/`: images captured from `guide.html` with the pinned Playwright image, in its fonts (Liberation, not Android's Roboto) (054) | Images the UI review compares with; no new dependency for a font | Installing Roboto in the capture image |
+| 2026-12-22 | Four more palettes: Plum, Moss, Cobalt and Ink, picked from captures of six candidates (055) | More character while each keeps the contrast pairs; Ink gives a black and white keyboard with a pure black background in dark (owner) | Rose and Cocoa, the other two candidates |
+| 2026-12-22 | "Linen texture" setting on the style screen, on by default; off draws the plain keyboard background, and a pure black background never gets the weave (055) | Who doesn't like the texture keeps the colors without it; the weave is Lino's signature and an update mustn't change anyone's keyboard; threads would turn pure black grey (owner) | Weave per palette; removing the weave |
 
 ## Exceptions
 

@@ -2,7 +2,7 @@
 
 | # | Change | Depends on | Size | Status |
 |---|---|---|---|---|
-| 055 | Weave off and more colors | 054 | S | approved |
+| 055 | Weave off and more colors | 054 | S | building |
 | 016 | Performance pass | 003–014, 015 | M | approved |
 
 ## Ideas

@@ -91,6 +91,8 @@ security ✗ · ui ✓ new palettes, a new row, the visual reference · data ✓
 4. `docs/design/` (`guide.html` first, then the three images), `docs/design-system.md` (Direction, Palettes, Linen weave), `docs/decisions.md` (palettes picked and dropped, texture setting).
 - Tests: as listed.
 - Risks: in Ink, plates, popups and selected states have little or no color to tell them apart, light popups above all (popup surface = key = white): AC6; `LinoTheme` is compared to decide rebuilds, so the new field must take part in it.
+- Build: `ThemeChoice.weave` and `LinoTheme.weave` carry the setting (part of equality); `LinoTheme.hasWeave` is false off or on #000000, so the views generate no tile and `KeyboardPainter.background` draws the plain color; `Style.linenTexture` rides the temporary style; `StyleDrawing`, the IME and the debug gallery pass it. `WeaveTest` "weave on is unchanged" pins the tile of the five existing palettes, taken from the parent commit. The design export window grows to fit eighteen blocks.
 
 ## Result
 - Approved: in session, 2026-12-22
+- Spec recheck: still right. 054 merged since approval: the style screen has eight rows, so the switch makes nine, right after Palette; the palette page lists the files as they are, so it shows the new ones with no change; `docs/design/` exists and `DesignReferenceTest` covers it. No decision changed.

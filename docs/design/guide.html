@@ -29,7 +29,12 @@
   .tokens { display: flex; gap: 40px; }
   .bar { background: #3F63A8; height: 12px; }
   /* Keyboard parts, sizes in dp at 1 px each, 360 dp wide like the reference device */
-  .kb { width: 360px; padding: 6px 3px 4px; position: relative; }
+  .kb { width: 360px; padding: 6px 3px 4px; position: relative; color: var(--text); }
+  /* The linen weave (theme/R8): 1 dp threads every 2 dp, both ways, at about 7/255 black (light) or 6/255 white (dark). */
+  .weave { background-image: repeating-linear-gradient(90deg, rgba(0,0,0,.028) 0 1px, transparent 1px 2px),
+                             repeating-linear-gradient(0deg, rgba(0,0,0,.028) 0 1px, transparent 1px 2px); }
+  .weave.dark { background-image: repeating-linear-gradient(90deg, rgba(255,255,255,.024) 0 1px, transparent 1px 2px),
+                                  repeating-linear-gradient(0deg, rgba(255,255,255,.024) 0 1px, transparent 1px 2px); }
   .strip { height: 40px; display: grid; grid-template-columns: 1fr 1fr 1fr 48px; align-items: center; text-align: center; font-size: 16px; }
   .strip span + span { border-left: 1px solid var(--sec); }
   .krow { display: flex; height: 54px; padding: 3px 0; }
@@ -270,6 +275,154 @@ const PALETTES = {
    "numberRow": "#1B1B1B",
    "numberRowPressed": "#2F2F2F"
   }
+ },
+ "plum": {
+  "name": "Plum",
+  "light": {
+   "keyboardBackground": "#E2D6E2",
+   "key": "#F7F2F7",
+   "functionKey": "#CDC1CD",
+   "keyPressed": "#D4C8D4",
+   "functionKeyPressed": "#BAAEBA",
+   "text": "#2D242D",
+   "secondaryText": "#635964",
+   "accent": "#852095",
+   "accentPressed": "#6F157C",
+   "onAccent": "#FFFFFF",
+   "popupSurface": "#FEF9FE",
+   "appBackground": "#F5E8F5",
+   "card": "#FAF5FA",
+   "numberRow": "#D6CAD6",
+   "numberRowPressed": "#BEB2BF"
+  },
+  "dark": {
+   "keyboardBackground": "#231724",
+   "key": "#342735",
+   "functionKey": "#2C1F2C",
+   "keyPressed": "#443745",
+   "functionKeyPressed": "#3D303D",
+   "text": "#F0DFF1",
+   "secondaryText": "#B1A1B2",
+   "accent": "#E5A1EF",
+   "accentPressed": "#F2B4FB",
+   "onAccent": "#38163D",
+   "popupSurface": "#3F313F",
+   "appBackground": "#1D111E",
+   "card": "#291D2A",
+   "numberRow": "#2D212E",
+   "numberRowPressed": "#403340"
+  }
+ },
+ "moss": {
+  "name": "Moss",
+  "light": {
+   "keyboardBackground": "#D5DDD0",
+   "key": "#F2F5F0",
+   "functionKey": "#C0C9BC",
+   "keyPressed": "#C7D0C3",
+   "functionKeyPressed": "#ADB5A9",
+   "text": "#232A20",
+   "secondaryText": "#585F54",
+   "accent": "#2C6427",
+   "accentPressed": "#21521C",
+   "onAccent": "#FFFFFF",
+   "popupSurface": "#F8FCF7",
+   "appBackground": "#E7F0E3",
+   "card": "#F5F8F3",
+   "numberRow": "#C9D2C5",
+   "numberRowPressed": "#B1BAAD"
+  },
+  "dark": {
+   "keyboardBackground": "#191E16",
+   "key": "#292E26",
+   "functionKey": "#21261E",
+   "keyPressed": "#383E36",
+   "functionKeyPressed": "#31372F",
+   "text": "#E1E8DE",
+   "secondaryText": "#A3AAA0",
+   "accent": "#90D189",
+   "accentPressed": "#A5E09E",
+   "onAccent": "#092F06",
+   "popupSurface": "#333830",
+   "appBackground": "#131811",
+   "card": "#1E231C",
+   "numberRow": "#222820",
+   "numberRowPressed": "#343A31"
+  }
+ },
+ "cobalt": {
+  "name": "Cobalt",
+  "light": {
+   "keyboardBackground": "#D2DBEB",
+   "key": "#F1F4FB",
+   "functionKey": "#BDC6D6",
+   "keyPressed": "#C4CDDD",
+   "functionKeyPressed": "#AAB3C2",
+   "text": "#212733",
+   "secondaryText": "#555D6B",
+   "accent": "#114BCE",
+   "accentPressed": "#093CAE",
+   "onAccent": "#FFFFFF",
+   "popupSurface": "#F9FBFF",
+   "appBackground": "#E4EDFD",
+   "card": "#F3F7FE",
+   "numberRow": "#C6CFDF",
+   "numberRowPressed": "#AEB7C7"
+  },
+  "dark": {
+   "keyboardBackground": "#131C2C",
+   "key": "#232D3E",
+   "functionKey": "#1B2435",
+   "keyPressed": "#323C4E",
+   "functionKeyPressed": "#2B3546",
+   "text": "#D9E6FD",
+   "secondaryText": "#9CA8BD",
+   "accent": "#83ADFE",
+   "accentPressed": "#9CBEFE",
+   "onAccent": "#10244D",
+   "popupSurface": "#2D3748",
+   "appBackground": "#0E1626",
+   "card": "#192232",
+   "numberRow": "#1D2637",
+   "numberRowPressed": "#2E384A"
+  }
+ },
+ "ink": {
+  "name": "Ink",
+  "light": {
+   "keyboardBackground": "#F2F2F2",
+   "key": "#FFFFFF",
+   "functionKey": "#DEDEDE",
+   "keyPressed": "#DADADA",
+   "functionKeyPressed": "#C6C6C6",
+   "text": "#000000",
+   "secondaryText": "#4A4A4A",
+   "accent": "#1A1A1A",
+   "accentPressed": "#3A3A3A",
+   "onAccent": "#FFFFFF",
+   "popupSurface": "#FFFFFF",
+   "appBackground": "#FFFFFF",
+   "card": "#F4F4F4",
+   "numberRow": "#E6E6E6",
+   "numberRowPressed": "#CCCCCC"
+  },
+  "dark": {
+   "keyboardBackground": "#000000",
+   "key": "#1A1A1A",
+   "functionKey": "#0F0F0F",
+   "keyPressed": "#303030",
+   "functionKeyPressed": "#262626",
+   "text": "#FFFFFF",
+   "secondaryText": "#B4B4B4",
+   "accent": "#F2F2F2",
+   "accentPressed": "#CFCFCF",
+   "onAccent": "#000000",
+   "popupSurface": "#262626",
+   "appBackground": "#000000",
+   "card": "#121212",
+   "numberRow": "#0C0C0C",
+   "numberRowPressed": "#262626"
+  }
  }
 };
 
@@ -283,6 +436,8 @@ const vars = (c) => `--bg:${c.keyboardBackground};--key:${c.key};--fn:${c.functi
   `--sec:${c.secondaryText};--accent:${c.accent};--onaccent:${c.onAccent};--popup:${c.popupSurface};--app:${c.appBackground};` +
   `--card:${c.card};--numrow:${c.numberRow}`;
 const each = (fn) => Object.entries(PALETTES).flatMap(([id, p]) => MODES.map((m) => fn(id, p, m, p[m])));
+// Off, or on a pure black background, the keyboard is the plain color (theme/R8).
+const weave = (c, dark, on = true) => (on && c.keyboardBackground.toUpperCase() !== "#000000" ? ` weave${dark ? " dark" : ""}` : "");
 const light = (hex) => { const n = parseInt(hex.slice(1), 16); return ((n >> 16) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000 > 140; };
 
 function foundations() {
@@ -302,7 +457,12 @@ function foundations() {
   return `<h1>Foundations</h1><div class="sub">Color roles of every shipped palette, light and dark; type, spacing, shape. Sizes at 1 px per dp.</div>
     ${head}<div class="col">${rows.join("")}</div>
     <div class="tokens"><div><h2>Type</h2><div class="col">${type}</div></div><div><h2>Spacing</h2><div class="col">${spacing}</div></div>
-    <div><h2>Radius</h2><div class="row">${radius}</div></div><div><h2>Row pitch</h2><div class="row" style="align-items:flex-end">${pitch}</div></div></div>`;
+    <div><h2>Radius</h2><div class="row">${radius}</div></div><div><h2>Row pitch</h2><div class="row" style="align-items:flex-end">${pitch}</div></div></div>
+    <h2>Linen weave</h2><div class="sub">On (left) and off (right), the "Linen texture" setting. A pure black background never gets it (Ink dark).</div>
+    <div class="row" style="flex-wrap:wrap;width:${2 * 752}px">${["lino", "graphite", "ink"].flatMap((id) => MODES.map((m) => {
+      const c = PALETTES[id][m];
+      return `<div class="col"><h3>${PALETTES[id].name} · ${m}</h3><div class="row">${keyboard(c, m === "dark")}${keyboard(c, m === "dark", { weave: false })}</div></div>`;
+    })).join("")}</div>`;
 }
 
 const letters = (hints) => {
@@ -314,7 +474,7 @@ const letters = (hints) => {
   <div class="krow"><div class="key fn half">?123</div><div class="key">,${h(",", "…", true)}</div><div class="key fn">☺</div><div class="key wide">Español</div><div class="key">.${h(".", ";", true)}</div><div class="key action half">↵</div></div>`;
 };
 const strip = (words) => `<div class="strip"><span>${words[0]}</span><span><b>${words[1]}</b></span><span>${words[2]}</span><span>🙂</span></div>`;
-const keyboard = (c, dark, opts = {}) => `<div class="kb" style="${vars(c)};background:var(--bg)">
+const keyboard = (c, dark, opts = {}) => `<div class="kb${weave(c, dark, opts.weave !== false)}" style="${vars(c)};background-color:var(--bg)">
   ${opts.numbers ? `<div class="numrow">${"1234567890".split("").map((d) => `<span>${d}</span>`).join("")}</div>` : ""}
   ${strip(opts.words || ["hol", "hola", "hoy"])}${letters(opts.hints !== false)}
   ${opts.popup ? `<div class="popup${dark ? " dark" : ""}" style="left:${opts.popup[0]}px;top:${opts.popup[1]}px;width:44px;height:58px">${opts.popup[2]}</div>` : ""}</div>`;
@@ -325,7 +485,7 @@ function components() {
     const s = vars(c);
     return `<div class="col panel" style="${s};background:var(--app);color:var(--text)">
       <h3>${p.name} · ${m}</h3>
-      <div class="row" style="background:var(--bg);padding:8px;border-radius:8px">
+      <div class="row${weave(c, dark)}" style="background-color:var(--bg);padding:8px;border-radius:8px">
         <div class="key" style="width:40px;height:48px;flex:none">a</div><div class="key pressed" style="width:40px;height:48px;flex:none">a</div>
         <div class="key fn" style="width:56px;height:48px;flex:none">?123</div><div class="key action" style="width:56px;height:48px;flex:none">↵</div>
         <div class="key" style="width:40px;height:48px;flex:none">e<span class="hint">é</span></div>
@@ -334,11 +494,12 @@ function components() {
         <div class="popup${dark ? " dark" : ""}" style="position:relative;height:58px;padding:0 6px;gap:6px;font-size:22px">
           <span style="background:var(--accent);color:var(--onaccent);border-radius:8px;padding:6px 10px">é</span><span>è</span><span>ê</span><span>3</span></div>
       </div>
-      <div style="background:var(--bg);border-radius:8px;width:360px">${strip(["hol", "hola", "hoy"])}</div>
+      <div class="${weave(c, dark)}" style="background-color:var(--bg);border-radius:8px;width:360px">${strip(["hol", "hola", "hoy"])}</div>
       <div class="app" style="width:360px">
         <div class="topbar"><span>←</span><span class="grow">Style</span><span class="btn">Discard</span><span class="btn">Save</span></div>
         <div class="item"><div class="swatch" style="background:${c.keyboardBackground}"><i style="background:${c.accent}"></i></div>
           <div class="grow"><div class="t">Keyboard style</div><div class="s">${p.name} · System default</div></div></div>
+        <div class="item"><div class="grow"><div class="t">Linen texture</div><div class="s">A subtle weave behind the keys</div></div><div class="switch"></div></div>
         <div class="item"><div class="grow"><div class="t">Key hints</div><div class="s">Small characters in the corner of a key</div></div><div class="switch"></div></div>
         <div class="item"><div class="grow"><div class="t">Number row</div></div><div class="switch off"></div></div>
         <div class="fieldbar"><div class="field">hola, qué tal</div></div>
@@ -361,7 +522,7 @@ function screens() {
     return `<div class="col" style="${s}">
       <h3>${p.name} · ${m}</h3>
       <div class="app" style="height:300px;justify-content:flex-end;background:var(--app)">${keyboard(c, dark, { popup: [72, 40, "e"] })}</div>
-      <div class="app" style="height:300px;justify-content:flex-end;background:var(--app)"><div class="kb" style="${s};background:var(--bg)">
+      <div class="app" style="height:300px;justify-content:flex-end;background:var(--app)"><div class="kb${weave(c, dark)}" style="${s};background-color:var(--bg)">
         <div class="tabs">${"🕘😀🐻🍔⚽🚗💡🔣🏳️".match(/\p{Extended_Pictographic}\uFE0F?/gu).map((e, i) => `<span class="${i === 1 ? "on" : ""}">${e}</span>`).join("")}</div>
         <div class="emoji">${emoji.map((e) => `<span>${e}</span>`).join("")}</div>
         <div class="krow"><div class="key fn">ABC</div><div class="key fn">⌕</div><div class="key fn">⌫</div></div></div></div>
@@ -370,6 +531,7 @@ function screens() {
         <div class="item"><div class="grow"><div class="t">Theme</div><div class="s">${dark ? "Dark" : "Light"}</div></div></div>
         <div class="item"><div class="swatch" style="background:${c.keyboardBackground}"><i style="background:${c.accent}"></i></div>
           <div class="grow"><div class="t">Palette</div><div class="s">${p.name}</div></div></div>
+        <div class="item"><div class="grow"><div class="t">Linen texture</div><div class="s">A subtle weave behind the keys. The colors stay the same without it.</div></div><div class="switch"></div></div>
         <div class="item"><div class="grow"><div class="t">Keyboard height</div><div class="s">Normal</div></div></div>
         <div style="flex:1"></div>
         <div class="fieldbar"><div class="field">hola</div></div>
