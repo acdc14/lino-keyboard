@@ -1,10 +1,5 @@
 package io.github.acdc14.lino.e2e
 
-import android.app.LocaleManager
-import android.content.Context
-import android.content.res.Configuration
-import android.os.Build
-import android.os.LocaleList
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -21,7 +16,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class StyleCaptureE2ETest {
     private val c = Captures()
-    private val strings = localized(c.context)
+    private val strings = appLocalized(c.context)
     private val settings = SettingsDriver(c.device, strings)
 
     private fun s(id: Int) = strings.getString(id)
@@ -189,15 +184,5 @@ class StyleCaptureE2ETest {
 
         // 360 x 640 dp at the reference device's 480 dpi.
         const val SMALL_SIZE = "1080x1920"
-
-        fun localized(context: Context): Context {
-            val locales =
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    context.getSystemService(LocaleManager::class.java).applicationLocales
-                } else {
-                    LocaleList.getEmptyLocaleList()
-                }
-            return if (locales.isEmpty) context else context.createConfigurationContext(Configuration().apply { setLocales(locales) })
-        }
     }
 }
