@@ -1,5 +1,7 @@
 package io.github.acdc14.lino.clipboard
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.inputmethodservice.InputMethodService
 import android.view.KeyEvent
 import io.github.acdc14.lino.clipboard.ClipboardPanelView.Kind
@@ -8,6 +10,7 @@ import io.github.acdc14.lino.ime.ImeHarness
 import io.github.acdc14.lino.layout.Key
 import io.github.acdc14.lino.learning.FakeLearnedWords
 import io.github.acdc14.lino.settings.SettingsRepository
+import java.time.Duration
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -15,6 +18,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.shadows.ShadowSystemClock
 import org.robolectric.util.ReflectionHelpers
 
 /** clipboard/R3: the panel in the keys' place. */
@@ -196,6 +200,21 @@ class ClipboardPanelTest {
         rig.tap(Kind.ITEM, "a")
         assertEquals("", rig.ime.text)
         assertEquals(ImeFrame.Mode.LETTERS, rig.ime.frame.mode)
+    }
+
+    @Test
+    fun `an expired text is not drawn after the device sleeps`() {
+        val rig = ClipboardRig()
+        rig.copy("uno")
+        rig.openPanel()
+        val canvas = Canvas(Bitmap.createBitmap(rig.panel.width, rig.panel.height, Bitmap.Config.ARGB_8888))
+        rig.panel.draw(canvas)
+        assertEquals(listOf("uno"), rig.listed)
+        // The clock moves on and no delayed task runs.
+        ShadowSystemClock.advanceBy(Duration.ofMillis(ClipboardHistory.LIFETIME_MS))
+        rig.panel.draw(canvas)
+        assertEquals(emptyList<String>(), rig.listed)
+        assertFalse(rig.has(Kind.ITEM))
     }
 
     @Test

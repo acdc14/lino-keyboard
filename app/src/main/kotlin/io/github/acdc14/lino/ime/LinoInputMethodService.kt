@@ -313,6 +313,7 @@ class LinoInputMethodService : InputMethodService() {
         }
         f.clipboard.apply {
             onPick = ::insertCopy
+            onRefresh = { if (frame?.mode == ImeFrame.Mode.CLIPBOARD) syncClipboard() }
             onRemove = {
                 history.delete(it)
                 announce(getString(R.string.A11Y_CLIPBOARD_DELETED))

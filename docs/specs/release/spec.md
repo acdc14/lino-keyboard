@@ -28,9 +28,11 @@
   - AC5 `docs/release-notes/v0.4.0.md` → covers every point under Notes content, in English, in the format of v0.3.0's · manual: path in Result
   - AC6 README images retaken (same content, width and framing as v0.3.0's: es light with "pizza" suggestions, en dark with the same, emoji panel en light without the strip; side margins None) → show the key hints of 047, strip 720 × 528 px, emoji panel 720 × 448 px; text matches the app · manual: paths in Result
 
-- R6 Privacy notice (GDPR baseline: everything stays on the device, nothing collected or sent, no network permission, what is stored locally (learned words, deleted words, recent emoji, settings) and how to delete it, contact through GitHub) in en and es: in the app (settings/R6) and as `PRIVACY.md` in the repo root, linked from the README and the release notes. No hosted URL: without a Play listing nothing requires one; GitHub Pages comes with Play (`play-open-beta`). (015, 043)
+- R6 Privacy notice (GDPR baseline: everything stays on the device, nothing collected or sent, no network permission, what is stored locally (learned words, deleted words, recent emoji, clipboard history (in memory only, opt-in), settings) and how to delete it, contact through GitHub) in en and es: in the app (settings/R6) and as `PRIVACY.md` in the repo root, linked from the README and the release notes. No hosted URL: without a Play listing nothing requires one; GitHub Pages comes with Play (`play-open-beta`). (015, 043, 059)
   - AC1 Privacy notice keys in en and es · test: app/src/test/kotlin/io/github/acdc14/lino/i18n/StringsTest.kt "every key exists in every language"
   - AC2 `PRIVACY.md` has en and es sections and matches the in-app text · manual: path in Result; the owner signs off the wording (Claude flags legal questions, never signs off)
+  - AC3 App text and `PRIVACY.md` equal, en and es · test: app/src/test/kotlin/io/github/acdc14/lino/i18n/StringsTest.kt "PRIVACY md matches the privacy notice in the app"
+  - AC4 Wording signed off by the owner · manual: approval in Result
 
 - R7 `SECURITY.md` pointing to GitHub private vulnerability reporting (enabled on the repo) and listing supported versions (the latest beta only, while MAJOR is 0). (015)
   - AC1 File in the repo root and private vulnerability reporting enabled · manual: path and `gh api repos/acdc14/lino-keyboard/private-vulnerability-reporting` output in Result

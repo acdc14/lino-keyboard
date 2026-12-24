@@ -26,6 +26,9 @@ class ClipboardPanelView(context: Context) : PanelView(context) {
     var onPick: (Long) -> Unit = {}
     var onRemove: (Long) -> Unit = {}
 
+    /** About to draw: [items] must hold no expired text, also when the device slept past its hour (clipboard/R2). */
+    var onRefresh: () -> Unit = {}
+
     private val minRow = Touch.MIN_TARGET * density
     private val textInset = Spacing.M * density
     private val rowPadding = Spacing.S * density
@@ -145,7 +148,14 @@ class ClipboardPanelView(context: Context) : PanelView(context) {
         }
     }
 
+    /** Nothing else redraws the panel when the device wakes. */
+    override fun onScreenStateChanged(screenState: Int) {
+        super.onScreenStateChanged(screenState)
+        if (screenState == SCREEN_STATE_ON) invalidate()
+    }
+
     override fun onDraw(canvas: Canvas) {
+        onRefresh()
         val p = paints ?: return
         drawBackground(canvas, p)
         val down = pressed as Target?

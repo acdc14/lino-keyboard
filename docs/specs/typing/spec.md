@@ -29,7 +29,7 @@
   - AC1 `onDraw` allocations → Lint `DrawAllocation` is an error and passes · test: app/lint.xml "DrawAllocation"
   - AC4 Keyboard shown 5 times → each layout file parsed once · test: app/src/test/kotlin/io/github/acdc14/lino/layout/LayoutRepositoryTest.kt "layouts parsed once"
   - AC5 Tap a key while the layout store and any background work (fakes) are blocked → pressed state drawn and character committed without waiting · test: app/src/test/kotlin/io/github/acdc14/lino/ime/TouchTest.kt "touch path never waits on background work"
-- R13 Privacy: typed text is never logged or stored. (003)
+- R13 Privacy: typed text is never logged or stored. Texts the user copies are kept only with clipboard history on, in memory (clipboard/R1, R2). (003, 059)
   - AC1 Type "secreto" → no captured log line contains it · test: app/src/test/kotlin/io/github/acdc14/lino/ime/PrivacyTest.kt "typed text never logged"
 - R5 Shift: tap → next letter uppercase, then back to lowercase; two taps within the system double-tap timeout → caps lock; tap in caps lock → off. Labels follow the case. States drawn per theme/R6. (004)
   - AC1 Shift, "a", "b" → "Ab" · test: app/src/test/kotlin/io/github/acdc14/lino/ime/ShiftStateTest.kt "one-shot shift"
