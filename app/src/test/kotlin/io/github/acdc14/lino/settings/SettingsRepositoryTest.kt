@@ -71,6 +71,21 @@ class SettingsRepositoryTest {
     }
 
     @Test
+    fun `clipboard history off by default`() {
+        assertEquals(false, repository().load().clipboardHistory)
+        prefs.putString(SettingsRepository.KEY_CLIPBOARD_HISTORY, "true")
+        assertEquals(true, repository().load().clipboardHistory)
+        prefs.putString(SettingsRepository.KEY_CLIPBOARD_HISTORY, "garbage")
+        prefs.putString(SettingsRepository.KEY_AUTOCORRECT, "true")
+        assertEquals(false, repository().load().clipboardHistory)
+        assertEquals(true, repository().load().autocorrect)
+        // Stored by a version without the setting: still off.
+        val old = File(dir.root, "old.json").apply { writeText("""{"version": 2, "values": {"autocorrect": "true"}}""") }
+        val updated = SettingsRepository(PrefsStore(old, Executor(Runnable::run)), listOf("en", "es"), "es", "en") { true }
+        assertEquals(false, updated.load().clipboardHistory)
+    }
+
+    @Test
     fun `invalid value falls back per key`() {
         prefs.putString(SettingsRepository.KEY_THEME, "neon")
         prefs.putString(SettingsRepository.KEY_PALETTE, "dynamic")

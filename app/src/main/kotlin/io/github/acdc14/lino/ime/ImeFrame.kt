@@ -3,6 +3,7 @@ package io.github.acdc14.lino.ime
 import android.content.Context
 import android.view.ViewGroup
 import androidx.core.view.isVisible
+import io.github.acdc14.lino.clipboard.ClipboardPanelView
 import io.github.acdc14.lino.emoji.EmojiPanelView
 import io.github.acdc14.lino.emoji.EmojiSearchBar
 import io.github.acdc14.lino.suggest.SuggestionStripView
@@ -13,17 +14,18 @@ import io.github.acdc14.lino.theme.SideInsets
 import io.github.acdc14.lino.theme.SideMargin
 
 /**
- * The input view: the keyboard, with the emoji panel in the keys' place at their height, or the
+ * The input view: the keyboard, with the emoji or clipboard panel in the keys' place at their height, or the
  * search bar right above the keys, where the strip and the number row go (emoji/R2, R3). The suggestion strip sits right above the keys
  * wherever the field allows suggestions, blank when it has nothing to offer, so the height never
  * changes while typing (suggestions/R11); the top row's press popups draw over it.
  * [contentTop] is where touches start: above it, taps reach the app (typing/R8).
  */
 class ImeFrame(context: Context) : ViewGroup(context) {
-    enum class Mode { LETTERS, PANEL, SEARCH }
+    enum class Mode { LETTERS, PANEL, SEARCH, CLIPBOARD }
 
     val keyboard = KeyboardView(context)
     val panel = EmojiPanelView(context)
+    val clipboard = ClipboardPanelView(context)
     val search = EmojiSearchBar(context)
     val strip = SuggestionStripView(context)
     val sideStrip = SideStripView(context)
@@ -34,6 +36,7 @@ class ImeFrame(context: Context) : ViewGroup(context) {
         addView(search)
         addView(keyboard)
         addView(panel)
+        addView(clipboard)
         // Over them all, but it only takes touches on its buttons (typing/R19).
         addView(sideStrip)
         sideStrip.visibility = GONE
@@ -83,13 +86,15 @@ class ImeFrame(context: Context) : ViewGroup(context) {
         set(value) {
             keyboard.theme = value
             panel.theme = value
+            clipboard.theme = value
             search.theme = value
             strip.theme = value
             sideStrip.theme = value
         }
 
     private fun apply(mode: Mode) {
-        keyboard.visibility = if (mode == Mode.PANEL) INVISIBLE else VISIBLE
+        keyboard.visibility = if (mode == Mode.PANEL || mode == Mode.CLIPBOARD) INVISIBLE else VISIBLE
+        clipboard.visibility = if (mode == Mode.CLIPBOARD) VISIBLE else GONE
         panel.visibility = if (mode == Mode.PANEL) VISIBLE else GONE
         search.visibility = if (mode == Mode.SEARCH) VISIBLE else GONE
         strip.visibility = if (suggestions && mode != Mode.SEARCH) VISIBLE else GONE
@@ -106,6 +111,7 @@ class ImeFrame(context: Context) : ViewGroup(context) {
         val insets = SideInsets.of(width.toFloat(), resources.displayMetrics.density, sideMargin, dock)
         keyboard.insets = insets
         panel.insets = insets
+        clipboard.insets = insets
         search.insets = insets
         strip.insets = insets
         val exactWidth = MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY)
@@ -114,6 +120,8 @@ class ImeFrame(context: Context) : ViewGroup(context) {
         val keys = keyboard.measuredHeight - popups
         panel.bottomInset = keyboard.navigationInset
         panel.measure(exactWidth, MeasureSpec.makeMeasureSpec(keys, MeasureSpec.EXACTLY))
+        clipboard.bottomInset = keyboard.navigationInset
+        clipboard.measure(exactWidth, MeasureSpec.makeMeasureSpec(keys, MeasureSpec.EXACTLY))
         search.measure(exactWidth, MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
         strip.measure(exactWidth, MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
         val above = if (mode == Mode.SEARCH) maxOf(popups, search.measuredHeight) else maxOf(popups, stripHeight)
@@ -126,11 +134,12 @@ class ImeFrame(context: Context) : ViewGroup(context) {
         val keysTop = height - (keyboard.measuredHeight - keyboard.keyboardTop)
         keyboard.layout(0, keysTop - keyboard.keyboardTop, width, height)
         panel.layout(0, keysTop, width, height)
+        clipboard.layout(0, keysTop, width, height)
         search.layout(0, keysTop - search.measuredHeight, width, keysTop)
         strip.layout(0, keysTop - stripHeight, width, keysTop)
         layOutSideStrip(width, keysTop, height - keyboard.navigationInset)
         contentTop = when (mode) {
-            Mode.LETTERS, Mode.PANEL -> keysTop - stripHeight
+            Mode.LETTERS, Mode.PANEL, Mode.CLIPBOARD -> keysTop - stripHeight
             Mode.SEARCH -> keysTop - search.measuredHeight
         }
     }

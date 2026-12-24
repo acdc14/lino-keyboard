@@ -42,6 +42,12 @@
     <string name="ONE_HANDED_FULL_SIZE">Full-size keyboard</string>
     <string name="A11Y_KEYBOARD_LEFT">Keyboard on the left</string>
     <string name="A11Y_KEYBOARD_RIGHT">Keyboard on the right</string>
+    <string name="SHORTCUT_CLIPBOARD">Clipboard</string>
+    <string name="CLIPBOARD_EMPTY">Texts you copy appear here for an hour</string>
+    <string name="CLIPBOARD_CLEAR">Clear clipboard history</string>
+    <string name="A11Y_CLIPBOARD_DELETED">Text deleted</string>
+    <string name="A11Y_CLIPBOARD_CLEARED">Clipboard history cleared</string>
+    <string name="A11Y_CLIPBOARD_RESTORED">Restored</string>
     <string name="CURRENCY_DOLLAR">Dollar</string>
     <string name="CURRENCY_EURO">Euro</string>
     <string name="CURRENCY_POUND">Pound</string>
@@ -141,11 +147,11 @@
     <string name="PRIVACY_NOTICE">Privacy notice</string>
     <string name="PRIVACY_SUMMARY">Lino Keyboard collects nothing and sends nothing. The app doesn’t have the internet permission, so Android itself prevents it from connecting to any server.</string>
     <string name="PRIVACY_TYPED_TITLE">What you type</string>
-    <string name="PRIVACY_TYPED">What you type goes only to the app you are writing in. Lino doesn’t log it or store it, except the words you choose to let it learn.</string>
+    <string name="PRIVACY_TYPED">What you type goes only to the app you are writing in. Lino doesn’t log it or store it, except the words you choose to let it learn. If you turn on clipboard history, it also remembers the texts you copy, for an hour.</string>
     <string name="PRIVACY_STORED_TITLE">What is stored on your device</string>
-    <string name="PRIVACY_STORED">Learned words: only if you turn learning on (it is off by default). Each word is stored with its language, how many times you used it and when you last used it. Nothing is learned in password, email or web address fields, or when an app asks for private typing.\n\nDeleted words: when you delete a learned word, Lino keeps that word and its language, only so typing doesn’t teach it again.\n\nRecent emoji: the last 30 you used, except in password fields and private typing.\n\nSettings: the options you choose in the app.\n\nThis data stays in the app’s private storage and is excluded from system backups and device transfers.</string>
+    <string name="PRIVACY_STORED">Learned words: only if you turn learning on (it is off by default). Each word is stored with its language, how many times you used it and when you last used it. Nothing is learned in password, email or web address fields, or when an app asks for private typing.\n\nDeleted words: when you delete a learned word, Lino keeps that word and its language, only so typing doesn’t teach it again.\n\nRecent emoji: the last 30 you used, except in password fields and private typing.\n\nClipboard history: only if you turn it on (it is off by default). Lino remembers the last 20 texts you copied in any app, for an hour, in memory only: they are never written to storage. It skips what you copy in password fields or private typing, and what an app marks as sensitive. An app may not mark a password you copy from it; Lino can’t tell then, and remembers it like any other text.\n\nSettings: the options you choose in the app.\n\nThis data stays in the app’s private storage and is excluded from system backups and device transfers.</string>
     <string name="PRIVACY_DELETE_TITLE">How to delete it</string>
-    <string name="PRIVACY_DELETE">Learned words: in Settings, Learned words, one by one or all at once. Delete all also erases the deleted words Lino keeps. Adding one again from the suggestion bar erases it from that list. Words used only once are deleted after 30 days without use.\n\nRecent emoji: in the emoji panel, clear the recents.\n\nEverything: uninstall the app or clear its data in the Android settings.\n\nYou can also export your learned words to a file you choose. From then on, you control that file.</string>
+    <string name="PRIVACY_DELETE">Learned words: in Settings, Learned words, one by one or all at once. Delete all also erases the deleted words Lino keeps. Adding one again from the suggestion bar erases it from that list. Words used only once are deleted after 30 days without use.\n\nRecent emoji: in the emoji panel, clear the recents.\n\nClipboard history: in its panel, one by one or all at once. Turning it off erases it, and so does restarting the phone. Your phone keeps its own copy of the last text, which Lino doesn’t erase.\n\nEverything: uninstall the app or clear its data in the Android settings.\n\nYou can also export your learned words to a file you choose. From then on, you control that file.</string>
     <string name="PRIVACY_RIGHTS_TITLE">Who is responsible</string>
     <string name="PRIVACY_RIGHTS">Lino is developed by acdc14. Since no data reaches the developer, they can’t see, share or delete it: you have full control on your device.</string>
     <string name="PRIVACY_CONTACT_TITLE">Contact</string>
@@ -164,6 +170,8 @@
     <string name="LEARNING_AUTOMATIC_HINT">Words you use 3 times, plus words you add. Words used once are forgotten after 30 days.</string>
     <string name="SETTINGS_LEARNED_WORDS">Learned words</string>
     <string name="SETTINGS_LEARNED_WORDS_SUMMARY">See, export or delete them</string>
+    <string name="SETTINGS_CLIPBOARD_HISTORY">Clipboard history</string>
+    <string name="SETTINGS_CLIPBOARD_HISTORY_HINT">Hold the comma to insert texts you copied in the last hour. Kept in memory only. Passwords are skipped when the app marks them.</string>
     <plurals name="LEARNED_COUNT">
         <item quantity="one">%1$d word</item>
         <item quantity="other">%1$d words</item>

@@ -19,6 +19,7 @@ class PrefsStore(private val file: File, private val writer: Executor, private v
     private val backup = File(file.path + BAK)
     private val temp = File(file.path + TMP)
     private val values: MutableMap<String, String> = load()
+    private val listeners = ArrayList<Pair<String, (String) -> Unit>>()
 
     fun string(key: String): String? = values[key]
 
@@ -27,6 +28,16 @@ class PrefsStore(private val file: File, private val writer: Executor, private v
         values[key] = value
         val text = encode(values)
         writer.execute { write(text) }
+        listeners.toList().forEach { (changed, listener) -> if (changed == key) listener(value) }
+    }
+
+    /** Calls [listener] with each new value of [key], on the thread that sets it, until [stopListening]. */
+    fun listen(key: String, listener: (String) -> Unit) {
+        listeners += key to listener
+    }
+
+    fun stopListening(listener: (String) -> Unit) {
+        listeners.removeAll { it.second === listener }
     }
 
     private fun load(): MutableMap<String, String> {

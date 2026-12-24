@@ -3,25 +3,14 @@ package io.github.acdc14.lino.emoji
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.RectF
-import android.view.MotionEvent
-import android.view.VelocityTracker
-import android.view.View
-import android.view.ViewConfiguration
-import android.view.accessibility.AccessibilityNodeProvider
-import android.widget.OverScroller
 import androidx.core.graphics.withClip
 import io.github.acdc14.lino.R
+import io.github.acdc14.lino.panel.PanelTarget
+import io.github.acdc14.lino.panel.PanelView
 import io.github.acdc14.lino.theme.Icon
-import io.github.acdc14.lino.theme.KeyIcons
-import io.github.acdc14.lino.theme.KeyKind
-import io.github.acdc14.lino.theme.KeyboardPainter
-import io.github.acdc14.lino.theme.LinoTheme
 import io.github.acdc14.lino.theme.PaintSet
-import io.github.acdc14.lino.theme.SideInsets
 import io.github.acdc14.lino.theme.Spacing
 import io.github.acdc14.lino.theme.Touch
-import io.github.acdc14.lino.theme.Weave
-import kotlin.math.abs
 import kotlin.math.floor
 
 /**
@@ -29,53 +18,18 @@ import kotlin.math.floor
  * scrolls through every group and draws only its visible rows, and a bar with ABC, search, delete
  * and, on the recents tab, clear or undo (emoji/R4). Shows the recents while the catalog loads (emoji/R6).
  */
-class EmojiPanelView(context: Context) : View(context) {
+class EmojiPanelView(context: Context) : PanelView(context) {
     var onEmoji: (String) -> Unit = {}
-    var onLetters: () -> Unit = {}
     var onSearch: () -> Unit = {}
-    var onDelete: () -> Unit = {}
-    var onClear: () -> Unit = {}
-    var onUndo: () -> Unit = {}
-
-    /** Touch down on any target, for key feedback (typing/R9). */
-    var onPress: () -> Unit = {}
 
     /** Names cells for TalkBack in this language, English when it has none (emoji/R5). */
     var uiLanguage: String = EmojiCatalog.FALLBACK
 
-    private val density = resources.displayMetrics.density
-    private val painter = KeyboardPainter(density)
-
-    /** Inflated once per view, tinted on theme change (theme/R11). */
-    internal val icons = KeyIcons(context)
-    private val accessibility = TargetAccessibility(this) { targets().map { t -> A11yTarget(t.bounds, describe(t)) { perform(t) } } }
-    private val scroller = OverScroller(context)
-    private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop.toFloat()
-    private val maxFling = ViewConfiguration.get(context).scaledMaximumFlingVelocity.toFloat()
-    private val barHeight = Touch.MIN_TARGET * density
     private val tabHeight = Touch.MIN_TARGET * density
     private val cellHeight = Touch.MIN_TARGET * density
     private val cellMinWidth = CELL_MIN_WIDTH * density
-    private val padding = Spacing.XS * density
     private val separatorBand = Spacing.S * density
     private val separatorInset = Spacing.L * density
-    private val rect = RectF()
-    private var paints: PaintSet? = null
-
-    /** The background texture; null without it (theme/R8). */
-    internal var weave: Weave? = null
-        private set
-    private var velocity: VelocityTracker? = null
-
-    var theme: LinoTheme? = null
-        set(value) {
-            if (field == value) return
-            field = value
-            paints = value?.let { PaintSet(it, density, resources.configuration.fontScale) }
-            weave = value?.takeIf { it.hasWeave }?.let { Weave(it, density) }
-            value?.let(icons::tint)
-            invalidate()
-        }
 
     /** Null while loading: only the recents show. */
     var catalog: EmojiCatalog? = null
@@ -100,36 +54,6 @@ class EmojiPanelView(context: Context) : View(context) {
             accessibility.contentChanged()
         }
 
-    /** Whether the last clear can be undone: the bar offers undo instead of clear. */
-    var canUndo: Boolean = false
-        set(value) {
-            if (field == value) return
-            field = value
-            invalidate()
-            accessibility.contentChanged()
-        }
-
-    /** Space under the bar for the navigation bar, in px. */
-    var bottomInset: Int = 0
-        set(value) {
-            if (field == value) return
-            field = value
-            rebuild()
-        }
-
-    /** The room at each side: tabs, grid and bar stay between them (typing/R17, R19). A press under way ends. */
-    var insets: SideInsets = SideInsets.NONE
-        set(value) {
-            if (field == value) return
-            field = value
-            pressed = null
-            dragging = false
-            rebuild()
-        }
-
-    /** The width between the side insets. */
-    private val inner get() = insets.inner(width.toFloat())
-
     /** A grid row: up to [columns] emoji of one group, or the recents' empty state. */
     private class Row(val group: EmojiGroup, val items: List<String>)
 
@@ -139,7 +63,6 @@ class EmojiPanelView(context: Context) : View(context) {
     /** The row after the recents separator band (emoji/R7), or -1 while the catalog loads. */
     private var separatorRow = -1
     private var columns = 1
-    private var scroll = 0f
 
     /** Rows drawn by the last frame, for tests (emoji/R6). */
     internal var drawnRows = 0
@@ -148,10 +71,8 @@ class EmojiPanelView(context: Context) : View(context) {
     /** The tab of the first visible row. */
     val selectedTab: EmojiGroup get() = rows.getOrNull(firstVisibleRow())?.group ?: EmojiGroup.RECENTS
 
-    internal val gridTop get() = tabHeight
-    internal val gridBottom get() = height - bottomInset - barHeight
-    private val gridHeight get() = (gridBottom - gridTop).coerceAtLeast(0f)
-    private val contentHeight get() = rows.size * cellHeight + if (separatorRow >= 0) separatorBand else 0f
+    override val gridTop get() = tabHeight
+    override val contentHeight get() = rows.size * cellHeight + if (separatorRow >= 0) separatorBand else 0f
 
     /** [row]'s top in content coordinates: rows after the separator start below its band. */
     private fun rowTop(row: Int) = row * cellHeight + if (separatorRow in 0..row) separatorBand else 0f
@@ -162,11 +83,10 @@ class EmojiPanelView(context: Context) : View(context) {
         val row = if (y < band) y / cellHeight else (y - separatorBand) / cellHeight
         return row.toInt().coerceIn(0, (rows.size - 1).coerceAtLeast(0))
     }
-    private val maxScroll get() = (contentHeight - gridHeight).coerceAtLeast(0f)
 
     /** Scrolls to [group]'s first row (emoji/R2). */
     fun showTab(group: EmojiGroup) {
-        scroller.forceFinished(true)
+        stopScroll()
         val row = groupStart.getOrNull(group.ordinal)?.takeIf { it >= 0 } ?: return
         scroll = rowTop(row).coerceIn(0f, maxScroll)
         invalidate()
@@ -175,14 +95,12 @@ class EmojiPanelView(context: Context) : View(context) {
 
     /** Back to the top: the recents, or the first group when there are none. */
     fun reset() {
-        scroller.forceFinished(true)
+        stopScroll()
         scroll = 0f
         if (recents.isEmpty() && !canUndo && catalog != null) showTab(EmojiGroup.SMILEYS_PEOPLE) else invalidate()
     }
 
-    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) = rebuild()
-
-    private fun rebuild() {
+    override fun rebuild() {
         columns = floor((inner - padding * 2) / cellMinWidth).toInt().coerceAtLeast(1)
         val out = ArrayList<Row>()
         val starts = IntArray(EmojiGroup.entries.size) { -1 }
@@ -215,9 +133,10 @@ class EmojiPanelView(context: Context) : View(context) {
 
     internal enum class Kind { TAB, CELL, LETTERS, SEARCH, CLEAR, DELETE }
 
-    internal class Target(val kind: Kind, val bounds: RectF, val emoji: String = "", val group: EmojiGroup? = null)
+    internal class Target(val kind: Kind, bounds: RectF, val emoji: String = "", val group: EmojiGroup? = null) :
+        PanelTarget(bounds, scrolls = kind == Kind.CELL)
 
-    internal fun targets(): List<Target> {
+    override fun targets(): List<Target> {
         val chrome = chrome()
         val out = ArrayList<Target>(chrome.tabs)
         visibleRows { r, top ->
@@ -254,7 +173,6 @@ class EmojiPanelView(context: Context) : View(context) {
         }
         val tabs = ArrayList<Target>()
         val start = insets.left
-        val end = width - insets.right
         val tabWidth = inner / EmojiGroup.entries.size
         EmojiGroup.entries.forEachIndexed { i, g ->
             if (groupStart.getOrNull(g.ordinal)?.let { it >= 0 } == true) {
@@ -262,13 +180,13 @@ class EmojiPanelView(context: Context) : View(context) {
             }
         }
         val bar = ArrayList<Target>()
-        val barTop = gridBottom
-        val barBottom = barTop + barHeight
-        val side = barHeight * SIDE_KEY
-        bar += Target(Kind.LETTERS, RectF(start, barTop, start + side, barBottom))
-        bar += Target(Kind.SEARCH, RectF(start + side, barTop, start + side + barHeight, barBottom))
-        if (showsClear) bar += Target(Kind.CLEAR, RectF(start + side + barHeight, barTop, end - side, barBottom))
-        bar += Target(Kind.DELETE, RectF(end - side, barTop, end, barBottom))
+        val letters = lettersBounds()
+        val delete = deleteBounds()
+        val search = RectF(letters.right, letters.top, letters.right + barHeight, letters.bottom)
+        bar += Target(Kind.LETTERS, letters)
+        bar += Target(Kind.SEARCH, search)
+        if (showsClear) bar += Target(Kind.CLEAR, RectF(search.right, search.top, delete.left, search.bottom))
+        bar += Target(Kind.DELETE, delete)
         return Chrome(listOf(width, gridBottom, showsClear, groupStart, insets), tabs, bar).also { chromeCache = it }
     }
 
@@ -280,7 +198,9 @@ class EmojiPanelView(context: Context) : View(context) {
     }
 
     /** What TalkBack reads for [target] (emoji/R5). */
-    internal fun describe(target: Target): String = when (target.kind) {
+    override fun describe(target: PanelTarget): String = describe(target as Target)
+
+    private fun describe(target: Target): String = when (target.kind) {
         Kind.TAB -> resources.getString(TAB_LABELS.getValue(target.group!!))
         Kind.CELL -> catalog?.name(target.emoji, uiLanguage) ?: target.emoji
         Kind.LETTERS -> resources.getString(R.string.KEY_LETTERS)
@@ -289,7 +209,9 @@ class EmojiPanelView(context: Context) : View(context) {
         Kind.DELETE -> resources.getString(R.string.KEY_DELETE)
     }
 
-    internal fun perform(target: Target) {
+    override fun perform(target: PanelTarget) = perform(target as Target)
+
+    private fun perform(target: Target) {
         when (target.kind) {
             Kind.TAB -> showTab(target.group!!)
             Kind.CELL -> onEmoji(target.emoji)
@@ -324,12 +246,12 @@ class EmojiPanelView(context: Context) : View(context) {
 
     override fun onDraw(canvas: Canvas) {
         val p = paints ?: return
-        rect.set(0f, 0f, width.toFloat(), height.toFloat())
-        painter.background(canvas, rect, weave, p)
+        drawBackground(canvas, p)
+        val down = pressed as Target?
         val selected = selectedTab
         val chrome = chrome()
-        for (t in chrome.tabs) drawChrome(canvas, t, selected, p)
-        for (t in chrome.bar) drawChrome(canvas, t, selected, p)
+        for (t in chrome.tabs) drawChrome(canvas, t, selected, down?.kind, p)
+        for (t in chrome.bar) drawChrome(canvas, t, selected, down?.kind, p)
         var drawn = 0
         canvas.withClip(0f, gridTop, width.toFloat(), gridBottom) {
             if (separatorBounds(separator)) canvas.drawRect(separator, p.stripDivider)
@@ -343,141 +265,28 @@ class EmojiPanelView(context: Context) : View(context) {
                 row.items.forEachIndexed { c, emoji ->
                     val left = insets.left + padding + c * cellWidth
                     rect.set(left, top, left + cellWidth, top + cellHeight)
-                    painter.emojiCell(canvas, rect, emoji, pressed?.emoji == emoji && pressed?.kind == Kind.CELL, p)
+                    painter.emojiCell(canvas, rect, emoji, down?.emoji == emoji && down.kind == Kind.CELL, p)
                 }
             }
         }
         drawnRows = drawn
     }
 
-    private fun drawChrome(canvas: Canvas, t: Target, selected: EmojiGroup?, p: PaintSet) {
+    private fun drawChrome(canvas: Canvas, t: Target, selected: EmojiGroup?, down: Kind?, p: PaintSet) {
         when (t.kind) {
             Kind.TAB -> painter.panelTab(canvas, t.bounds, TAB_ICONS.getValue(t.group!!), t.group == selected, p)
-
             Kind.CELL -> Unit
-
-            Kind.LETTERS -> barKey(canvas, t, p) { painter.label(canvas, rect, LETTERS, p.keyLabelSmall) }
-
-            Kind.SEARCH -> barKey(canvas, t, p) { painter.icon(canvas, rect, icons[BAR_ICONS.getValue(Kind.SEARCH)]) }
-
-            Kind.CLEAR -> painter.label(
-                canvas,
-                t.bounds,
-                resources.getString(if (canUndo) R.string.EMOJI_UNDO else R.string.EMOJI_CLEAR),
-                p.stripText
-            )
-
-            Kind.DELETE -> barKey(canvas, t, p) { painter.icon(canvas, rect, icons[BAR_ICONS.getValue(Kind.DELETE)]) }
+            Kind.LETTERS -> drawLetters(canvas, t, down == t.kind, p)
+            Kind.SEARCH, Kind.DELETE -> drawBarIcon(canvas, t, BAR_ICONS.getValue(t.kind), down == t.kind, p)
+            Kind.CLEAR -> drawClear(canvas, t, p)
         }
     }
-
-    private inline fun barKey(canvas: Canvas, t: Target, p: PaintSet, content: () -> Unit) {
-        rect.set(t.bounds)
-        rect.inset(padding, padding)
-        painter.keyPlate(canvas, rect, KeyKind.FUNCTION, pressed?.kind == t.kind, p)
-        content()
-    }
-
-    // Touch: a tap on a target performs it; a vertical drag scrolls the grid, with fling.
-
-    private var pressed: Target? = null
-    private var downX = 0f
-    private var downY = 0f
-    private var lastY = 0f
-    private var dragging = false
-
-    /** The gesture went down in a side margin: it does nothing until the next one (typing/R17). */
-    private var inMargin = false
-
-    // Targets are virtual accessibility nodes (TargetAccessibility); taps are not view clicks.
-    @Suppress("ClickableViewAccessibility")
-    override fun onTouchEvent(event: MotionEvent): Boolean {
-        if (event.actionMasked == MotionEvent.ACTION_DOWN) inMargin = !insets.contains(event.x, width.toFloat())
-        if (inMargin) return true
-        when (event.actionMasked) {
-            MotionEvent.ACTION_DOWN -> {
-                scroller.forceFinished(true)
-                velocity?.recycle()
-                velocity = VelocityTracker.obtain().also { it.addMovement(event) }
-                downX = event.x
-                downY = event.y
-                lastY = event.y
-                dragging = false
-                pressed = targets().firstOrNull { it.bounds.contains(event.x, event.y) }
-                if (pressed != null) onPress()
-                invalidate()
-            }
-
-            MotionEvent.ACTION_MOVE -> {
-                velocity?.addMovement(event)
-                val inGrid = downY in gridTop..gridBottom
-                if (!dragging && inGrid && abs(event.y - downY) > touchSlop) {
-                    dragging = true
-                    pressed = null
-                }
-                if (dragging) {
-                    scrollBy(lastY - event.y)
-                } else if (abs(event.x - downX) > touchSlop && pressed?.kind == Kind.CELL) {
-                    pressed = null
-                }
-                lastY = event.y
-                invalidate()
-            }
-
-            MotionEvent.ACTION_UP -> {
-                velocity?.addMovement(event)
-                val target = pressed
-                pressed = null
-                if (dragging) {
-                    velocity?.let {
-                        it.computeCurrentVelocity(MILLIS, maxFling)
-                        scroller.fling(0, scroll.toInt(), 0, -it.yVelocity.toInt(), 0, 0, 0, maxScroll.toInt())
-                        postInvalidateOnAnimation()
-                    }
-                } else if (target != null && target.bounds.contains(event.x, event.y)) {
-                    perform(target)
-                }
-                dragging = false
-                invalidate()
-            }
-
-            MotionEvent.ACTION_CANCEL -> {
-                pressed = null
-                dragging = false
-                invalidate()
-            }
-        }
-        return true
-    }
-
-    private fun scrollBy(dy: Float) {
-        val next = (scroll + dy).coerceIn(0f, maxScroll)
-        if (next == scroll) return
-        scroll = next
-        accessibility.contentChanged()
-    }
-
-    override fun computeScroll() {
-        if (scroller.computeScrollOffset()) {
-            scroll = scroller.currY.toFloat().coerceIn(0f, maxScroll)
-            postInvalidateOnAnimation()
-        }
-    }
-
-    override fun getAccessibilityNodeProvider(): AccessibilityNodeProvider = accessibility
-
-    override fun dispatchHoverEvent(event: MotionEvent): Boolean = accessibility.onHover(event) || super.dispatchHoverEvent(event)
 
     internal companion object {
         const val CELL_MIN_WIDTH = 48f
 
         /** The bar buttons drawn as icons of the set (theme/R12). */
         val BAR_ICONS = mapOf(Kind.SEARCH to Icon.EMOJI_SEARCH, Kind.DELETE to Icon.DELETE)
-
-        /** Side keys of the bar (ABC, delete) are this many bar heights wide. */
-        const val SIDE_KEY = 1.5f
-        const val MILLIS = 1000
-        const val LETTERS = "ABC"
 
         val TAB_ICONS =
             mapOf(

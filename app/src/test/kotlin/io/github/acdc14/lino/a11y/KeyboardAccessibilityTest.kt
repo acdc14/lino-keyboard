@@ -12,6 +12,7 @@ import android.view.accessibility.AccessibilityNodeInfo
 import android.view.inputmethod.EditorInfo
 import android.widget.FrameLayout
 import io.github.acdc14.lino.R
+import io.github.acdc14.lino.clipboard.ClipboardRig
 import io.github.acdc14.lino.emoji.EmojiPanelView
 import io.github.acdc14.lino.ime.ALTERNATIVE_ID
 import io.github.acdc14.lino.ime.ImeHarness
@@ -651,6 +652,61 @@ class KeyboardAccessibilityTest {
             assertEquals("Full-size keyboard", ime.announcements.last())
             ime.idle()
             assertEquals(View.GONE, ime.frame.sideStrip.visibility)
+        }
+    }
+
+    @Test
+    fun `clipboard panel nodes`() {
+        for ((qualifiers, expected) in mapOf(
+            "en" to
+                listOf(
+                    "Clipboard",
+                    "Delete dos",
+                    "Clear clipboard history",
+                    "Undo",
+                    "Text deleted",
+                    "Restored",
+                    "Clipboard history cleared"
+                ),
+            "es" to
+                listOf(
+                    "Portapapeles",
+                    "Borrar dos",
+                    "Borrar el historial del portapapeles",
+                    "Deshacer",
+                    "Texto borrado",
+                    "Recuperado",
+                    "Historial del portapapeles borrado"
+                )
+        )) {
+            RuntimeEnvironment.setQualifiers(qualifiers)
+            val (name, deleteDos, clear, undo, deleted) = expected
+            val rig = ClipboardRig()
+            val ime = rig.ime
+            rig.copy("uno\nmás", "dos")
+            rig.openPanel()
+            assertEquals(name, ime.announcements.last())
+            val nodes = ime.frame.clipboard.accessibilityNodeProvider
+            fun labels() = List(nodes.createAccessibilityNodeInfo(-1)!!.childCount) {
+                nodes.createAccessibilityNodeInfo(it)!!.contentDescription.toString()
+            }
+
+            fun click(label: String) =
+                assertTrue(label, nodes.performAction(labels().indexOf(label), AccessibilityNodeInfo.ACTION_CLICK, null))
+            assertEquals(listOf("dos", deleteDos, "uno más"), labels().take(3))
+            click(deleteDos)
+            assertEquals(deleted, ime.announcements.last())
+            assertFalse(deleteDos in labels())
+            click(undo)
+            assertEquals(expected[5], ime.announcements.last())
+            assertEquals("dos", labels().first())
+            click(clear)
+            assertEquals(expected[6], ime.announcements.last())
+            click(undo)
+            // No copied text is announced by itself.
+            assertTrue(ime.announcements.none { "dos" in it || "uno" in it })
+            click("uno más")
+            assertEquals("uno\nmás", ime.text)
         }
     }
 }

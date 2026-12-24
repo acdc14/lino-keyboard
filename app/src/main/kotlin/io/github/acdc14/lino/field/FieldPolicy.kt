@@ -26,6 +26,9 @@ data class FieldPolicy(
     /** Autocorrect may change words here (autocorrect/R4): where suggestions show, but never in addresses. */
     val autocorrect: Boolean get() = suggestions && kind != LayoutKind.EMAIL && kind != LayoutKind.URL
 
+    /** A password of any kind, digits included. */
+    val password: Boolean get() = kind == LayoutKind.PASSWORD || kind == LayoutKind.NUMERIC_PASSWORD
+
     companion object {
         val DEFAULT = FieldPolicy()
 
@@ -41,6 +44,10 @@ data class FieldPolicy(
                 InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS to LayoutKind.EMAIL,
                 InputType.TYPE_TEXT_VARIATION_URI to LayoutKind.URL
             )
+
+        /** Whether texts copied in the field may be remembered (clipboard/R1): not in password fields or private typing. */
+        fun keepsCopies(inputType: Int, imeOptions: Int): Boolean =
+            imeOptions and EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING == 0 && !from(inputType, imeOptions).password
 
         fun from(inputType: Int, imeOptions: Int): FieldPolicy {
             val noLearning = imeOptions and EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING != 0

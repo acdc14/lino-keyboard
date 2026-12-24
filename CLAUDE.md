@@ -19,7 +19,7 @@ Managed files (the check fails if edited): listed in `.setout/setout.lock`. Usag
   - New or updated dependency: `./gradlew :app:dependencies buildEnvironment assembleDebug assembleDebugAndroidTest testDebugUnitTest testReleaseUnitTest lint --write-locks`, then commit the lockfiles.
 
 ## Project-specific conventions
-- No `INTERNET` permission, ever: the manifest test enforces it. Nothing typed is stored or logged; only opt-in learned words are persisted.
+- No `INTERNET` permission, ever: the manifest test enforces it. Nothing typed is stored or logged; only opt-in learned words are persisted. Clipboard history, opt-in, is kept in memory only.
 - App id `io.github.acdc14.lino`. Keep the product name in one config value and the translation files (release.md).
 - UI languages: en (fallback) and es. Keyboard layouts are data: adding a language needs no code changes.
 - Verify runs locally on the Docker emulator (KVM); cloud sessions build and test, then leave changes in `verify`.

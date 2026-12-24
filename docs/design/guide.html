@@ -91,6 +91,17 @@
   .snack { background: var(--text); color: var(--app); border-radius: 4px; padding: 12px 16px; display: flex; justify-content: space-between; font-size: 14px; }
   .snack b { color: var(--accent); font-weight: 500; }
   .caption { font-size: 12px; color: #555; }
+  .clip { display: flex; align-items: center; min-height: 48px; }
+  .clip span { flex: 1; font-size: 16px; line-height: 19px; margin: 5px 0; padding: 3px 8px 3px 12px; border-radius: 7px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+  .clip span.pressed { background: var(--pressed); }
+  .clip b { width: 48px; height: 48px; flex: none; display: flex; align-items: center; justify-content: center; }
+  .clip svg, .popup.menu svg { width: 24px; height: 24px; fill: currentColor; }
+  .clip { color: var(--text); }
+  .clips { height: 168px; }
+  .clipbar { height: 48px; align-items: center; justify-content: space-between; color: var(--text); }
+  .clipbar .key { width: 64px; height: 40px; flex: none; }
+  .popup.menu { position: relative; width: 48px; height: 48px; }
+  .popup.menu .on { width: 44px; height: 44px; border-radius: 8px; background: var(--accent); color: var(--onaccent); display: flex; align-items: center; justify-content: center; }
 </style>
 </head>
 <body>
@@ -484,12 +495,22 @@ const ICONS = {
   chevronLeft: "M432,480L588,636Q599,647 599,664Q599,681 588,692Q577,703 560,703Q543,703 532,692L348,508Q342,502 339.5,495Q337,488 337,480Q337,472 339.5,465Q342,458 348,452L532,268Q543,257 560,257Q577,257 588,268Q599,279 599,296Q599,313 588,324L432,480Z",
   openInFull: "M160,840Q143,840 131.5,828.5Q120,817 120,800L120,560Q120,543 131.5,531.5Q143,520 160,520Q177,520 188.5,531.5Q200,543 200,560L200,704L704,200L560,200Q543,200 531.5,188.5Q520,177 520,160Q520,143 531.5,131.5Q543,120 560,120L800,120Q817,120 828.5,131.5Q840,143 840,160L840,400Q840,417 828.5,428.5Q817,440 800,440Q783,440 771.5,428.5Q760,417 760,400L760,256L256,760L400,760Q417,760 428.5,771.5Q440,783 440,800Q440,817 428.5,828.5Q417,840 400,840L160,840Z",
 };
+const CLIP_ICONS = {
+  remove: "M280,840Q247,840 223.5,816.5Q200,793 200,760L200,240L200,240Q183,240 171.5,228.5Q160,217 160,200Q160,183 171.5,171.5Q183,160 200,160L360,160L360,160Q360,143 371.5,131.5Q383,120 400,120L560,120Q577,120 588.5,131.5Q600,143 600,160L600,160L760,160Q777,160 788.5,171.5Q800,183 800,200Q800,217 788.5,228.5Q777,240 760,240L760,240L760,760Q760,793 736.5,816.5Q713,840 680,840L280,840ZM680,240L280,240L280,760Q280,760 280,760Q280,760 280,760L680,760Q680,760 680,760Q680,760 680,760L680,240ZM400,680Q417,680 428.5,668.5Q440,657 440,640L440,360Q440,343 428.5,331.5Q417,320 400,320Q383,320 371.5,331.5Q360,343 360,360L360,640Q360,657 371.5,668.5Q383,680 400,680ZM560,680Q577,680 588.5,668.5Q600,657 600,640L600,360Q600,343 588.5,331.5Q577,320 560,320Q543,320 531.5,331.5Q520,343 520,360L520,640Q520,657 531.5,668.5Q543,680 560,680ZM280,240L280,240L280,760Q280,760 280,760Q280,760 280,760L280,760Q280,760 280,760Q280,760 280,760L280,240Z",
+  paste: "M200,840Q167,840 143.5,816.5Q120,793 120,760L120,200Q120,167 143.5,143.5Q167,120 200,120L367,120Q378,85 410,62.5Q442,40 480,40Q520,40 551.5,62.5Q583,85 594,120L760,120Q793,120 816.5,143.5Q840,167 840,200L840,760Q840,793 816.5,816.5Q793,840 760,840L200,840ZM200,760L760,760Q760,760 760,760Q760,760 760,760L760,200Q760,200 760,200Q760,200 760,200L680,200L680,280Q680,297 668.5,308.5Q657,320 640,320L320,320Q303,320 291.5,308.5Q280,297 280,280L280,200L200,200Q200,200 200,200Q200,200 200,200L200,760Q200,760 200,760Q200,760 200,760ZM480,200Q497,200 508.5,188.5Q520,177 520,160Q520,143 508.5,131.5Q497,120 480,120Q463,120 451.5,131.5Q440,143 440,160Q440,177 451.5,188.5Q463,200 480,200Z",
+};
 const icon = (d) => `<svg viewBox="0 0 960 960"><path d="${d}"/></svg>`;
 const sideButtons = (pressed) => `<span class="${pressed ? "pressed" : ""}">${icon(ICONS.chevronLeft)}</span><span>${icon(ICONS.openInFull)}</span>`;
 // One-handed mode, docked right at 360 dp: 304 dp of keyboard and the side strip beside its keys (typing/R19).
 const oneHanded = (c, dark) => `<div class="kb${weave(c, dark)}" style="${vars(c)};background-color:var(--bg);padding:6px 0 4px">
   <div class="onehand"><div class="side"></div><div class="docked">${strip(["hol", "hola", "hoy"])}</div></div>
   <div class="onehand"><div class="side">${sideButtons(false)}</div><div class="docked">${letters(true)}</div></div></div>`;
+// The copied texts in the keys' place, over the emoji panel's bar (clipboard/R3).
+const clipRow = (text, pressed) => `<div class="clip"><span class="${pressed ? "pressed" : ""}">${text}</span><b>${icon(CLIP_ICONS.remove)}</b></div>`;
+const clipboard = (c, dark) => `<div class="kb${weave(c, dark)}" style="${vars(c)};background-color:var(--bg);padding:0">
+  <div style="height:40px"></div><div class="clips">${["Calle Mayor 12, 3.º B", "https://example.com/a/very/long/address/that/goes/on/and/on/until/it/no/longer/fits/in/two/lines/of/it",
+    "Primera línea Segunda línea y un texto que sigue hasta cortar Tercera línea que ya no cabe"].map((t) => clipRow(t)).join("")}</div>
+  <div class="krow clipbar"><div class="key fn">ABC</div><span>Clear</span><div class="key fn">⌫</div></div></div>`;
 const keyboard = (c, dark, opts = {}) => `<div class="kb${weave(c, dark, opts.weave !== false)}" style="${vars(c)};background-color:var(--bg)">
   ${opts.numbers ? `<div class="numrow">${"1234567890".split("").map((d) => `<span>${d}</span>`).join("")}</div>` : ""}
   ${strip(opts.words || ["hol", "hola", "hoy"])}${letters(opts.hints !== false)}
@@ -512,6 +533,9 @@ function components() {
       </div>
       <div class="${weave(c, dark)}" style="background-color:var(--bg);border-radius:8px;width:360px">${strip(["hol", "hola", "hoy"])}</div>
       <div class="row${weave(c, dark)} side" style="background-color:var(--bg);border-radius:8px;width:120px;flex:none;flex-direction:row;padding:8px">${sideButtons(true)}</div>
+      <div class="${weave(c, dark)}" style="background-color:var(--bg);border-radius:8px;width:360px">${clipRow("Calle Mayor 12, 3.º B")}${clipRow("Nos vemos el martes", true)}</div>
+      <div class="row${weave(c, dark)}" style="background-color:var(--bg);padding:8px;border-radius:8px;width:200px"><div class="popup menu${dark ? " dark" : ""}">
+        <span class="on">${icon(CLIP_ICONS.paste)}</span></div></div>
       <div class="app" style="width:360px">
         <div class="topbar"><span>←</span><span class="grow">Style</span><span class="btn">Discard</span><span class="btn">Save</span></div>
         <div class="item"><div class="swatch" style="background:${c.keyboardBackground}"><i style="background:${c.accent}"></i></div>
@@ -544,6 +568,7 @@ function screens() {
         <div class="emoji">${emoji.map((e) => `<span>${e}</span>`).join("")}</div>
         <div class="krow"><div class="key fn">ABC</div><div class="key fn">⌕</div><div class="key fn">⌫</div></div></div></div>
       <div class="app" style="height:300px;justify-content:flex-end;background:var(--app)">${oneHanded(c, dark)}</div>
+      <div class="app" style="height:300px;justify-content:flex-end;background:var(--app)">${clipboard(c, dark)}</div>
       <div class="app" style="height:640px;background:var(--app)">
         <div class="topbar"><span>←</span><span class="grow">Style</span><span class="btn">Discard</span><span class="btn">Save</span></div>
         <div class="item"><div class="grow"><div class="t">Theme</div><div class="s">${dark ? "Dark" : "Light"}</div></div></div>
@@ -556,7 +581,7 @@ function screens() {
         ${keyboard(c, dark, { words: ["hola", "holas", "hol"] })}
       </div></div>`;
   });
-  return `<h1>Screens</h1><div class="sub">Keyboard, emoji panel, one-handed mode and style screen at 360 dp, every shipped palette, light and dark.</div>
+  return `<h1>Screens</h1><div class="sub">Keyboard, emoji panel, one-handed mode, clipboard panel and style screen at 360 dp, every shipped palette, light and dark.</div>
     <div class="row" style="flex-wrap:wrap;width:${10 * 376}px">${shots.join("")}</div>`;
 }
 

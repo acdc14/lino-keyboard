@@ -16,6 +16,7 @@ import androidx.compose.ui.test.performScrollTo
 import io.github.acdc14.lino.ime.ImeHarness
 import io.github.acdc14.lino.layout.Layer
 import io.github.acdc14.lino.learning.FakeLearnedWords
+import io.github.acdc14.lino.prefs.AppPrefs
 import io.github.acdc14.lino.suggest.SuggestFixtures
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -54,6 +55,26 @@ class SettingsScreenTest {
         rule.onNode(row).performClick().assertIsOn()
         // Stored: the keyboard reads it at its next show.
         assertTrue(SuggestFixtures.harness().service.suggestions.offensiveWords)
+    }
+
+    @Test
+    fun `clipboard history switch`() =
+        assertClipboardSwitch("Clipboard history", "Hold the comma to insert texts you copied", "Learned words")
+
+    @Test
+    @Config(qualifiers = "es")
+    fun `clipboard history switch in Spanish`() =
+        assertClipboardSwitch("Historial del portapapeles", "Mantén pulsada la coma para insertar textos copiados", "Palabras aprendidas")
+
+    private fun assertClipboardSwitch(title: String, hint: String, aboveTitle: String) {
+        val row = hasText(title) and hasText(hint, substring = true)
+        rule.onNode(row).performScrollTo().assertIsOff()
+        val above = rule.onNodeWithText(aboveTitle).getUnclippedBoundsInRoot()
+        assertTrue(rule.onNode(row).getUnclippedBoundsInRoot().top >= above.bottom)
+        rule.onNode(row).performClick().assertIsOn()
+        assertEquals("true", AppPrefs.of(rule.activity).string(SettingsRepository.KEY_CLIPBOARD_HISTORY))
+        rule.onNode(row).performClick().assertIsOff()
+        assertEquals("false", AppPrefs.of(rule.activity).string(SettingsRepository.KEY_CLIPBOARD_HISTORY))
     }
 
     @Test

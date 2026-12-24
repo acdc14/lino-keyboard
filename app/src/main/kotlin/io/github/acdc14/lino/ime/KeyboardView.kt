@@ -294,6 +294,7 @@ class KeyboardView(context: Context) : View(context) {
         Shortcut.SETTINGS -> resources.getString(R.string.SHORTCUT_SETTINGS, resources.getString(R.string.APP_NAME))
         Shortcut.LANGUAGE -> resources.getString(R.string.SHORTCUT_SWITCH_LANGUAGE)
         Shortcut.ONE_HANDED -> resources.getString(R.string.SHORTCUT_ONE_HANDED)
+        Shortcut.CLIPBOARD -> resources.getString(R.string.SHORTCUT_CLIPBOARD)
     }
 
     /** Commits alternative [i] of the open popup and closes it. */

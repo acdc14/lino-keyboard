@@ -16,10 +16,11 @@ A lightweight Android keyboard with only what's essential today, for people who 
   - Themes: light, dark, system (default) plus color palettes; dynamic color on Android 12+.
   - Utility gestures, one toggle each: swipe on space moves the cursor (on by default; when off, the swipe switches language), swipe left from delete removes words, and web and email addresses by parts (off by default).
   - One-handed mode, off by default: the keyboard docks to the left or right edge in portrait, toggled from the comma's menu.
+  - Clipboard history, off by default: the texts copied in the last hour, in memory only, from the comma's menu.
   - Haptic and sound feedback following system settings.
   - Basic TalkBack support: labeled keys and emoji, announced on touch.
   - No `INTERNET` permission.
-- Out of scope for v1: voice input, clipboard history, glide typing, GIFs/stickers, translation/AI, floating or split keyboard, image themes, languages other than es/en, any cloud or accounts.
+- Out of scope for v1: voice input, glide typing, GIFs/stickers, translation/AI, floating or split keyboard, image themes, languages other than es/en, any cloud or accounts.
 - v1.0 release criteria:
   - Every v1 feature works as the system IME on the reference device.
   - The APK requests no `INTERNET` permission.
@@ -30,7 +31,7 @@ A lightweight Android keyboard with only what's essential today, for people who 
 Android phones only, minSdk 29 (Android 10) · design width 360 px · fully offline · UI languages en, es (device language; fallback en) · scale: n/a, dictionaries at reference size · develop: anywhere; Verify local only (needs the KVM emulator; performance on the owner's phone, captures may use a local Windows emulator, `decisions.md`).
 
 ## Data and security
-No auth · single user, not multi-tenant · data only on the device, excluded from system backups · typed text is never stored or sent · personal data: learned words (opt-in), the learned words you delete and recent emoji · GDPR (details in `security.md`).
+No auth · single user, not multi-tenant · data only on the device, excluded from system backups · typed text is never stored or sent · personal data: learned words (opt-in), the learned words you delete, recent emoji and copied texts (opt-in, in memory only) · GDPR (details in `security.md`).
 
 ## Stack
 Kotlin, custom Canvas keyboard view, Jetpack Compose Material 3 for settings, a small JSON preferences store of our own, Room, Gradle (version catalog + dependency locking), JDK + Android SDK + emulator pinned in Docker, Android Lint + ktlint, JUnit + Robolectric, UiAutomator. Exact versions pinned in 001. (Options and why in `decisions.md`.)

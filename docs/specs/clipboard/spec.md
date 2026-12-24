@@ -1,0 +1,32 @@
+# clipboard
+
+- R1 Capture: with "Clipboard history" on and Lino as the chosen keyboard, each text copied in any app joins the history, newest first. The metadata is checked before the content is read:
+  - Never kept: a clip marked `ClipDescription.EXTRA_IS_SENSITIVE` (its key, `android.content.extra.IS_SENSITIVE`, is checked on every Android version, not only from 13); one copied while a password field (text, visible, web or numeric) or a field with `IME_FLAG_NO_PERSONALIZED_LEARNING` was focused, with the keyboard open or hidden, even if the notice of the copy arrives after the focus moved; one that arrives while the device is locked. When it can't be told, it isn't kept.
+  - Text only: the clip's first item, as plain text. Images, files, links to content and empty or blank text are skipped, and nothing is asked of the app that copied. Over 10,000 characters it is skipped, not cut.
+  - Copying again a text already there moves it to the top and restarts its hour.
+  - Nothing copied before the setting was on, or before the keyboard's process started, is added: Lino can't know where it was copied. (059)
+  - AC1 On, copy "uno", then "dos" → history "dos", "uno"; off → nothing is read · test: app/src/test/kotlin/io/github/acdc14/lino/clipboard/ClipboardCaptureTest.kt "keeps copied text newest first"
+  - AC2 Clip with the sensitive extra, on API 29 and 36 → not kept, and its content never read · test: app/src/test/kotlin/io/github/acdc14/lino/clipboard/ClipboardCaptureTest.kt "sensitive clips are never read"
+  - AC3 Each password kind and the private flag focused, keyboard open and hidden → not kept; then focus a normal field and copy → kept · test: app/src/test/kotlin/io/github/acdc14/lino/clipboard/ClipboardCaptureTest.kt "nothing kept from password or private fields"
+  - AC4 Copied in a password field, the notice arrives with a normal field already focused → not kept · test: app/src/test/kotlin/io/github/acdc14/lino/clipboard/ClipboardCaptureTest.kt "late notice from a password field"
+  - AC5 URI, intent, blank, 10,001 characters → skipped, no content provider opened; 10,000 characters → kept whole · test: app/src/test/kotlin/io/github/acdc14/lino/clipboard/ClipboardCaptureTest.kt "only plain text within the limit"
+  - AC6 "uno", "dos", "uno" → "uno", "dos" · test: app/src/test/kotlin/io/github/acdc14/lino/clipboard/ClipboardHistoryTest.kt "repeated text moves to the top"
+  - AC7 A clip already on the clipboard when the setting is turned on or the service starts → not added · test: app/src/test/kotlin/io/github/acdc14/lino/clipboard/ClipboardCaptureTest.kt "earlier clip is not imported"
+- R2 Retention: at most 20 items, each for 1 hour from its copy, in the memory of the app's process only: never in a file, database, preference, saved state, log or backup. An expired item is never shown or inserted, and is dropped from memory as soon as the process runs after its hour. Changing the device's clock doesn't lengthen it. Turning the setting off erases everything at once. (059)
+  - AC1 Item at 59 min 59 s → listed; at 1 h → gone, also with the panel open; clock set back a day → still gone at 1 h · test: app/src/test/kotlin/io/github/acdc14/lino/clipboard/ClipboardHistoryTest.kt "items expire after an hour"
+  - AC2 21 texts → the oldest is dropped · test: app/src/test/kotlin/io/github/acdc14/lino/clipboard/ClipboardHistoryTest.kt "keeps the last twenty"
+  - AC3 Setting turned off, without showing the keyboard again → history empty; turned on again → still empty · test: app/src/test/kotlin/io/github/acdc14/lino/clipboard/ClipboardCaptureTest.kt "turning off erases at once"
+  - AC4 Copy, list, insert and delete "secreto" → no file under the app's data folder contains it, no log line either · test: app/src/test/kotlin/io/github/acdc14/lino/ime/PrivacyTest.kt "copied text never stored or logged"
+- R3 Panel: "Clipboard" in the comma's menu (editing/R6) opens a panel in the place of the keys, at their height, between the side margins and in the docked area of one-handed mode, like the emoji panel.
+  - List: one row per item, newest first, up to 2 lines with an ellipsis and line breaks shown as spaces, at least 48 dp tall, with a delete button of 48 × 48 dp; it scrolls. Tapping a row inserts the whole text at the cursor, replacing any selection, exactly as copied, and goes back to the letters. The word being typed is ended first; the inserted text isn't autocorrected or learned.
+  - Bar: ABC, "Clear" and delete backward, as in the emoji panel. Deleting an item or clearing shows "Undo" in the place of "Clear" until the next change or the panel closes. Undo never brings back an expired item.
+  - Empty: "Texts you copy appear here for an hour".
+  - It closes with ABC, back, a change of field or when the keyboard hides. (059)
+  - AC1 "hola |" and an item "uno\ndos" → "hola uno\ndos|", letters shown · test: app/src/test/kotlin/io/github/acdc14/lino/clipboard/ClipboardPanelTest.kt "tap inserts the whole text"
+  - AC2 Current word "hol" with a pending correction, insert "x" → "holx", nothing corrected or learned · test: app/src/test/kotlin/io/github/acdc14/lino/clipboard/ClipboardPanelTest.kt "insert ends the word as typed"
+  - AC3 Delete one, Undo → back in its place; Clear, Undo → all back; Clear, close, open → empty, no Undo; expired meanwhile → not back · test: app/src/test/kotlin/io/github/acdc14/lino/clipboard/ClipboardPanelTest.kt "delete and clear can be undone"
+  - AC4 Empty history → the empty text, no Clear · test: app/src/test/kotlin/io/github/acdc14/lino/clipboard/ClipboardPanelTest.kt "empty state"
+  - AC5 Panel open → same height and insets as the letters, with side margins and one-handed mode too; back → letters, keyboard still open · test: app/src/test/kotlin/io/github/acdc14/lino/ime/InsetsTest.kt "clipboard panel keeps height and insets"
+  - AC6 TalkBack: each row reads its text, its button "Delete <text>"; the panel's name, deletes and undo are announced · test: app/src/test/kotlin/io/github/acdc14/lino/a11y/KeyboardAccessibilityTest.kt "clipboard panel nodes"
+  - AC7 E2E: setting on, copy two texts in the test host, open the panel, tap the second → inserted; focus the password field → no Clipboard item in the menu · test: app/src/androidTest/kotlin/io/github/acdc14/lino/e2e/ClipboardE2ETest.kt "insertsAnEarlierCopy"
+  - AC8 Captures at 360 dp, light and dark, en and es: full list with short, long and multi-line items, empty, after a delete, comma menu; one-handed in one theme → nothing clipped · manual: `.evidence/059/`

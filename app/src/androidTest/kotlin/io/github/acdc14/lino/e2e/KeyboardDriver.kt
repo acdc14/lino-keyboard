@@ -54,6 +54,18 @@ class KeyboardDriver(private val device: UiDevice, private val context: Context)
         inject(down, MotionEvent.ACTION_UP, to)
     }
 
+    /** Holds the key at [from] while [check] runs, then lifts far from the popup, so nothing is chosen. */
+    fun whileHeld(from: Rect, check: () -> Unit) {
+        val down = SystemClock.uptimeMillis()
+        inject(down, MotionEvent.ACTION_DOWN, from)
+        try {
+            check()
+        } finally {
+            inject(down, MotionEvent.ACTION_MOVE, OUTSIDE)
+            inject(down, MotionEvent.ACTION_UP, OUTSIDE)
+        }
+    }
+
     private fun inject(down: Long, action: Int, at: Rect) {
         val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, at.exactCenterX(), at.exactCenterY(), 0)
         event.source = InputDevice.SOURCE_TOUCHSCREEN
@@ -91,6 +103,9 @@ class KeyboardDriver(private val device: UiDevice, private val context: Context)
         const val PACKAGE = "io.github.acdc14.lino"
         const val TIMEOUT_MS = 10_000L
         const val SWIPE_STEPS = 10
+
+        // Far from the keyboard and its popups.
+        private val OUTSIDE = Rect(0, 0, 10, 10)
 
         // UiAutomator moves every 5 ms.
         private val HOLD_STEPS = (LongPressDelay.LONG.ms * 3 / 5).toInt()
