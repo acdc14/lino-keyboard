@@ -54,3 +54,4 @@ security ✓ typed text · ui ✗ nothing visible · data ✗ · performance ✓
 - `/security-review`: no findings.
 - security: CONCERNS, fixed · the recognizer and `Stroke.clear()` kept the last stroke's points in memory; both erase them now. What 061 must wire is in its Plan.
 - performance: CONCERNS · off the main thread, compared words bounded, memory modest; 061 must release the old dictionary on a language switch (in its Plan), and times come only from the development computer (016 measures on the phone). The tests add under a minute per variant to the check.
+- testing: PASS · every AC has its test; ñ counted as n (R1 AC4) and a late result let through (R2 AC1) made theirs fail; files restored.
