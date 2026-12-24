@@ -1,0 +1,67 @@
+# 061 Glide typing · glide, typing, settings, suggestions, theme · M
+
+Goal: A word can be typed by sliding a finger across its letters, with a trail, alternatives in the strip and a setting to turn it off.
+Depends on: 060, typing/R4, R12, R13 (003), suggestions/R5, R7 (011), learning/R2 (013), editing/R2, R3 (005), gestures/R1, R2, R3 (014), 058 (one-handed mode)
+Out of scope: several words in one stroke; gliding across the space bar; gliding symbols, digits or emoji; predicting the next word; changes to the recognizer (060).
+Verify: local (needs: KVM emulator; the owner's phone for feel)
+
+## Requirements
+ADDED glide/R3 Starting: with the setting on, a finger that goes down on a letter and moves off that key by more than one key width starts a glide; the first letter's press popup and long-press timer end. Shorter slides keep today's rule: off the key, nothing is typed (typing/R4).
+- Where: letters pages where the field allows suggestions, except email and URL fields. Not in passwords, pads, symbols pages or emoji search, nor while touch exploration (TalkBack) is on.
+- Other gestures: space and delete keep theirs, which start on those keys (gestures/R1, R2). Once the long-press popup is open, sliding selects in it (editing/R2). A stroke passing over space, delete, the digits, the strip or a margin goes on; those points don't count as letters.
+- Second finger: it ends the glide, writes its word and then presses its key, as in fast rollover. A cancelled touch writes nothing.
+- AC1 "h" to "a" through "o", "l" → "hola"; a slide of half a key off "h" → nothing, as today · test: app/src/test/kotlin/io/github/acdc14/lino/glide/GlideGestureTest.kt "stroke writes a word"
+- AC2 Setting off → every touch as in the parent commit · test: app/src/test/kotlin/io/github/acdc14/lino/glide/GlideGestureTest.kt "off changes nothing"
+- AC3 Password, email, URL, no-suggestions, number, symbols, emoji search, TalkBack → no glide · test: app/src/test/kotlin/io/github/acdc14/lino/glide/GlideGestureTest.kt "where glide is off"
+- AC4 Popup of "e" open, then slide → selects an accent, no glide; moved before the delay → glide, no popup · test: app/src/test/kotlin/io/github/acdc14/lino/glide/GlideGestureTest.kt "long press and glide"
+- AC5 Swipes on space and delete → as in gestures/R1 and R2; a stroke crossing them → one word, no cursor move or deletion · test: app/src/test/kotlin/io/github/acdc14/lino/glide/GlideGestureTest.kt "other gestures unchanged"
+- AC6 Second finger on "a" during a stroke → word, then "a"; cancel → nothing · test: app/src/test/kotlin/io/github/acdc14/lino/glide/GlideGestureTest.kt "second finger ends the stroke"
+
+ADDED glide/R4 Writing: on lift, the best word is written as the current word, without a space after it. No result writes nothing.
+- Spaces: when a glide starts right after a word just glided, a space goes in first. A tapped letter goes on with the word, and a space or punctuation ends it as usual.
+- Case: shift gives a first capital and turns off as after a letter; caps lock gives all capitals.
+- Strip: the word on the left, the next two in the center and on the right; tapping one replaces the word and adds a space. Autocorrect never changes a glided word.
+- Delete right after a glide removes the whole word and the space it added, once; then it works as always.
+- Learning: an ended word counts as if it had been typed (learning/R2).
+- AC1 Glide "hola", glide "mundo", "." → "hola mundo." · test: app/src/test/kotlin/io/github/acdc14/lino/glide/GlideWritingTest.kt "spaces between glided words"
+- AC2 Shift, caps lock, start of sentence → "Hola", "HOLA", "Hola" · test: app/src/test/kotlin/io/github/acdc14/lino/glide/GlideWritingTest.kt "case follows shift"
+- AC3 Tap the center slot → replaced and a space; the next glide adds no second space · test: app/src/test/kotlin/io/github/acdc14/lino/glide/GlideWritingTest.kt "alternatives replace the word"
+- AC4 "hola " + glide "mundo" + delete → "hola "; delete again → "hola" · test: app/src/test/kotlin/io/github/acdc14/lino/glide/GlideWritingTest.kt "delete removes the glided word"
+- AC5 No result → field unchanged, strip blank · test: app/src/test/kotlin/io/github/acdc14/lino/glide/GlideWritingTest.kt "no result writes nothing"
+- AC6 E2E: setting on, glide "hola" and "mundo" in the test field → "hola mundo" · test: app/src/androidTest/kotlin/io/github/acdc14/lino/e2e/GlideE2ETest.kt "glidesTwoWords"
+
+ADDED glide/R5 Trail: while gliding, a line follows the finger, in accent, over the keys and under no popup; on lift it fades with the short motion token, or disappears at once with animations off. Drawing it allocates nothing (typing/R12).
+- AC1 Trail only during a glide; animations off → gone on lift · test: app/src/test/kotlin/io/github/acdc14/lino/glide/GlideTrailTest.kt "trail follows motion settings"
+- AC2 Captures at 360 dp, light and dark, in Lino, Ink and one-handed, plus a video of a word · manual: `.evidence/061/`
+
+ADDED glide/R6 Privacy: a stroke lives in memory until its word is written; strokes and words are never logged, stored or used to adjust the recognizer.
+- AC1 Glide "secreto" → in no log line and no file · test: app/src/test/kotlin/io/github/acdc14/lino/ime/PrivacyTest.kt "glided words never logged"
+
+MODIFIED typing/R4 Touch: "Sliding off a key before lift commits nothing" adds ", unless it becomes a glide (glide/R3)". ACs unchanged.
+
+MODIFIED settings/R3 Preferences: new row "Glide typing | on, off | on", in Typing before "Move cursor with space", stored as `glide_typing`, with a hint. Applies at the next show (settings/R4).
+- AC25 Empty store → on; "garbage" → on, others kept; "off" stored → off; row, hint and storing in en and es · test: app/src/test/kotlin/io/github/acdc14/lino/settings/SettingsRepositoryTest.kt "glide typing on by default"; app/src/test/kotlin/io/github/acdc14/lino/settings/SettingsScreenTest.kt "glide typing switch"
+
+MODIFIED suggestions/R5 Strip: after a glide, the center and right slots show the stroke's other words instead of completions, until the word changes (glide/R4). ACs unchanged.
+
+MODIFIED theme/R1 Token set: adds "glide trail 4 dp, accent". ACs unchanged.
+
+## Security
+- Strokes are typed text: memory only, never logged (glide/R6). No glide in password fields.
+- No new permission or data.
+
+## Lenses
+security ✓ typed text · ui ✓ trail, setting, strip · data ✓ one prefs key, no migration · performance ✓ typing is a critical flow · ops ✗ · testing ✓
+
+## Assumptions
+- Owner, in session, 2026-12-24: on by default, as most keyboards do, also for those who update; it ships in the betas and v1.0 doesn't wait for it.
+- ui: copy → "Glide typing" / "Escritura deslizando"; hint "Slide across the letters to write a word. Not in passwords, email or web addresses." / "Desliza el dedo por las letras para escribir una palabra. No funciona en contraseñas, correos ni direcciones web."
+- ui: feedback → the first key's vibration and sound, none during the stroke. The trail is a new visual element: the owner sees its captures (`visual-review`).
+- ui: accessibility → optional; every word can still be tapped. TalkBack announces nothing new because glide is off with it.
+- performance: no number in this change (`decisions.md`, 2026-12-10). At Close, 016 gets "Pending from 061: time from lift to the word, and janky frames while gliding"; its target is the owner's. If 016 runs first, that measurement needs its own change.
+- data: an older version ignores the key.
+
+## Plan
+
+## Result
+- Approved: in session, 2026-12-24
