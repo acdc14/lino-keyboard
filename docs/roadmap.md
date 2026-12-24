@@ -2,7 +2,6 @@
 
 | # | Change | Depends on | Size | Status |
 |---|---|---|---|---|
-| 057 | Settings bars after a display size change | 036, 054 | S | building |
 | 016 | Performance pass | 003–014, 015 | M | approved |
 
 ## Ideas
