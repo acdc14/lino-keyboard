@@ -3,12 +3,14 @@ package io.github.acdc14.lino.e2e
 import android.view.KeyEvent
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.Until
 import io.github.acdc14.lino.R
 import io.github.acdc14.lino.emoji.EmojiRecents
 import io.github.acdc14.lino.ime.OneHandedMode
 import io.github.acdc14.lino.prefs.AppPrefs
 import io.github.acdc14.lino.settings.SettingsRepository
 import org.junit.After
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -34,9 +36,12 @@ class OneHandedCaptureE2ETest {
         for (side in listOf(OneHandedMode.RIGHT, OneHandedMode.LEFT)) {
             val name = "$side-$theme-$width"
             open(theme, side, SettingsRepository.KEY_NUMBER_ROW to "true")
-            c.keyboard.type("gat")
-            c.keyboard.waitText("field_text", "gat")
+            c.keyboard.type("gato")
+            // The emoji arrives with the words, last of all the first time.
+            val emoji = c.context.getString(R.string.SUGGESTION_EMOJI, "").trim()
+            val full = c.device.wait(Until.hasObject(By.pkg(KeyboardDriver.PACKAGE).descStartsWith(emoji)), FIRST_LOAD_MS)
             c.shot("letters-$name")
+            assertTrue("strip not full", full)
             c.keyboard.tap(c.context.getString(R.string.KEY_SYMBOLS))
             c.keyboard.waitKey("?", shown = true)
             c.shot("symbols-$name")
@@ -59,6 +64,9 @@ class OneHandedCaptureE2ETest {
     }
 
     private companion object {
+        // A new process reads the emoji catalog: seconds on a busy emulator.
+        const val FIRST_LOAD_MS = 30_000L
+
         val DEFAULTS =
             mapOf(
                 OneHandedMode.KEY_ON to OneHandedMode.ON,

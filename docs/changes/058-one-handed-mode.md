@@ -91,3 +91,5 @@ security ✗ no new data beyond a layout preference; a password field shows the 
 ## Result
 - Approved: in session, 2026-12-24
 - Spec recheck: still right. Only 057 merged since the specs were written, and it touches the settings bars. No decision changed.
+- Build: unit tests and `.setout/run-check.sh` pass. A device locked with one language now has a comma menu (one-handed mode), as the spec says: its older tests moved to landscape. The chevrons drop `autoMirrored`: they point to a physical side.
+- Verify: `OneHandedE2ETest` passes on the emulator. Captures in `.evidence/058/360/` and `.evidence/058/411/` (28 each, `OneHandedCaptureE2ETest`): letters with number row and full strip, symbols, number pad, password, comma menu, emoji panel and search, light and dark, both sides. At 360 dp a long third word is shortened ("gatopar…"), as the strip does with any word wider than its slot. `tools/e2e.sh`: 69 of 70; `settingsPassAccessibilityChecks` failed once on faded text in the settings, which this change doesn't touch, and passed 4 of 4 alone: a full green run is still needed.
