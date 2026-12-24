@@ -87,6 +87,8 @@ class SideMarginsCaptureE2ETest {
             if (locales.isEmpty) c.context else c.context.createConfigurationContext(Configuration().apply { setLocales(locales) })
         AppPrefs.of(c.context).putString(SettingsRepository.KEY_THEME, theme)
         driver.open(driver.launcherIntent())
+        driver.openPage(strings.getString(R.string.SETTINGS_STYLE))
+        driver.waitText(strings.getString(R.string.STYLE_TITLE))
         driver.tap(strings.getString(R.string.SETTINGS_SIDE_MARGINS))
         driver.waitText(strings.getString(R.string.SIDE_MARGIN_LARGE))
         Captures.save(c.context, "settings-dialog-$theme", driver.settledScreen(InstrumentationRegistry.getInstrumentation().uiAutomation))

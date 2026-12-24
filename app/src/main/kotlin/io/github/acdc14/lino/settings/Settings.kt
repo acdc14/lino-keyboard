@@ -24,6 +24,8 @@ data class Settings(
     val vibration: Override = Override.SYSTEM,
     val intensity: Intensity = Intensity.MEDIUM,
     val keyPopup: Boolean = true,
+    /** The corner hints of the keys (editing/R9). */
+    val keyHints: Boolean = true,
     val autoCaps: Boolean = true,
     val autocorrect: Boolean = false,
     val offensiveWords: Boolean = false,
@@ -61,3 +63,32 @@ data class Settings(
         else -> copy(languages = languages - language)
     }
 }
+
+/** What the style screen holds (settings/R11): saved together, and tried before saving (settings/R12). */
+data class Style(
+    val theme: ThemeMode,
+    val palette: String,
+    val height: RowPitch,
+    val sideMargin: SideMargin,
+    val numberRow: Boolean,
+    val longPressFirst: LongPressFirst,
+    val keyHints: Boolean,
+    val keyPopup: Boolean
+) {
+    /** The digits are on long-press only while the number row is off (settings/R3). */
+    val longPressFirstEnabled: Boolean get() = !numberRow
+}
+
+val Settings.style: Style get() = Style(theme, palette, height, sideMargin, numberRow, longPressFirst, keyHints, keyPopup)
+
+/** These settings with [style]'s values in place of their own. */
+fun Settings.with(style: Style): Settings = copy(
+    theme = style.theme,
+    palette = style.palette,
+    height = style.height,
+    sideMargin = style.sideMargin,
+    numberRow = style.numberRow,
+    longPressFirst = style.longPressFirst,
+    keyHints = style.keyHints,
+    keyPopup = style.keyPopup
+)

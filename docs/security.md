@@ -23,6 +23,7 @@
 - No `INTERNET` permission: nothing can leave the device, even a compromised dependency.
 - Only normal permissions: `VIBRATE` (008, the vibration "on" setting); no runtime permissions.
 - The settings screen is the only exported activity (launcher and system keyboard settings); it takes no input from intents.
+- Style screen test field (054): the unsaved style is kept in memory only and applied only to a field carrying the screen's marker whose owner is Lino's own uid, as the system reports it (`currentInputBinding.uid`), while the screen is in front; the field turns off learning, recents and extract UI, its text isn't saved with the activity's state, and the settings shortcut does nothing there.
 - Typed text is never persisted or logged; only learned words, opt-in, and the learned words the user deleted.
 - No learning or suggestions stored in password fields or when `IME_FLAG_NO_PERSONALIZED_LEARNING` is set; no learning in email or URL fields, and words with digits are never learned (013). Adding a word by hand from the strip follows the same field policy and word rules (026).
 - Learning is Off by default; the prefs migration maps only an explicit `learn_words` "true" to Automatic, so nobody is opted in by an update (026).

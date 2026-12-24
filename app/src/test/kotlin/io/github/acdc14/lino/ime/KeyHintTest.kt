@@ -266,6 +266,33 @@ class KeyHintTest {
         }
     }
 
+    @Test
+    fun `hints can be hidden`() {
+        for (type in listOf(InputType.TYPE_CLASS_TEXT, InputType.TYPE_CLASS_PHONE, InputType.TYPE_CLASS_NUMBER)) {
+            for (row in listOf(false, true)) {
+                val on = ImeHarness(info(type)) { prefs.putString(SettingsRepository.KEY_NUMBER_ROW, "$row") }
+                val off =
+                    ImeHarness(info(type)) {
+                        prefs.putString(SettingsRepository.KEY_NUMBER_ROW, "$row")
+                        prefs.putString(SettingsRepository.KEY_HINTS, "false")
+                    }
+                pages(off) { layer ->
+                    on.view.layer = layer
+                    assertEquals("$type $row $layer", emptyMap<String, String>(), hints(off))
+                    // The labels get back the room the hints took, never less.
+                    off.view.frame!!.keys.indices.forEach { i ->
+                        assertTrue("$type $row $layer $i", off.view.labelSize(i) >= on.view.labelSize(i) - 0.01f)
+                    }
+                }
+            }
+        }
+        // Holding works the same: hold and lift types the first alternative.
+        val ime = ImeHarness { prefs.putString(SettingsRepository.KEY_HINTS, "false") }
+        assertNull(ime.view.shownHint(ime.index("e")))
+        ime.chooseHeld("e")
+        assertEquals("é", ime.text)
+    }
+
     private companion object {
         /** A label shrinks at most this far to make room. */
         const val MIN_LABEL_DP = 18f

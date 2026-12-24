@@ -137,6 +137,17 @@ class SettingsRepositoryTest {
     }
 
     @Test
+    fun `key hints on by default`() {
+        assertEquals(true, repository().load().keyHints)
+        prefs.putString(SettingsRepository.KEY_HINTS, "false")
+        assertEquals(false, repository().load().keyHints)
+        prefs.putString(SettingsRepository.KEY_HINTS, "garbage")
+        prefs.putString(SettingsRepository.KEY_AUTOCORRECT, "true")
+        assertEquals(true, repository().load().keyHints)
+        assertEquals(true, repository().load().autocorrect)
+    }
+
+    @Test
     fun `side margins default to none`() {
         assertEquals(SideMargin.NONE, repository().load().sideMargin)
         for (margin in listOf(SideMargin.SMALL, SideMargin.MEDIUM, SideMargin.LARGE)) {

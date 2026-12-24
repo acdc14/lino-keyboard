@@ -30,10 +30,12 @@ class SettingsCaptureE2ETest {
 
     private fun mainAndDialog(name: String) {
         shot("$name-main")
+        settings.openStyle()
         settings.tap(settings.string(R.string.SETTINGS_THEME))
         settings.waitText(settings.string(R.string.THEME_SYSTEM))
         shot("$name-dialog")
         c.device.pressBack()
+        settings.closePage()
     }
 
     @After
@@ -62,9 +64,10 @@ class SettingsCaptureE2ETest {
             val name = "contrast-$palette-$theme"
             open(theme, palette)
             mainAndDialog(name)
-            settings.openPage(settings.string(R.string.SETTINGS_PALETTE))
-            settings.waitText(settings.string(R.string.PALETTE_GRAPHITE))
+            settings.openStyle()
+            settings.openPalettes()
             shot("$name-palettes")
+            settings.closePalettes()
             settings.closePage()
             settings.openPage(settings.string(R.string.SETTINGS_LEARNED_WORDS))
             settings.waitText(settings.string(R.string.LEARNED_EMPTY))

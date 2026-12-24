@@ -2,7 +2,9 @@ package io.github.acdc14.lino.e2e
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.Until
 import com.google.android.apps.common.testing.accessibility.framework.AccessibilityCheckPreset
 import com.google.android.apps.common.testing.accessibility.framework.AccessibilityCheckResult.AccessibilityCheckResultType
 import com.google.android.apps.common.testing.accessibility.framework.Parameters
@@ -56,9 +58,38 @@ class SettingsAccessibilityTest {
         settings.openPage(settings.string(R.string.SETTINGS_LANGUAGES_ENABLED))
         check("languages")
         settings.closePage()
-        settings.openPage(settings.string(R.string.SETTINGS_PALETTE))
+        settings.openStyle()
+        settings.openPalettes()
         check("palettes")
+        settings.closePalettes()
         settings.closePage()
+        device.pressHome()
+        assertTrue(errors.joinToString("\n"), errors.isEmpty())
+    }
+
+    @Test
+    fun styleScreenPassesAccessibilityChecks() {
+        selectLino(device)
+        settings.open(settings.launcherIntent())
+        settings.openStyle()
+        check("style screen")
+        settings.openPalettes()
+        check("style palettes")
+        settings.tap(settings.string(R.string.PALETTE_GRAPHITE))
+        settings.closePalettes()
+        settings.tap(settings.string(R.string.STYLE_FIELD))
+        assertTrue(
+            "keyboard not shown",
+            device.wait(Until.hasObject(By.res(KeyboardDriver.PACKAGE, "keyboard")), KeyboardDriver.TIMEOUT_MS)
+        )
+        check("style screen, keyboard open", still = false)
+        // The keyboard closes first, then back asks: the changes aren't saved.
+        device.pressBack()
+        device.wait(Until.gone(By.res(KeyboardDriver.PACKAGE, "keyboard")), KeyboardDriver.TIMEOUT_MS)
+        device.pressBack()
+        settings.waitText(settings.string(R.string.STYLE_KEEP_EDITING))
+        check("leave dialog", still = false)
+        settings.tap(settings.string(R.string.STYLE_DISCARD))
         device.pressHome()
         assertTrue(errors.joinToString("\n"), errors.isEmpty())
     }
@@ -74,12 +105,14 @@ class SettingsAccessibilityTest {
                 prefs.putString(SettingsRepository.KEY_PALETTE, palette)
                 settings.open(settings.launcherIntent())
                 check("$palette $theme, main")
+                settings.openStyle()
                 settings.tap(settings.string(R.string.SETTINGS_THEME))
                 settings.waitText(settings.string(R.string.THEME_SYSTEM))
                 check("$palette $theme, dialog")
                 device.pressBack()
-                settings.openPage(settings.string(R.string.SETTINGS_PALETTE))
+                settings.openPalettes()
                 check("$palette $theme, palettes")
+                settings.closePalettes()
                 settings.closePage()
                 settings.openPage(settings.string(R.string.SETTINGS_LEARNED_WORDS))
                 settings.waitText(settings.string(R.string.LEARNED_EMPTY))
@@ -94,8 +127,15 @@ class SettingsAccessibilityTest {
         assertTrue(errors.joinToString("\n"), errors.isEmpty())
     }
 
-    private fun check(where: String) {
-        val screen = settings.settledScreen(instrumentation.uiAutomation)
+    /** [still]: the screen holds still; false once a text field has the focus, whose caret blinks. */
+    private fun check(where: String, still: Boolean = true) {
+        val screen =
+            if (still) {
+                settings.settledScreen(instrumentation.uiAutomation)
+            } else {
+                device.waitForIdle()
+                checkNotNull(instrumentation.uiAutomation.takeScreenshot()) { "no screenshot: $where" }
+            }
         Captures.save(context, "a11y-$where", screen)
         val root = checkNotNull(instrumentation.uiAutomation.rootInActiveWindow) { "no window: $where" }
         val hierarchy = AccessibilityHierarchyAndroid.newBuilder(root, context).build()

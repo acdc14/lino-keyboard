@@ -184,4 +184,19 @@
     <string name="ACTION_UNDO">Deshacer</string>
     <string name="ACTION_DELETE">Borrar</string>
     <string name="ACTION_CANCEL">Cancelar</string>
+    <string name="SETTINGS_STYLE">Estilo del teclado</string>
+    <string name="STYLE_SUMMARY">%1$s · %2$s</string>
+    <string name="STYLE_TITLE">Estilo</string>
+    <string name="STYLE_DISCARD">Descartar</string>
+    <string name="STYLE_SAVE">Guardar</string>
+    <string name="STYLE_FIELD">Prueba el teclado aquí</string>
+    <string name="STYLE_SAVED">Estilo guardado</string>
+    <string name="STYLE_DISCARDED">Cambios descartados</string>
+    <string name="STYLE_LEAVE_TITLE">¿Guardar los cambios?</string>
+    <string name="STYLE_LEAVE_TEXT">Has cambiado el estilo del teclado y no lo has guardado.</string>
+    <string name="STYLE_KEEP_EDITING">Seguir editando</string>
+    <string name="STYLE_DRAWING_HINT">Elige Lino como teclado para probarlo escribiendo.</string>
+    <string name="A11Y_KEYBOARD_DRAWING">Dibujo del teclado</string>
+    <string name="SETTINGS_KEY_HINTS">Pistas en las teclas</string>
+    <string name="SETTINGS_KEY_HINTS_HINT">Caracteres pequeños en la esquina de la tecla: lo que hace al mantenerla pulsada.</string>
 </resources>

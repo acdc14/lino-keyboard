@@ -12,6 +12,7 @@ import android.media.AudioManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.Process
 import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
@@ -59,6 +60,8 @@ import io.github.acdc14.lino.settings.Override
 import io.github.acdc14.lino.settings.Settings as UserSettings
 import io.github.acdc14.lino.settings.SettingsActivity
 import io.github.acdc14.lino.settings.SettingsRepository
+import io.github.acdc14.lino.settings.StyleSession
+import io.github.acdc14.lino.settings.with
 import io.github.acdc14.lino.suggest.AddState
 import io.github.acdc14.lino.suggest.SuggestionEngine
 import io.github.acdc14.lino.suggest.Words
@@ -126,8 +129,16 @@ class LinoInputMethodService : InputMethodService() {
     internal val languages: ActiveLanguage get() = activeLanguage ?: buildLanguages(null).also { activeLanguage = it }
     private var activeLanguage: ActiveLanguage? = null
 
-    /** The settings read at the last show (settings/R4). */
+    /** The settings read at the last show (settings/R4), with the temporary style in the style screen's test field (settings/R12). */
     private var current: UserSettings? = null
+
+    /** The uid of the app whose field is bound, as the system reports it; tests fake it. */
+    internal var callerUid: () -> Int = { currentInputBinding?.uid ?: -1 }
+
+    /** The keyboard is open for the style screen's test field (settings/R12). */
+    private var testField = false
+
+    private val temporaryStyle: () -> Unit = ::onTemporaryStyle
 
     private val doubleTapTimeout by lazy { ViewConfiguration.getDoubleTapTimeout().toLong() }
     private val shift by lazy { ShiftController(doubleTapTimeout) }
@@ -230,6 +241,7 @@ class LinoInputMethodService : InputMethodService() {
 
     override fun onDestroy() {
         accessibilityManager?.removeTouchExplorationStateChangeListener(touchExplorationListener)
+        StyleSession.stopListening(temporaryStyle)
         super.onDestroy()
     }
 
@@ -280,6 +292,8 @@ class LinoInputMethodService : InputMethodService() {
 
     override fun onFinishInputView(finishingInput: Boolean) {
         super.onFinishInputView(finishingInput)
+        testField = false
+        StyleSession.stopListening(temporaryStyle)
         learnPending()
         // The field loses the keyboard: its word stays as typed (suggestions/R7).
         word.finish(editor())
@@ -318,7 +332,11 @@ class LinoInputMethodService : InputMethodService() {
         showLetters()
         if (!restarting) shift.reset()
         lastSpace = NEVER
-        val user = settings.load().also { current = it }
+        // The field's own words are untrusted: only the uid the system reports proves it is Lino's (settings/R12).
+        testField = info?.privateImeOptions == StyleSession.FIELD_MARKER && callerUid() == Process.myUid()
+        // Listens only while the test field is shown: the session keeps no keyboard alive otherwise.
+        if (testField) StyleSession.listen(temporaryStyle) else StyleSession.stopListening(temporaryStyle)
+        val user = styled(settings.load()).also { current = it }
         if (user.languages != languages.enabled) activeLanguage = buildLanguages(user.languages)
         suggestions.setLanguage(languages.current)
         suggestions.expire()
@@ -326,9 +344,23 @@ class LinoInputMethodService : InputMethodService() {
         suggestions.offensiveWords = user.offensiveWords
         frame?.strip?.longPressDelay = user.longPressDelay.ms
         applyFeedback(user)
-        val config = resources.configuration
         shownRegion = region()
         updateGestures()
+        applyLook(user, restarting)
+        frame?.suggestions = field.policy.suggestions
+        frame?.strip?.emojiSlot = emojiSuggestions()
+        updateAutoCaps()
+        keyboard?.shift = shift.state
+        // Once per password field while its keys are obscured (typing/R10).
+        if (!restarting && keyboard?.obscureKeys == true) announce(getString(R.string.A11Y_PASSWORD_HEADPHONES))
+    }
+
+    /** [saved], or in the style screen's test field the temporary style over it (settings/R12). */
+    private fun styled(saved: UserSettings): UserSettings = StyleSession.shown?.takeIf { testField }?.let(saved::with) ?: saved
+
+    /** Everything [user] decides about how the keyboard looks; on a show, or on the open keyboard as the style changes. */
+    private fun applyLook(user: UserSettings, restarting: Boolean) {
+        val landscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         keyboard?.apply {
             // Re-resolved on every show: dynamic color follows the wallpaper (decisions.md).
             theme =
@@ -337,7 +369,7 @@ class LinoInputMethodService : InputMethodService() {
                     palettes
                 ).resolve(ThemeChoice(user.theme, user.palette), AndroidTheme.isNight(this@LinoInputMethodService))
             // Landscape keeps the 48 dp pitch whatever the height setting (typing/R11).
-            pitch = if (config.orientation == Configuration.ORIENTATION_LANDSCAPE) RowPitch.LOW else user.height
+            pitch = if (landscape) RowPitch.LOW else user.height
             longPressDelay = user.longPressDelay.ms
             // Swapped here, before the next frame: no stale layout is drawn (field-layouts/R6).
             val shown = fieldLayout(languages.current)
@@ -347,17 +379,20 @@ class LinoInputMethodService : InputMethodService() {
             obscureKeys = obscured()
             emojiVisible = field.policy.emojiKey
             enterAction = field.action
+            showHints = user.keyHints
             refreshHints()
         }
         frame?.theme = keyboard?.theme
         // Landscape's sides are the phone's top and bottom, not curved (typing/R17).
-        frame?.sideMargin = if (config.orientation == Configuration.ORIENTATION_LANDSCAPE) SideMargin.NONE else user.sideMargin
-        frame?.suggestions = field.policy.suggestions
-        frame?.strip?.emojiSlot = emojiSuggestions()
-        updateAutoCaps()
+        frame?.sideMargin = if (landscape) SideMargin.NONE else user.sideMargin
+    }
+
+    /** The style screen changed the temporary style, or left the front: the open test field shows it at once, its text untouched (settings/R12). */
+    private fun onTemporaryStyle() {
+        if (!testField) return
+        current = styled(settings.load())
+        applyLook(checkNotNull(current), restarting = true)
         keyboard?.shift = shift.state
-        // Once per password field while its keys are obscured (typing/R10).
-        if (!restarting && keyboard?.obscureKeys == true) announce(getString(R.string.A11Y_PASSWORD_HEADPHONES))
     }
 
     /**
@@ -822,7 +857,12 @@ class LinoInputMethodService : InputMethodService() {
         lastSpace = NEVER
         when (shortcut) {
             // Only the app's own screen, and nothing from the field goes into the intent.
-            Shortcut.SETTINGS -> startActivity(Intent(this, SettingsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            Shortcut.SETTINGS -> {
+                // From the style screen's test field that screen is already in front: nothing opens (editing/R6).
+                if (!(testField && StyleSession.shown != null)) {
+                    startActivity(Intent(this, SettingsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                }
+            }
 
             Shortcut.LANGUAGE -> switchLanguage(1)
         }

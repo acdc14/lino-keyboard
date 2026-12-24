@@ -39,25 +39,30 @@ class AppearanceSettingTest {
     fun `palette summary opens sub-screen`() {
         val screen = ScreenFixture()
         screen.show(rule)
+        rule.onNodeWithTag(STYLE_ROW_TAG).performClick()
         rule.onNodeWithText("Lino").assertIsDisplayed()
         rule.onNodeWithTag(PALETTE_SUMMARY_TAG).performClick()
         rule.onNodeWithTag(PALETTES_TAG).assertIsDisplayed()
         screen.catalog.palettes.forEach { rule.onNodeWithText(it.name).assertIsDisplayed() }
         rule.onNodeWithText("Palette 3").performClick()
         rule.onNodeWithText("Palette 3").assertIsSelected()
-        assertEquals("p3", screen.settings.palette)
+        // The temporary style changes; nothing is stored until Save (settings/R12).
+        assertEquals("p3", screen.style.draft.palette)
+        assertEquals("lino", screen.settings.palette)
         rule.activity.onBackPressedDispatcher.onBackPressed()
+        rule.onNodeWithTag(STYLE_TAG).assertIsDisplayed()
         rule.onNodeWithText("Palette 3").assertIsDisplayed()
     }
 
     @Test
-    fun `many palettes keep main screen compact`() {
+    fun `many palettes keep style screen compact`() {
         val screen = ScreenFixture()
         screen.show(rule)
-        val lastTop = rule.onNodeWithText("Open-source notices").fetchSemanticsNode().positionInRoot.y
+        rule.onNodeWithTag(STYLE_ROW_TAG).performClick()
+        val lastTop = rule.onNodeWithText("Key press popup").fetchSemanticsNode().positionInRoot.y
         screen.replace(screen.settings, ScreenFixture.catalog(palettes = 15))
         rule.waitForIdle()
-        assertEquals(lastTop, rule.onNodeWithText("Open-source notices").fetchSemanticsNode().positionInRoot.y)
+        assertEquals(lastTop, rule.onNodeWithText("Key press popup").fetchSemanticsNode().positionInRoot.y)
         rule.onNodeWithTag(PALETTE_SUMMARY_TAG).performClick()
         rule.onNodeWithTag(PALETTES_TAG).performScrollToNode(hasText("Palette 15"))
         rule.onNodeWithText("Palette 15").assertIsDisplayed()

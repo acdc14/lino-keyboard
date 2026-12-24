@@ -49,6 +49,8 @@ class SettingsBarsTest {
     fun `system bars switch with the theme setting`() {
         val activity = rule.activity
         assertEquals(true to true, darkIcons())
+        // The style screen follows its temporary theme, bars included (settings/R11).
+        rule.onNodeWithText("Keyboard style").performScrollTo().performClick()
         for ((label, light) in listOf("Dark" to false, "Light" to true)) {
             rule.onNodeWithText("Theme").performScrollTo().performClick()
             rule.onNode(hasText(label) and hasAnyAncestor(isDialog())).performClick()

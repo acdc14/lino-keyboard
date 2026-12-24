@@ -10,7 +10,7 @@ Managed files (the check fails if edited): listed in `.setout/setout.lock`. Usag
 - Stack: Kotlin 2.5, AGP 9.5 (built-in Kotlin), Gradle 9.9 with version catalog and strict dependency locking, JDK 21; Android minSdk 29, compile/target 36. Custom Canvas keyboard view; Jetpack Compose Material 3 (settings, 008); own JSON preferences store (`prefs/PrefsStore`, decisions.md); Room. Versions pinned in `Dockerfile` and `gradle/libs.versions.toml`.
 - License: Apache-2.0
 - Merge: auto · method: squash (`process.md`, Merge)
-- Design (UI projects): `docs/design-system.md`
+- Design (UI projects): `docs/design-system.md`; visual reference `docs/design/` (images from `guide.html`, `tools/design-export.sh`)
 - Check (pre-commit and CI), from the host: `.setout/run-check.sh` (runs `tools/check.sh` in the container)
 - Release: `docs/release.md` · order and rules: `.setout/method/rules/release.md`
 - Run: `docker compose run --rm app <cmd>`
