@@ -74,3 +74,5 @@ security ✗ no code; same signing flow and key, its values never read or printe
 ## Result
 - Approved: in session, 2026-12-23
 - Spec recheck: OK · nothing merged since approval; the style screen rows, `key_hints` and `linen_texture` match the settings spec and the code
+- R5 AC5: `docs/release-notes/v0.5.0.md`; AC6: `docs/images/` retaken from `EmojiSuggestionsCaptureE2ETest` and `EmojiPanelCaptureE2ETest`, cropped as v0.4.0's (720 × 528 and 720 × 448 px); the "…" and ";" hints show bold; README palettes bullet and `apksigner` example updated
+- Progress (2026-12-23): steps 1–3 of the Plan done; `tools/e2e.sh --benchmark` built the minified APKs and was stopped before its tests at the owner's request. Next: Plan step 4 (benchmark E2E, `tools/release.sh v0.5.0`, R11 AC1 and AC2), then step 5
