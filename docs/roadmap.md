@@ -2,7 +2,7 @@
 
 | # | Change | Depends on | Size | Status |
 |---|---|---|---|---|
-| 056 | Fifth beta (v0.5.0) | 053–055, release/R2–R5, R8, R9, R11 | S | needs-approval |
+| 056 | Fifth beta (v0.5.0) | 053–055, release/R2–R5, R8, R9, R11 | S | building |
 | 016 | Performance pass | 003–014, 015 | M | approved |
 
 ## Ideas

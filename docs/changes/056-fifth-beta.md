@@ -62,5 +62,15 @@ security ✗ no code; same signing flow and key, its values never read or printe
 - E2E in CI → label `e2e` added last, with the PR otherwise ready (`docs/release.md`; `SETOUT_E2E` is `on-demand`); the minified build is tested locally.
 
 ## Plan
+1. `version.properties`: `version=0.5.0`.
+2. `docs/release-notes/v0.5.0.md`, in the format of v0.4.0's, with the `{{APK_SHA256}}` and `{{CERT_SHA256}}` placeholders.
+3. `README.md`: the palettes bullet (nine palettes, the linen texture, trying the style before saving); the `apksigner` example → `lino-keyboard-v0.5.0.apk`; the three images retaken with `EmojiSuggestionsCaptureE2ETest` and `EmojiPanelCaptureE2ETest`, cropped as in 052.
+4. Check, `tools/e2e.sh --benchmark` (API 36 and 29), then `tools/release.sh v0.5.0` from a clean tree; R11 AC1 and AC2 with that APK over the published v0.4.0.
+5. PR with `needs-owner`: the owner updates their phone (R11 AC3) and does the TalkBack pass (R9). Reviews (ui, data, ops, then testing), Close; then `e2e` last, and the merge once it passes.
+6. With the owner's OK to publish: check the E2E ran on the PR (`gh pr checks`); `tools/release.sh v0.5.0 --publish` on `main`; R5 AC3, R8 AC2, R5 AC4; results in a docs-only PR from branch `056-fifth-beta`.
+- Tests: no new ones; `VersionTest` checks the current version, `tools/test/release-test.sh` the script, the E2E suite the app.
+- Risks: the owner's phone runs a build other than the published v0.4.0 → it can't update in place: export the learned words before uninstalling.
 
 ## Result
+- Approved: in session, 2026-12-23
+- Spec recheck: OK · nothing merged since approval; the style screen rows, `key_hints` and `linen_texture` match the settings spec and the code
