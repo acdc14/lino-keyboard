@@ -10,6 +10,7 @@ import java.util.concurrent.Executor
 class GlideEngine(
     /** The words to look among, asked when the stroke ends; null while there is no dictionary. */
     private val words: () -> GlideWords?,
+    /** One thread: the recognizer's work arrays are shared by every stroke. */
     private val background: Executor,
     private val deliver: Executor,
     private val create: (Dictionary, GlideKeys) -> GlideRecognizer = ::PathRecognizer
@@ -36,6 +37,7 @@ class GlideEngine(
         background.execute {
             if (id != latest) return@execute
             val found = now?.let { recognizer(it.dictionary, keys).recognize(drawn, it.learned, it.offensive) }.orEmpty()
+            drawn.clear()
             deliver.execute { if (id == latest) callback(found) }
         }
     }

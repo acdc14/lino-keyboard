@@ -26,7 +26,11 @@ class Stroke {
 
     fun time(i: Int): Long = times[i]
 
+    /** Its points are erased, not only left out. */
     fun clear() {
+        xs.fill(0f, 0, size)
+        ys.fill(0f, 0, size)
+        times.fill(0L, 0, size)
         size = 0
     }
 

@@ -76,7 +76,20 @@ class PathRecognizer(private val dictionary: Dictionary, private val keys: Glide
         val own = learned.suggested()
         measureKeys()
         collect(own, offensive)
-        return best(own)
+        return best(own).also { forget() }
+    }
+
+    /** Nothing of the stroke stays in the work arrays: it is typed text. */
+    private fun forget() {
+        xs.fill(0f)
+        ys.fill(0f)
+        distances.forEach { it.fill(0f) }
+        nearest.fill(0f)
+        strays.forEach { it?.fill(0f) }
+        costs.fill(0f)
+        previous.fill(0f)
+        path.fill(0)
+        candidates.fill(0L, 0, candidateCount)
     }
 
     /** Reads [stroke] at even steps; false when it is only a point. */

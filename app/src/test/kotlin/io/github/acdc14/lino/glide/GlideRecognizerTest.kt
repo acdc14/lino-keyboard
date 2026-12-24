@@ -154,6 +154,30 @@ class GlideRecognizerTest {
     }
 
     @Test
+    fun `nothing of a stroke is kept`() {
+        val stroke = GlideFixtures.stroke(default("es"), "secreto")
+        val es = recognizer("es")
+        assertEquals("secreto", es.recognize(stroke, none, offensive = false).first())
+        // Its other fields depend only on the keys and the dictionary.
+        for (name in listOf("xs", "ys", "nearest", "costs", "previous", "distances", "strays", "candidates", "path")) {
+            val held = PathRecognizer::class.java.getDeclaredField(name).apply { isAccessible = true }.get(es)
+            assertTrue(name, erased(held))
+        }
+        val size = stroke.size
+        stroke.clear()
+        assertTrue((0 until size).all { stroke.x(it) == 0f && stroke.y(it) == 0f && stroke.time(it) == 0L })
+    }
+
+    private fun erased(held: Any?): Boolean = when (held) {
+        null -> true
+        is FloatArray -> held.all { it == 0f }
+        is LongArray -> held.all { it == 0L }
+        is IntArray -> held.all { it == 0 }
+        is Array<*> -> held.all(::erased)
+        else -> false
+    }
+
+    @Test
     fun `most words are discarded early`() {
         for (language in LANGUAGES) {
             val dictionary = GlideFixtures.dictionaries.getValue(language)

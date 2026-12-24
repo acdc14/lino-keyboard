@@ -62,6 +62,7 @@ security ✓ typed text · ui ✓ trail, setting, strip · data ✓ one prefs ke
 - data: an older version ignores the key.
 
 ## Plan
+- Pending from 060: call `GlideEngine.cancel()` on every key press, field or layout change, outside cursor move and when the service ends; `release()` on a language change, glide off and when the service ends; a single-thread `background`; clear the live `Stroke` when its word is written or cancelled; keep one `GlideKeys` per placing of the keys (a new one builds the word index again).
 
 ## Result
 - Approved: in session, 2026-12-24

@@ -51,3 +51,6 @@ security ✓ typed text · ui ✗ nothing visible · data ✗ · performance ✓
 - Speed: about 1.5 ms per recorded stroke on the development computer; rare words take several times more. Not measured on a phone: nothing calls it until 061, whose Close leaves that measurement to 016.
 - Memory: two numbers per word (about 1.3 MB per language) once glide is in use.
 - Verify: any; pure code, nothing visible to run.
+- `/security-review`: no findings.
+- security: CONCERNS, fixed · the recognizer and `Stroke.clear()` kept the last stroke's points in memory; both erase them now. What 061 must wire is in its Plan.
+- performance: CONCERNS · off the main thread, compared words bounded, memory modest; 061 must release the old dictionary on a language switch (in its Plan), and times come only from the development computer (016 measures on the phone). The tests add under a minute per variant to the check.
