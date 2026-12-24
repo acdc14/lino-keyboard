@@ -37,6 +37,17 @@ security ✓ typed text · ui ✗ nothing visible · data ✗ · performance ✓
 - testing: strokes are generated from the layouts with a fixed seed, never recorded from real people.
 
 ## Plan
+- `glide/`, new: `Stroke`, `GlideKeys` (letters to keys, all distances in keys), `GlideRecognizer` (interface), `WordPaths` (words by first and last key, with a set of their keys), `PathRecognizer`, `GlideEngine` (off the main thread, drops stale results).
+- `Dictionary.char` (letters as written: ñ is not n) and `SuggestionEngine.glideWords()` (loaded dictionary, learned words, flagged words setting). The service isn't touched: 061 wires it.
+- Attribution to FlorisBoard: file header and notices asset.
+- Tests: strokes made from the layouts, plus `GlideRecordedStrokesTest`, which measures FUTO's swipes and is skipped without `LINO_SWIPES`.
+- Risks: accuracy (measured first with a prototype); time per stroke; the check's length.
 
 ## Result
 - Approved: in session, 2026-12-24
+- Spec recheck: still right after 058 and 059. FUTO's dataset now has Spanish too (its fifth collection), so both languages were measured.
+- Accuracy, first / among three: perfect es 97.4 / 99.95 %, en 97.7 / 99.95 % (target – / 95); noisy es 92.8 / 99.6 %, en 92.2 / 99.5 % (targets 65 / 85); every geometry within 5 points.
+- FUTO's recorded swipes, of words in the dictionary and without the clearly invalid ones: es 92.8 / 97.7 % (1,648), en 89.6 / 96.2 % (23,367) and 89.6 / 95.9 % (18,602). Costs tuned with samples of half of the sessions. About 3 % (en) and 5 % (es) of the swiped words aren't in the dictionaries.
+- Speed: about 1.5 ms per recorded stroke on the development computer; rare words take several times more. Not measured on a phone: nothing calls it until 061, whose Close leaves that measurement to 016.
+- Memory: two numbers per word (about 1.3 MB per language) once glide is in use.
+- Verify: any; pure code, nothing visible to run.

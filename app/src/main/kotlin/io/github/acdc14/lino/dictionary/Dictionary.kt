@@ -25,6 +25,9 @@ class Dictionary private constructor(
 
     fun length(i: Int): Int = starts[i + 1] - starts[i]
 
+    /** Char [k] of word [i], as written. */
+    fun char(i: Int, k: Int): Char = chars[starts[i] + k]
+
     /** Char [k] of word [i], folded ([Fold]). */
     fun foldedChar(i: Int, k: Int): Char = Fold.char(chars[starts[i] + k])
 

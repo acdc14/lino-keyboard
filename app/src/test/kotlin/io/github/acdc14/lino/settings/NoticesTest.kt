@@ -52,6 +52,12 @@ class NoticesTest {
     }
 
     @Test
+    fun `adapted code has a notice`() {
+        val notices = Notices.parse(File(assets, Notices.ASSET).readText())
+        assertEquals("Apache-2.0", notices.components.single { it.id.startsWith("FlorisBoard") }.license)
+    }
+
+    @Test
     fun `app license matches LICENSE`() {
         val license = File("../LICENSE").readText()
         assertTrue("Apache License" in license && "Version 2.0, January 2004" in license)

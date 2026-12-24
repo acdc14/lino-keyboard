@@ -3,7 +3,7 @@
 | # | Change | Depends on | Size | Status |
 |---|---|---|---|---|
 | 016 | Performance pass | 003–014, 015 | M | approved |
-| 060 | Glide recognizer | 058 | M | approved |
+| 060 | Glide recognizer | 058 | M | review |
 | 061 | Glide typing | 060 | M | approved |
 
 ## Ideas
