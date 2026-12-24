@@ -83,6 +83,59 @@ class ClipboardPanelTest {
     }
 
     @Test
+    fun `an inserted word is never learned or corrected later`() {
+        val learned = FakeLearnedWords()
+        val rig =
+            ClipboardRig(language = "en") {
+                learnedStore = { learned }
+                prefs.putString(SettingsRepository.KEY_AUTOCORRECT, "true")
+                prefs.putString(SettingsRepository.KEY_LEARNING, "automatic")
+            }
+        val ime = rig.ime
+
+        /** The app reports the cursor, so the word before it becomes the current one, and a space ends it. */
+        fun space() {
+            ime.deliver()
+            ime.idle()
+            ime.tap(Key.Type.SPACE)
+            ime.idle()
+        }
+        rig.copy("zorblat blorf", "blorf teh")
+        ime.type("x")
+        rig.openPanel()
+        rig.tap(Kind.ITEM, "blorf teh")
+        space()
+        assertEquals("not corrected", "xblorf teh ", ime.text)
+        // Back into the insert: a part of it, then the whole word once the user has typed another.
+        ime.tap(Key.Type.DELETE)
+        ime.deliver()
+        ime.tap(Key.Type.DELETE)
+        space()
+        ime.type("linux")
+        space()
+        rig.openPanel()
+        rig.tap(Kind.ITEM, "zorblat blorf")
+        ime.deliver()
+        ime.type("s")
+        space()
+        ime.type("linux")
+        space()
+        ime.tapField(ime.text.indexOf("zorblat") + "zorblat".length)
+        space()
+        ime.type("linux")
+        space()
+        assertEquals("only what was typed", emptySet<String>(), learned.rows.map { it.word }.toSet() - "linux")
+        // What the user types is still corrected.
+        ime.appSets("")
+        ime.deliver()
+        ime.newField(ImeHarness.textField())
+        ime.type("teh")
+        ime.idle()
+        ime.tap(Key.Type.SPACE)
+        assertEquals("the ", ime.text)
+    }
+
+    @Test
     fun `delete and clear can be undone`() {
         val rig = ClipboardRig()
         rig.copy("a", "b", "c")
@@ -118,6 +171,31 @@ class ClipboardPanelTest {
         rig.ime.advance(ClipboardHistory.LIFETIME_MS / 2)
         assertEquals(emptyList<String>(), rig.listed)
         assertFalse(rig.has(Kind.CLEAR))
+    }
+
+    @Test
+    fun `a recreated view ends the undo`() {
+        val rig = ClipboardRig()
+        rig.copy("a", "b")
+        rig.openPanel()
+        rig.tap(Kind.REMOVE, "a")
+        assertTrue(rig.history.canUndo)
+        rig.ime.service.onCreateInputView()
+        rig.ime.service.onStartInputView(ImeHarness.textField(), true)
+        assertFalse(rig.history.canUndo)
+        assertEquals(listOf("b"), rig.texts)
+    }
+
+    @Test
+    fun `nothing is inserted once locked`() {
+        var locked = false
+        val rig = ClipboardRig { keyguardLocked = { locked } }
+        rig.copy("a")
+        rig.openPanel()
+        locked = true
+        rig.tap(Kind.ITEM, "a")
+        assertEquals("", rig.ime.text)
+        assertEquals(ImeFrame.Mode.LETTERS, rig.ime.frame.mode)
     }
 
     @Test

@@ -33,6 +33,7 @@ import io.github.acdc14.lino.clipboard.AndroidClips
 import io.github.acdc14.lino.clipboard.ClipboardCapture
 import io.github.acdc14.lino.clipboard.ClipboardHistory
 import io.github.acdc14.lino.clipboard.FocusLog
+import io.github.acdc14.lino.clipboard.InsertedWords
 import io.github.acdc14.lino.clipboard.SystemClips
 import io.github.acdc14.lino.dictionary.Dictionary
 import io.github.acdc14.lino.emoji.EmojiAsset
@@ -254,6 +255,9 @@ class LinoInputMethodService : InputMethodService() {
     /** Words whose correction was undone in this field; never corrected again until focus changes (autocorrect/R3). */
     private val rejected = HashSet<String>()
 
+    /** Words inserted from the clipboard panel in this field: never learned or corrected (clipboard/R3). */
+    private val insertedWords = InsertedWords()
+
     internal var field = FieldInfo.DEFAULT
         private set
 
@@ -389,6 +393,7 @@ class LinoInputMethodService : InputMethodService() {
         undo = null
         if (!restarting) {
             rejected.clear()
+            insertedWords.clear()
             emojiFailed = false
         }
         showLetters()
@@ -681,13 +686,15 @@ class LinoInputMethodService : InputMethodService() {
 
     /** A copied text goes to the field whole, over any selection; it is neither corrected nor learned (clipboard/R3). */
     private fun insertCopy(id: Long) {
-        val text = history.text(id) ?: return
+        if (keyguardLocked()) return showLetters()
+        val text = history.text(id) ?: return syncClipboard()
         lastSpace = NEVER
         undo = null
         learnPending()
         val ic = editor()
         word.finish(ic)
         ic?.commitText(text, 1)
+        insertedWords.inserted(text)
         showLetters()
         updateAutoCaps()
     }
@@ -727,10 +734,9 @@ class LinoInputMethodService : InputMethodService() {
     private fun showLetters() {
         recents.settle()
         frame?.panel?.canUndo = false
-        if (frame?.mode == ImeFrame.Mode.CLIPBOARD) {
-            history.settle()
-            frame?.clipboard?.items = emptyList()
-        }
+        if (frame?.mode == ImeFrame.Mode.CLIPBOARD) frame?.clipboard?.items = emptyList()
+        // Whatever the mode: a view recreated with the panel open starts on the letters.
+        if (capture.running) history.settle()
         query = ""
         setMode(ImeFrame.Mode.LETTERS)
     }
@@ -1017,6 +1023,7 @@ class LinoInputMethodService : InputMethodService() {
     }
 
     private fun type(ic: InputConnection?, text: String) {
+        if (word.word.isEmpty() && Words.extends("", text)) insertedWords.wordStarted()
         val commit = { if (ic != null && !(composes() && word.type(ic, text))) ic.commitText(text, 1) }
         val corrected = if (Words.isSeparator(text)) separate(ic, commit) else commit().let { null }
         undo = corrected?.copy(separator = text)
@@ -1025,7 +1032,7 @@ class LinoInputMethodService : InputMethodService() {
 
     /** Whether the current word may be corrected now (autocorrect/R1, R3, R4). */
     private fun corrects(typed: String): Boolean =
-        current?.autocorrect == true && field.policy.autocorrect && composes() && typed.lowercase() !in rejected
+        current?.autocorrect == true && field.policy.autocorrect && composes() && typed.lowercase() !in rejected && typed !in insertedWords
 
     /**
      * A separator ends the word: it becomes its pending correction, if the lookup found one for
@@ -1070,7 +1077,11 @@ class LinoInputMethodService : InputMethodService() {
 
     /** Keeps [typed] to learn at the next action, where the user and the field allow it (learning/R1, R3). */
     private fun learnLater(typed: String) {
-        toLearn = typed.takeIf { it.isNotEmpty() && current?.learning == LearningMode.AUTOMATIC && field.policy.learning && composes() }
+        toLearn =
+            typed.takeIf {
+                it.isNotEmpty() && it !in insertedWords && current?.learning == LearningMode.AUTOMATIC && field.policy.learning &&
+                    composes()
+            }
     }
 
     private fun learnPending() {
