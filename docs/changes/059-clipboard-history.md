@@ -112,7 +112,17 @@ security ✓ personal data, untrusted input · ui ✓ new panel, setting, copy �
 - testing: injected clock and clipboard; invented texts. Captures use invented texts too.
 
 ## Plan
+1. `clipboard/`: `ClipboardHistory` (memory only, clock injected, one per process, erased from the prefs listener), `FocusLog` (which field had the focus when), `ClipboardCapture` (metadata, content, metadata again), `ClipboardPanelView`.
+2. `panel/PanelView.kt`: the scrolling, touch and bar the emoji panel already had, now shared by both panels.
+3. `ime/ImeFrame.kt` mode `CLIPBOARD`; `ime/LinoInputMethodService.kt`: `onStartInput` and `onFinishInput` report the focus with the keyboard hidden too; `prefs/PrefsStore.kt` `listen`, so turning it off acts at once.
+4. `Shortcut.CLIPBOARD`, both layouts' comma, setting, strings, icon, privacy notice.
+5. Docs in "Statements affected", `docs/design-system.md`, `docs/design/`, `docs/layouts.md`, `docs/decisions.md`.
+- Tests: as listed.
+- Risks: a late notice or a late focus report must fail closed (clipboard/R1 AC4); the shared panel must leave the emoji panel as it was (its tests unchanged).
 
 ## Result
 - Approved: in session, 2026-12-24
+- Spec recheck: still right. Only 058 merged since, and the spec already counts on it (menu order, docked area). No decision changed.
 - Manual: release/R6 AC4 → wording in en and es signed off by the owner in session, 2026-12-24
+- Build: unit tests and `.setout/run-check.sh` pass. The history listens to the setting only while it captures. clipboard/R1 AC2 on API 29 is checked with the version number faked in Robolectric: its runtime for API 29 would be a new pinned dependency.
+- Verify: `ClipboardE2ETest` passes on the emulator (API 36): earlier copy inserted, a sensitive one not listed, no item in the password field's menu. Captures in `.evidence/059/` (20, `ClipboardCaptureE2ETest`): menu, empty, full list, after a delete, light and dark, en and es; one-handed on both sides in light. Nothing clipped.

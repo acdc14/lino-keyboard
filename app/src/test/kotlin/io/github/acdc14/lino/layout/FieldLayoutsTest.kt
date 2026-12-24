@@ -107,7 +107,7 @@ class FieldLayoutsTest {
             val bottom = ime.view.frame!!.keys.maxOf { it.hit.bottom }
             val key = ime.view.frame!!.keys.single { it.hit.bottom == bottom && it.key.output == output }.key
             assertEquals(emptyList<String>(), key.longPress)
-            assertEquals(listOf(Shortcut.LANGUAGE, Shortcut.SETTINGS, Shortcut.ONE_HANDED), key.shortcuts)
+            assertEquals(listOf(Shortcut.LANGUAGE, Shortcut.SETTINGS, Shortcut.ONE_HANDED, Shortcut.CLIPBOARD), key.shortcuts)
         }
     }
 

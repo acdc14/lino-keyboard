@@ -196,6 +196,7 @@ class ImeHarness(
         service.suggestionLoader = Executor {}
         service.emojiRenderable = { true }
         service.configure()
+        service.onStartInput(info, false)
         service.onStartInputView(info, false)
         layOut(frame)
     }
@@ -295,6 +296,7 @@ class ImeHarness(
     fun newField(info: EditorInfo) {
         service.onFinishInputView(false)
         input.open("", info.initialSelStart.coerceAtLeast(0))
+        service.onStartInput(info, false)
         service.onStartInputView(info, false)
         layOut(frame)
     }

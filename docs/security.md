@@ -4,6 +4,7 @@
 - What the user types, including passwords and private messages.
 - Learned words (opt-in): reveal vocabulary, names, habits.
 - Deleted words (043): learned words the user deleted, kept so typing doesn't teach them again.
+- Copied texts (clipboard history, opt-in): anything the user copies in any app, sometimes passwords.
 - Recent emoji and settings (low sensitivity).
 - The release signing key (015): whoever has it can sign an APK that updates Lino; if it is lost, users can't update.
 
@@ -15,6 +16,7 @@
 
 ## Trust boundaries
 - The host app's input field: `EditorInfo` (input type, flags, action) is untrusted input.
+- The system clipboard: a clip from any app is untrusted input.
 - Dictionaries and layout files bundled in the APK (built from third-party word lists).
 - Build-time dependencies (Gradle, Maven).
 - The public repo: issues and pull requests from anyone; only the owner merges and publishes.
@@ -28,6 +30,10 @@
 - No learning or suggestions stored in password fields or when `IME_FLAG_NO_PERSONALIZED_LEARNING` is set; no learning in email or URL fields, and words with digits are never learned (013). Adding a word by hand from the strip follows the same field policy and word rules (026).
 - Learning is Off by default; the prefs migration maps only an explicit `learn_words` "true" to Automatic, so nobody is opted in by an update (026).
 - Deleted words are stored as plain text, the word and its language only (no count or date): a hash of a single word is easy to guess, so it would protect nothing (043).
+- Clipboard history (059) is off by default and kept in the process's memory only: 20 texts, 1 hour each on a clock the date doesn't change, erased at once when turned off. Expired texts leave memory within a minute of the process running.
+- A clip's description is checked before its content is read, and again on what was read. Skipped: marked sensitive (`android.content.extra.IS_SENSITIVE`, on every Android version), copied while a password or `IME_FLAG_NO_PERSONALIZED_LEARNING` field had the focus (by the time of the copy, keyboard open or hidden), device locked, or a time that can't be told.
+- Only the first item's own text, up to 10,000 characters; never `coerceToText`, links or intents.
+- The clipboard panel isn't offered in password fields or on a locked device, and no copied text is announced by itself.
 - App data excluded from system and device-transfer backups.
 - Release builds minified (R8), not debuggable, no debug tooling.
 - Signing: keystore and passwords outside the repo, the keystore with an offline backup; `.env` only has the path of the signing file; Gradle runs in a container without the key or its passwords, and a second one only signs and checks, after making sure the build left the repo unchanged (`tools/release.sh`). Limit: Gradle can write to the repo folder, `.git` included, so a build dependency attacking this script on purpose could hide the change; dependencies are locked. Each release publishes the SHA-256 of the APK and of the certificate.
@@ -41,6 +47,7 @@ Privacy baseline: GDPR.
 | Learned words (opt-in): word, language, use count, last use | Better suggestions | Entered by typing (Automatic) or by hand from the strip (Manual and Automatic); only the user, on the device (Room database, no backup); export only to a file the user picks | Until the user deletes them (in settings) or uninstalls; words used once are deleted after 30 days without use (daily, off the main thread, no words logged); turning learning off keeps them until deleted |
 | Deleted words: word, language | So a deleted word isn't learned again | Entered by deleting a learned word; only the user, on the device (same Room database, no backup); never exported or suggested | Until the user adds the word by hand, deletes all learned words, clears the app's data or uninstalls |
 | Recent emoji (last 30) | Emoji panel recents tab (009); not recorded in incognito or password fields; emoji searches are never stored | Only the user, on the device (prefs store, no backup) | Rolling, last 30; clearable in the panel |
+| Copied texts (opt-in) | Insert an earlier copy (059) | Only the user, in the memory of the app's process; never stored, logged, exported or backed up | 1 hour from the copy, last 20; deletable in the panel; erased when turned off or the process ends |
 | Settings | Preferences | Only the user, on the device | Until uninstall |
 
 ## Accepted risks
@@ -48,3 +55,4 @@ Privacy baseline: GDPR.
 - Recent emoji have no export: 30 visible emoji, clearable in the panel (009; spec approved by the owner, 2026-12-10).
 - Digits in password fields: with the number row off, the long-press popup of the top row shows the held key's digit, as it already showed accents; the corner hints show them too. Shoulder surfing can see which key is held (047; owner, 2026-12-20).
 - Password keys are spoken while a private audio output (headset, headphones, hearing aid) is connected: their labels then reach every accessibility service, not only TalkBack. A connected output counts even if audio is routed elsewhere, and Bluetooth A2DP also covers speakers and car audio (as in AOSP) (019; owner decision, 2026-12-10).
+- Clipboard history can keep a secret for up to an hour when the app it was copied from doesn't mark it as sensitive: Lino can't tell it apart. It is off by default, and the setting's hint and the privacy notice say it. The texts can also be read from memory on a rooted phone while they last (059; owner, 2026-12-24).

@@ -285,6 +285,12 @@ private fun MainSections(
             modifier = Modifier.testTag(LEARNED_SUMMARY_TAG)
         )
     }
+    SwitchListItem(
+        stringResource(R.string.SETTINGS_CLIPBOARD_HISTORY),
+        settings.clipboardHistory,
+        { onChange(settings.copy(clipboardHistory = it)) },
+        summary = stringResource(R.string.SETTINGS_CLIPBOARD_HISTORY_HINT)
+    )
 
     SectionHeader(stringResource(R.string.SETTINGS_ABOUT))
     ListItem(headlineContent = { Text(stringResource(R.string.ABOUT_VERSION)) }, supportingContent = { Text(version) })

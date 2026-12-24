@@ -52,6 +52,7 @@
 | 2026-12-22 | Visual reference `docs/design/`: images captured from `guide.html` with the pinned Playwright image, in its fonts (Liberation, not Android's Roboto) (054) | Images the UI review compares with; no new dependency for a font | Installing Roboto in the capture image |
 | 2026-12-22 | Four more palettes: Plum, Moss, Cobalt and Ink, picked from captures of six candidates (055) | More character while each keeps the contrast pairs; Ink gives a black and white keyboard with a pure black background in dark (owner) | Rose and Cocoa, the other two candidates |
 | 2026-12-22 | "Linen texture" setting on the style screen, on by default; off draws the plain keyboard background, and a pure black background never gets the weave (055) | Who doesn't like the texture keeps the colors without it; the weave is Lino's signature and an update mustn't change anyone's keyboard; threads would turn pure black grey (owner) | Weave per palette; removing the weave |
+| 2026-12-24 | Clipboard history in v1 (059): off by default, in memory only, 1 hour and 20 texts; what an app doesn't mark as sensitive can't be told apart (accepted, `security.md`) | Insert more than the last copy without writing copied text to storage | Stored history; on by default; pinned items |
 
 ## Exceptions
 

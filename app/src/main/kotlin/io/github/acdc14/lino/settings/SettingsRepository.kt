@@ -41,7 +41,8 @@ class SettingsRepository(
             height = enum(KEY_HEIGHT, defaults.height),
             sideMargin = enum(KEY_SIDE_MARGIN, defaults.sideMargin),
             longPressDelay = enum(KEY_LONG_PRESS, defaults.longPressDelay),
-            learning = enum(KEY_LEARNING, defaults.learning)
+            learning = enum(KEY_LEARNING, defaults.learning),
+            clipboardHistory = bool(KEY_CLIPBOARD_HISTORY, defaults.clipboardHistory)
         )
     }
 
@@ -73,6 +74,7 @@ class SettingsRepository(
         put(KEY_SIDE_MARGIN, current.sideMargin, settings.sideMargin)
         put(KEY_LONG_PRESS, current.longPressDelay, settings.longPressDelay)
         put(KEY_LEARNING, current.learning, settings.learning)
+        put(KEY_CLIPBOARD_HISTORY, current.clipboardHistory, settings.clipboardHistory)
     }
 
     /** Writes only [style]'s settings, over whatever the store has now (settings/R12); returns what is saved. */
@@ -122,7 +124,10 @@ class SettingsRepository(
         const val KEY_SIDE_MARGIN = "side_margins"
         const val KEY_LONG_PRESS = "long_press_delay"
         const val KEY_LEARNING = PrefsStore.KEY_LEARNING
-        private const val TRUE = "true"
+        const val KEY_CLIPBOARD_HISTORY = "clipboard_history"
+
+        /** A switch turned on, as stored. */
+        const val TRUE = "true"
         private const val FALSE = "false"
     }
 }

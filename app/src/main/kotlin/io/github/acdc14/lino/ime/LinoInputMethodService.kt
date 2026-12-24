@@ -1,6 +1,7 @@
 package io.github.acdc14.lino.ime
 
 import android.app.KeyguardManager
+import android.content.ClipboardManager
 import android.content.Intent
 import android.content.res.Configuration
 import android.content.res.Resources
@@ -28,13 +29,18 @@ import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
 import android.view.inputmethod.InputMethodManager
 import io.github.acdc14.lino.R
+import io.github.acdc14.lino.clipboard.AndroidClips
+import io.github.acdc14.lino.clipboard.ClipboardCapture
+import io.github.acdc14.lino.clipboard.ClipboardHistory
+import io.github.acdc14.lino.clipboard.FocusLog
+import io.github.acdc14.lino.clipboard.SystemClips
 import io.github.acdc14.lino.dictionary.Dictionary
 import io.github.acdc14.lino.emoji.EmojiAsset
 import io.github.acdc14.lino.emoji.EmojiCatalog
 import io.github.acdc14.lino.emoji.EmojiMatcher
 import io.github.acdc14.lino.emoji.EmojiRecents
 import io.github.acdc14.lino.emoji.EmojiSearch
-import io.github.acdc14.lino.field.LayoutKind
+import io.github.acdc14.lino.field.FieldPolicy
 import io.github.acdc14.lino.gestures.AddressParts
 import io.github.acdc14.lino.gestures.Gestures
 import io.github.acdc14.lino.language.ActiveLanguage
@@ -126,6 +132,21 @@ class LinoInputMethodService : InputMethodService() {
     internal val prefs by lazy { AppPrefs.of(this) }
     internal val settings by lazy { AndroidSettings.repository(this, layouts, palettes) }
     private val oneHanded by lazy { OneHandedMode(prefs::string, prefs::putString) }
+
+    /** The system clipboard (clipboard/R1); tests fake it. */
+    internal var clips: () -> SystemClips = { AndroidClips(getSystemService(ClipboardManager::class.java)) }
+
+    /** Time since boot, sleep included, and the date the system stamps clips with; tests drive both. */
+    internal var elapsed: () -> Long = SystemClock::elapsedRealtime
+    internal var wallClock: () -> Long = System::currentTimeMillis
+
+    /** The texts copied lately (clipboard/R2). */
+    private val history by lazy { ClipboardHistory.of(this) }
+    private val focusLog by lazy { FocusLog { elapsed() } }
+    private val capture by lazy { ClipboardCapture(clips(), history, focusLog, { elapsed() }, { wallClock() }, { keyguardLocked() }) }
+
+    /** Turned off, it stops at once; turned on, it starts at the next show (settings/R4). */
+    private val clipboardSetting: (String) -> Unit = { if (it != SettingsRepository.TRUE) stopCapture() }
 
     /** The active language; the layout follows it, and from 010 the dictionary (languages/R1). Rebuilt when settings change the enabled list. */
     internal val languages: ActiveLanguage get() = activeLanguage ?: buildLanguages(null).also { activeLanguage = it }
@@ -241,9 +262,22 @@ class LinoInputMethodService : InputMethodService() {
         accessibilityManager?.addTouchExplorationStateChangeListener(touchExplorationListener)
     }
 
+    /** Called with the keyboard hidden too: the field with the focus decides whether its copies are kept (clipboard/R1). */
+    override fun onStartInput(attribute: EditorInfo?, restarting: Boolean) {
+        super.onStartInput(attribute, restarting)
+        focusLog.focus(attribute == null || FieldPolicy.keepsCopies(attribute.inputType, attribute.imeOptions))
+        if (settings.load().clipboardHistory) startCapture()
+    }
+
+    override fun onFinishInput() {
+        super.onFinishInput()
+        focusLog.focus(safe = true)
+    }
+
     override fun onDestroy() {
         accessibilityManager?.removeTouchExplorationStateChangeListener(touchExplorationListener)
         StyleSession.stopListening(temporaryStyle)
+        stopCapture()
         super.onDestroy()
     }
 
@@ -271,6 +305,24 @@ class LinoInputMethodService : InputMethodService() {
             onDelete = { editor()?.let(Editing::deleteBackward) }
             onClear = { this@LinoInputMethodService.recents.clear().also { syncRecents() } }
             onUndo = { this@LinoInputMethodService.recents.undo().also { syncRecents() } }
+            onPress = { feedback.press(PANEL_KEY) }
+        }
+        f.clipboard.apply {
+            onPick = ::insertCopy
+            onRemove = {
+                history.delete(it)
+                announce(getString(R.string.A11Y_CLIPBOARD_DELETED))
+            }
+            onLetters = { showLetters() }
+            onDelete = { editor()?.let(Editing::deleteBackward) }
+            onClear = {
+                history.clear()
+                announce(getString(R.string.A11Y_CLIPBOARD_CLEARED))
+            }
+            onUndo = {
+                history.undo()
+                announce(getString(R.string.A11Y_CLIPBOARD_RESTORED))
+            }
             onPress = { feedback.press(PANEL_KEY) }
         }
         f.strip.apply {
@@ -310,7 +362,7 @@ class LinoInputMethodService : InputMethodService() {
         showLetters()
     }
 
-    /** Back leaves the emoji panel or search first (emoji/R3). */
+    /** Back leaves the emoji panel or search, or the clipboard panel, first (emoji/R3, clipboard/R3). */
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
         val f = frame
         if (keyCode == KeyEvent.KEYCODE_BACK && isInputViewShown && f != null && f.mode != ImeFrame.Mode.LETTERS) {
@@ -348,6 +400,7 @@ class LinoInputMethodService : InputMethodService() {
         if (testField) StyleSession.listen(temporaryStyle) else StyleSession.stopListening(temporaryStyle)
         val user = styled(settings.load()).also { current = it }
         if (user.languages != languages.enabled) activeLanguage = buildLanguages(user.languages)
+        if (user.clipboardHistory) startCapture()
         suggestions.setLanguage(languages.current)
         suggestions.expire()
         suggestions.setLearning(user.learning)
@@ -411,11 +464,7 @@ class LinoInputMethodService : InputMethodService() {
      * Password keys are spoken only through a private audio output (typing/R10). The system's
      * "speak passwords" setting is ignored: deprecated in API 26 and forced on.
      */
-    private fun obscured(): Boolean {
-        val kind = field.policy.kind
-        val password = kind == LayoutKind.PASSWORD || kind == LayoutKind.NUMERIC_PASSWORD
-        return password && !headset()
-    }
+    private fun obscured(): Boolean = field.policy.password && !headset()
 
     private fun privateAudioOutput(): Boolean {
         val audio = getSystemService(AudioManager::class.java) ?: return false
@@ -617,6 +666,55 @@ class LinoInputMethodService : InputMethodService() {
         setMode(ImeFrame.Mode.PANEL)
     }
 
+    /** The clipboard panel in the keys' place (clipboard/R3): the word being typed ends as typed. */
+    private fun openClipboard() {
+        val f = frame ?: return
+        dropJustTyped()
+        undo = null
+        word.finish(editor())
+        syncClipboard()
+        f.keyboard.layer = Layer.LETTERS
+        setMode(ImeFrame.Mode.CLIPBOARD)
+        f.clipboard.reset()
+        announce(getString(R.string.SHORTCUT_CLIPBOARD))
+    }
+
+    /** A copied text goes to the field whole, over any selection; it is neither corrected nor learned (clipboard/R3). */
+    private fun insertCopy(id: Long) {
+        val text = history.text(id) ?: return
+        lastSpace = NEVER
+        undo = null
+        learnPending()
+        val ic = editor()
+        word.finish(ic)
+        ic?.commitText(text, 1)
+        showLetters()
+        updateAutoCaps()
+    }
+
+    /** The panel holds the texts only while it is open. */
+    private fun syncClipboard() {
+        val panel = frame?.clipboard ?: return
+        panel.items = history.items
+        panel.canUndo = history.canUndo
+    }
+
+    private fun startCapture() {
+        if (capture.running) return
+        history.onChange = { if (frame?.mode == ImeFrame.Mode.CLIPBOARD) syncClipboard() }
+        prefs.listen(SettingsRepository.KEY_CLIPBOARD_HISTORY, clipboardSetting)
+        capture.start()
+    }
+
+    private fun stopCapture() {
+        // The clipboard isn't touched while the setting has never been on.
+        if (!capture.running) return
+        capture.stop()
+        prefs.stopListening(clipboardSetting)
+        history.onChange = {}
+        if (frame?.mode == ImeFrame.Mode.CLIPBOARD) showLetters()
+    }
+
     private fun openSearch() {
         val f = frame ?: return
         query = ""
@@ -629,6 +727,10 @@ class LinoInputMethodService : InputMethodService() {
     private fun showLetters() {
         recents.settle()
         frame?.panel?.canUndo = false
+        if (frame?.mode == ImeFrame.Mode.CLIPBOARD) {
+            history.settle()
+            frame?.clipboard?.items = emptyList()
+        }
         query = ""
         setMode(ImeFrame.Mode.LETTERS)
     }
@@ -856,12 +958,13 @@ class LinoInputMethodService : InputMethodService() {
         null
     }
 
-    /** The shortcuts a long-press offers now (editing/R6): settings unless locked, language with several enabled, one-handed mode where it fits. */
+    /** The shortcuts a long-press offers now (editing/R6): settings unless locked, language with several enabled, one-handed mode where it fits, the clipboard while its history is on, but not over a password or a locked device. */
     private fun offeredShortcuts(shortcuts: List<Shortcut>): List<Shortcut> = shortcuts.filter {
         when (it) {
             Shortcut.SETTINGS -> !keyguardLocked()
             Shortcut.LANGUAGE -> languages.enabled.size > 1
             Shortcut.ONE_HANDED -> !landscape && frame?.fitsOneHanded == true
+            Shortcut.CLIPBOARD -> capture.running && !field.policy.password && !keyguardLocked()
         }
     }
 
@@ -880,6 +983,8 @@ class LinoInputMethodService : InputMethodService() {
             Shortcut.LANGUAGE -> switchLanguage(1)
 
             Shortcut.ONE_HANDED -> dock(oneHanded.toggle())
+
+            Shortcut.CLIPBOARD -> openClipboard()
         }
     }
 

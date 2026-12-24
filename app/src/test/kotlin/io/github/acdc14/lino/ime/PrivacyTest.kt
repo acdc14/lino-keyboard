@@ -5,6 +5,8 @@ import android.text.InputType
 import android.view.inputmethod.EditorInfo
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import io.github.acdc14.lino.clipboard.ClipboardPanelView
+import io.github.acdc14.lino.clipboard.ClipboardRig
 import io.github.acdc14.lino.gestures.drag
 import io.github.acdc14.lino.gestures.field
 import io.github.acdc14.lino.gestures.words
@@ -44,6 +46,34 @@ class PrivacyTest {
         assertEquals("mira ", ime.text)
         val logs = ShadowLog.getLogs().joinToString("\n") { "${it.tag}: ${it.msg} ${it.throwable}" }
         assertFalse(logs, "ejemplo" in logs || "secreto" in logs)
+    }
+
+    @Test
+    fun `copied text never stored or logged`() {
+        val rig = ClipboardRig { prefs.putString(SettingsRepository.KEY_LEARNING, "automatic") }
+        ShadowLog.clear()
+        rig.copy("zorblat", "secreto")
+        rig.openPanel()
+        rig.tap(ClipboardPanelView.Kind.ITEM, "secreto")
+        assertEquals("secreto", rig.ime.text)
+        rig.openPanel()
+        rig.ime.frame.clipboard.targets().forEach { rig.ime.frame.clipboard.describe(it) }
+        rig.tap(ClipboardPanelView.Kind.REMOVE, "secreto")
+        rig.tap(ClipboardPanelView.Kind.LETTERS)
+        // A write after the copies, so the store's file is there to look into.
+        rig.ime.service.prefs.putString(SettingsRepository.KEY_SOUND, "on")
+        rig.ime.idle()
+        val files = rig.ime.service.dataDir.walkTopDown().filter { it.isFile }.toList()
+        assertTrue(files.isNotEmpty())
+        for (file in files) {
+            val content = file.readBytes()
+            for (charset in listOf(Charsets.UTF_8, Charsets.UTF_16LE)) {
+                val text = String(content, charset)
+                assertFalse(file.path, "secreto" in text || "zorblat" in text)
+            }
+        }
+        val logs = ShadowLog.getLogs().joinToString("\n") { "${it.tag}: ${it.msg} ${it.throwable}" }
+        assertFalse(logs, "secreto" in logs || "zorblat" in logs)
     }
 
     @Test

@@ -41,6 +41,12 @@
     <string name="ONE_HANDED_FULL_SIZE">Teclado a tamaño completo</string>
     <string name="A11Y_KEYBOARD_LEFT">Teclado a la izquierda</string>
     <string name="A11Y_KEYBOARD_RIGHT">Teclado a la derecha</string>
+    <string name="SHORTCUT_CLIPBOARD">Portapapeles</string>
+    <string name="CLIPBOARD_EMPTY">Los textos que copies aparecen aquí durante una hora</string>
+    <string name="CLIPBOARD_CLEAR">Borrar el historial del portapapeles</string>
+    <string name="A11Y_CLIPBOARD_DELETED">Texto borrado</string>
+    <string name="A11Y_CLIPBOARD_CLEARED">Historial del portapapeles borrado</string>
+    <string name="A11Y_CLIPBOARD_RESTORED">Recuperado</string>
     <string name="CURRENCY_DOLLAR">Dólar</string>
     <string name="CURRENCY_EURO">Euro</string>
     <string name="CURRENCY_POUND">Libra</string>
@@ -140,11 +146,11 @@
     <string name="PRIVACY_NOTICE">Aviso de privacidad</string>
     <string name="PRIVACY_SUMMARY">Lino Keyboard no recopila ni envía nada. La app no tiene el permiso de internet, así que el propio Android le impide conectarse a ningún servidor.</string>
     <string name="PRIVACY_TYPED_TITLE">Lo que escribes</string>
-    <string name="PRIVACY_TYPED">Lo que escribes llega solo a la app en la que estás escribiendo. Lino no lo registra ni lo guarda, salvo las palabras que decidas dejarle aprender.</string>
+    <string name="PRIVACY_TYPED">Lo que escribes llega solo a la app en la que estás escribiendo. Lino no lo registra ni lo guarda, salvo las palabras que decidas dejarle aprender. Si activas el historial del portapapeles, también recuerda durante una hora los textos que copies.</string>
     <string name="PRIVACY_STORED_TITLE">Qué se guarda en tu dispositivo</string>
-    <string name="PRIVACY_STORED">Palabras aprendidas: solo si activas el aprendizaje (viene desactivado). De cada palabra se guarda su idioma, cuántas veces la has usado y cuándo la usaste por última vez. No se aprende nada en campos de contraseña, correo o dirección web, ni cuando una app pide escritura privada.\n\nPalabras borradas: cuando borras una palabra aprendida, Lino guarda esa palabra y su idioma, solo para no volver a aprenderla cuando la escribas.\n\nEmojis recientes: los últimos 30 que has usado, salvo en campos de contraseña y en escritura privada.\n\nAjustes: las opciones que eliges en la app.\n\nEstos datos se quedan en el almacenamiento privado de la app y no se incluyen en las copias de seguridad del sistema ni al pasar a otro dispositivo.</string>
+    <string name="PRIVACY_STORED">Palabras aprendidas: solo si activas el aprendizaje (viene desactivado). De cada palabra se guarda su idioma, cuántas veces la has usado y cuándo la usaste por última vez. No se aprende nada en campos de contraseña, correo o dirección web, ni cuando una app pide escritura privada.\n\nPalabras borradas: cuando borras una palabra aprendida, Lino guarda esa palabra y su idioma, solo para no volver a aprenderla cuando la escribas.\n\nEmojis recientes: los últimos 30 que has usado, salvo en campos de contraseña y en escritura privada.\n\nHistorial del portapapeles: solo si lo activas (viene desactivado). Lino recuerda durante una hora los últimos 20 textos que hayas copiado en cualquier app, solo en memoria: nunca se escriben en el almacenamiento. Se salta lo que copias en campos de contraseña o en escritura privada, y lo que una app marca como sensible. Puede que una app no marque una contraseña que copies de ella; en ese caso Lino no puede saberlo y la recuerda como cualquier otro texto.\n\nAjustes: las opciones que eliges en la app.\n\nEstos datos se quedan en el almacenamiento privado de la app y no se incluyen en las copias de seguridad del sistema ni al pasar a otro dispositivo.</string>
     <string name="PRIVACY_DELETE_TITLE">Cómo borrarlo</string>
-    <string name="PRIVACY_DELETE">Palabras aprendidas: en Ajustes, Palabras aprendidas, una a una o todas a la vez. Borrar todo elimina también las palabras borradas que Lino guarda. Si vuelves a añadir una desde la barra de sugerencias, sale de esa lista. Las que se usan una sola vez se borran a los 30 días sin uso.\n\nEmojis recientes: en el panel de emojis, borra los recientes.\n\nTodo: desinstala la app o borra sus datos en los ajustes de Android.\n\nTambién puedes exportar tus palabras aprendidas a un archivo que elijas. A partir de ahí, ese archivo lo controlas tú.</string>
+    <string name="PRIVACY_DELETE">Palabras aprendidas: en Ajustes, Palabras aprendidas, una a una o todas a la vez. Borrar todo elimina también las palabras borradas que Lino guarda. Si vuelves a añadir una desde la barra de sugerencias, sale de esa lista. Las que se usan una sola vez se borran a los 30 días sin uso.\n\nEmojis recientes: en el panel de emojis, borra los recientes.\n\nHistorial del portapapeles: en su panel, uno a uno o todo a la vez. Al desactivarlo se borra, y al reiniciar el teléfono también. El teléfono guarda su propia copia del último texto, que Lino no borra.\n\nTodo: desinstala la app o borra sus datos en los ajustes de Android.\n\nTambién puedes exportar tus palabras aprendidas a un archivo que elijas. A partir de ahí, ese archivo lo controlas tú.</string>
     <string name="PRIVACY_RIGHTS_TITLE">Quién es responsable</string>
     <string name="PRIVACY_RIGHTS">Lino lo desarrolla acdc14. Como ningún dato llega al desarrollador, no puede verlos, compartirlos ni borrarlos: el control es todo tuyo, en tu dispositivo.</string>
     <string name="PRIVACY_CONTACT_TITLE">Contacto</string>
@@ -163,6 +169,8 @@
     <string name="LEARNING_AUTOMATIC_HINT">Las palabras que usas 3 veces, más las que añades. Las usadas una sola vez se olvidan a los 30 días.</string>
     <string name="SETTINGS_LEARNED_WORDS">Palabras aprendidas</string>
     <string name="SETTINGS_LEARNED_WORDS_SUMMARY">Consúltalas, expórtalas o bórralas</string>
+    <string name="SETTINGS_CLIPBOARD_HISTORY">Historial del portapapeles</string>
+    <string name="SETTINGS_CLIPBOARD_HISTORY_HINT">Mantén pulsada la coma para insertar textos copiados en la última hora. Solo se guardan en memoria. Las contraseñas se omiten cuando la app las marca.</string>
     <plurals name="LEARNED_COUNT">
         <item quantity="one">%1$d palabra</item>
         <item quantity="many">%1$d palabras</item>

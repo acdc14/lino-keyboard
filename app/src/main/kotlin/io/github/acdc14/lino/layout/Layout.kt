@@ -75,7 +75,8 @@ data class Key(
 enum class Shortcut(val json: String) {
     SETTINGS("settings"),
     LANGUAGE("language"),
-    ONE_HANDED("one_handed")
+    ONE_HANDED("one_handed"),
+    CLIPBOARD("clipboard")
     ;
 
     companion object {

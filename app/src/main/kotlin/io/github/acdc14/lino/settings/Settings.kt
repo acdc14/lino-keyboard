@@ -43,7 +43,9 @@ data class Settings(
     val sideMargin: SideMargin = SideMargin.NONE,
     val longPressDelay: LongPressDelay = LongPressDelay.NORMAL,
     /** Off by default: nothing is learned until the user opts in (learning/R1). */
-    val learning: LearningMode = LearningMode.OFF
+    val learning: LearningMode = LearningMode.OFF,
+    /** Off by default: nothing copied is read until the user opts in (clipboard/R1). */
+    val clipboardHistory: Boolean = false
 ) {
     init {
         require(languages.isNotEmpty()) { "no enabled language" }

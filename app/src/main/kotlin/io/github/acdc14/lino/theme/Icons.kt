@@ -28,6 +28,7 @@ enum class Icon(@param:DrawableRes val res: Int) {
     WORD_ADDED(R.drawable.ic_check),
     SETTINGS(R.drawable.ic_settings),
     ONE_HANDED(R.drawable.ic_dock_to_right),
+    CLIPBOARD(R.drawable.ic_content_paste),
     MOVE_LEFT(R.drawable.ic_chevron_left),
     MOVE_RIGHT(R.drawable.ic_chevron_right),
     FULL_SIZE(R.drawable.ic_open_in_full)
@@ -65,6 +66,7 @@ object Icons {
         Shortcut.SETTINGS -> Icon.SETTINGS
         Shortcut.LANGUAGE -> Icon.GLOBE
         Shortcut.ONE_HANDED -> Icon.ONE_HANDED
+        Shortcut.CLIPBOARD -> Icon.CLIPBOARD
     }
 
     /** Shortcut icons also get an `onAccent` copy for the selected popup item. */

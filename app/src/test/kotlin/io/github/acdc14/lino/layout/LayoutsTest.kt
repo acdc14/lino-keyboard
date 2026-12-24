@@ -116,7 +116,11 @@ class LayoutsTest {
         for (layout in listOf(LayoutFixtures.ES, LayoutFixtures.EN)) {
             for (layer in Layer.entries) {
                 val comma = layout.rows(layer).flatten().single { it.output == "," }
-                assertEquals("$layer", listOf(Shortcut.LANGUAGE, Shortcut.SETTINGS, Shortcut.ONE_HANDED), comma.shortcuts)
+                assertEquals(
+                    "$layer",
+                    listOf(Shortcut.LANGUAGE, Shortcut.SETTINGS, Shortcut.ONE_HANDED, Shortcut.CLIPBOARD),
+                    comma.shortcuts
+                )
                 assertEquals("$layer", emptyList<String>(), comma.longPress)
             }
         }

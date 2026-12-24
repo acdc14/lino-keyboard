@@ -4,6 +4,7 @@ import android.content.Intent
 import android.text.InputType
 import android.view.MotionEvent
 import android.view.inputmethod.EditorInfo
+import io.github.acdc14.lino.clipboard.ClipboardRig
 import io.github.acdc14.lino.layout.Key
 import io.github.acdc14.lino.layout.Layer
 import io.github.acdc14.lino.layout.Shortcut
@@ -176,6 +177,51 @@ class CommaShortcutsTest {
         assertNull(ime.frame.dock)
         assertEquals("hola", ime.text)
         assertNull(started(ime))
+    }
+
+    @Test
+    fun `clipboard item`() {
+        val all = listOf("Switch language", "Lino Keyboard settings", "One-handed mode", "Clipboard")
+        fun rig(on: Boolean = true, info: EditorInfo = ImeHarness.textField(), locked: Boolean = false) = ClipboardRig(info, on) {
+            keyguardLocked = { locked }
+            prefs.putString(LinoInputMethodService.KEY_ENABLED, "es,en")
+        }
+
+        fun items(rig: ClipboardRig): List<String> {
+            holdComma(rig.ime)
+            return rig.ime.view.longPress.items.toList()
+        }
+        for (layer in Layer.entries) {
+            val rig = rig()
+            rig.copy("uno")
+            rig.ime.input.set("hola")
+            rig.ime.view.layer = layer
+            ImeHarness.layOut(rig.ime.frame)
+            assertEquals("$layer", all, items(rig))
+            val popup = rig.ime.view.longPress
+            // One row of four cells, 48 dp each.
+            assertEquals(1, all.indices.map { popup.cell(it).top }.distinct().size)
+            assertTrue(all.indices.all { popup.cell(it).width() >= 48 * rig.ime.view.resources.displayMetrics.density - 0.5f })
+            val last = popup.cell(3)
+            rig.ime.touch(MotionEvent.ACTION_MOVE, 0, last.centerX(), last.centerY())
+            lift(rig.ime, last.centerX(), last.centerY())
+            assertEquals(ImeFrame.Mode.CLIPBOARD, rig.ime.frame.mode)
+            assertEquals("hola", rig.ime.text)
+        }
+        assertEquals(Icon.CLIPBOARD, Icons.shortcut(Shortcut.CLIPBOARD))
+        assertFalse("off", "Clipboard" in items(rig(on = false)))
+        assertFalse("locked", "Clipboard" in items(rig(locked = true)))
+        for (variation in listOf(
+            InputType.TYPE_TEXT_VARIATION_PASSWORD,
+            InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD,
+            InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD
+        )) {
+            val password = EditorInfo().apply { inputType = InputType.TYPE_CLASS_TEXT or variation }
+            assertFalse("password $variation", "Clipboard" in items(rig(info = password)))
+        }
+        // Private typing keeps nothing, but can use what is there.
+        val private = ImeHarness.textField().apply { imeOptions = EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING }
+        assertTrue("Clipboard" in items(rig(info = private)))
     }
 
     @Test

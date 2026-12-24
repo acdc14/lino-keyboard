@@ -6,6 +6,8 @@ import android.text.InputType
 import android.view.View
 import android.view.WindowInsets
 import android.view.inputmethod.EditorInfo
+import io.github.acdc14.lino.clipboard.ClipboardPanelView
+import io.github.acdc14.lino.clipboard.ClipboardRig
 import io.github.acdc14.lino.emoji.EmojiPanelView
 import io.github.acdc14.lino.layout.Key
 import io.github.acdc14.lino.layout.Layer
@@ -274,5 +276,36 @@ class InsetsTest {
                 assertTrue("$mode", strip.left >= 0 && strip.right <= on.frame.width)
             }
         }
+    }
+
+    @Test
+    fun `clipboard panel keeps height and insets`() {
+        fun sizes(ime: ImeHarness) = listOf(ime.frame.height, ime.frame.height - ime.frame.contentTop, ime.frame.height - ime.frame.keysTop)
+        fun check(where: String, prepare: ImeHarness.() -> Unit) {
+            val rig = ClipboardRig()
+            rig.ime.prepare()
+            rig.copy("uno", "dos")
+            val before = sizes(rig.ime)
+            rig.openPanel()
+            assertEquals(where, before, sizes(rig.ime))
+            val panel = rig.ime.frame.clipboard
+            assertEquals(where, View.VISIBLE, panel.visibility)
+            assertEquals(where, rig.ime.frame.keysTop, panel.top)
+            assertEquals(where, rig.ime.frame.height, panel.bottom)
+            val insets = rig.ime.view.frame!!.insets
+            assertEquals(where, insets, panel.insets)
+            for (t in panel.targets()) {
+                assertTrue(where, t.bounds.left >= insets.left && t.bounds.right <= panel.width - insets.right)
+                assertTrue(where, t.bounds.top >= 0f && t.bounds.bottom <= panel.height - panel.bottomInset)
+            }
+            rig.tap(ClipboardPanelView.Kind.LETTERS)
+            assertEquals(where, before, sizes(rig.ime))
+            assertEquals(where, View.VISIBLE, rig.ime.view.visibility)
+            assertEquals(where, View.GONE, panel.visibility)
+        }
+        check("plain") {}
+        for (margin in listOf("small", "large")) check(margin) { setting(SettingsRepository.KEY_SIDE_MARGIN, margin) }
+        for (side in DockSide.entries) check("$side") { oneHanded(side) }
+        check("number row") { setting(SettingsRepository.KEY_NUMBER_ROW, "true") }
     }
 }

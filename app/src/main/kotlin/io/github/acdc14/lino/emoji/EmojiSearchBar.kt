@@ -11,6 +11,7 @@ import android.view.ViewConfiguration
 import android.view.accessibility.AccessibilityNodeProvider
 import androidx.core.graphics.withClip
 import io.github.acdc14.lino.R
+import io.github.acdc14.lino.panel.PanelView
 import io.github.acdc14.lino.theme.KeyKind
 import io.github.acdc14.lino.theme.KeyboardPainter
 import io.github.acdc14.lino.theme.LinoTheme
@@ -142,9 +143,9 @@ class EmojiSearchBar(context: Context) : View(context) {
         lettersPlate.set(this.letters)
         lettersPlate.inset(padding, padding)
         val label = p.keyLabelSmall
-        label.getTextBounds(EmojiPanelView.LETTERS, 0, EmojiPanelView.LETTERS.length, letters)
+        label.getTextBounds(PanelView.LETTERS, 0, PanelView.LETTERS.length, letters)
         // KeyboardPainter.label: centered on the plate.
-        val width = label.measureText(EmojiPanelView.LETTERS)
+        val width = label.measureText(PanelView.LETTERS)
         letters.offset((lettersPlate.centerX() - width / 2).toInt(), baseline(lettersPlate, label).toInt())
     }
 
@@ -162,7 +163,7 @@ class EmojiSearchBar(context: Context) : View(context) {
         rect.set(letters)
         rect.inset(padding, padding)
         painter.keyPlate(canvas, rect, KeyKind.FUNCTION, pressedLetters, p)
-        painter.label(canvas, rect, EmojiPanelView.LETTERS, p.keyLabelSmall)
+        painter.label(canvas, rect, PanelView.LETTERS, p.keyLabelSmall)
         // The query box: a key-colored field with the text, or the hint, and a caret.
         box(rect)
         painter.keyPlate(canvas, rect, KeyKind.CHARACTER, false, p)
