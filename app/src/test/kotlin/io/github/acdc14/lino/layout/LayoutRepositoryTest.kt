@@ -61,7 +61,7 @@ class LayoutRepositoryTest {
                 "unknown layer" to es.replaceFirst("\"to\": \"symbols\"", "\"to\": \"emoji\""),
                 "layer row count" to es.replaceFirst("\"symbols\": [\n      [", "\"symbols\": [\n      [{\"type\": \"space\"}],\n      ["),
                 "language mismatch" to en,
-                "unknown shortcut" to es.replace("\"shortcuts\": [\"language\", \"settings\"]", "\"shortcuts\": [\"clipboard\"]"),
+                "unknown shortcut" to es.replace("\"shortcuts\": [\"language\", ", "\"shortcuts\": [\"nothing\", "),
                 "shortcut on alternatives" to
                     es.replaceFirst("\"output\": \"q\"", "\"output\": \"q\", \"longPress\": [\"1\"], \"shortcuts\": [\"settings\"]"),
                 "currency on letters" to es.replaceFirst("{\"type\": \"character\", \"output\": \"q\"}", "{\"type\": \"currency\"}"),

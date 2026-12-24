@@ -12,6 +12,7 @@ import io.github.acdc14.lino.layout.LayoutRepository
 import io.github.acdc14.lino.layout.LayoutSource
 import io.github.acdc14.lino.settings.SettingsRepository
 import io.github.acdc14.lino.theme.ColorRole
+import io.github.acdc14.lino.theme.DockSide
 import io.github.acdc14.lino.theme.ThemeFixtures
 import java.util.Locale
 import java.util.concurrent.CountDownLatch
@@ -179,7 +180,7 @@ class TouchTest {
         val ime = ImeHarness()
         ime.setting(SettingsRepository.KEY_SIDE_MARGIN, "large")
         val width = ime.view.width.toFloat()
-        val margin = ime.view.frame!!.margin
+        val margin = ime.view.frame!!.insets.left
         assertTrue(margin > 0f)
         var presses = 0
         val press = ime.view.onPress
@@ -251,5 +252,38 @@ class TouchTest {
         assertFalse(ime.view.isKeyPressed(ime.index("q")))
         ime.touch(MotionEvent.ACTION_UP, 0, margin / 2, qy)
         assertEquals("", ime.text)
+    }
+
+    @Test
+    fun `side strip takes no touch`() {
+        for (side in DockSide.entries) {
+            val ime = ImeHarness()
+            ime.oneHanded(side)
+            var presses = 0
+            ime.view.onPress = { presses++ }
+            val strip = ime.frame.sideStrip
+            val change = strip.bounds(SideStripView.Button.CHANGE_SIDE)
+            val size = strip.bounds(SideStripView.Button.FULL_SIZE)
+            val x = strip.left + strip.width / 2f
+            // Above, between and below the buttons.
+            val spots = listOf(change.top / 2, (change.bottom + size.top) / 2, (size.bottom + strip.height) / 2).map { it + strip.top }
+            for (y in spots) {
+                ime.touchFrame(MotionEvent.ACTION_DOWN, 0, x, y)
+                ime.touchFrame(MotionEvent.ACTION_UP, 0, x, y)
+            }
+            assertEquals("", ime.text)
+            assertEquals(0, presses)
+            assertEquals(side, ime.frame.dock)
+            // A key held meanwhile commits on its own lift.
+            val (hx, hy) = ime.centerInFrame("h")
+            ime.touchFrame(MotionEvent.ACTION_DOWN, 0, hx, hy)
+            ime.touchFrame(MotionEvent.ACTION_DOWN, 1, x, spots.first())
+            ime.touchFrame(MotionEvent.ACTION_UP, 1, x, spots.first())
+            assertEquals("", ime.text)
+            assertTrue(ime.view.isKeyPressed(ime.index("h")))
+            ime.touchFrame(MotionEvent.ACTION_UP, 0, hx, hy)
+            assertEquals("h", ime.text)
+            assertEquals(1, presses)
+        }
     }
 }

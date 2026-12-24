@@ -80,6 +80,20 @@ security ✗ no new data beyond a layout preference; a password field shows the 
 - testing: error cases → invalid value, narrow window, landscape, finger down. Real reach is for the owner's phone test of the next beta.
 
 ## Plan
+1. `theme/Tokens.kt`: `DockSide`, `OneHanded` and `SideInsets` (left and right, from window, margin and side); `layout/KeyboardGeometry.kt` and every view take the insets instead of one margin.
+2. `ime/ImeFrame.kt` works them out on measure and lays out the new `ime/SideStripView.kt` beside the keys; `ime/OneHandedMode.kt` keeps the two prefs.
+3. `ime/KeyboardView.kt` `fingerBeside()`: a press on a side button is another finger, so held keys commit and gestures end; `ime/LongPress.kt` clamps to the docked area.
+4. `layout/Layout.kt` `Shortcut.ONE_HANDED`, both layouts' comma, strings, four icons, `ime/LinoInputMethodService.kt`.
+5. `docs/design-system.md`, `docs/design/`, `docs/layouts.md`, `docs/decisions.md` (exceptions).
+- Tests: as listed.
+- Risks: the insets replace a value every view used, so off must be pixel for pixel as before (AC2); two views share one touch stream (AC4, AC6).
 
 ## Result
 - Approved: in session, 2026-12-24
+- Spec recheck: still right. Only 057 merged since the specs were written, and it touches the settings bars. No decision changed.
+- Build: unit tests and `.setout/run-check.sh` pass. A device locked with one language now has a comma menu (one-handed mode), as the spec says: its older tests moved to landscape. The chevrons drop `autoMirrored`: they point to a physical side.
+- Verify: `OneHandedE2ETest` passes on the emulator. Captures in `.evidence/058/360/` and `.evidence/058/411/` (28 each, `OneHandedCaptureE2ETest`): letters with number row and full strip, symbols, number pad, password, comma menu, emoji panel and search, light and dark, both sides. `letters-right-dark-360` was taken just before the strip drew its emoji; the next capture shows it. At 360 dp a long third word is shortened ("gatopar…"), as the strip does with any word wider than its slot. `tools/e2e.sh`: 69 of 70; `settingsPassAccessibilityChecks` failed once on faded text in the settings, which this change doesn't touch, and passed 4 of 4 alone: a full green run is still needed.
+- Review data: PASS — both keys stored by name in the atomic store and independent of each other; invalid or missing gives off and right; older versions ignore them; no migration, no personal data.
+- Review ui: PASS — buttons 48 dp, 8 dp apart and clear of the keys in light and dark; every page inside the docked area; copy, TalkBack labels, design system and guide match. Noted: the buttons are centered in all the key rows, number row included; no capture shows them pressed (the guide does).
+- Review testing: PASS — dropping `fingerBeside()` (AC6) failed "changing with a finger down" and "a delete gesture ends without deleting"; dropping the docked margin's cap (AC9) failed "one-handed with side margins" alone; files restored. No coverage lost in the adapted tests.
+- Close: editing/R9 and its AC4 now say the menu is empty only where one-handed mode is absent (landscape), which follows from the approved editing/R6.

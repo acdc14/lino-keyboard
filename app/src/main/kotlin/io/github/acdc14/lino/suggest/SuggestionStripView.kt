@@ -18,6 +18,7 @@ import io.github.acdc14.lino.theme.KeyIcons
 import io.github.acdc14.lino.theme.KeyboardPainter
 import io.github.acdc14.lino.theme.LinoTheme
 import io.github.acdc14.lino.theme.PaintSet
+import io.github.acdc14.lino.theme.SideInsets
 import io.github.acdc14.lino.theme.Spacing
 import io.github.acdc14.lino.theme.Strip
 import io.github.acdc14.lino.theme.SuggestionState
@@ -156,11 +157,13 @@ class SuggestionStripView(context: Context) : View(context) {
         setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), (Strip.HEIGHT * density).toInt())
     }
 
-    /** Each side margin in px, already capped for the width: the slots stay between them (typing/R17). */
-    var sideMargin: Float = 0f
+    /** The room at each side: the slots stay between them (typing/R17, R19). A press under way ends. */
+    var insets: SideInsets = SideInsets.NONE
         set(value) {
             if (field == value) return
             field = value
+            pressed = NONE
+            timer.removeCallbacks(longPress)
             invalidate()
             accessibility.contentChanged()
         }
@@ -168,13 +171,13 @@ class SuggestionStripView(context: Context) : View(context) {
     /** Slot [i]'s bounds in this view, into [out]: the word slots, then [EMOJI] at the right end. */
     internal fun slot(i: Int, out: RectF = RectF()): RectF {
         val emojiWidth = if (emojiSlot) Touch.MIN_TARGET * density else 0f
-        val end = width - sideMargin
+        val end = width - insets.right
         if (i == EMOJI) {
             out.set(end - emojiWidth, 0f, end, height.toFloat())
             return out
         }
-        val w = (end - sideMargin - emojiWidth) / slots.size
-        out.set(sideMargin + i * w, 0f, sideMargin + (i + 1) * w, height.toFloat())
+        val w = (end - insets.left - emojiWidth) / slots.size
+        out.set(insets.left + i * w, 0f, insets.left + (i + 1) * w, height.toFloat())
         return out
     }
 

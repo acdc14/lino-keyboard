@@ -428,7 +428,7 @@ class SuggestionStripTest {
             val density = strip.resources.displayMetrics.density
             val m = margin.dp * density
             val width = strip.width.toFloat()
-            assertEquals("$margin", m, strip.sideMargin, 0.5f)
+            assertEquals("$margin", m, strip.insets.left, 0.5f)
             for (emoji in listOf(true, false)) {
                 strip.emojiSlot = emoji
                 strip.show("pizza", listOf("pizzas", "pizzeria"), emoji = "🍕".takeIf { emoji })

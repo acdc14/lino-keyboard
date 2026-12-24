@@ -23,6 +23,7 @@ import io.github.acdc14.lino.layout.LayoutFixtures
 import io.github.acdc14.lino.learning.FakeLearnedWords
 import io.github.acdc14.lino.settings.SettingsRepository
 import io.github.acdc14.lino.suggest.SuggestFixtures
+import io.github.acdc14.lino.theme.DockSide
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -536,7 +537,7 @@ class KeyboardAccessibilityTest {
         // The comma's shortcuts keep their names.
         val ime = ImeHarness(password())
         longClick(ime, ",")
-        assertEquals(listOf("Switch language", "Lino Keyboard settings"), items(ime))
+        assertEquals(listOf("Switch language", "Lino Keyboard settings", "One-handed mode"), items(ime))
     }
 
     @Test
@@ -575,7 +576,7 @@ class KeyboardAccessibilityTest {
         val ime = SuggestFixtures.harness()
         ime.setting(SettingsRepository.KEY_SIDE_MARGIN, "large")
         val width = ime.frame.width
-        val m = ime.view.frame!!.margin
+        val m = ime.view.frame!!.insets.left
         assertTrue(m > 0f)
         val rect = Rect()
 
@@ -609,5 +610,47 @@ class KeyboardAccessibilityTest {
         ime.tapPanel(EmojiPanelView.Kind.SEARCH)
         ime.type("cara")
         check("search", ime.frame.search)
+    }
+
+    @Test
+    fun `one-handed nodes and announcements`() {
+        RuntimeEnvironment.setQualifiers("en")
+        for (side in DockSide.entries) {
+            val ime = SuggestFixtures.harness()
+            ime.oneHanded(side)
+            val insets = ime.view.frame!!.insets
+            val rect = Rect()
+
+            fun check(where: String, view: View) {
+                val provider = view.accessibilityNodeProvider
+                val children = provider.createAccessibilityNodeInfo(-1)!!.childCount
+                assertTrue(where, children > 0)
+                val location = IntArray(2).also(view::getLocationOnScreen)
+                for (i in 0 until children) {
+                    provider.createAccessibilityNodeInfo(i)!!.getBoundsInScreen(rect)
+                    rect.offset(-location[0], -location[1])
+                    assertTrue("$where $i $rect", rect.left >= insets.left - 1f && rect.right <= view.width - insets.right + 1f)
+                }
+            }
+            check("keys", ime.view)
+            ime.type("pizza")
+            ime.idle()
+            check("strip", ime.frame.strip)
+            ime.openEmoji()
+            check("panel", ime.frame.panel)
+
+            val buttons = ime.frame.sideStrip.accessibilityNodeProvider
+            fun label(i: Int) = buttons.createAccessibilityNodeInfo(i)!!.contentDescription
+            assertEquals(2, buttons.createAccessibilityNodeInfo(-1)!!.childCount)
+            assertEquals("Move keyboard to the ${side.other.name.lowercase()}", label(0))
+            assertEquals("Full-size keyboard", label(1))
+            assertTrue(buttons.performAction(0, AccessibilityNodeInfo.ACTION_CLICK, null))
+            assertEquals("Keyboard on the ${side.other.name.lowercase()}", ime.announcements.last())
+            assertEquals("Move keyboard to the ${side.name.lowercase()}", label(0))
+            assertTrue(buttons.performAction(1, AccessibilityNodeInfo.ACTION_CLICK, null))
+            assertEquals("Full-size keyboard", ime.announcements.last())
+            ime.idle()
+            assertEquals(View.GONE, ime.frame.sideStrip.visibility)
+        }
     }
 }

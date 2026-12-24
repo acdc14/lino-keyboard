@@ -6,7 +6,10 @@ import androidx.core.view.isVisible
 import io.github.acdc14.lino.emoji.EmojiPanelView
 import io.github.acdc14.lino.emoji.EmojiSearchBar
 import io.github.acdc14.lino.suggest.SuggestionStripView
+import io.github.acdc14.lino.theme.DockSide
 import io.github.acdc14.lino.theme.LinoTheme
+import io.github.acdc14.lino.theme.OneHanded
+import io.github.acdc14.lino.theme.SideInsets
 import io.github.acdc14.lino.theme.SideMargin
 
 /**
@@ -23,6 +26,7 @@ class ImeFrame(context: Context) : ViewGroup(context) {
     val panel = EmojiPanelView(context)
     val search = EmojiSearchBar(context)
     val strip = SuggestionStripView(context)
+    val sideStrip = SideStripView(context)
 
     init {
         // Under the keyboard: popups cover the strip and the search; touches above the keys fall through to them.
@@ -30,6 +34,9 @@ class ImeFrame(context: Context) : ViewGroup(context) {
         addView(search)
         addView(keyboard)
         addView(panel)
+        // Over them all, but it only takes touches on its buttons (typing/R19).
+        addView(sideStrip)
+        sideStrip.visibility = GONE
         apply(Mode.LETTERS)
     }
 
@@ -50,6 +57,19 @@ class ImeFrame(context: Context) : ViewGroup(context) {
             requestLayout()
         }
 
+    /** The edge one-handed mode docks to, or null when off; a window too narrow for it keeps the full width (typing/R19). */
+    var dock: DockSide? = null
+        set(value) {
+            if (field == value) return
+            field = value
+            sideStrip.visibility = if (value == null) GONE else VISIBLE
+            value?.let { sideStrip.dock = it }
+            requestLayout()
+        }
+
+    /** Whether the window, once measured, is wide enough for one-handed mode. */
+    val fitsOneHanded: Boolean get() = OneHanded.fits(measuredWidth.toFloat(), resources.displayMetrics.density)
+
     /** The side margins chosen in settings; each view gets them in px, capped for the width (typing/R17). */
     var sideMargin: SideMargin = SideMargin.NONE
         set(value) {
@@ -65,6 +85,7 @@ class ImeFrame(context: Context) : ViewGroup(context) {
             panel.theme = value
             search.theme = value
             strip.theme = value
+            sideStrip.theme = value
         }
 
     private fun apply(mode: Mode) {
@@ -82,11 +103,11 @@ class ImeFrame(context: Context) : ViewGroup(context) {
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val width = MeasureSpec.getSize(widthMeasureSpec)
-        val margin = sideMargin.px(width.toFloat(), resources.displayMetrics.density)
-        keyboard.sideMargin = margin
-        panel.sideMargin = margin
-        search.sideMargin = margin
-        strip.sideMargin = margin
+        val insets = SideInsets.of(width.toFloat(), resources.displayMetrics.density, sideMargin, dock)
+        keyboard.insets = insets
+        panel.insets = insets
+        search.insets = insets
+        strip.insets = insets
         val exactWidth = MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY)
         keyboard.measure(exactWidth, MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
         val popups = keyboard.keyboardTop
@@ -107,9 +128,20 @@ class ImeFrame(context: Context) : ViewGroup(context) {
         panel.layout(0, keysTop, width, height)
         search.layout(0, keysTop - search.measuredHeight, width, keysTop)
         strip.layout(0, keysTop - stripHeight, width, keysTop)
+        layOutSideStrip(width, keysTop, height - keyboard.navigationInset)
         contentTop = when (mode) {
             Mode.LETTERS, Mode.PANEL -> keysTop - stripHeight
             Mode.SEARCH -> keysTop - search.measuredHeight
+        }
+    }
+
+    /** Beside the docked keys, at their height; no room at all while the width is full. */
+    private fun layOutSideStrip(width: Int, top: Int, bottom: Int) {
+        val insets = keyboard.insets
+        when (dock.takeIf { OneHanded.fits(width.toFloat(), resources.displayMetrics.density) }) {
+            DockSide.LEFT -> sideStrip.layout((width - insets.right).toInt(), top, width, bottom)
+            DockSide.RIGHT -> sideStrip.layout(0, top, insets.left.toInt(), bottom)
+            null -> sideStrip.layout(0, 0, 0, 0)
         }
     }
 

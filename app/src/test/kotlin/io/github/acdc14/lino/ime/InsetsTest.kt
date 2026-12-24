@@ -11,6 +11,7 @@ import io.github.acdc14.lino.layout.Key
 import io.github.acdc14.lino.layout.Layer
 import io.github.acdc14.lino.settings.SettingsRepository
 import io.github.acdc14.lino.suggest.SuggestFixtures
+import io.github.acdc14.lino.theme.DockSide
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -131,7 +132,7 @@ class InsetsTest {
         val (ime, sizes) = place("large")
         assertEquals(noneSizes, sizes)
         val width = ime.frame.width
-        val margin = ime.view.frame!!.margin
+        val margin = ime.view.frame!!.insets.left
         assertTrue(margin > 0f)
         // The touchable region spans the whole width (onComputeInsets): the margins are inside it.
         assertEquals(none.frame.width, width)
@@ -244,4 +245,34 @@ class InsetsTest {
     @Test
     @Config(qualifiers = "land")
     fun `search height at each setting in landscape`() = assertSearchHeights(landscape = true)
+
+    @Test
+    fun `one-handed keeps height and insets`() {
+        fun sizes(ime: ImeHarness) = listOf(ime.frame.height, ime.frame.height - ime.frame.contentTop, ime.frame.height - ime.frame.keysTop)
+        for (side in DockSide.entries) {
+            val off = SuggestFixtures.harness()
+            val on = SuggestFixtures.harness()
+            on.oneHanded(side)
+            assertEquals(sizes(off), sizes(on))
+            assertEquals(off.frame.width, on.frame.width)
+            for (label in listOf("?123", "=\\<")) {
+                for (ime in listOf(off, on)) {
+                    ime.tapLabel(label)
+                    ImeHarness.layOut(ime.frame)
+                }
+                assertEquals(label, sizes(off), sizes(on))
+            }
+            for (mode in listOf(ImeFrame.Mode.PANEL, ImeFrame.Mode.SEARCH, ImeFrame.Mode.LETTERS)) {
+                for (ime in listOf(off, on)) {
+                    ime.frame.mode = mode
+                    ImeHarness.layOut(ime.frame)
+                }
+                assertEquals("$mode", sizes(off), sizes(on))
+                // The touchable region goes from contentTop to the bottom, the whole width: the side strip is in it.
+                val strip = on.frame.sideStrip
+                assertTrue("$mode", strip.width > 0 && strip.top >= on.frame.contentTop && strip.bottom <= on.frame.height)
+                assertTrue("$mode", strip.left >= 0 && strip.right <= on.frame.width)
+            }
+        }
+    }
 }

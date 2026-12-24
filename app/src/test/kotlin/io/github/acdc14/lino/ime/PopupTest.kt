@@ -12,8 +12,10 @@ import io.github.acdc14.lino.layout.Layer
 import io.github.acdc14.lino.layout.LayoutFixtures
 import io.github.acdc14.lino.layout.MarginFixtures
 import io.github.acdc14.lino.settings.SettingsRepository
+import io.github.acdc14.lino.theme.DockSide
 import io.github.acdc14.lino.theme.KeyboardPainter
 import io.github.acdc14.lino.theme.RowPitch
+import io.github.acdc14.lino.theme.SideInsets
 import io.github.acdc14.lino.theme.SideMargin
 import io.github.acdc14.lino.theme.Spacing
 import org.junit.Assert.assertEquals
@@ -182,7 +184,7 @@ class PopupTest {
         var checked = 0
         for ((name, layout) in MarginFixtures.layouts()) {
             for (layer in MarginFixtures.layers(layout)) {
-                val frame = KeyboardGeometry.place(layout, SCREEN, 1f, RowPitch.NORMAL, layer = layer, marginPx = margin)
+                val frame = KeyboardGeometry.place(layout, SCREEN, 1f, RowPitch.NORMAL, layer = layer, insets = SideInsets.even(margin))
                 for (key in frame.keys.filter { it.key.type == Key.Type.CHARACTER }) {
                     painter.pressPopupBounds(key.plate, key.hit, frame.width, popup)
                     val where = "$name $layer '${key.key.output}' $popup"
@@ -201,5 +203,41 @@ class PopupTest {
     private companion object {
         const val SCREEN = 360f
         const val EPS = 0.01f
+    }
+
+    @Test
+    fun `popups stay in the docked area`() {
+        val popup = RectF()
+        for (side in DockSide.entries) {
+            val ime = ImeHarness()
+            ime.oneHanded(side)
+            val density = ime.view.resources.displayMetrics.density
+            val p = KeyboardPainter(density)
+            val frame = ime.view.frame!!
+            val left = frame.insets.left
+            val right = frame.width - frame.insets.right
+            for (output in listOf("q", "p", ".", ",")) {
+                val i = frame.keys.indexOfLast { it.key.output == output }
+                val where = "$side '$output'"
+                assertTrue(where, ime.view.openAlternatives(i))
+                val open = ime.view.longPress
+                assertTrue("$where ${open.bounds}", open.bounds.left >= left - EPS && open.bounds.right <= right + EPS)
+                // Each item is reached by sliding to it.
+                for (item in open.items.indices) {
+                    val cell = open.cell(item)
+                    assertEquals(where, item, open.itemAt(cell.centerX(), cell.centerY()))
+                }
+                ime.view.closeLongPress()
+            }
+            for (key in frame.keys.filter { it.key.type == Key.Type.CHARACTER }) {
+                p.pressPopupBounds(key.plate, key.hit, frame.width, popup)
+                val where = "$side ${key.key.output} $popup"
+                assertTrue(where, popup.left >= left - EPS && popup.right <= right + EPS)
+                for (other in frame.keys) {
+                    if (other === key || other.plate.top != key.plate.top) continue
+                    assertFalse("$where covers ${other.key.output}", popup.left < other.plate.right && popup.right > other.plate.left)
+                }
+            }
+        }
     }
 }

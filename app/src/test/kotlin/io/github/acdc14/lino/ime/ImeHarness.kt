@@ -15,6 +15,7 @@ import io.github.acdc14.lino.language.ActiveLanguage
 import io.github.acdc14.lino.layout.Key
 import io.github.acdc14.lino.prefs.AppPrefs
 import io.github.acdc14.lino.settings.SettingsRepository
+import io.github.acdc14.lino.theme.DockSide
 import java.time.Duration
 import java.util.concurrent.Executor
 import org.robolectric.Robolectric
@@ -368,6 +369,29 @@ class ImeHarness(
     /** Runs the main looper's delayed work for [ms] (long-press and repeat timers). */
     fun advance(ms: Long) = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ms))
 
+    /** As [touch], through the whole frame, which gives each finger to the view under it; ([x], [y]) are in the frame. */
+    fun touchFrame(action: Int, pointer: Int, x: Float, y: Float) = touch(action, pointer, x, y, frame)
+
+    /** The center of the key typing [output], in the frame. */
+    fun centerInFrame(output: String): Pair<Float, Float> = center(output).let { (x, y) -> x to y + view.top }
+
+    /** The center of a side strip button, in the frame (typing/R19). */
+    internal fun sideButton(button: SideStripView.Button): Pair<Float, Float> =
+        frame.sideStrip.bounds(button).let { it.centerX() + frame.sideStrip.left to it.centerY() + frame.sideStrip.top }
+
+    internal fun tapSide(button: SideStripView.Button) {
+        val (x, y) = sideButton(button)
+        touchFrame(MotionEvent.ACTION_DOWN, 0, x, y)
+        touchFrame(MotionEvent.ACTION_UP, 0, x, y)
+        idle()
+    }
+
+    /** Turns one-handed mode on at [side], as a stored choice, and shows the keyboard again; null turns it off. */
+    fun oneHanded(side: DockSide?, info: EditorInfo? = textField()) {
+        side?.let { service.prefs.putString(OneHandedMode.KEY_SIDE, it.name.lowercase()) }
+        setting(OneHandedMode.KEY_ON, if (side == null) OneHandedMode.OFF else OneHandedMode.ON, info)
+    }
+
     fun index(type: Key.Type) = view.frame!!.keys.indexOfFirst { it.key.type == type }
 
     /** Taps the first key of [type]. */
@@ -378,7 +402,7 @@ class ImeHarness(
     }
 
     /** One pointer event; [x], [y] are the acting pointer's, the others stay where they went down. */
-    fun touch(action: Int, pointer: Int, x: Float, y: Float) {
+    fun touch(action: Int, pointer: Int, x: Float, y: Float, target: View = view) {
         down[pointer] = x to y
         val ids = down.keys.sorted()
         val props = ids.map { id -> MotionEvent.PointerProperties().apply { this.id = id } }.toTypedArray()
@@ -397,7 +421,7 @@ class ImeHarness(
         val full = masked or (ids.indexOf(pointer) shl MotionEvent.ACTION_POINTER_INDEX_SHIFT)
         val now = SystemClock.uptimeMillis()
         val event = MotionEvent.obtain(now, now, full, ids.size, props, coords, 0, 0, 1f, 1f, 0, 0, 0, 0)
-        view.dispatchTouchEvent(event)
+        target.dispatchTouchEvent(event)
         event.recycle()
         if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) down.remove(pointer)
     }

@@ -85,6 +85,51 @@ enum class SideMargin(val dp: Float) {
     }
 }
 
+/** The screen edge one-handed mode docks the keyboard to (typing/R19). */
+enum class DockSide {
+    LEFT,
+    RIGHT
+    ;
+
+    val other: DockSide get() = if (this == LEFT) RIGHT else LEFT
+}
+
+/** One-handed mode (typing/R19): the keyboard takes part of the width, docked to a side; the side strip has the rest. */
+object OneHanded {
+    /** The docked area's share of the window's width, never under [MIN_WIDTH] dp. */
+    const val WIDTH = 0.8f
+    const val MIN_WIDTH = 304f
+
+    /** Narrower windows, in dp, keep the full width. */
+    const val MIN_WINDOW = 360f
+
+    fun fits(widthPx: Float, density: Float): Boolean = widthPx >= MIN_WINDOW * density - ROUNDING
+
+    /** Window widths are whole pixels: one just under the limit still counts. */
+    private const val ROUNDING = 0.5f
+}
+
+/** Room in px kept free at each side of the keyboard: everything aimed at stays between them (typing/R17, R19). */
+data class SideInsets(val left: Float, val right: Float) {
+    fun contains(x: Float, width: Float): Boolean = x >= left && x < width - right
+
+    fun inner(width: Float): Float = width - left - right
+
+    companion object {
+        val NONE = SideInsets(0f, 0f)
+
+        fun even(px: Float) = SideInsets(px, px)
+
+        /** For a window [widthPx] wide: [margin] on both sides or, docked to a [dock] that fits, only on that edge and out of the side strip. */
+        fun of(widthPx: Float, density: Float, margin: SideMargin, dock: DockSide?): SideInsets {
+            if (dock == null || !OneHanded.fits(widthPx, density)) return even(margin.px(widthPx, density))
+            val free = widthPx - maxOf(widthPx * OneHanded.WIDTH, OneHanded.MIN_WIDTH * density)
+            val edge = minOf(margin.dp * density, free - Touch.MIN_TARGET * density).coerceAtLeast(0f)
+            return if (dock == DockSide.LEFT) SideInsets(edge, free - edge) else SideInsets(free - edge, edge)
+        }
+    }
+}
+
 /** The suggestion strip, shorter than [Touch.MIN_TARGET] (decisions.md, Exceptions); its slots are at least that wide. */
 object Strip {
     const val HEIGHT = 40f

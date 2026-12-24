@@ -144,7 +144,9 @@ class KeyHintTest {
         }
     }
 
+    // In portrait one-handed mode is always on the menu (editing/R6).
     @Test
+    @Config(qualifiers = "land")
     fun `menu hint follows the menu`() {
         var locked = false
         val ime = ImeHarness(languages = listOf("es")) { keyguardLocked = { locked } }

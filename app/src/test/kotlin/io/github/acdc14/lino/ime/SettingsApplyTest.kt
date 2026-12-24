@@ -105,11 +105,11 @@ class SettingsApplyTest {
     fun `single language drops the switch item on show`() {
         val ime = ImeHarness(languages = listOf("es", "en"))
         assertTrue(ime.view.languageSwipe)
-        assertEquals(listOf("Switch language", "Lino Keyboard settings"), ime.chooseHeld(","))
+        assertEquals(listOf("Switch language", "Lino Keyboard settings", "One-handed mode"), ime.chooseHeld(","))
         ime.setting(SettingsRepository.KEY_LANGUAGES, "es")
         assertEquals(listOf("es"), ime.service.languages.enabled)
         assertFalse(ime.view.languageSwipe)
-        assertEquals(listOf("Lino Keyboard settings"), ime.chooseHeld(","))
+        assertEquals(listOf("Lino Keyboard settings", "One-handed mode"), ime.chooseHeld(","))
     }
 
     @Test
@@ -166,7 +166,7 @@ class SettingsApplyTest {
         val none = ime.view.frame!!.keys.map { RectF(it.hit) to RectF(it.plate) }
         ime.setting(SettingsRepository.KEY_SIDE_MARGIN, "large")
         assertEquals(SideMargin.NONE, ime.frame.sideMargin)
-        assertEquals(0f, ime.view.frame!!.margin)
+        assertEquals(0f, ime.view.frame!!.insets.left)
         assertEquals(none, ime.view.frame!!.keys.map { RectF(it.hit) to RectF(it.plate) })
     }
 }

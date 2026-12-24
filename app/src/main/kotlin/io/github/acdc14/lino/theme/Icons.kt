@@ -26,7 +26,11 @@ enum class Icon(@param:DrawableRes val res: Int) {
     DELETE_ITEM(R.drawable.ic_delete),
     ADD_WORD(R.drawable.ic_add),
     WORD_ADDED(R.drawable.ic_check),
-    SETTINGS(R.drawable.ic_settings)
+    SETTINGS(R.drawable.ic_settings),
+    ONE_HANDED(R.drawable.ic_dock_to_right),
+    MOVE_LEFT(R.drawable.ic_chevron_left),
+    MOVE_RIGHT(R.drawable.ic_chevron_right),
+    FULL_SIZE(R.drawable.ic_open_in_full)
 }
 
 /** Which icon each key state and Enter action shows (theme/R12). */
@@ -60,6 +64,7 @@ object Icons {
     fun shortcut(shortcut: Shortcut): Icon = when (shortcut) {
         Shortcut.SETTINGS -> Icon.SETTINGS
         Shortcut.LANGUAGE -> Icon.GLOBE
+        Shortcut.ONE_HANDED -> Icon.ONE_HANDED
     }
 
     /** Shortcut icons also get an `onAccent` copy for the selected popup item. */

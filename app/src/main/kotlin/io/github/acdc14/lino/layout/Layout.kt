@@ -74,7 +74,8 @@ data class Key(
 /** What a long-press shortcut does (editing/R6). */
 enum class Shortcut(val json: String) {
     SETTINGS("settings"),
-    LANGUAGE("language")
+    LANGUAGE("language"),
+    ONE_HANDED("one_handed")
     ;
 
     companion object {

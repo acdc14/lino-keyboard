@@ -67,6 +67,7 @@ import io.github.acdc14.lino.suggest.SuggestionEngine
 import io.github.acdc14.lino.suggest.Words
 import io.github.acdc14.lino.theme.AndroidTheme
 import io.github.acdc14.lino.theme.AssetPaletteSource
+import io.github.acdc14.lino.theme.DockSide
 import io.github.acdc14.lino.theme.PaletteRepository
 import io.github.acdc14.lino.theme.RowPitch
 import io.github.acdc14.lino.theme.ShiftState
@@ -124,6 +125,7 @@ class LinoInputMethodService : InputMethodService() {
     private val touchExplorationListener = AccessibilityManager.TouchExplorationStateChangeListener { updateGestures() }
     internal val prefs by lazy { AppPrefs.of(this) }
     internal val settings by lazy { AndroidSettings.repository(this, layouts, palettes) }
+    private val oneHanded by lazy { OneHandedMode(prefs::string, prefs::putString) }
 
     /** The active language; the layout follows it, and from 010 the dictionary (languages/R1). Rebuilt when settings change the enabled list. */
     internal val languages: ActiveLanguage get() = activeLanguage ?: buildLanguages(null).also { activeLanguage = it }
@@ -286,6 +288,14 @@ class LinoInputMethodService : InputMethodService() {
             onPress = { feedback.press(PANEL_KEY) }
             describe = { emojiCatalog?.name(it, uiLanguage()) ?: it }
         }
+        f.sideStrip.apply {
+            onPress = {
+                f.keyboard.fingerBeside()
+                feedback.press(PANEL_KEY)
+            }
+            onChangeSide = { dock(oneHanded.changeSide()) }
+            onFullSize = { dock(oneHanded.toggle()) }
+        }
         frame = f
         keyboard = f.keyboard
     }
@@ -358,9 +368,10 @@ class LinoInputMethodService : InputMethodService() {
     /** [saved], or in the style screen's test field the temporary style over it (settings/R12). */
     private fun styled(saved: UserSettings): UserSettings = StyleSession.shown?.takeIf { testField }?.let(saved::with) ?: saved
 
+    private val landscape: Boolean get() = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+
     /** Everything [user] decides about how the keyboard looks; on a show, or on the open keyboard as the style changes. */
     private fun applyLook(user: UserSettings, restarting: Boolean) {
-        val landscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         keyboard?.apply {
             // Re-resolved on every show: dynamic color follows the wallpaper (decisions.md).
             theme =
@@ -385,6 +396,7 @@ class LinoInputMethodService : InputMethodService() {
         frame?.theme = keyboard?.theme
         // Landscape's sides are the phone's top and bottom, not curved (typing/R17).
         frame?.sideMargin = if (landscape) SideMargin.NONE else user.sideMargin
+        frame?.dock = if (landscape) null else oneHanded.dock
     }
 
     /** The style screen changed the temporary style, or left the front: the open test field shows it at once, its text untouched (settings/R12). */
@@ -844,11 +856,12 @@ class LinoInputMethodService : InputMethodService() {
         null
     }
 
-    /** The shortcuts a long-press offers now (editing/R6): settings unless locked, language with several enabled. */
+    /** The shortcuts a long-press offers now (editing/R6): settings unless locked, language with several enabled, one-handed mode where it fits. */
     private fun offeredShortcuts(shortcuts: List<Shortcut>): List<Shortcut> = shortcuts.filter {
         when (it) {
             Shortcut.SETTINGS -> !keyguardLocked()
             Shortcut.LANGUAGE -> languages.enabled.size > 1
+            Shortcut.ONE_HANDED -> !landscape && frame?.fitsOneHanded == true
         }
     }
 
@@ -865,7 +878,23 @@ class LinoInputMethodService : InputMethodService() {
             }
 
             Shortcut.LANGUAGE -> switchLanguage(1)
+
+            Shortcut.ONE_HANDED -> dock(oneHanded.toggle())
         }
+    }
+
+    /** The keyboard docks to [side], or takes the full width again with null, at once; TalkBack hears it (typing/R19). */
+    private fun dock(side: DockSide?) {
+        frame?.dock = side
+        announce(
+            getString(
+                when (side) {
+                    DockSide.LEFT -> R.string.A11Y_KEYBOARD_LEFT
+                    DockSide.RIGHT -> R.string.A11Y_KEYBOARD_RIGHT
+                    null -> R.string.ONE_HANDED_FULL_SIZE
+                }
+            )
+        )
     }
 
     private fun languageName(layout: Layout): String = namedString(layout.nameKey) ?: layout.language

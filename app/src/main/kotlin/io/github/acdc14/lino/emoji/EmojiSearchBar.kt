@@ -15,6 +15,7 @@ import io.github.acdc14.lino.theme.KeyKind
 import io.github.acdc14.lino.theme.KeyboardPainter
 import io.github.acdc14.lino.theme.LinoTheme
 import io.github.acdc14.lino.theme.PaintSet
+import io.github.acdc14.lino.theme.SideInsets
 import io.github.acdc14.lino.theme.Spacing
 import io.github.acdc14.lino.theme.Strip
 import io.github.acdc14.lino.theme.Touch
@@ -85,24 +86,26 @@ class EmojiSearchBar(context: Context) : View(context) {
         setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), (bar + row).toInt())
     }
 
-    /** Each side margin in px, already capped for the width: everything stays between them (typing/R17). */
-    var sideMargin: Float = 0f
+    /** The room at each side: everything stays between them (typing/R17, R19). A press under way ends. */
+    var insets: SideInsets = SideInsets.NONE
         set(value) {
             if (field == value) return
             field = value
+            pressed = null
+            pressedLetters = false
             scroll = scroll.coerceIn(0f, maxScroll)
             invalidate()
             accessibility.contentChanged()
         }
 
-    private val end get() = width - sideMargin
-    private val letters get() = RectF(sideMargin, 0f, sideMargin + row * SIDE_KEY, bar)
-    private val maxScroll get() = (results.size * row - (end - sideMargin)).coerceAtLeast(0f)
+    private val end get() = width - insets.right
+    private val letters get() = RectF(insets.left, 0f, insets.left + row * SIDE_KEY, bar)
+    private val maxScroll get() = (results.size * row - (end - insets.left)).coerceAtLeast(0f)
 
     /** The result cells on screen, between the side margins. */
     internal fun resultCells(): List<Pair<String, RectF>> = results.mapIndexedNotNull { i, emoji ->
-        val left = sideMargin + i * row - scroll
-        if (left + row <= sideMargin || left >= end) null else emoji to RectF(left, bar, left + row, bar + row)
+        val left = insets.left + i * row - scroll
+        if (left + row <= insets.left || left >= end) null else emoji to RectF(left, bar, left + row, bar + row)
     }
 
     private fun targets(): List<A11yTarget> {
@@ -111,11 +114,11 @@ class EmojiSearchBar(context: Context) : View(context) {
         val box = RectF(letters.right, 0f, end, bar)
         out += A11yTarget(box, query.ifEmpty { resources.getString(R.string.EMOJI_SEARCH) }) {}
         if (showsNoResults) {
-            out += A11yTarget(RectF(sideMargin, bar, end, bar + row), resources.getString(R.string.EMOJI_NO_RESULTS)) {}
+            out += A11yTarget(RectF(insets.left, bar, end, bar + row), resources.getString(R.string.EMOJI_NO_RESULTS)) {}
         }
         // A result cut by the margin is a node only where it shows (typing/R17).
         resultCells().forEach { (emoji, bounds) ->
-            bounds.intersect(sideMargin, bounds.top, end, bounds.bottom)
+            bounds.intersect(insets.left, bounds.top, end, bounds.bottom)
             out += A11yTarget(bounds, describe(emoji)) { onEmoji(emoji) }
         }
         return out
@@ -172,7 +175,7 @@ class EmojiSearchBar(context: Context) : View(context) {
             val caret = x + if (query.isEmpty()) 0f else paint.measureText(query)
             drawRect(caret, rect.top + padding * 2, caret + this@EmojiSearchBar.density * CARET, rect.bottom - padding * 2, p.indicator)
         }
-        rect.set(sideMargin, bar, end, bar + row)
+        rect.set(insets.left, bar, end, bar + row)
         if (showsNoResults) {
             painter.label(canvas, rect, resources.getString(R.string.EMOJI_NO_RESULTS), p.secondarySmall)
             return
@@ -194,7 +197,7 @@ class EmojiSearchBar(context: Context) : View(context) {
     // Targets are virtual accessibility nodes (TargetAccessibility); taps are not view clicks.
     @Suppress("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
-        if (event.actionMasked == MotionEvent.ACTION_DOWN) inMargin = event.x < sideMargin || event.x >= end
+        if (event.actionMasked == MotionEvent.ACTION_DOWN) inMargin = !insets.contains(event.x, width.toFloat())
         if (inMargin) return true
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {

@@ -20,6 +20,7 @@ import io.github.acdc14.lino.layout.Layer
 import io.github.acdc14.lino.settings.SettingsRepository
 import io.github.acdc14.lino.suggest.SuggestFixtures
 import io.github.acdc14.lino.suggest.SuggestionStripView
+import io.github.acdc14.lino.theme.DockSide
 import io.github.acdc14.lino.theme.PaintSet
 import io.github.acdc14.lino.theme.SideMargin
 import io.github.acdc14.lino.theme.Spacing
@@ -378,7 +379,7 @@ class EmojiPanelTest {
             val m = margin.dp * density
             val width = panel.width.toFloat()
             val where = "$margin"
-            assertEquals(where, m, panel.sideMargin, 0.5f)
+            assertEquals(where, m, panel.insets.left, 0.5f)
             for (t in panel.targets()) {
                 assertTrue("$where ${t.kind} ${t.bounds}", t.bounds.left >= m - 0.5f && t.bounds.right <= width - m + 0.5f)
             }
@@ -424,6 +425,44 @@ class EmojiPanelTest {
             assertEquals(where, "", ime.text)
             assertEquals(where, EmojiGroup.SMILEYS_PEOPLE, panel.selectedTab)
             assertEquals(where, before, cells(panel).map { it.emoji to RectF(it.bounds) })
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-xxhdpi")
+    fun `panel fits in one-handed mode`() {
+        for (side in DockSide.entries) {
+            val ime = ImeHarness()
+            ime.oneHanded(side)
+            ime.openEmoji()
+            val panel = ime.frame.panel
+            val density = panel.resources.displayMetrics.density
+            val left = panel.insets.left
+            val right = panel.width - panel.insets.right
+            assertEquals(304 * density, right - left, 0.5f)
+            panel.hasRecents = true
+            panel.showTab(EmojiGroup.RECENTS)
+            val clear = panel.targets().first { it.kind == EmojiPanelView.Kind.CLEAR }.bounds
+            val paint = PaintSet(ThemeFixtures.theme("lino", dark = false), density, panel.resources.configuration.fontScale).stripText
+            for (language in listOf("en", "es")) {
+                val config = Configuration(panel.resources.configuration).apply { setLocale(Locale.forLanguageTag(language)) }
+                val strings = panel.context.createConfigurationContext(config).resources
+                for (id in listOf(R.string.EMOJI_CLEAR, R.string.EMOJI_UNDO)) {
+                    assertTrue("$side $language", paint.measureText(strings.getString(id)) <= clear.width())
+                }
+            }
+            for (group in listOf(EmojiGroup.RECENTS, EmojiGroup.SMILEYS_PEOPLE)) {
+                panel.showTab(group)
+                for (t in panel.targets()) {
+                    assertTrue("$side ${t.kind} ${t.bounds}", t.bounds.left >= left - 0.5f && t.bounds.right <= right + 0.5f)
+                }
+            }
+            val tabs = panel.targets().filter { it.kind == EmojiPanelView.Kind.TAB }
+            assertEquals(9, tabs.size)
+            for (tab in tabs) assertEquals(33.8f * density, tab.bounds.width(), 0.5f)
+            val row = cells(panel).filter { it.group == EmojiGroup.SMILEYS_PEOPLE }.groupBy { it.bounds.top }.values.first()
+            assertEquals(6, row.size)
+            for (cell in row) assertTrue(cell.bounds.width() >= 48 * density - 0.5f && cell.bounds.height() >= 48 * density - 0.5f)
         }
     }
 }
