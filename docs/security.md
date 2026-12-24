@@ -34,7 +34,7 @@
 - A clip's description is checked before its content is read, and again on what was read. Skipped: marked sensitive (`android.content.extra.IS_SENSITIVE`, on every Android version), copied while a password or `IME_FLAG_NO_PERSONALIZED_LEARNING` field had the focus (by the time of the copy, keyboard open or hidden), device locked, or a time that can't be told.
 - Only the first item's own text, up to 10,000 characters; never `coerceToText`, links or intents.
 - The clipboard panel isn't offered in password fields or on a locked device, and no copied text is announced by itself.
-- Words inserted from the panel are neither learned nor autocorrected, so none reaches the learned words' database: they are told apart by hash, in memory, until the field changes.
+- Words inserted from the panel are neither learned nor autocorrected while the field stays open: they are told apart by hash, in memory. Limit: an inserted word the user goes back to and edits after typing another, or one found in the field when it is opened again, counts as typed, so with learning on Automatic it can be learned.
 - App data excluded from system and device-transfer backups.
 - Release builds minified (R8), not debuggable, no debug tooling.
 - Signing: keystore and passwords outside the repo, the keystore with an offline backup; `.env` only has the path of the signing file; Gradle runs in a container without the key or its passwords, and a second one only signs and checks, after making sure the build left the repo unchanged (`tools/release.sh`). Limit: Gradle can write to the repo folder, `.git` included, so a build dependency attacking this script on purpose could hide the change; dependencies are locked. Each release publishes the SHA-256 of the APK and of the certificate.
