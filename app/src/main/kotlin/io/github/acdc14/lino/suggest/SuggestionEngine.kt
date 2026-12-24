@@ -3,6 +3,7 @@ package io.github.acdc14.lino.suggest
 import io.github.acdc14.lino.autocorrect.Autocorrect
 import io.github.acdc14.lino.dictionary.Dictionary
 import io.github.acdc14.lino.emoji.EmojiMatcher
+import io.github.acdc14.lino.glide.GlideWords
 import io.github.acdc14.lino.layout.KeyNeighbours
 import io.github.acdc14.lino.learning.AddedWord
 import io.github.acdc14.lino.learning.LearnedIndex
@@ -63,6 +64,9 @@ class SuggestionEngine(
 
     /** The language whose dictionary is loaded, if any. */
     val language: String? get() = dictionary?.language
+
+    /** What a glide can write now (glide/R1); null until the dictionary has loaded. */
+    fun glideWords(): GlideWords? = dictionary?.let { GlideWords(it, learned, offensiveWords) }
 
     /** Makes [language]'s dictionary the active one: the previous is released at once, the new one loads off the main thread. */
     fun setLanguage(language: String) {
