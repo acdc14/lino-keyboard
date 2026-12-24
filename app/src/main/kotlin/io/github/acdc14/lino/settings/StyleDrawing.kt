@@ -27,7 +27,7 @@ class StyleDrawing(private val context: Context, private val layouts: LayoutRepo
         val landscape = context.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         val letters = layouts.find(language) ?: layouts.fallback
         frame.suggestions = true
-        frame.theme = resolver.resolve(ThemeChoice(style.theme, style.palette), AndroidTheme.isNight(context))
+        frame.theme = resolver.resolve(ThemeChoice(style.theme, style.palette, style.linenTexture), AndroidTheme.isNight(context))
         frame.sideMargin = if (landscape) SideMargin.NONE else style.sideMargin
         frame.keyboard.apply {
             pitch = if (landscape) RowPitch.LOW else style.height

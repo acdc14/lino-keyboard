@@ -3,7 +3,7 @@
 Visual reference (theme/R14): [`design/`](design/) holds the current style as images captured from `design/guide.html` (`tools/design-export.sh`), every shipped palette, light and dark. This document wins over them.
 
 ## Direction
-"Lino" (chosen at Init, 2026-12-09): undyed linen surfaces with the blue of the flax flower as the only accent. Matte key plates with a soft bottom edge; a barely visible linen weave on the keyboard background is the one signature move. Surface mode: operate. Keyboard and settings use the system font (no bundled fonts); settings headings use the system serif.
+"Lino" (chosen at Init, 2026-12-09): undyed linen surfaces with the blue of the flax flower as the only accent. Matte key plates with a soft bottom edge; a barely visible linen weave on the keyboard background is the one signature move, on by default; the "Linen texture" setting (055) leaves the plain color. Surface mode: operate. Keyboard and settings use the system font (no bundled fonts); settings headings use the system serif.
 
 ## Tokens
 Code: `app/src/main/kotlin/io/github/acdc14/lino/theme/` (`Tokens.kt`, `Motion.kt`, `ColorRole.kt`). Sizes in dp/sp. Image: [foundations](design/foundations.png).
@@ -41,7 +41,7 @@ Code: `app/src/main/kotlin/io/github/acdc14/lino/theme/` (`Tokens.kt`, `Motion.k
 ## Palettes
 One JSON file per palette in `app/src/main/assets/palettes/` (`id`, `name` = string key `PALETTE_*`, `light` and `dark` with every role as `#RRGGBB`). Adding a palette = one file + its name key in `values/` and `values-es/`. Invalid files are skipped and logged; Lino must be valid (packaging error otherwise).
 
-Extra palettes (owner pick 2026-12-09 from 002's captures; Sage dropped to stay within 4):
+Extra palettes (owner picks: 2026-12-09 from 002's captures, Sage dropped to stay within 4; 2026-12-22 from 055's six candidates, Rose and Cocoa dropped). Full values: the JSON files and [foundations](design/foundations.png).
 
 | id | Name (en / es) | Light accent | Dark accent | Character |
 |---|---|---|---|---|
@@ -49,6 +49,30 @@ Extra palettes (owner pick 2026-12-09 from 002's captures; Sage dropped to stay 
 | clay | Clay / Arcilla | #A4492A | #F0A07F | warm sand, terracotta accent |
 | lavender | Lavender / Lavanda | #6A4FA3 | #C5B0F0 | grey-violet, violet accent |
 | graphite | Graphite / Grafito | #8A5A00 | #FFB74D | neutral grey, amber accent, highest contrast |
+| plum | Plum / Ciruela | #852095 | #E5A1EF | mauve, deep plum accent (told apart from Lavender's grey-violet) |
+| moss | Moss / Musgo | #2C6427 | #90D189 | grey-green, leaf accent |
+| cobalt | Cobalt / Cobalto | #114BCE | #83ADFE | cool blue, saturated cobalt accent |
+| ink | Ink / Tinta | #1A1A1A | #F2F2F2 | black and white, no hue; pure black background in dark (never woven); plates and popups barely differ in light |
+
+055 palettes, every role (light / dark):
+
+| Role | Plum | Moss | Cobalt | Ink |
+|---|---|---|---|---|
+| keyboard background | #E2D6E2 / #231724 | #D5DDD0 / #191E16 | #D2DBEB / #131C2C | #F2F2F2 / #000000 |
+| key | #F7F2F7 / #342735 | #F2F5F0 / #292E26 | #F1F4FB / #232D3E | #FFFFFF / #1A1A1A |
+| function key | #CDC1CD / #2C1F2C | #C0C9BC / #21261E | #BDC6D6 / #1B2435 | #DEDEDE / #0F0F0F |
+| key pressed | #D4C8D4 / #443745 | #C7D0C3 / #383E36 | #C4CDDD / #323C4E | #DADADA / #303030 |
+| function key pressed | #BAAEBA / #3D303D | #ADB5A9 / #31372F | #AAB3C2 / #2B3546 | #C6C6C6 / #262626 |
+| text | #2D242D / #F0DFF1 | #232A20 / #E1E8DE | #212733 / #D9E6FD | #000000 / #FFFFFF |
+| secondary text | #635964 / #B1A1B2 | #585F54 / #A3AAA0 | #555D6B / #9CA8BD | #4A4A4A / #B4B4B4 |
+| accent | #852095 / #E5A1EF | #2C6427 / #90D189 | #114BCE / #83ADFE | #1A1A1A / #F2F2F2 |
+| accent pressed | #6F157C / #F2B4FB | #21521C / #A5E09E | #093CAE / #9CBEFE | #3A3A3A / #CFCFCF |
+| on accent | #FFFFFF / #38163D | #FFFFFF / #092F06 | #FFFFFF / #10244D | #FFFFFF / #000000 |
+| popup surface | #FEF9FE / #3F313F | #F8FCF7 / #333830 | #F9FBFF / #2D3748 | #FFFFFF / #262626 |
+| app background | #F5E8F5 / #1D111E | #E7F0E3 / #131811 | #E4EDFD / #0E1626 | #FFFFFF / #000000 |
+| card | #FAF5FA / #291D2A | #F5F8F3 / #1E231C | #F3F7FE / #192232 | #F4F4F4 / #121212 |
+| number row | #D6CAD6 / #2D212E | #C9D2C5 / #222820 | #C6CFDF / #1D2637 | #E6E6E6 / #0C0C0C |
+| number row pressed | #BEB2BF / #403340 | #B1BAAD / #343A31 | #AEB7C7 / #2E384A | #CCCCCC / #262626 |
 
 ### Dynamic color (Android 12+)
 Keyboard: system tonal palettes (`system_accent1_*`, `system_neutral1_*`, `system_neutral2_*`) read on each show and mapped by shade:
@@ -92,7 +116,7 @@ Keyboard (Canvas, `KeyboardPainter` + `PaintSet`; paints rebuilt only when the t
 - Number row strip (025): the digits above the letters on one full-width band (number row color, no weave) from the keyboard's top to the row's bottom; digits have no plate, number row label in text color; pressed = rounded fill (key radius) in number row pressed. 44 dp tall at every height setting (plate area 38 dp; 041), hit areas 48 dp with the top padding; on the letters and both symbols pages (050), never on the pads, and not while searching emoji (049).
 - Emoji cell: glyph at emoji glyph 24 sp (panel grid, search results, strip emoji slot; 035); normal, pressed (key pressed fill). Recents separator (032): 1 dp line in the strip divider paint, inset 16 dp each side, centered in an 8 dp band after the recents section; scrolls with the grid, takes no touch.
 - Panel tab: selected (text + accent underline), unselected (secondary text).
-- Linen weave: 2 dp crossing threads at 2–4 % alpha over keyboard background, one tile per theme, drawn as a repeating shader.
+- Linen weave: 2 dp crossing threads at 2–4 % alpha over keyboard background, one tile per theme, drawn as a repeating shader. Off (the "Linen texture" setting, 055) or on a pure black (#000000) background (Ink dark): the plain keyboard background in the keyboard, the strip, the emoji panel and the emoji search bar, no tile generated. Image: [foundations](design/foundations.png), "Linen weave".
 
 Emoji (009, `emoji/`): the emoji key in the bottom row of the letters and symbols pages (`mood` icon, function key). The panel takes the keys' place at their height: a 48 dp tab row (one emoji per category, panel tab states; 9 tabs share the width, 40 dp each at 360 dp, decisions.md Exceptions), a grid of emoji cells at least 48 dp wide and 48 dp tall (7 columns at 360 dp without side margins or with small and medium, 6 with large) scrolling through every group, and a 48 dp bar with ABC, search and delete icons on function plates, plus "Clear"/"Undo" text on the recents tab. Empty recents show hint text. Search (049): a 40 dp query bar with ABC (72 dp wide) and a query field (key plate, hint or text, accent caret), then one sideways-scrolling row of 48 dp results or "No emoji found", right above the letters' first row; it takes the strip's, the number row's and the top padding's place, so with the number row on the keyboard keeps its height; while searching there is no number row on any page. The top row's popups draw over it.
 
@@ -100,7 +124,7 @@ Settings (Compose M3, `SettingsComponents.kt`): section header (title small, acc
 
 Settings screens (008, `settings/SettingsScreen.kt`): one scrolling main page with sections Setup (card, only when Lino isn't enabled or in use), Languages, Appearance, Typing, Sound and vibration, Privacy, About; sub-pages (languages, style, learned words, open-source notices) with a top app bar and a back arrow; single choices in dialogs. Option sets that grow (languages, palettes) show one summary row on their page.
 
-Style screen (054, `settings/StyleScreen.kt`): Appearance holds one row, "Keyboard style" (swatch, summary "palette · theme"), opening the style screen: theme, palette (its own page), height, side margins, number row, first on long-press, key hints, key press popup.
+Style screen (054, `settings/StyleScreen.kt`): Appearance holds one row, "Keyboard style" (swatch, summary "palette · theme"), opening the style screen: theme, palette (its own page), linen texture (055; switch with a hint, on by default), height, side margins, number row, first on long-press, key hints, key press popup.
 - Top bar actions: Discard and Save, text buttons in accent, enabled (else dimmed to 38 %) only with unsaved changes. Save shows the snackbar "Style saved"; Discard shows "Changes discarded" with Undo. Snackbars use M3's inverse surface.
 - Bottom bar, above the system keyboard and the navigation bar, on card: with Lino active, the test field (single underlined text field, up to 3 lines, accent underline when focused); otherwise a line of text and the keyboard drawing, the real keyboard view at the screen's width with the unsaved style, read by TalkBack as one image, taking no touches. In landscape the drawing moves to the top of the scrolling list. The palette page shows the same bar.
 - Leave dialog: M3 alert dialog, title and text, three stacked text buttons aligned to the end: Save, Discard, Keep editing; outside tap and back = Keep editing.

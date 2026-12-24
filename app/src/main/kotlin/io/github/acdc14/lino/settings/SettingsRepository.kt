@@ -28,6 +28,7 @@ class SettingsRepository(
             intensity = enum(KEY_INTENSITY, defaults.intensity),
             keyPopup = bool(KEY_POPUP, defaults.keyPopup),
             keyHints = bool(KEY_HINTS, defaults.keyHints),
+            linenTexture = bool(KEY_LINEN_TEXTURE, defaults.linenTexture),
             autoCaps = bool(KEY_AUTO_CAPS, defaults.autoCaps),
             autocorrect = bool(KEY_AUTOCORRECT, defaults.autocorrect),
             offensiveWords = bool(KEY_OFFENSIVE_WORDS, defaults.offensiveWords),
@@ -58,6 +59,7 @@ class SettingsRepository(
         put(KEY_INTENSITY, current.intensity, settings.intensity)
         put(KEY_POPUP, current.keyPopup, settings.keyPopup)
         put(KEY_HINTS, current.keyHints, settings.keyHints)
+        put(KEY_LINEN_TEXTURE, current.linenTexture, settings.linenTexture)
         put(KEY_AUTO_CAPS, current.autoCaps, settings.autoCaps)
         put(KEY_AUTOCORRECT, current.autocorrect, settings.autocorrect)
         put(KEY_OFFENSIVE_WORDS, current.offensiveWords, settings.offensiveWords)
@@ -106,6 +108,7 @@ class SettingsRepository(
         const val KEY_INTENSITY = "vibration_intensity"
         const val KEY_POPUP = "key_popup"
         const val KEY_HINTS = "key_hints"
+        const val KEY_LINEN_TEXTURE = "linen_texture"
         const val KEY_AUTO_CAPS = "auto_capitalization"
         const val KEY_AUTOCORRECT = "autocorrect"
         const val KEY_OFFENSIVE_WORDS = "offensive_words"

@@ -7,13 +7,14 @@
 - R2 Setup card: Lino not enabled → "Enable Lino Keyboard" opens the system input method settings; enabled but not current → "Choose Lino Keyboard" opens the system picker; enabled and current → card hidden. Re-evaluated on resume. (008)
 - AC1 Each of the three states → matching card or none · test: app/src/test/kotlin/io/github/acdc14/lino/settings/SetupCardTest.kt "setup card follows ime state"
 
-- R3 Preferences (one versioned store, languages/R4; unknown or invalid value → that key's default) (008, 024, 035, 039, 040, 047, 048, 054):
+- R3 Preferences (one versioned store, languages/R4; unknown or invalid value → that key's default) (008, 024, 035, 039, 040, 047, 048, 054, 055):
 
 | Setting | Values | Default |
 |---|---|---|
 | Languages | es, en (at least one) | the device language if supported, else en (languages/R1) |
 | Theme | system, light, dark | system |
 | Palette | Lino, dynamic (API 31+), extras (theme/R2) | Lino |
+| Linen texture | on, off (theme/R8) | on |
 | Sound | system, on, off | system |
 | Vibration | system, on, off | system |
 | Vibration intensity (when on) | soft, medium, strong | medium |
@@ -28,6 +29,8 @@
 | Side margins | none 0, small 4, medium 8, large 12 dp per side (theme/R1) | none |
 | Long-press delay | short, normal, long (editing/R2) | normal |
 | Suggest offensive words | on, off | off |
+
+Linen texture is stored as `linen_texture`; its row sits on the style screen right after Palette, with a hint: en "A subtle weave behind the keys. The colors stay the same without it." · es "Una trama sutil detrás de las teclas. Sin ella, los colores no cambian."
 
 Number row always visible has a hint: en "Digits above the letters. When off, hold a key of the top letter row for its digit." · es "Dígitos encima de las letras. Si está desactivada, mantén pulsada una tecla de la primera fila de letras para escribir su dígito."
 
@@ -63,14 +66,18 @@ First on long-press (editing/R8) opens the single-choice dialog, each option wit
 - AC17 Texts in en and es · test: app/src/test/kotlin/io/github/acdc14/lino/i18n/StringsTest.kt "every key exists in every language"
 - AC18 Row enabled and disabled, and the dialog, at 360 dp, en and es, light and dark → nothing clipped · manual: captures in `.evidence/047/settings/`
 - AC19 Empty store → hints on; "false" → off; "garbage" → on, other settings kept · test: app/src/test/kotlin/io/github/acdc14/lino/settings/SettingsRepositoryTest.kt "key hints on by default"
+- AC20 Empty store → on; "false" → off; "garbage" → on, other settings kept · test: app/src/test/kotlin/io/github/acdc14/lino/settings/SettingsRepositoryTest.kt "linen texture on by default"
+- AC21 Row right after Palette with its hint; off, not saved → the drawing without the weave and nothing stored; Save → stored; texts in en and es · test: app/src/test/kotlin/io/github/acdc14/lino/settings/StyleScreenTest.kt "linen texture switch"; app/src/test/kotlin/io/github/acdc14/lino/i18n/StringsTest.kt "every key exists in every language"
+- AC22 The row at 360 dp, en and es, light and dark → nothing clipped · manual: `.evidence/055/settings/`
 
-- R4 The keyboard applies the settings the next time it is shown, and in the style screen's test field the temporary style, at once (settings/R12): theme and palette, languages (cycle order and active fallback), sound and vibration overrides (on plays even if the system setting is off; intensity = tick, click, heavy click effects), popup, auto-caps, double space, number row (a digits row above the letters and the symbols), row pitch, side margins (portrait only, typing/R17), long-press delay, first on long-press, offensive words, back to letters, key hints; row pitch follows the height setting in portrait and is 48 dp in landscape whatever the setting. (008, 024, 035, 037, 039, 040, 047, 048, 050, 054)
+- R4 The keyboard applies the settings the next time it is shown, and in the style screen's test field the temporary style, at once (settings/R12): theme, palette and linen texture, languages (cycle order and active fallback), sound and vibration overrides (on plays even if the system setting is off; intensity = tick, click, heavy click effects), popup, auto-caps, double space, number row (a digits row above the letters and the symbols), row pitch, side margins (portrait only, typing/R17), long-press delay, first on long-press, offensive words, back to letters, key hints; row pitch follows the height setting in portrait and is 48 dp in landscape whatever the setting. (008, 024, 035, 037, 039, 040, 047, 048, 050, 054, 055)
 - AC1 Each setting changed, key hints included → the keyboard's state at next show reflects it · test: app/src/test/kotlin/io/github/acdc14/lino/ime/SettingsApplyTest.kt "keyboard applies settings on show"
 - AC2 Vibration on with system haptics off → vibrates with the chosen effect; sound off with system sounds on → silent · test: app/src/test/kotlin/io/github/acdc14/lino/ime/FeedbackTest.kt "overrides beat system settings"
 - AC3 E2E: set dark theme and palette on the style screen and Save, restart the IME process → keyboard drawn with them · test: app/src/androidTest/kotlin/io/github/acdc14/lino/e2e/SettingsE2ETest.kt "settings and theme persist after restart"
 - AC4 Languages changed from es and en back to only one → at next show the comma menu has no "Switch language" · test: app/src/test/kotlin/io/github/acdc14/lino/ime/SettingsApplyTest.kt "single language drops the switch item on show"
 - AC5 Each height (low, normal, high), number row on and off, es and en at 360 dp → keys ≥ 32 dp wide and hit height ≥ 48 dp; nothing clipped · test: app/src/test/kotlin/io/github/acdc14/lino/layout/KeyGeometryTest.kt "every height and number row keep minimum size"
 - AC6 Keyboard at each height, number row off and on, portrait and landscape, light and dark, at 360 dp → plates and labels fit, each height visibly taller than the one below, landscape equal to portrait low · manual: captures in `.evidence/035/before/` (parent commit) and `.evidence/035/after/`, high with the number row on and the strip shown included, with the measured height in dp of each combination in Result
+- AC7 Test field open, switch the texture off without saving → the open keyboard loses it at once; another app's field → with it · test: app/src/test/kotlin/io/github/acdc14/lino/ime/TemporaryStyleTest.kt "texture off shows at once"
 
 - R5 Localization: UI in en and es, device language with en fallback; on Android 13+ the system per-app language setting lists both (`locales_config`). Language names shown in their own language. (008)
 - AC1 Every new key in en and es; no literals · test: app/src/test/kotlin/io/github/acdc14/lino/i18n/StringsTest.kt "every key exists in every language"
@@ -99,7 +106,7 @@ First on long-press (editing/R8) opens the single-choice dialog, each option wit
   - AC2 System in light mode, choose Dark, then Light, in the theme dialog → the bars switch each time, in the same activity instance · test: app/src/test/kotlin/io/github/acdc14/lino/settings/SettingsBarsTest.kt "system bars switch with the theme setting"
   - AC3 The four light/dark combinations of theme and system at 360 dp, with gesture and 3-button navigation, main screen and theme dialog open → icons readable and bars matching the screen; dark on light also on the parent commit · manual: captures in `.evidence/036/bars/`
 
-- R11 Style screen (054): the main page's Appearance section has a single row, "Keyboard style", with the saved palette's swatch and "<palette> · <theme>". It opens the screen "Style", with these rows in order: Theme, Palette, Keyboard height, Side margins, Number row, First on long-press, Key hints, Key press popup. None of them stays on the main page. They keep today's names, values, hints, dialogs and rules (settings/R3), and the palette keeps its own page (settings/R9).
+- R11 Style screen (054, 055): the main page's Appearance section has a single row, "Keyboard style", with the saved palette's swatch and "<palette> · <theme>". It opens the screen "Style", with these rows in order: Theme, Palette, Linen texture, Keyboard height, Side margins, Number row, First on long-press, Key hints, Key press popup. None of them stays on the main page. They keep today's names, values, hints, dialogs and rules (settings/R3), and the palette keeps its own page (settings/R9).
 - **Buttons:** Discard and Save, always in the top bar, enabled only while something differs from the saved style (a change put back by hand is no change). Save stores the changes, stays on the screen and says "Style saved". Discard returns every row to the saved style, stays, and says "Changes discarded" with Undo.
 - **Test field:** when Lino is the active keyboard, a field fixed at the bottom, above the keyboard, also on the palette page. It doesn't open the keyboard by itself; tapping it opens Lino with the temporary style (settings/R12). After a dialog or the palette page, the keyboard shows again if it was open. Its text stays while the screen is open.
 - **Leaving** (top bar arrow, or system back once the keyboard is closed): without changes, it leaves at once. With changes, a dialog offers Save (saves and leaves), Discard (drops them and leaves) and Keep editing; back or a tap outside is Keep editing. From the palette page, back returns to the style screen and asks nothing.
@@ -119,7 +126,7 @@ First on long-press (editing/R8) opens the single-choice dialog, each option wit
 | Key hints row | Key hints | Pistas en las teclas |
 | Its hint | Small characters in the corner of a key: what holding it does. | Caracteres pequeños en la esquina de la tecla: lo que hace al mantenerla pulsada. |
 
-- AC1 Main page → Appearance has only "Keyboard style", with the saved palette and theme; Typing no longer has the moved rows; the row opens the screen with the eight rows in order · test: app/src/test/kotlin/io/github/acdc14/lino/settings/StyleScreenTest.kt "style rows live on their screen"
+- AC1 Main page → Appearance has only "Keyboard style", with the saved palette and theme; Typing no longer has the moved rows; the row opens the screen with the nine rows in order · test: app/src/test/kotlin/io/github/acdc14/lino/settings/StyleScreenTest.kt "style rows live on their screen"
 - AC2 Nothing changed → both buttons disabled; change the height → enabled; choose the first height again → disabled · test: app/src/test/kotlin/io/github/acdc14/lino/settings/StyleScreenTest.kt "buttons follow the changes"
 - AC3 Change each setting without saving → the store is untouched; Save → every changed key stored, the rest not written, still on the screen, message shown · test: app/src/test/kotlin/io/github/acdc14/lino/settings/StyleScreenTest.kt "save stores the changes"
 - AC4 Change three settings, Discard → the saved values again and nothing stored; Undo → the three changes back · test: app/src/test/kotlin/io/github/acdc14/lino/settings/StyleScreenTest.kt "discard can be undone"

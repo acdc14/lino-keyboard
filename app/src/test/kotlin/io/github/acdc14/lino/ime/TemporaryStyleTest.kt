@@ -12,6 +12,7 @@ import io.github.acdc14.lino.theme.SideMargin
 import io.github.acdc14.lino.theme.ThemeMode
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -141,6 +142,24 @@ class TemporaryStyleTest {
     }
 
     @Test
+    fun `texture off shows at once`() {
+        val ime = harness()
+        StyleSession.publish(SAVED)
+        ime.newField(testField())
+        assertEquals(true, ime.view.theme?.weave)
+        assertNotNull(ime.view.weave)
+        StyleSession.publish(SAVED.copy(linenTexture = false))
+        assertEquals(false, ime.view.theme?.weave)
+        assertNull(ime.view.weave)
+        assertNull(ime.frame.strip.weave)
+        // Another app's field: the saved setting, with it.
+        caller = other
+        ime.newField(ImeHarness.textField())
+        assertNotNull(ime.view.weave)
+        assertNotNull(ime.frame.strip.weave)
+    }
+
+    @Test
     fun `settings shortcut stays on the style screen`() {
         val ime = harness()
         StyleSession.publish(TRIED.copy(numberRow = false))
@@ -155,8 +174,8 @@ class TemporaryStyleTest {
     }
 
     companion object {
-        val SAVED = Style(ThemeMode.SYSTEM, "lino", RowPitch.NORMAL, SideMargin.NONE, false, LongPressFirst.ACCENTS, true, true)
-        val TRIED = Style(ThemeMode.DARK, "graphite", RowPitch.HIGH, SideMargin.LARGE, true, LongPressFirst.ACCENTS, false, false)
+        val SAVED = Style(ThemeMode.SYSTEM, "lino", RowPitch.NORMAL, SideMargin.NONE, false, LongPressFirst.ACCENTS, true, true, true)
+        val TRIED = Style(ThemeMode.DARK, "graphite", RowPitch.HIGH, SideMargin.LARGE, true, LongPressFirst.ACCENTS, false, false, true)
 
         /** As the style screen builds it. */
         fun testField() = ImeHarness.textField().apply {

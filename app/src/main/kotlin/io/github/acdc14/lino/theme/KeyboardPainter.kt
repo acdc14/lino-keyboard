@@ -33,7 +33,10 @@ class KeyboardPainter(private val density: Float) {
     private val indicatorHeight = INDICATOR_DP * density
     private val inset = Spacing.XS * density
 
-    fun background(canvas: Canvas, bounds: RectF, weave: Weave) = weave.draw(canvas, bounds)
+    /** The keyboard background: the [weave], or the plain color of [p] without it (theme/R8). */
+    fun background(canvas: Canvas, bounds: RectF, weave: Weave?, p: PaintSet) {
+        if (weave != null) weave.draw(canvas, bounds) else canvas.drawRect(bounds, p.keyboardBackground)
+    }
 
     fun keyPlate(canvas: Canvas, bounds: RectF, kind: KeyKind, pressed: Boolean, p: PaintSet) {
         val fill =

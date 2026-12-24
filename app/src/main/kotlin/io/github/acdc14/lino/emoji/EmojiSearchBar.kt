@@ -46,7 +46,10 @@ class EmojiSearchBar(context: Context) : View(context) {
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop.toFloat()
     private val rect = RectF()
     private var paints: PaintSet? = null
-    private var weave: Weave? = null
+
+    /** The background texture; null without it (theme/R8). */
+    internal var weave: Weave? = null
+        private set
     private val accessibility = TargetAccessibility(this) { targets() }
 
     var theme: LinoTheme? = null
@@ -54,7 +57,7 @@ class EmojiSearchBar(context: Context) : View(context) {
             if (field == value) return
             field = value
             paints = value?.let { PaintSet(it, density, resources.configuration.fontScale) }
-            weave = value?.let { Weave(it, density) }
+            weave = value?.takeIf { it.hasWeave }?.let { Weave(it, density) }
             invalidate()
         }
 
@@ -152,7 +155,7 @@ class EmojiSearchBar(context: Context) : View(context) {
     override fun onDraw(canvas: Canvas) {
         val p = paints ?: return
         rect.set(0f, 0f, width.toFloat(), height.toFloat())
-        weave?.let { painter.background(canvas, rect, it) }
+        painter.background(canvas, rect, weave, p)
         rect.set(letters)
         rect.inset(padding, padding)
         painter.keyPlate(canvas, rect, KeyKind.FUNCTION, pressedLetters, p)

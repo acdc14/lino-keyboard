@@ -69,10 +69,10 @@ class SettingsDriver(private val device: UiDevice, private val context: Context)
         waitText(string(R.string.STYLE_TITLE))
     }
 
-    /** The style screen's palette page, from its row. */
+    /** The style screen's palette page, from its row; Clay is its second row, shown even with the keyboard open. */
     fun openPalettes() {
         tap(string(R.string.SETTINGS_PALETTE))
-        waitText(string(R.string.PALETTE_SLATE))
+        waitText(string(R.string.PALETTE_CLAY))
     }
 
     /** Back from the palette page to the style screen; it asks nothing. */

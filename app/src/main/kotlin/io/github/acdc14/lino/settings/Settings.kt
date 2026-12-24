@@ -20,6 +20,8 @@ data class Settings(
     val languages: List<String>,
     val theme: ThemeMode = ThemeMode.SYSTEM,
     val palette: String = Palette.LINO_ID,
+    /** The weave behind the keys (theme/R8). */
+    val linenTexture: Boolean = true,
     val sound: Override = Override.SYSTEM,
     val vibration: Override = Override.SYSTEM,
     val intensity: Intensity = Intensity.MEDIUM,
@@ -73,13 +75,14 @@ data class Style(
     val numberRow: Boolean,
     val longPressFirst: LongPressFirst,
     val keyHints: Boolean,
-    val keyPopup: Boolean
+    val keyPopup: Boolean,
+    val linenTexture: Boolean
 ) {
     /** The digits are on long-press only while the number row is off (settings/R3). */
     val longPressFirstEnabled: Boolean get() = !numberRow
 }
 
-val Settings.style: Style get() = Style(theme, palette, height, sideMargin, numberRow, longPressFirst, keyHints, keyPopup)
+val Settings.style: Style get() = Style(theme, palette, height, sideMargin, numberRow, longPressFirst, keyHints, keyPopup, linenTexture)
 
 /** These settings with [style]'s values in place of their own. */
 fun Settings.with(style: Style): Settings = copy(
@@ -90,5 +93,6 @@ fun Settings.with(style: Style): Settings = copy(
     numberRow = style.numberRow,
     longPressFirst = style.longPressFirst,
     keyHints = style.keyHints,
-    keyPopup = style.keyPopup
+    keyPopup = style.keyPopup,
+    linenTexture = style.linenTexture
 )

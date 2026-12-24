@@ -7,6 +7,10 @@
     <string name="PALETTE_CLAY">Arcilla</string>
     <string name="PALETTE_LAVENDER">Lavanda</string>
     <string name="PALETTE_GRAPHITE">Grafito</string>
+    <string name="PALETTE_PLUM">Ciruela</string>
+    <string name="PALETTE_MOSS">Musgo</string>
+    <string name="PALETTE_COBALT">Cobalto</string>
+    <string name="PALETTE_INK">Tinta</string>
     <string name="PALETTE_DYNAMIC">Color dinámico</string>
     <!-- Language names, in their own language: looked up by the key in each assets/layouts file. -->
     <string name="LANGUAGE_NAME_EN">English</string>
@@ -199,4 +203,6 @@
     <string name="A11Y_KEYBOARD_DRAWING">Dibujo del teclado</string>
     <string name="SETTINGS_KEY_HINTS">Pistas en las teclas</string>
     <string name="SETTINGS_KEY_HINTS_HINT">Caracteres pequeños en la esquina de la tecla: lo que hace al mantenerla pulsada.</string>
+    <string name="SETTINGS_LINEN_TEXTURE">Textura de lino</string>
+    <string name="SETTINGS_LINEN_TEXTURE_HINT">Una trama sutil detrás de las teclas. Sin ella, los colores no cambian.</string>
 </resources>

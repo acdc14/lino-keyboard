@@ -367,7 +367,7 @@ class LinoInputMethodService : InputMethodService() {
                 AndroidTheme.resolver(
                     this@LinoInputMethodService,
                     palettes
-                ).resolve(ThemeChoice(user.theme, user.palette), AndroidTheme.isNight(this@LinoInputMethodService))
+                ).resolve(ThemeChoice(user.theme, user.palette, user.linenTexture), AndroidTheme.isNight(this@LinoInputMethodService))
             // Landscape keeps the 48 dp pitch whatever the height setting (typing/R11).
             pitch = if (landscape) RowPitch.LOW else user.height
             longPressDelay = user.longPressDelay.ms
