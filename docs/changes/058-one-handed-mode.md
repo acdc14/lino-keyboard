@@ -5,12 +5,6 @@ Depends on: typing/R4, R11, R17 (003, 048), editing/R6 (029, 037), theme/R1, R10
 Out of scope: landscape; a floating or split keyboard (out of scope in `product.md`); dragging to choose the width; a lower keyboard (the height setting exists); showing the app beside the keys; turning it on by itself; gestures to enter or leave.
 Verify: local (needs: KVM emulator)
 
-## Open questions
-- [NEEDS CLARIFICATION: How narrow? Today's rule is keys at least 32 dp wide, so 10 keys need 320 dp and a 360 dp phone could give up only 40 dp. (a) Recommended: 80 % of the width, never under 304 dp. At 360 dp: keys 30.4 dp and 56 dp free; at 411 dp: keys 32.9 dp and 82 dp free. Needs an exception to the 32 dp minimum, only in this mode and only on screens under 400 dp. (b) Keep 32 dp always: no key exception, but at 360 dp only 40 dp are free, less than the 48 dp its buttons need, so the mode would exist only from 368 dp. (c) 80 % with no floor: at 360 dp, keys 28.8 dp and 72 dp free; more reach, more typos.]
-- [NEEDS CLARIFICATION: How is it turned on? (a) Recommended: an item in the menu on hold of the comma, next to language and settings; the buttons beside the keys change side and go back to full size. One step while typing, no new setting. (b) The same plus a row in Keyboard style (Off, Left, Right), easier to discover but it makes the mode part of the temporary style and Save. (c) Only the row in Keyboard style: several steps each time.]
-
-The requirements below are written for the recommended answers.
-
 ## Requirements
 ADDED typing/R19 One-handed mode: in portrait, the keyboard is drawn and touched in a narrower area docked to the left or right edge of its window. The rest of the width is the side strip.
 - Size: the docked area is 80 % of the window's width, at least 304 dp. Everything aimed at keeps to it: the keys of every page, the pads, the suggestion strip's slots, the emoji panel and the emoji search. Backgrounds (weave, number row band) still reach the screen edges, as with side margins. The keyboard's height and insets never change.
@@ -74,6 +68,7 @@ Docked right (360 dp)                 Comma menu
 security ✗ no new data beyond a layout preference; a password field shows the same keys · ui ✓ · data ✓ two prefs keys, no migration · performance ✗ geometry is computed on change, as today · ops ✗ · testing ✓
 
 ## Assumptions
+- Owner, in session, 2026-12-24: 80 % of the width, never under 304 dp, with the key width exception below; turned on from the comma menu only, no settings row; usable with either hand.
 - ui: copy → item "One-handed mode" / "Modo a una mano"; buttons "Move keyboard to the left" / "Mover el teclado a la izquierda", "Move keyboard to the right" / "Mover el teclado a la derecha", "Full-size keyboard" / "Teclado a tamaño completo"; announcements "Keyboard on the left" / "Teclado a la izquierda", "Keyboard on the right" / "Teclado a la derecha", "Full-size keyboard" / "Teclado a tamaño completo".
 - ui: components → side strip button, new in `docs/design-system.md` and `docs/design/`: 24 dp icon in `text` on the keyboard background, pressed = key pressed fill, feedback of a plain key. Icons `chevron_left`, `chevron_right`, `open_in_full`, `dock_to_right`, all in the pinned Material Symbols commit.
 - ui: motion → none: the keys must be where they are drawn from the next frame, like the height and the margins.

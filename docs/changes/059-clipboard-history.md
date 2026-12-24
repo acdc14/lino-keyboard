@@ -5,16 +5,8 @@ Depends on: typing/R13 (003), editing/R6 (029, 037), field-layouts/R1, R5 (007),
 Out of scope: images, files and rich text; pinned items; editing an item; search; syncing; export; suggesting a copied item in the strip; reading what was copied before the setting was on or while another keyboard was in use; clearing or changing the system's own clipboard.
 Verify: local (needs: KVM emulator)
 
-## Open questions
-- [NEEDS CLARIFICATION: This changes a promise. Project rule: "Nothing typed is stored or logged; only opt-in learned words are persisted." Copied text is often text typed by the user. Which rule holds? (a) Recommended: history off by default and only in the app's memory, never written to storage; it is lost when Android ends the process, the phone restarts or the setting is turned off. "Nothing is persisted but learned words" stays true; the texts listed under "Statements affected" still have to say it. (b) Off by default and stored on the device, out of backups, until it expires: survives restarts, but breaks the rule, needs a new exception, a database and a retention job, and a lost phone or a device exploit exposes it; this spec would be rewritten and grow. (c) Don't build it.]
-- [NEEDS CLARIFICATION: How long and how many? (a) Recommended: 1 hour and 20 items; 1 hour is also Android's default for clearing its own clipboard. (b) 24 hours and 20 items. (c) 10 minutes and 5 items.]
-- [NEEDS CLARIFICATION: Accept this limit? Lino can discard what an app marks as sensitive and what is copied with a password or private field focused. A password copied from an app that doesn't mark it (some password managers, a note, a web page) looks like any text and would stay in the history until it expires. (a) Recommended: accept it, say so in the setting's hint and the privacy notice, and record it in security.md, Accepted risks. (b) Also discard texts that look like passwords or codes (one "word" mixing letters, digits and symbols, or 4 to 8 digits): fewer leaks, but it also loses tracking numbers, links and references, and still misses some. (c) Don't build it.]
-- [NEEDS CLARIFICATION: product.md lists clipboard history as out of scope for v1, and the current betas lead to v1.0. (a) Recommended: bring it into v1, off by default; v1.0 waits for it. (b) Ship it in a beta, but v1.0 doesn't wait for it. (c) Build it after v1.0.]
-
-The requirements below are written for the recommended answers.
-
 ## Statements affected
-| Where | Says today | With (a) |
+| Where | Says today | With this change |
 |---|---|---|
 | `CLAUDE.md`, conventions | "Nothing typed is stored or logged; only opt-in learned words are persisted." | still true; add "clipboard history, opt-in, is kept in memory only" |
 | `docs/product.md`, Scope | "Out of scope for v1: … clipboard history" | moved to In v1 |
@@ -88,7 +80,7 @@ MODIFIED release/R6 Privacy notice: the list of what is kept adds clipboard hist
 - The clip is untrusted input: text only, size limit, no `coerceToText` (it can open another app's content provider), no intents or links followed.
 - Password and private fields: decided from the field that has the focus even with the keyboard hidden, and by the time of the copy, not only by when its notice arrives.
 - Shown only on an unlocked device; panel contents are never put in accessibility events except as the user explores them.
-- Remaining risk: unmarked secrets (open question 3); memory can be read on a rooted phone while an item lives.
+- Remaining risk: unmarked secrets (accepted by the owner, Assumptions); memory can be read on a rooted phone while an item lives.
 - No new permission: the default keyboard may read the clipboard (Android 10+).
 
 ## Mockup
@@ -109,6 +101,7 @@ MODIFIED release/R6 Privacy notice: the list of what is kept adds clipboard hist
 security ✓ personal data, untrusted input · ui ✓ new panel, setting, copy · data ✓ one prefs key; the history has no storage · performance ✗ 20 short rows; the clip is read once per copy · ops ✗ · testing ✓
 
 ## Assumptions
+- Owner, in session, 2026-12-24: off by default and in memory only; 1 hour and 20 items; the risk of secrets their app doesn't mark is accepted, stated in the hint and the notice, and recorded in `security.md`, Accepted risks; it enters v1, and v1.0 waits for it.
 - ui: copy → setting "Clipboard history" / "Historial del portapapeles"; hint "Hold the comma to insert texts you copied in the last hour. Kept in memory only. Passwords are skipped when the app marks them." / "Mantén pulsada la coma para insertar textos copiados en la última hora. Solo se guardan en memoria. Las contraseñas se omiten cuando la app las marca."; item and panel "Clipboard" / "Portapapeles"; empty "Texts you copy appear here for an hour" / "Los textos que copies aparecen aquí durante una hora"; "Delete %1$s" and "Undo" reuse the existing keys.
 - ui: access → the comma's menu, as the other shortcuts; the strip stays blank when it has nothing to offer (suggestions/R11).
 - ui: states → no loading or error: memory only. Motion → the emoji panel's swap (short token).
