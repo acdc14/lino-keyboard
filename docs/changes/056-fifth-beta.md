@@ -75,4 +75,8 @@ security ✗ no code; same signing flow and key, its values never read or printe
 - Approved: in session, 2026-12-23
 - Spec recheck: OK · nothing merged since approval; the style screen rows, `key_hints` and `linen_texture` match the settings spec and the code
 - R5 AC5: `docs/release-notes/v0.5.0.md`; AC6: `docs/images/` retaken from `EmojiSuggestionsCaptureE2ETest` and `EmojiPanelCaptureE2ETest`, cropped as v0.4.0's (720 × 528 and 720 × 448 px); the "…" and ";" hints show bold; README palettes bullet and `apksigner` example updated
-- Progress (2026-12-23): steps 1–3 of the Plan done; `tools/e2e.sh --benchmark` built the minified APKs and was stopped before its tests at the owner's request. Next: Plan step 4 (benchmark E2E, `tools/release.sh v0.5.0`, R11 AC1 and AC2), then step 5
+- Progress (2026-12-23): steps 1–3 of the Plan done; `tools/e2e.sh --benchmark` built the minified APKs and was stopped before its tests at the owner's request
+- R2 AC3 not met yet: `tools/e2e.sh --benchmark` (2026-12-23) failed, with another emulator loading the machine for part of the run; cause not known, and the rerun was stopped before any result
+  - API 36: `first-show-check.sh tap es` → keyboard never shown in 60 s, after a system "not responding" dialog; the instrumentation tests didn't run
+  - API 29: 3 of 67 failed: `settingsPassAccessibilityChecks` ("main, bottom", text contrast 2.17), `keyboardReturnsAfterEachChoice` ("keyboard not shown"), `temporaryStyleStaysInTheTestField` ("no Discard")
+- Paused (2026-12-23): the owner will build the version on another computer, with the release key; the PR stays a draft. Next: Plan step 4 from the start: `tools/e2e.sh --benchmark` with no other emulator running (if API 29 fails again, find the cause: a product defect gets its own change), `.env` with `LINO_SIGNING_FILE`, `tools/release.sh v0.5.0`, R11 AC1 and AC2; then step 5
