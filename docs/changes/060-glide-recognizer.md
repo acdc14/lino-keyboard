@@ -5,11 +5,6 @@ Depends on: typing/R12 (003), suggestions/R2, R4, R10 (010, 039), learning/R2 (0
 Out of scope: the gesture, trail, strip and setting (061); several words in one stroke; symbols, digits or emoji; predicting the next word; mixing languages in one word; training on the user's strokes; bigger dictionaries; downloading models.
 Verify: any
 
-## Open questions
-- [NEEDS CLARIFICATION: Which recognizer? (a) Recommended: our own in Kotlin, comparing the stroke's shape and position with each dictionary word's path, adapted from FlorisBoard's classifier (Apache-2.0), behind an interface so another can replace it; tuned and measured with FUTO's recorded swipes (MIT, English only), used in development and never shipped. No runtime dependency. Shape matching of this kind trails neural models: 80 % against 93 % first-word hits in FUTO's own paper. (b) FUTO Swipe's neural encoder (1 MB, any layout; not tested in Spanish): more accurate, but it needs a native runtime (ExecuTorch), its weights have their own license with a visible "powered by FUTO Swipe" notice, and its GPL library can't be used, so the word search is ours either way. (c) Start with (a) and move to (b), as its own change, only if (a) misses the targets. (d) Don't build it.]
-
-The requirements below are written for the recommended answer.
-
 ## Requirements
 ADDED glide/R1 Recognition: pure code with no Android UI. From a stroke (points with time), the letter keys' real positions and the active dictionary, it returns up to 3 words, best first, by how well the stroke fits the word's path and by the word's frequency.
 - Letters: read from the layout data, so a new language needs no code. An accented letter counts as its base letter (á → a); a letter with its own key counts as that key (es ñ is not n). A doubled letter needs no loop: "llama" and "lama" share a path.
@@ -35,6 +30,7 @@ security ✓ typed text · ui ✗ nothing visible · data ✗ · performance ✓
 
 ## Assumptions
 - Owner, in session, 2026-12-24: glide typing is two changes, this one and 061; if the accuracy targets aren't met, it stops here.
+- Owner, in session, 2026-12-24: our own recognizer in Kotlin, comparing the stroke's shape and position with each word's path, adapted from FlorisBoard's classifier (Apache-2.0, with its attribution) and behind an interface so another can replace it. It is tuned and measured with FUTO's recorded swipes (MIT, English only), used in development and never shipped. If it misses the targets, FUTO's neural encoder is weighed as its own change.
 - **The accuracy numbers in glide/R1 are targets set without a prototype.** This change shows whether they are reachable; changing them goes to the owner. Synthetic strokes don't prove how it feels: with 061 the owner tries it on the phone.
 - `Fold` turns ñ into n for suggestions, so the recognizer needs its own letter-to-key mapping.
 - performance: memory → the loaded dictionary is reused (about 160,000 words per language); per-word paths are computed when needed, not stored.
@@ -43,3 +39,4 @@ security ✓ typed text · ui ✗ nothing visible · data ✗ · performance ✓
 ## Plan
 
 ## Result
+- Approved: in session, 2026-12-24

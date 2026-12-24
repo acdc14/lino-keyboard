@@ -82,3 +82,4 @@ security ✗ no new data beyond a layout preference; a password field shows the 
 ## Plan
 
 ## Result
+- Approved: in session, 2026-12-24

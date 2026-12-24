@@ -114,3 +114,5 @@ security ✓ personal data, untrusted input · ui ✓ new panel, setting, copy �
 ## Plan
 
 ## Result
+- Approved: in session, 2026-12-24
+- Manual: release/R6 AC4 → wording in en and es signed off by the owner in session, 2026-12-24

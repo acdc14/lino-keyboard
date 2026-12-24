@@ -3,10 +3,10 @@
 | # | Change | Depends on | Size | Status |
 |---|---|---|---|---|
 | 016 | Performance pass | 003–014, 015 | M | approved |
-| 058 | One-handed mode | 048 | M | needs-approval |
-| 059 | Clipboard history | 058 | M | needs-approval |
-| 060 | Glide recognizer | 058 | M | needs-approval |
-| 061 | Glide typing | 060 | M | needs-approval |
+| 058 | One-handed mode | 048 | M | approved |
+| 059 | Clipboard history | 058 | M | approved |
+| 060 | Glide recognizer | 058 | M | approved |
+| 061 | Glide typing | 060 | M | approved |
 
 ## Ideas
 - f-droid: publish on F-Droid
