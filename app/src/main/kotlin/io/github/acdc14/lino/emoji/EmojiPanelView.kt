@@ -60,7 +60,10 @@ class EmojiPanelView(context: Context) : View(context) {
     private val separatorInset = Spacing.L * density
     private val rect = RectF()
     private var paints: PaintSet? = null
-    private var weave: Weave? = null
+
+    /** The background texture; null without it (theme/R8). */
+    internal var weave: Weave? = null
+        private set
     private var velocity: VelocityTracker? = null
 
     var theme: LinoTheme? = null
@@ -68,7 +71,7 @@ class EmojiPanelView(context: Context) : View(context) {
             if (field == value) return
             field = value
             paints = value?.let { PaintSet(it, density, resources.configuration.fontScale) }
-            weave = value?.let { Weave(it, density) }
+            weave = value?.takeIf { it.hasWeave }?.let { Weave(it, density) }
             value?.let(icons::tint)
             invalidate()
         }
@@ -318,7 +321,7 @@ class EmojiPanelView(context: Context) : View(context) {
     override fun onDraw(canvas: Canvas) {
         val p = paints ?: return
         rect.set(0f, 0f, width.toFloat(), height.toFloat())
-        weave?.let { painter.background(canvas, rect, it) }
+        painter.background(canvas, rect, weave, p)
         val selected = selectedTab
         val chrome = chrome()
         for (t in chrome.tabs) drawChrome(canvas, t, selected, p)

@@ -65,7 +65,10 @@ class SuggestionStripView(context: Context) : View(context) {
     private val rect = RectF()
     private val bounds = RectF()
     private var paints: PaintSet? = null
-    private var weave: Weave? = null
+
+    /** The background texture; null without it (theme/R8). */
+    internal var weave: Weave? = null
+        private set
     private val accessibility = TargetAccessibility(this) { targets() }
     private var pressed = NONE
 
@@ -75,7 +78,7 @@ class SuggestionStripView(context: Context) : View(context) {
             field = value
             paints = value?.let { PaintSet(it, density, resources.configuration.fontScale) }
             value?.let(icons::tint)
-            weave = value?.let { Weave(it, density) }
+            weave = value?.takeIf { it.hasWeave }?.let { Weave(it, density) }
             invalidate()
         }
 
@@ -216,7 +219,7 @@ class SuggestionStripView(context: Context) : View(context) {
     override fun onDraw(canvas: Canvas) {
         val p = paints ?: return
         rect.set(0f, 0f, width.toFloat(), height.toFloat())
-        weave?.let { painter.background(canvas, rect, it) }
+        painter.background(canvas, rect, weave, p)
         if (indices.none { active(it) }) return
         val icon = centerIcon
         indices.forEach { i ->

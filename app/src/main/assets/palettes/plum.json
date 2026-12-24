@@ -1,0 +1,38 @@
+{
+  "id": "plum",
+  "name": "PALETTE_PLUM",
+  "light": {
+    "keyboardBackground": "#E2D6E2",
+    "key": "#F7F2F7",
+    "functionKey": "#CDC1CD",
+    "keyPressed": "#D4C8D4",
+    "functionKeyPressed": "#BAAEBA",
+    "text": "#2D242D",
+    "secondaryText": "#635964",
+    "accent": "#852095",
+    "accentPressed": "#6F157C",
+    "onAccent": "#FFFFFF",
+    "popupSurface": "#FEF9FE",
+    "appBackground": "#F5E8F5",
+    "card": "#FAF5FA",
+    "numberRow": "#D6CAD6",
+    "numberRowPressed": "#BEB2BF"
+  },
+  "dark": {
+    "keyboardBackground": "#231724",
+    "key": "#342735",
+    "functionKey": "#2C1F2C",
+    "keyPressed": "#443745",
+    "functionKeyPressed": "#3D303D",
+    "text": "#F0DFF1",
+    "secondaryText": "#B1A1B2",
+    "accent": "#E5A1EF",
+    "accentPressed": "#F2B4FB",
+    "onAccent": "#38163D",
+    "popupSurface": "#3F313F",
+    "appBackground": "#1D111E",
+    "card": "#291D2A",
+    "numberRow": "#2D212E",
+    "numberRowPressed": "#403340"
+  }
+}

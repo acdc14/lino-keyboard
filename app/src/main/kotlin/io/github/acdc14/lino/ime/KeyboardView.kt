@@ -106,7 +106,10 @@ class KeyboardView(context: Context) : View(context) {
     private var longPressIndex = NONE
     private var longPressPointer = NONE
     private var paints: PaintSet? = null
-    private var weave: Weave? = null
+
+    /** The background texture; null without it (theme/R8). */
+    internal var weave: Weave? = null
+        private set
     private var labelSizes = FloatArray(0)
     private val hints = KeyHints(density)
     private var bottomInset = 0
@@ -197,7 +200,7 @@ class KeyboardView(context: Context) : View(context) {
             if (field == value) return
             field = value
             paints = value?.let { PaintSet(it, density, resources.configuration.fontScale) }
-            weave = value?.let { Weave(it, density) }
+            weave = value?.takeIf { it.hasWeave }?.let { Weave(it, density) }
             value?.let(icons::tint)
             fitLabels()
             invalidate()
@@ -559,7 +562,7 @@ class KeyboardView(context: Context) : View(context) {
         val p = paints ?: return
         val f = frame ?: return
         bounds.set(0f, keyboardTop.toFloat(), width.toFloat(), height.toFloat())
-        weave?.let { painter.background(canvas, bounds, it) }
+        painter.background(canvas, bounds, weave, p)
         val keys = f.keys
         val strip = numberRowKeys()
         if (strip > 0) {

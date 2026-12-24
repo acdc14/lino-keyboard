@@ -8,6 +8,10 @@
     <string name="PALETTE_CLAY">Clay</string>
     <string name="PALETTE_LAVENDER">Lavender</string>
     <string name="PALETTE_GRAPHITE">Graphite</string>
+    <string name="PALETTE_PLUM">Plum</string>
+    <string name="PALETTE_MOSS">Moss</string>
+    <string name="PALETTE_COBALT">Cobalt</string>
+    <string name="PALETTE_INK">Ink</string>
     <string name="PALETTE_DYNAMIC">Dynamic color</string>
     <!-- Language names, in their own language: looked up by the key in each assets/layouts file. -->
     <string name="LANGUAGE_NAME_EN">English</string>
@@ -198,4 +202,6 @@
     <string name="A11Y_KEYBOARD_DRAWING">Keyboard drawing</string>
     <string name="SETTINGS_KEY_HINTS">Key hints</string>
     <string name="SETTINGS_KEY_HINTS_HINT">Small characters in the corner of a key: what holding it does.</string>
+    <string name="SETTINGS_LINEN_TEXTURE">Linen texture</string>
+    <string name="SETTINGS_LINEN_TEXTURE_HINT">A subtle weave behind the keys. The colors stay the same without it.</string>
 </resources>

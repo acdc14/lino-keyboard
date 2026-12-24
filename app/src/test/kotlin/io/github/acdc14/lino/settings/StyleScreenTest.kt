@@ -132,6 +132,7 @@ class StyleScreenTest {
         rule.onNodeWithText("Key hints").performScrollTo().performClick()
         rule.onNodeWithText("Key press popup").performScrollTo().performClick()
         rule.onNodeWithText("Number row").performScrollTo().performClick()
+        rule.onNodeWithText("Linen texture").performScrollTo().performClick()
         for (key in STYLE_KEYS) assertNull(key, prefs.string(key))
         rule.onNodeWithText("Save").performClick()
         val expected =
@@ -143,7 +144,8 @@ class StyleScreenTest {
                 SettingsRepository.KEY_LONG_PRESS_FIRST to "numbers",
                 SettingsRepository.KEY_HINTS to "false",
                 SettingsRepository.KEY_POPUP to "false",
-                SettingsRepository.KEY_NUMBER_ROW to "true"
+                SettingsRepository.KEY_NUMBER_ROW to "true",
+                SettingsRepository.KEY_LINEN_TEXTURE to "false"
             )
         assertEquals(expected, STYLE_KEYS.associateWith { prefs.string(it) })
         // Nothing else written.
@@ -409,6 +411,29 @@ class StyleScreenTest {
     }
 
     @Test
+    fun `linen texture switch`() {
+        openStyle()
+        val title = "Linen texture"
+        rule.onNode(hasText(title) and hasText("A subtle weave behind the keys. The colors stay the same without it."))
+            .performScrollTo()
+            .assertIsDisplayed()
+        // Right after Palette.
+        val above = rule.onNodeWithText("Palette").getUnclippedBoundsInRoot()
+        val below = rule.onNodeWithText("Keyboard height").getUnclippedBoundsInRoot()
+        val own = rule.onNodeWithText(title).getUnclippedBoundsInRoot()
+        assertTrue(own.top >= above.bottom && own.bottom <= below.top)
+        assertNotNull(drawing().keyboard.weave)
+        rule.onNodeWithText(title).performClick()
+        assertEquals(false, drawing().keyboard.theme?.weave)
+        assertNull(drawing().keyboard.weave)
+        assertNull(prefs.string(SettingsRepository.KEY_LINEN_TEXTURE))
+        rule.onNodeWithText("Save").performClick()
+        rule.waitForIdle()
+        assertEquals("false", prefs.string(SettingsRepository.KEY_LINEN_TEXTURE))
+        assertNull(ImeHarness().view.weave)
+    }
+
+    @Test
     fun `side margins choice`() {
         openStyle()
         val title = "Side margins"
@@ -505,6 +530,7 @@ class StyleScreenTest {
             listOf(
                 "Theme",
                 "Palette",
+                "Linen texture",
                 "Keyboard height",
                 "Side margins",
                 "Number row",
@@ -521,7 +547,8 @@ class StyleScreenTest {
                 SettingsRepository.KEY_LONG_PRESS_FIRST,
                 SettingsRepository.KEY_HINTS,
                 SettingsRepository.KEY_POPUP,
-                SettingsRepository.KEY_NUMBER_ROW
+                SettingsRepository.KEY_NUMBER_ROW,
+                SettingsRepository.KEY_LINEN_TEXTURE
             )
     }
 }

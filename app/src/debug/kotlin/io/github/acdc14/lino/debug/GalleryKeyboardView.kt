@@ -59,7 +59,7 @@ class GalleryKeyboardView(context: Context) : View(context) {
         val t = theme ?: return
         val p = paints.get(t, density, resources.configuration.fontScale)
         bounds.set(0f, 0f, width.toFloat(), height.toFloat())
-        painter.background(canvas, bounds, weaves.get(t, density))
+        painter.background(canvas, bounds, weaves.get(t, density).takeIf { t.hasWeave }, p)
         val keyW = (width - gap) / KEYS_PER_ROW
 
         fun key(i: Int, top: Float) = r.set(gap / 2 + i * keyW + gap / 2, top, gap / 2 + (i + 1) * keyW - gap / 2, top + plate)

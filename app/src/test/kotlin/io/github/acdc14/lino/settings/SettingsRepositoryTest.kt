@@ -148,6 +148,17 @@ class SettingsRepositoryTest {
     }
 
     @Test
+    fun `linen texture on by default`() {
+        assertEquals(true, repository().load().linenTexture)
+        prefs.putString(SettingsRepository.KEY_LINEN_TEXTURE, "false")
+        assertEquals(false, repository().load().linenTexture)
+        prefs.putString(SettingsRepository.KEY_LINEN_TEXTURE, "garbage")
+        prefs.putString(SettingsRepository.KEY_AUTOCORRECT, "true")
+        assertEquals(true, repository().load().linenTexture)
+        assertEquals(true, repository().load().autocorrect)
+    }
+
+    @Test
     fun `side margins default to none`() {
         assertEquals(SideMargin.NONE, repository().load().sideMargin)
         for (margin in listOf(SideMargin.SMALL, SideMargin.MEDIUM, SideMargin.LARGE)) {

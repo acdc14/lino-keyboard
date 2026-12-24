@@ -1,0 +1,38 @@
+{
+  "id": "moss",
+  "name": "PALETTE_MOSS",
+  "light": {
+    "keyboardBackground": "#D5DDD0",
+    "key": "#F2F5F0",
+    "functionKey": "#C0C9BC",
+    "keyPressed": "#C7D0C3",
+    "functionKeyPressed": "#ADB5A9",
+    "text": "#232A20",
+    "secondaryText": "#585F54",
+    "accent": "#2C6427",
+    "accentPressed": "#21521C",
+    "onAccent": "#FFFFFF",
+    "popupSurface": "#F8FCF7",
+    "appBackground": "#E7F0E3",
+    "card": "#F5F8F3",
+    "numberRow": "#C9D2C5",
+    "numberRowPressed": "#B1BAAD"
+  },
+  "dark": {
+    "keyboardBackground": "#191E16",
+    "key": "#292E26",
+    "functionKey": "#21261E",
+    "keyPressed": "#383E36",
+    "functionKeyPressed": "#31372F",
+    "text": "#E1E8DE",
+    "secondaryText": "#A3AAA0",
+    "accent": "#90D189",
+    "accentPressed": "#A5E09E",
+    "onAccent": "#092F06",
+    "popupSurface": "#333830",
+    "appBackground": "#131811",
+    "card": "#1E231C",
+    "numberRow": "#222820",
+    "numberRowPressed": "#343A31"
+  }
+}

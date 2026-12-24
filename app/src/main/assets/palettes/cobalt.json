@@ -1,0 +1,38 @@
+{
+  "id": "cobalt",
+  "name": "PALETTE_COBALT",
+  "light": {
+    "keyboardBackground": "#D2DBEB",
+    "key": "#F1F4FB",
+    "functionKey": "#BDC6D6",
+    "keyPressed": "#C4CDDD",
+    "functionKeyPressed": "#AAB3C2",
+    "text": "#212733",
+    "secondaryText": "#555D6B",
+    "accent": "#114BCE",
+    "accentPressed": "#093CAE",
+    "onAccent": "#FFFFFF",
+    "popupSurface": "#F9FBFF",
+    "appBackground": "#E4EDFD",
+    "card": "#F3F7FE",
+    "numberRow": "#C6CFDF",
+    "numberRowPressed": "#AEB7C7"
+  },
+  "dark": {
+    "keyboardBackground": "#131C2C",
+    "key": "#232D3E",
+    "functionKey": "#1B2435",
+    "keyPressed": "#323C4E",
+    "functionKeyPressed": "#2B3546",
+    "text": "#D9E6FD",
+    "secondaryText": "#9CA8BD",
+    "accent": "#83ADFE",
+    "accentPressed": "#9CBEFE",
+    "onAccent": "#10244D",
+    "popupSurface": "#2D3748",
+    "appBackground": "#0E1626",
+    "card": "#192232",
+    "numberRow": "#1D2637",
+    "numberRowPressed": "#2E384A"
+  }
+}

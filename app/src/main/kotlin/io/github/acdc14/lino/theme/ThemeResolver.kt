@@ -2,15 +2,23 @@ package io.github.acdc14.lino.theme
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
-data class ThemeChoice(val mode: ThemeMode = ThemeMode.SYSTEM, val paletteId: String = Palette.LINO_ID) {
+/** [weave]: the "Linen texture" setting (theme/R8). */
+data class ThemeChoice(val mode: ThemeMode = ThemeMode.SYSTEM, val paletteId: String = Palette.LINO_ID, val weave: Boolean = true) {
     companion object {
         /** Palette id for Android 12+ dynamic color; it has no palette file. */
         const val DYNAMIC_ID = "dynamic"
     }
 }
 
-/** The one resolved theme both renderers consume. */
-data class LinoTheme(val paletteId: String, val isDark: Boolean, val colors: ThemeColors)
+/** The one resolved theme both renderers consume. [weave] is the setting; it is part of equality, so caches follow it. */
+data class LinoTheme(val paletteId: String, val isDark: Boolean, val colors: ThemeColors, val weave: Boolean = true) {
+    /** The keyboard draws the weave: the setting is on and the background isn't pure black, which threads would turn grey (theme/R8). */
+    val hasWeave: Boolean get() = weave && colors[ColorRole.KEYBOARD_BACKGROUND] != PURE_BLACK
+
+    private companion object {
+        const val PURE_BLACK = 0xFF000000.toInt()
+    }
+}
 
 /** Android's system tonal palettes, keyed by shade (0, 10, 50, 100, 200 … 1000). */
 data class SystemTonalPalettes(val accent1: Map<Int, Int>, val neutral1: Map<Int, Int>, val neutral2: Map<Int, Int>)
@@ -121,11 +129,11 @@ class ThemeResolver(private val palettes: PaletteCatalog, private val dynamicSou
             }
         if (choice.paletteId == ThemeChoice.DYNAMIC_ID && dynamicAvailable) {
             dynamicSource.read()?.let { DynamicToneMapping.map(it, dark) }?.let {
-                return LinoTheme(ThemeChoice.DYNAMIC_ID, dark, it)
+                return LinoTheme(ThemeChoice.DYNAMIC_ID, dark, it, choice.weave)
             }
         }
         val palette = palettes.find(choice.paletteId) ?: palettes.lino
-        return LinoTheme(palette.id, dark, if (dark) palette.dark else palette.light)
+        return LinoTheme(palette.id, dark, if (dark) palette.dark else palette.light, choice.weave)
     }
 
     companion object {

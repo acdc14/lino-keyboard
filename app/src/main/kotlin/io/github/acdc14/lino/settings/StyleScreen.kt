@@ -143,6 +143,12 @@ private fun StyleRows(editor: StyleEditor, catalog: SettingsCatalog, dark: Boole
         modifier = Modifier.testTag(PALETTE_SUMMARY_TAG),
         leading = { Swatch(if (dark) palette.dark else palette.light, selected = false) }
     )
+    SwitchListItem(
+        stringResource(R.string.SETTINGS_LINEN_TEXTURE),
+        style.linenTexture,
+        { editor.change(style.copy(linenTexture = it)) },
+        summary = stringResource(R.string.SETTINGS_LINEN_TEXTURE_HINT)
+    )
     ValueListItem(stringResource(R.string.SETTINGS_HEIGHT), heightLabel(style.height), onClick = { choose(Choice.HEIGHT) })
     ValueListItem(stringResource(R.string.SETTINGS_SIDE_MARGINS), marginLabel(style.sideMargin), onClick = { choose(Choice.SIDE_MARGIN) })
     SwitchListItem(

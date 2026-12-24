@@ -1,0 +1,38 @@
+{
+  "id": "ink",
+  "name": "PALETTE_INK",
+  "light": {
+    "keyboardBackground": "#F2F2F2",
+    "key": "#FFFFFF",
+    "functionKey": "#DEDEDE",
+    "keyPressed": "#DADADA",
+    "functionKeyPressed": "#C6C6C6",
+    "text": "#000000",
+    "secondaryText": "#4A4A4A",
+    "accent": "#1A1A1A",
+    "accentPressed": "#3A3A3A",
+    "onAccent": "#FFFFFF",
+    "popupSurface": "#FFFFFF",
+    "appBackground": "#FFFFFF",
+    "card": "#F4F4F4",
+    "numberRow": "#E6E6E6",
+    "numberRowPressed": "#CCCCCC"
+  },
+  "dark": {
+    "keyboardBackground": "#000000",
+    "key": "#1A1A1A",
+    "functionKey": "#0F0F0F",
+    "keyPressed": "#303030",
+    "functionKeyPressed": "#262626",
+    "text": "#FFFFFF",
+    "secondaryText": "#B4B4B4",
+    "accent": "#F2F2F2",
+    "accentPressed": "#CFCFCF",
+    "onAccent": "#000000",
+    "popupSurface": "#262626",
+    "appBackground": "#000000",
+    "card": "#121212",
+    "numberRow": "#0C0C0C",
+    "numberRowPressed": "#262626"
+  }
+}
