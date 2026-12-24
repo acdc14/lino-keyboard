@@ -34,6 +34,7 @@ import io.github.acdc14.lino.theme.LinoTheme
 import io.github.acdc14.lino.theme.PaintSet
 import io.github.acdc14.lino.theme.RowPitch
 import io.github.acdc14.lino.theme.ShiftState
+import io.github.acdc14.lino.theme.SideInsets
 import io.github.acdc14.lino.theme.Spacing
 import io.github.acdc14.lino.theme.Weave
 import java.util.Locale
@@ -185,8 +186,8 @@ class KeyboardView(context: Context) : View(context) {
             place()
         }
 
-    /** Each side margin in px, already capped for the width (typing/R17). */
-    var sideMargin: Float = 0f
+    /** The room at each side of the keys, for the width (typing/R17, R19). */
+    var insets: SideInsets = SideInsets.NONE
         set(value) {
             if (field == value) return
             field = value
@@ -277,12 +278,12 @@ class KeyboardView(context: Context) : View(context) {
     /** Opens [key]'s popup: its alternatives, else the shortcuts offered now; false when there is neither. */
     private fun openPopup(index: Int, key: Key, plate: RectF, hit: RectF): Boolean {
         if (key.longPress.isNotEmpty()) {
-            longPress.open(index, cased(key.longPress), plate, hit, width.toFloat(), margin = sideMargin)
+            longPress.open(index, cased(key.longPress), plate, hit, width.toFloat(), insets = insets)
             return true
         }
         val shortcuts = shortcuts(key)
         if (shortcuts.isEmpty()) return false
-        longPress.open(index, shortcuts.map(::shortcutLabel), plate, hit, width.toFloat(), shortcuts = shortcuts, margin = sideMargin)
+        longPress.open(index, shortcuts.map(::shortcutLabel), plate, hit, width.toFloat(), shortcuts = shortcuts, insets = insets)
         return true
     }
 
@@ -292,6 +293,7 @@ class KeyboardView(context: Context) : View(context) {
     private fun shortcutLabel(shortcut: Shortcut): String = when (shortcut) {
         Shortcut.SETTINGS -> resources.getString(R.string.SHORTCUT_SETTINGS, resources.getString(R.string.APP_NAME))
         Shortcut.LANGUAGE -> resources.getString(R.string.SHORTCUT_SWITCH_LANGUAGE)
+        Shortcut.ONE_HANDED -> resources.getString(R.string.SHORTCUT_ONE_HANDED)
     }
 
     /** Commits alternative [i] of the open popup and closes it. */
@@ -461,7 +463,7 @@ class KeyboardView(context: Context) : View(context) {
                     keyboardTop.toFloat(),
                     layer,
                     emojiVisible,
-                    sideMargin,
+                    insets,
                     topPadding
                 )
             } else {
@@ -708,7 +710,7 @@ class KeyboardView(context: Context) : View(context) {
         val id = event.getPointerId(i)
         return when (event.actionMasked) {
             MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
-                val ignored = f.margin > 0f && f.inMargin(event.getX(i)) && id < Int.SIZE_BITS
+                val ignored = f.insets != SideInsets.NONE && f.inMargin(event.getX(i)) && id < Int.SIZE_BITS
                 if (ignored) marginPointers = marginPointers or (1 shl id)
                 ignored
             }
@@ -866,6 +868,16 @@ class KeyboardView(context: Context) : View(context) {
         tracker.cancelAll()
         stopRepeat()
         closeLongPress()
+    }
+
+    /** A finger went down on a button beside the keys: as on another key, the held ones commit and gestures end (typing/R4, R19). */
+    internal fun fingerBeside() {
+        if (longPress.isOpen) tracker.drop(longPressPointer)
+        closeLongPress()
+        endSwipe(cancel = true)
+        tracker.down(NONE, NONE)
+        stopRepeat()
+        invalidate()
     }
 
     private fun kind(key: Key) = when (key.type) {

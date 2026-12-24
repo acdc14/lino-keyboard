@@ -1,6 +1,7 @@
 package io.github.acdc14.lino.layout
 
 import io.github.acdc14.lino.theme.RowPitch
+import io.github.acdc14.lino.theme.SideInsets
 import io.github.acdc14.lino.theme.SideMargin
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -94,7 +95,7 @@ class HitTestTest {
                 for (margin in SideMargin.entries) {
                     val width = 360f * dp
                     val m = margin.px(width, dp)
-                    val f = KeyboardGeometry.place(layout, width, dp, RowPitch.NORMAL, layer = layer, marginPx = m)
+                    val f = KeyboardGeometry.place(layout, width, dp, RowPitch.NORMAL, layer = layer, insets = SideInsets.even(m))
                     var next = 0
                     for (row in layout.rows(layer)) {
                         val count = row.count { it.type != Key.Type.SPACER }

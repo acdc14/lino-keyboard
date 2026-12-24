@@ -15,6 +15,7 @@ import io.github.acdc14.lino.layout.DirLayoutSource
 import io.github.acdc14.lino.layout.Key
 import io.github.acdc14.lino.layout.Layer
 import io.github.acdc14.lino.settings.SettingsRepository
+import io.github.acdc14.lino.theme.DockSide
 import io.github.acdc14.lino.theme.KeyboardPainter
 import io.github.acdc14.lino.theme.ShiftState
 import java.io.File
@@ -162,7 +163,7 @@ class EmojiSearchTest {
         val density = bar.resources.displayMetrics.density
         val m = 12f * density
         val width = bar.width.toFloat()
-        assertEquals(m, bar.sideMargin, 0.5f)
+        assertEquals(m, bar.insets.left, 0.5f)
         assertTrue(bar.results.size > bar.resultCells().size)
         fun inside() = bar.resultCells().forEach { (emoji, cell) -> assertTrue("$emoji $cell", cell.right > m && cell.left < width - m) }
         inside()
@@ -352,6 +353,33 @@ class EmojiSearchTest {
             assertTrue("'$typed' $query in $box", query.top >= box.top && query.bottom <= box.bottom && query.left >= box.left)
             assertTrue("ABC $letters in $plate", plate.contains(RectF(letters)))
             assertTrue(box.bottom <= 40f * density)
+        }
+    }
+
+    @Test
+    fun `search fits in one-handed mode`() {
+        for (side in DockSide.entries) {
+            val ime = ImeHarness(languages = listOf("es"))
+            ime.oneHanded(side)
+            ime.openEmoji()
+            ime.tapPanel(EmojiPanelView.Kind.SEARCH)
+            ime.type("cara")
+            ime.idle()
+            val bar = ime.frame.search
+            val left = bar.insets.left
+            val right = bar.width - bar.insets.right
+            assertEquals(304f * bar.resources.displayMetrics.density, right - left, 0.5f)
+            assertEquals("$side", left, bar.resultCells().first().second.left, 0.5f)
+            bar.resultCells().forEach { (_, cell) -> assertTrue("$side $cell", cell.right > left && cell.left < right) }
+            val provider = bar.accessibilityNodeProvider
+            val origin = IntArray(2).also(bar::getLocationOnScreen)
+            val bounds = Rect()
+            // ABC, the query and every result, as they show.
+            for (i in 0 until provider.createAccessibilityNodeInfo(-1)!!.childCount) {
+                provider.createAccessibilityNodeInfo(i)!!.getBoundsInScreen(bounds)
+                bounds.offset(-origin[0], -origin[1])
+                assertTrue("$side $i $bounds", bounds.left >= left - 1f && bounds.right <= right + 1f)
+            }
         }
     }
 }

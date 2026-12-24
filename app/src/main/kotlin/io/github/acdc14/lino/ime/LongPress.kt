@@ -3,6 +3,7 @@ package io.github.acdc14.lino.ime
 import android.graphics.RectF
 import io.github.acdc14.lino.layout.Shortcut
 import io.github.acdc14.lino.theme.KeyGeometry
+import io.github.acdc14.lino.theme.SideInsets
 import io.github.acdc14.lino.theme.Spacing
 import kotlin.math.abs
 
@@ -19,7 +20,7 @@ enum class LongPressDelay(val ms: Long) {
  * In a single row the first item is over the key, the next ones go to its right and, when there's no more room,
  * to its left, nearest first. Several rows fill left to right, the first row next to the key; rows hold at most
  * [MAX_COLUMNS] items and wrap sooner when the keyboard is narrower. The popup is kept inside the view, between
-its side margins (typing/R17).
+its side insets (typing/R17, R19).
  * Allocation-free after [open].
  */
 class LongPressPopup(density: Float, private val touchSlop: Float) {
@@ -63,7 +64,7 @@ class LongPressPopup(density: Float, private val touchSlop: Float) {
 
     /**
      * Opens [items] for the key at [index]: [plate] is drawn, [hit] its touch area; first item selected.
-     * [width] is the view's, [margin] the room kept free on each side.
+     * [width] is the view's, [insets] the room kept free at its sides.
      */
     fun open(
         index: Int,
@@ -74,7 +75,7 @@ class LongPressPopup(density: Float, private val touchSlop: Float) {
         x: Float = plate.centerX(),
         y: Float = plate.centerY(),
         shortcuts: List<Shortcut> = emptyList(),
-        margin: Float = 0f
+        insets: SideInsets = SideInsets.NONE
     ) {
         key = index
         this.items = items
@@ -82,7 +83,7 @@ class LongPressPopup(density: Float, private val touchSlop: Float) {
         // Shortcut cells are full touch targets, not character cells (ui-ux.md).
         itemWidth = maxOf(if (shortcuts.isEmpty()) minWidth else minHeight, hit.width())
         itemHeight = maxOf(minHeight, plate.height())
-        val inner = width - margin * 2
+        val inner = insets.inner(width)
         val perRow = ((inner - inset * 4) / itemWidth).toInt().coerceIn(1, MAX_COLUMNS)
         columns = minOf(items.size, perRow)
         rows = (items.size + columns - 1) / columns
@@ -91,7 +92,7 @@ class LongPressPopup(density: Float, private val touchSlop: Float) {
         val center = plate.centerX()
         val room = maxOf(0f, inner - w)
 
-        fun left(before: Int) = (center - itemWidth * (before + HALF) - inset).coerceIn(margin, margin + room)
+        fun left(before: Int) = (center - itemWidth * (before + HALF) - inset).coerceIn(insets.left, insets.left + room)
         before = if (rows > 1) 0 else (0 until columns).firstOrNull { left(it) + inset + (it + 1) * itemWidth > center } ?: 0
         val left = left(before)
         // Above the key; moved down when it would leave the view.

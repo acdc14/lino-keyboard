@@ -2,6 +2,9 @@ package io.github.acdc14.lino.e2e
 
 import android.content.Context
 import android.graphics.Rect
+import android.os.SystemClock
+import android.view.InputDevice
+import android.view.MotionEvent
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
@@ -39,6 +42,26 @@ class KeyboardDriver(private val device: UiDevice, private val context: Context)
     fun hold(label: String) {
         val bounds = key(label)
         device.swipe(bounds.centerX(), bounds.centerY(), bounds.centerX(), bounds.centerY(), HOLD_STEPS)
+    }
+
+    /** Holds the key read as [label] until its popup shows the item read as [item], slides to it and lifts. */
+    fun choose(label: String, item: String) {
+        val from = key(label)
+        val down = SystemClock.uptimeMillis()
+        inject(down, MotionEvent.ACTION_DOWN, from)
+        val to = key(item)
+        inject(down, MotionEvent.ACTION_MOVE, to)
+        inject(down, MotionEvent.ACTION_UP, to)
+    }
+
+    private fun inject(down: Long, action: Int, at: Rect) {
+        val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, at.exactCenterX(), at.exactCenterY(), 0)
+        event.source = InputDevice.SOURCE_TOUCHSCREEN
+        try {
+            assertTrue("inject $action", InstrumentationRegistry.getInstrumentation().uiAutomation.injectInputEvent(event, true))
+        } finally {
+            event.recycle()
+        }
     }
 
     fun type(text: String) = text.forEach { tap(it.toString()) }

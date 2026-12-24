@@ -3,6 +3,7 @@ package io.github.acdc14.lino.layout
 import android.graphics.RectF
 import io.github.acdc14.lino.theme.KeyGeometry
 import io.github.acdc14.lino.theme.RowPitch
+import io.github.acdc14.lino.theme.SideInsets
 import io.github.acdc14.lino.theme.Spacing
 
 /** A key placed on the keyboard: [hit] is its touch area, [plate] what is drawn. */
@@ -10,7 +11,7 @@ class PlacedKey(val key: Key, val hit: RectF, val plate: RectF)
 
 /**
  * Key positions for one layout, width and row pitch, computed once per size change. Hit areas
- * tile the keyboard between the side margins (typing/R17): each key owns its share of the gaps,
+ * tile the keyboard between the side insets (typing/R17, R19): each key owns its share of the gaps,
  * the edge keys reach the margins. The keyboard starts at [top]; the room above it is left for
  * popups and takes no touches.
  */
@@ -25,11 +26,11 @@ class KeyboardFrame(
     private val freed: Float = 0f,
     /** The first row's pitch: the number row has its own (theme/R9). */
     private val firstPitch: Float = pitch,
-    /** Each side margin, in px: touches there belong to no key (typing/R17). */
-    val margin: Float = 0f
+    /** The room at each side: touches there belong to no key (typing/R17, R19). */
+    val insets: SideInsets = SideInsets.NONE
 ) {
-    /** Whether [x] is in a side margin. */
-    fun inMargin(x: Float): Boolean = x < margin || x >= width - margin
+    /** Whether [x] is in a side margin or beside the docked keys. */
+    fun inMargin(x: Float): Boolean = !insets.contains(x, width)
 
     /** Index of the key under (x, y), or -1 outside the keyboard. Allocation-free. */
     fun keyAt(x: Float, y: Float): Int {
@@ -43,7 +44,7 @@ class KeyboardFrame(
             // A spacer's slot belongs to no key (field-layouts/R2).
             if (x < keys[i].hit.right) return if (x >= keys[i].hit.left) i else -1
         }
-        return if (end > rowStarts[row] && keys[end - 1].hit.right >= width - margin) end - 1 else -1
+        return if (end > rowStarts[row] && keys[end - 1].hit.right >= width - insets.right) end - 1 else -1
     }
 }
 
@@ -66,8 +67,8 @@ object KeyboardGeometry {
         topPx: Float = 0f,
         layer: Layer = Layer.LETTERS,
         emoji: Boolean = true,
-        /** Each side margin in px (typing/R17), already capped by [io.github.acdc14.lino.theme.SideMargin.px]. */
-        marginPx: Float = 0f,
+        /** The room kept free at each side (typing/R17, R19). */
+        insets: SideInsets = SideInsets.NONE,
         /** False while searching emoji: the first row starts at the top (emoji/R3). */
         topPadding: Boolean = true
     ): KeyboardFrame {
@@ -87,7 +88,7 @@ object KeyboardGeometry {
                 else -> pitchPx * missing
             }
         val height = topPx + freed + padTop + padding + firstPitch + pitchPx * (rows.size - 1)
-        val inner = widthPx - marginPx * 2
+        val inner = insets.inner(widthPx)
         val unit = inner / rows.maxOf { row -> row.sumOf { it.width.toDouble() } }.toFloat()
         val keys = ArrayList<PlacedKey>()
         val rowStarts = IntArray(rows.size)
@@ -95,15 +96,15 @@ object KeyboardGeometry {
             rowStarts[r] = keys.size
             val top = topPx + freed + padTop + if (r == 0) 0f else firstPitch + (r - 1) * pitchPx
             val bottom = top + if (r == 0) firstPitch else pitchPx
-            var left = marginPx + (inner - unit * row.sumOf { it.width.toDouble() }.toFloat()) / 2
+            var left = insets.left + (inner - unit * row.sumOf { it.width.toDouble() }.toFloat()) / 2
             row.forEachIndexed { k, key ->
                 val right = left + unit * key.width
                 if (key.type != Key.Type.SPACER) {
                     val hit =
                         RectF(
-                            if (k == 0) marginPx else left,
+                            if (k == 0) insets.left else left,
                             if (r == 0) topPx + freed else top,
-                            if (k == row.lastIndex) widthPx - marginPx else right,
+                            if (k == row.lastIndex) widthPx - insets.right else right,
                             if (r == rows.lastIndex) height else bottom
                         )
                     keys += PlacedKey(key, hit, RectF(left + halfGap, top + halfGap, right - halfGap, bottom - halfGap))
@@ -111,7 +112,7 @@ object KeyboardGeometry {
                 left = right
             }
         }
-        return KeyboardFrame(keys.toTypedArray(), rowStarts, widthPx, height, topPx, padTop, pitchPx, freed, firstPitch, marginPx)
+        return KeyboardFrame(keys.toTypedArray(), rowStarts, widthPx, height, topPx, padTop, pitchPx, freed, firstPitch, insets)
     }
 
     /** Rows without the emoji key; a row's space takes its width (emoji/R2). */

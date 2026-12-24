@@ -37,6 +37,12 @@
                                   repeating-linear-gradient(0deg, rgba(255,255,255,.024) 0 1px, transparent 1px 2px); }
   .strip { height: 40px; display: grid; grid-template-columns: 1fr 1fr 1fr 48px; align-items: center; text-align: center; font-size: 16px; }
   .strip span + span { border-left: 1px solid var(--sec); }
+  .onehand { display: flex; align-items: stretch; }
+  .onehand .docked { width: 304px; flex: none; }
+  .side { flex: 1; min-width: 48px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 8px; }
+  .side span { width: 48px; height: 48px; border-radius: 7px; display: grid; place-items: center; color: var(--text); }
+  .side span.pressed { background: var(--pressed); }
+  .side svg { width: 24px; height: 24px; fill: currentColor; }
   .krow { display: flex; height: 54px; padding: 3px 0; }
   .key { flex: 1; margin: 0 3px; border-radius: 7px; background: var(--key); color: var(--text); box-shadow: inset 0 -1.5px 0 rgba(0,0,0,.18);
          display: flex; align-items: center; justify-content: center; font-size: 22px; position: relative; }
@@ -474,6 +480,16 @@ const letters = (hints) => {
   <div class="krow"><div class="key fn half">?123</div><div class="key">,${h(",", "…", true)}</div><div class="key fn">☺</div><div class="key wide">Español</div><div class="key">.${h(".", ";", true)}</div><div class="key action half">↵</div></div>`;
 };
 const strip = (words) => `<div class="strip"><span>${words[0]}</span><span><b>${words[1]}</b></span><span>${words[2]}</span><span>🙂</span></div>`;
+const ICONS = {
+  chevronLeft: "M432,480L588,636Q599,647 599,664Q599,681 588,692Q577,703 560,703Q543,703 532,692L348,508Q342,502 339.5,495Q337,488 337,480Q337,472 339.5,465Q342,458 348,452L532,268Q543,257 560,257Q577,257 588,268Q599,279 599,296Q599,313 588,324L432,480Z",
+  openInFull: "M160,840Q143,840 131.5,828.5Q120,817 120,800L120,560Q120,543 131.5,531.5Q143,520 160,520Q177,520 188.5,531.5Q200,543 200,560L200,704L704,200L560,200Q543,200 531.5,188.5Q520,177 520,160Q520,143 531.5,131.5Q543,120 560,120L800,120Q817,120 828.5,131.5Q840,143 840,160L840,400Q840,417 828.5,428.5Q817,440 800,440Q783,440 771.5,428.5Q760,417 760,400L760,256L256,760L400,760Q417,760 428.5,771.5Q440,783 440,800Q440,817 428.5,828.5Q417,840 400,840L160,840Z",
+};
+const icon = (d) => `<svg viewBox="0 0 960 960"><path d="${d}"/></svg>`;
+const sideButtons = (pressed) => `<span class="${pressed ? "pressed" : ""}">${icon(ICONS.chevronLeft)}</span><span>${icon(ICONS.openInFull)}</span>`;
+// One-handed mode, docked right at 360 dp: 304 dp of keyboard and the side strip beside its keys (typing/R19).
+const oneHanded = (c, dark) => `<div class="kb${weave(c, dark)}" style="${vars(c)};background-color:var(--bg);padding:6px 0 4px">
+  <div class="onehand"><div class="side"></div><div class="docked">${strip(["hol", "hola", "hoy"])}</div></div>
+  <div class="onehand"><div class="side">${sideButtons(false)}</div><div class="docked">${letters(true)}</div></div></div>`;
 const keyboard = (c, dark, opts = {}) => `<div class="kb${weave(c, dark, opts.weave !== false)}" style="${vars(c)};background-color:var(--bg)">
   ${opts.numbers ? `<div class="numrow">${"1234567890".split("").map((d) => `<span>${d}</span>`).join("")}</div>` : ""}
   ${strip(opts.words || ["hol", "hola", "hoy"])}${letters(opts.hints !== false)}
@@ -495,6 +511,7 @@ function components() {
           <span style="background:var(--accent);color:var(--onaccent);border-radius:8px;padding:6px 10px">é</span><span>è</span><span>ê</span><span>3</span></div>
       </div>
       <div class="${weave(c, dark)}" style="background-color:var(--bg);border-radius:8px;width:360px">${strip(["hol", "hola", "hoy"])}</div>
+      <div class="row${weave(c, dark)} side" style="background-color:var(--bg);border-radius:8px;width:120px;flex:none;flex-direction:row;padding:8px">${sideButtons(true)}</div>
       <div class="app" style="width:360px">
         <div class="topbar"><span>←</span><span class="grow">Style</span><span class="btn">Discard</span><span class="btn">Save</span></div>
         <div class="item"><div class="swatch" style="background:${c.keyboardBackground}"><i style="background:${c.accent}"></i></div>
@@ -526,6 +543,7 @@ function screens() {
         <div class="tabs">${"🕘😀🐻🍔⚽🚗💡🔣🏳️".match(/\p{Extended_Pictographic}\uFE0F?/gu).map((e, i) => `<span class="${i === 1 ? "on" : ""}">${e}</span>`).join("")}</div>
         <div class="emoji">${emoji.map((e) => `<span>${e}</span>`).join("")}</div>
         <div class="krow"><div class="key fn">ABC</div><div class="key fn">⌕</div><div class="key fn">⌫</div></div></div></div>
+      <div class="app" style="height:300px;justify-content:flex-end;background:var(--app)">${oneHanded(c, dark)}</div>
       <div class="app" style="height:640px;background:var(--app)">
         <div class="topbar"><span>←</span><span class="grow">Style</span><span class="btn">Discard</span><span class="btn">Save</span></div>
         <div class="item"><div class="grow"><div class="t">Theme</div><div class="s">${dark ? "Dark" : "Light"}</div></div></div>
@@ -538,7 +556,7 @@ function screens() {
         ${keyboard(c, dark, { words: ["hola", "holas", "hol"] })}
       </div></div>`;
   });
-  return `<h1>Screens</h1><div class="sub">Keyboard, emoji panel and style screen at 360 dp, every shipped palette, light and dark.</div>
+  return `<h1>Screens</h1><div class="sub">Keyboard, emoji panel, one-handed mode and style screen at 360 dp, every shipped palette, light and dark.</div>
     <div class="row" style="flex-wrap:wrap;width:${10 * 376}px">${shots.join("")}</div>`;
 }
 

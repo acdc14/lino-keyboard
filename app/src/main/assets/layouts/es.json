@@ -39,7 +39,7 @@
     ],
     [
       {"type": "layer", "to": "symbols", "label": "?123", "width": 1.5},
-      {"type": "character", "output": ",", "shortcuts": ["language", "settings"]},
+      {"type": "character", "output": ",", "shortcuts": ["language", "settings", "one_handed"]},
       {"type": "emoji"},
       {"type": "space", "width": 4},
       {"type": "character", "output": ".", "longPress": [";", ":", "!", "?", "'", "\"", "-", "…"]},
@@ -85,7 +85,7 @@
       ],
       [
         {"type": "layer", "to": "letters", "label": "ABC", "width": 1.5},
-        {"type": "character", "output": ",", "shortcuts": ["language", "settings"]},
+        {"type": "character", "output": ",", "shortcuts": ["language", "settings", "one_handed"]},
         {"type": "emoji"},
         {"type": "space", "width": 4},
         {"type": "character", "output": ".", "longPress": [";", ":", "!", "?", "'", "\"", "-", "…"]},
@@ -130,7 +130,7 @@
       ],
       [
         {"type": "layer", "to": "letters", "label": "ABC", "width": 1.5},
-        {"type": "character", "output": ",", "shortcuts": ["language", "settings"]},
+        {"type": "character", "output": ",", "shortcuts": ["language", "settings", "one_handed"]},
         {"type": "emoji"},
         {"type": "space", "width": 4},
         {"type": "character", "output": ".", "longPress": [";", ":", "!", "?", "'", "\"", "-", "…"]},

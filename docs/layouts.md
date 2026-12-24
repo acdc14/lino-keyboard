@@ -33,7 +33,7 @@ One JSON file per language in `app/src/main/assets/layouts/<language>.json` (ISO
 | `width` | no | 1 | key units, > 0; the widest row spans the keyboard, shorter rows are centered |
 | `longPress` | no | `[]` | non-empty strings: alternatives shown on hold, first one preselected (005) |
 | `a11y` | no | label | string key read by TalkBack (004) |
-| `shortcuts` | no | `[]` | `character` keys without `longPress`: shortcut ids offered on hold instead of characters, `language` (next language, only with several enabled) and `settings` (the app's settings), in the order shown (029, 037) |
+| `shortcuts` | no | `[]` | `character` keys without `longPress`: shortcut ids offered on hold instead of characters, `language` (next language, only with several enabled), `settings` (the app's settings) and `one_handed` (one-handed mode on or off, only in portrait and from 360 dp wide), in the order shown (029, 037, 058) |
 | `slot` | `currency` | 0 | 0 = the region's main currency, with the others on long-press; 1–3 = the others in order (029) |
 
 Currency (029): `app/src/main/assets/currency.json` lists the currencies in order (`symbol` and its TalkBack string key `name`), the `default` one, and `regions` (ISO 3166 code → symbol). The region is the first system locale's country, read on every show; an unknown region gets `default`. Validated on load (version 1, four currencies, known symbols, two-letter codes); an invalid table gives the dollar everywhere, logged. Adding a region = one entry, no code.

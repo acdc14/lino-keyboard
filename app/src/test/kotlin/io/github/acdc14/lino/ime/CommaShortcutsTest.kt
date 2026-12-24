@@ -6,9 +6,13 @@ import android.view.MotionEvent
 import android.view.inputmethod.EditorInfo
 import io.github.acdc14.lino.layout.Key
 import io.github.acdc14.lino.layout.Layer
+import io.github.acdc14.lino.layout.Shortcut
 import io.github.acdc14.lino.settings.SettingsActivity
 import io.github.acdc14.lino.settings.SettingsRepository
 import io.github.acdc14.lino.suggest.SuggestFixtures
+import io.github.acdc14.lino.theme.DockSide
+import io.github.acdc14.lino.theme.Icon
+import io.github.acdc14.lino.theme.Icons
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -17,6 +21,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
 
 /** editing/R6: the long-press of the bottom row's comma, or of the key in its place, offers shortcuts, never characters. */
 @RunWith(RobolectricTestRunner::class)
@@ -41,7 +46,7 @@ class CommaShortcutsTest {
             ime.input.set("hola")
             val before = ime.view.keyboardLayout!!.language
             val (x, y) = holdComma(ime)
-            assertEquals(listOf("Switch language", "Lino Keyboard settings"), ime.view.longPress.items)
+            assertEquals(listOf("Switch language", "Lino Keyboard settings", "One-handed mode"), ime.view.longPress.items)
             lift(ime, x, y)
             assertTrue("cursor=$cursor", ime.view.keyboardLayout!!.language != before)
             assertEquals("hola", ime.text)
@@ -67,7 +72,7 @@ class CommaShortcutsTest {
     @Test
     fun `single language has no switch item`() {
         val single = ImeHarness(languages = listOf("en"))
-        assertEquals(listOf("Lino Keyboard settings"), single.chooseHeld(","))
+        assertEquals(listOf("Lino Keyboard settings", "One-handed mode"), single.chooseHeld(","))
     }
 
     @Test
@@ -89,12 +94,21 @@ class CommaShortcutsTest {
         val password = EditorInfo().apply { inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD }
         val ime = ImeHarness(info = password, cursorGesture = true)
         holdComma(ime)
-        assertEquals(listOf("Switch language", "Lino Keyboard settings"), ime.view.longPress.items)
+        assertEquals(listOf("Switch language", "Lino Keyboard settings", "One-handed mode"), ime.view.longPress.items)
 
         val locked = ImeHarness { keyguardLocked = { true } }
         holdComma(locked)
-        assertEquals(listOf("Switch language"), locked.view.longPress.items)
+        assertEquals(listOf("Switch language", "One-handed mode"), locked.view.longPress.items)
 
+        val single = ImeHarness(languages = listOf("en")) { keyguardLocked = { true } }
+        holdComma(single)
+        assertEquals(listOf("One-handed mode"), single.view.longPress.items)
+        assertNull(started(single))
+    }
+
+    @Test
+    @Config(qualifiers = "land")
+    fun `a menu left without items types the comma`() {
         val single = ImeHarness(languages = listOf("en")) { keyguardLocked = { true } }
         val (x, y) = holdComma(single)
         assertFalse("no item left: no popup", single.view.longPress.isOpen)
@@ -105,7 +119,7 @@ class CommaShortcutsTest {
 
     @Test
     fun `same menu on every page and field`() {
-        val items = listOf("Switch language", "Lino Keyboard settings")
+        val items = listOf("Switch language", "Lino Keyboard settings", "One-handed mode")
         for (layer in listOf(Layer.SYMBOLS, Layer.SYMBOLS_2)) {
             val ime = ImeHarness()
             ime.view.layer = layer
@@ -148,5 +162,25 @@ class CommaShortcutsTest {
         assertEquals("es", ime.view.keyboardLayout!!.language)
         ime.tap(Key.Type.DELETE)
         assertEquals("one character, the correction stays", "the", ime.text)
+    }
+
+    @Test
+    fun `one-handed item`() {
+        val ime = ImeHarness()
+        ime.input.set("hola")
+        val items = ime.chooseHeld(",", 2)
+        assertEquals("One-handed mode", items.last())
+        assertEquals(DockSide.RIGHT, ime.frame.dock)
+        assertEquals(Icon.ONE_HANDED, Icons.shortcut(Shortcut.ONE_HANDED))
+        ime.chooseHeld(",", 2)
+        assertNull(ime.frame.dock)
+        assertEquals("hola", ime.text)
+        assertNull(started(ime))
+    }
+
+    @Test
+    @Config(qualifiers = "land")
+    fun `no one-handed item in landscape`() {
+        assertEquals(listOf("Switch language", "Lino Keyboard settings"), ImeHarness().chooseHeld(","))
     }
 }

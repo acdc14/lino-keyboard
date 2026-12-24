@@ -35,6 +35,12 @@
     <string name="KEY_EMOJI">Emoji</string>
     <string name="SHORTCUT_SETTINGS">Ajustes de %1$s</string>
     <string name="SHORTCUT_SWITCH_LANGUAGE">Cambiar idioma</string>
+    <string name="SHORTCUT_ONE_HANDED">Modo a una mano</string>
+    <string name="ONE_HANDED_MOVE_LEFT">Mover el teclado a la izquierda</string>
+    <string name="ONE_HANDED_MOVE_RIGHT">Mover el teclado a la derecha</string>
+    <string name="ONE_HANDED_FULL_SIZE">Teclado a tamaño completo</string>
+    <string name="A11Y_KEYBOARD_LEFT">Teclado a la izquierda</string>
+    <string name="A11Y_KEYBOARD_RIGHT">Teclado a la derecha</string>
     <string name="CURRENCY_DOLLAR">Dólar</string>
     <string name="CURRENCY_EURO">Euro</string>
     <string name="CURRENCY_POUND">Libra</string>

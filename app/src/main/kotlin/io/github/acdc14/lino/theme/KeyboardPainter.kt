@@ -137,6 +137,12 @@ class KeyboardPainter(private val density: Float) {
         }
     }
 
+    /** A button beside the docked keys (typing/R19): its icon on the keyboard background, a fill while [pressed]. */
+    fun sideButton(canvas: Canvas, bounds: RectF, icon: Drawable, pressed: Boolean, p: PaintSet) {
+        if (pressed) canvas.drawRoundRect(bounds, keyRadius, keyRadius, p.keyPressed)
+        icon(canvas, bounds, icon)
+    }
+
     fun suggestion(canvas: Canvas, bounds: RectF, text: String, state: SuggestionState, p: PaintSet) {
         if (state == SuggestionState.PRESSED) {
             rect.set(bounds.left + inset, bounds.top + inset, bounds.right - inset, bounds.bottom - inset)

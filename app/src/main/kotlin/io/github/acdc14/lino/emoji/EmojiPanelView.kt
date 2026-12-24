@@ -17,6 +17,7 @@ import io.github.acdc14.lino.theme.KeyKind
 import io.github.acdc14.lino.theme.KeyboardPainter
 import io.github.acdc14.lino.theme.LinoTheme
 import io.github.acdc14.lino.theme.PaintSet
+import io.github.acdc14.lino.theme.SideInsets
 import io.github.acdc14.lino.theme.Spacing
 import io.github.acdc14.lino.theme.Touch
 import io.github.acdc14.lino.theme.Weave
@@ -116,16 +117,18 @@ class EmojiPanelView(context: Context) : View(context) {
             rebuild()
         }
 
-    /** Each side margin in px, already capped for the width: tabs, grid and bar stay between them (typing/R17). */
-    var sideMargin: Float = 0f
+    /** The room at each side: tabs, grid and bar stay between them (typing/R17, R19). A press under way ends. */
+    var insets: SideInsets = SideInsets.NONE
         set(value) {
             if (field == value) return
             field = value
+            pressed = null
+            dragging = false
             rebuild()
         }
 
-    /** The width between the side margins. */
-    private val inner get() = width - sideMargin * 2
+    /** The width between the side insets. */
+    private val inner get() = insets.inner(width.toFloat())
 
     /** A grid row: up to [columns] emoji of one group, or the recents' empty state. */
     private class Row(val group: EmojiGroup, val items: List<String>)
@@ -219,7 +222,7 @@ class EmojiPanelView(context: Context) : View(context) {
         val out = ArrayList<Target>(chrome.tabs)
         visibleRows { r, top ->
             rows[r].items.forEachIndexed { c, emoji ->
-                val left = sideMargin + padding + c * cellWidth
+                val left = insets.left + padding + c * cellWidth
                 val cell = RectF(left, top, left + cellWidth, top + cellHeight)
                 // A row just below the grid's edge has no visible part: it takes no tap.
                 if (cell.intersect(0f, gridTop, width.toFloat(), gridBottom)) {
@@ -245,13 +248,13 @@ class EmojiPanelView(context: Context) : View(context) {
             cached.key[1] == gridBottom &&
             cached.key[2] == showsClear &&
             cached.key[3] === groupStart &&
-            cached.key[4] == sideMargin
+            cached.key[4] == insets
         ) {
             return cached
         }
         val tabs = ArrayList<Target>()
-        val start = sideMargin
-        val end = width - sideMargin
+        val start = insets.left
+        val end = width - insets.right
         val tabWidth = inner / EmojiGroup.entries.size
         EmojiGroup.entries.forEachIndexed { i, g ->
             if (groupStart.getOrNull(g.ordinal)?.let { it >= 0 } == true) {
@@ -266,7 +269,7 @@ class EmojiPanelView(context: Context) : View(context) {
         bar += Target(Kind.SEARCH, RectF(start + side, barTop, start + side + barHeight, barBottom))
         if (showsClear) bar += Target(Kind.CLEAR, RectF(start + side + barHeight, barTop, end - side, barBottom))
         bar += Target(Kind.DELETE, RectF(end - side, barTop, end, barBottom))
-        return Chrome(listOf(width, gridBottom, showsClear, groupStart, sideMargin), tabs, bar).also { chromeCache = it }
+        return Chrome(listOf(width, gridBottom, showsClear, groupStart, insets), tabs, bar).also { chromeCache = it }
     }
 
     private inline fun visibleRows(each: (row: Int, top: Float) -> Unit) {
@@ -314,7 +317,8 @@ class EmojiPanelView(context: Context) : View(context) {
         val bandTop = gridTop + separatorRow * cellHeight - scroll
         if (bandTop >= gridBottom || bandTop + separatorBand <= gridTop) return false
         val y = bandTop + (separatorBand - density) / 2
-        out.set(separatorInset, y, width - separatorInset, y + density)
+        // From the screen edges with side margins, from the docked area in one-handed mode.
+        out.set(maxOf(separatorInset, insets.left + padding), y, width - maxOf(separatorInset, insets.right + padding), y + density)
         return true
     }
 
@@ -333,11 +337,11 @@ class EmojiPanelView(context: Context) : View(context) {
                 drawn++
                 val row = rows[r]
                 if (row.items.isEmpty()) {
-                    rect.set(sideMargin, top, this@EmojiPanelView.width - sideMargin, top + cellHeight)
+                    rect.set(insets.left, top, this@EmojiPanelView.width - insets.right, top + cellHeight)
                     painter.label(canvas, rect, resources.getString(R.string.EMOJI_RECENTS_EMPTY), p.secondarySmall)
                 }
                 row.items.forEachIndexed { c, emoji ->
-                    val left = sideMargin + padding + c * cellWidth
+                    val left = insets.left + padding + c * cellWidth
                     rect.set(left, top, left + cellWidth, top + cellHeight)
                     painter.emojiCell(canvas, rect, emoji, pressed?.emoji == emoji && pressed?.kind == Kind.CELL, p)
                 }
@@ -388,7 +392,7 @@ class EmojiPanelView(context: Context) : View(context) {
     // Targets are virtual accessibility nodes (TargetAccessibility); taps are not view clicks.
     @Suppress("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
-        if (event.actionMasked == MotionEvent.ACTION_DOWN) inMargin = event.x < sideMargin || event.x >= width - sideMargin
+        if (event.actionMasked == MotionEvent.ACTION_DOWN) inMargin = !insets.contains(event.x, width.toFloat())
         if (inMargin) return true
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {

@@ -7,6 +7,7 @@ import io.github.acdc14.lino.ime.ImeHarness
 import io.github.acdc14.lino.ime.KeyboardView
 import io.github.acdc14.lino.ime.LinoInputMethodService
 import io.github.acdc14.lino.settings.SettingsRepository
+import io.github.acdc14.lino.theme.DockSide
 import io.github.acdc14.lino.theme.EnterIcon
 import io.github.acdc14.lino.theme.IconSize
 import io.github.acdc14.lino.theme.Icons
@@ -15,6 +16,7 @@ import io.github.acdc14.lino.theme.KeyType
 import io.github.acdc14.lino.theme.KeyboardPainter
 import io.github.acdc14.lino.theme.RowPitch
 import io.github.acdc14.lino.theme.ShiftState
+import io.github.acdc14.lino.theme.SideInsets
 import io.github.acdc14.lino.theme.SideMargin
 import io.github.acdc14.lino.theme.Spacing
 import io.github.acdc14.lino.theme.ThemeFixtures
@@ -224,7 +226,7 @@ class KeyGeometryTest {
             for (layer in MarginFixtures.layers(layout)) {
                 for (margin in SideMargin.entries) {
                     val m = margin.px(SCREEN_DP, 1f)
-                    val frame = KeyboardGeometry.place(layout, SCREEN_DP, 1f, RowPitch.NORMAL, layer = layer, marginPx = m)
+                    val frame = KeyboardGeometry.place(layout, SCREEN_DP, 1f, RowPitch.NORMAL, layer = layer, insets = SideInsets.even(m))
                     val where = "$name $layer $margin"
                     for (k in frame.keys) {
                         val at = "$where '${k.key.label}' ${k.hit}"
@@ -269,7 +271,8 @@ class KeyGeometryTest {
             for (layer in MarginFixtures.layers(layout)) {
                 for (pitch in RowPitch.entries) {
                     for (emoji in listOf(true, false)) {
-                        val frame = KeyboardGeometry.place(layout, width, 3f, pitch, 9f, layer, emoji, SideMargin.NONE.px(width, 3f))
+                        val insets = SideInsets.of(width, 3f, SideMargin.NONE, dock = null)
+                        val frame = KeyboardGeometry.place(layout, width, 3f, pitch, 9f, layer, emoji, insets)
                         val before = previousColumns(layout, width, layer, emoji)
                         val where = "$name $layer $pitch $emoji"
                         assertEquals(where, before.size, frame.keys.size)
@@ -287,8 +290,8 @@ class KeyGeometryTest {
     }
 
     /** The parent commit's horizontal placement, as it was: hit left and right, plate left and right of each key. */
-    private fun previousColumns(layout: Layout, widthPx: Float, layer: Layer, emoji: Boolean): List<FloatArray> {
-        val halfGap = KeyGeometry.GAP * 3f / 2
+    private fun previousColumns(layout: Layout, widthPx: Float, layer: Layer, emoji: Boolean, density: Float = 3f): List<FloatArray> {
+        val halfGap = KeyGeometry.GAP * density / 2
         val rows = layout.rows(layer).let { if (emoji) it else it.map(::spaceTakesEmoji) }
         val unit = widthPx / rows.maxOf { row -> row.sumOf { it.width.toDouble() } }.toFloat()
         val out = ArrayList<FloatArray>()
@@ -323,19 +326,23 @@ class KeyGeometryTest {
     @Config(qualifiers = "w360dp-xxhdpi", fontScale = 2f)
     fun `labels fit with side margins`() {
         val ime = ImeHarness()
-        val density = ime.view.resources.displayMetrics.density
-        val painter = KeyboardPainter(density)
+        ime.setting(SettingsRepository.KEY_SIDE_MARGIN, "large")
+        assertEquals(12f * ime.view.resources.displayMetrics.density, ime.view.frame!!.insets.left, EPS)
+        assertLabelsFit(ime)
+    }
+
+    /** Every label, icon and hint inside its plate, on every page, at the low height, with and without the number row. */
+    private fun assertLabelsFit(ime: ImeHarness) {
+        val painter = KeyboardPainter(ime.view.resources.displayMetrics.density)
         val label = RectF()
         val hint = RectF()
         val inkLabel = RectF()
         val icon = Rect()
-        ime.service.prefs.putString(SettingsRepository.KEY_SIDE_MARGIN, "large")
         ime.service.prefs.putString(SettingsRepository.KEY_HEIGHT, "low")
         for (numberRow in listOf(false, true)) {
             for (language in listOf("es", "en")) {
                 ime.service.prefs.putString(LinoInputMethodService.KEY_LANGUAGE, language)
                 ime.setting(SettingsRepository.KEY_NUMBER_ROW, numberRow.toString())
-                assertEquals(12f * density, ime.view.frame!!.margin, EPS)
                 for (layer in Layer.entries) {
                     ime.view.layer = layer
                     for (shift in listOf(ShiftState.OFF, ShiftState.ON)) {
@@ -438,7 +445,7 @@ class KeyGeometryTest {
                 val m = margin.px(SCREEN_DP, 1f)
                 val (page1, page2Rows) =
                     listOf(Layer.SYMBOLS, Layer.SYMBOLS_2).map { layer ->
-                        rows(KeyboardGeometry.place(layout, SCREEN_DP, 1f, pitch, layer = layer, marginPx = m))
+                        rows(KeyboardGeometry.place(layout, SCREEN_DP, 1f, pitch, layer = layer, insets = SideInsets.even(m)))
                     }
                 val where = "$pitch $margin"
                 assertEquals(where, page2Rows[1].map { it.hit to it.plate }, page1[1].map { it.hit to it.plate })
@@ -528,5 +535,84 @@ class KeyGeometryTest {
                 }
             }
         }
+    }
+
+    @Test
+    fun `one-handed keeps keys in the docked area`() {
+        // Window, docked area and side strip, in dp (typing/R19).
+        for ((window, docked, strip) in listOf(Triple(360f, 304f, 56f), Triple(380f, 304f, 76f), Triple(411f, 328.8f, 82.2f))) {
+            for (side in DockSide.entries) {
+                val insets = SideInsets.of(window, 1f, SideMargin.NONE, side)
+                assertEquals(strip, if (side == DockSide.LEFT) insets.right else insets.left, EPS)
+                assertEquals(0f, if (side == DockSide.LEFT) insets.left else insets.right, EPS)
+                assertEquals(docked, insets.inner(window), EPS)
+                for ((name, layout) in MarginFixtures.layouts()) {
+                    for (layer in MarginFixtures.layers(layout)) {
+                        val frame = KeyboardGeometry.place(layout, window, 1f, RowPitch.LOW, layer = layer, insets = insets)
+                        val where = "$window $side $name $layer"
+                        for (k in frame.keys) {
+                            assertTrue("$where ${k.hit}", k.hit.left >= insets.left - EPS && k.hit.right <= window - insets.right + EPS)
+                            assertTrue("$where ${k.hit}", k.hit.width() >= docked / 10 - EPS)
+                            assertTrue("$where ${k.hit}", k.hit.height() >= KeyGeometry.MIN_HEIGHT - EPS)
+                        }
+                        val row = rows(frame).last()
+                        assertEquals(where, insets.left, row.first().hit.left, EPS)
+                        assertEquals(where, window - insets.right, row.last().hit.right, EPS)
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `one-handed off changes nothing`() {
+        for (window in listOf(340f, 360f, 411f, LANDSCAPE_DP)) {
+            for (margin in SideMargin.entries) {
+                val m = margin.px(window, 1f)
+                assertEquals(SideInsets(m, m), SideInsets.of(window, 1f, margin, dock = null))
+            }
+        }
+        // Too narrow for the mode: as off.
+        for (side in DockSide.entries) assertEquals(SideInsets.NONE, SideInsets.of(359f, 1f, SideMargin.NONE, side))
+        val ime = ImeHarness()
+        val density = ime.view.resources.displayMetrics.density
+        for (layer in Layer.entries) {
+            ime.view.layer = layer
+            val before = previousColumns(ime.view.keyboardLayout!!, ime.view.width.toFloat(), layer, emoji = true, density)
+            val now = ime.view.frame!!.keys.map { listOf(it.hit.left, it.hit.right, it.plate.left, it.plate.right) }
+            assertEquals("$layer", before.map { it.toList() }, now)
+        }
+    }
+
+    @Test
+    fun `one-handed with side margins`() {
+        val window = SCREEN_DP
+        val right = SideInsets.of(window, 1f, SideMargin.LARGE, DockSide.RIGHT)
+        // Capped at 8 dp: the strip keeps 48 dp and the keys their width.
+        assertEquals(8f, right.right, EPS)
+        assertEquals(48f, right.left, EPS)
+        assertEquals(304f, right.inner(window), EPS)
+        assertEquals(SideInsets(right.right, right.left), SideInsets.of(window, 1f, SideMargin.LARGE, DockSide.LEFT))
+        val wide = SideInsets.of(411f, 1f, SideMargin.LARGE, DockSide.RIGHT)
+        assertEquals(12f, wide.right, EPS)
+        assertEquals(328.8f, wide.inner(411f), EPS)
+        val ime = ImeHarness()
+        val density = ime.view.resources.displayMetrics.density
+        ime.setting(SettingsRepository.KEY_SIDE_MARGIN, "large")
+        val full = ime.view.frame!!.insets
+        ime.oneHanded(DockSide.RIGHT)
+        assertEquals(8f * density, ime.view.frame!!.insets.right, 0.5f)
+        ime.oneHanded(null)
+        assertEquals(full, ime.view.frame!!.insets)
+        assertEquals(12f * density, full.left, EPS)
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-xxhdpi", fontScale = 2f)
+    fun `labels fit in one-handed mode`() {
+        val ime = ImeHarness()
+        ime.oneHanded(DockSide.RIGHT)
+        assertTrue(ime.view.frame!!.insets.left > ime.view.frame!!.insets.right)
+        assertLabelsFit(ime)
     }
 }
