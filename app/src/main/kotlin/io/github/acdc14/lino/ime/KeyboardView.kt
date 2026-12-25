@@ -802,8 +802,8 @@ class KeyboardView(context: Context) : View(context) {
         return true
     }
 
-    /** The glide under way, if any, writes nothing. */
-    private fun cancelGlide() {
+    /** The glide under way, if any, writes nothing, and its trail is erased. */
+    internal fun cancelGlide() {
         if (glide.gliding) invalidate()
         glide.cancel()
         trail.clear()

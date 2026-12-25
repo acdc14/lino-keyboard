@@ -293,7 +293,7 @@ class LinoInputMethodService : InputMethodService() {
     /** Called with the keyboard hidden too: the field with the focus decides whether its copies are kept (clipboard/R1). */
     override fun onStartInput(attribute: EditorInfo?, restarting: Boolean) {
         super.onStartInput(attribute, restarting)
-        dropGlide()
+        dropGlide(sameField = restarting)
         focusLog.focus(attribute == null || FieldPolicy.keepsCopies(attribute.inputType, attribute.imeOptions))
         if (settings.load().clipboardHistory) startCapture()
     }
@@ -318,7 +318,7 @@ class LinoInputMethodService : InputMethodService() {
             onKey = { key -> glideWait.then { this@LinoInputMethodService.onKey(key) } }
             onAlternative = { text -> glideWait.then { this@LinoInputMethodService.onAlternative(text) } }
             onShortcut = { shortcut -> glideWait.then { this@LinoInputMethodService.onShortcut(shortcut) } }
-            onGlide = { stroke, keys -> glideWait.then { this@LinoInputMethodService.onGlide(stroke, keys) } }
+            onGlide = { stroke, keys -> glideWait.then(drop = stroke::clear) { this@LinoInputMethodService.onGlide(stroke, keys) } }
             onGlideKeys = ::prepareGlide
             availableShortcuts = ::offeredShortcuts
             onPress = feedback::press
@@ -414,7 +414,7 @@ class LinoInputMethodService : InputMethodService() {
 
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
-        dropGlide()
+        dropGlide(sameField = restarting)
         field = FieldInfo.from(info)
         // Shown again in the same editor, its initial selection is old; the reports kept coming meanwhile.
         if (restarting || info == null || info !== cursorInfo) cursor.reset(info?.initialSelStart ?: 0, info?.initialSelEnd ?: 0)
@@ -655,8 +655,12 @@ class LinoInputMethodService : InputMethodService() {
         if (glideWait.waiting) glideWait.arrived()
     }
 
-    /** The field is changing: a word still looked for isn't for the next one (glide/R2). */
-    private fun dropGlide() {
+    /**
+     * The field is changing: a word still looked for isn't for the next one (glide/R2), nor is one
+     * being drawn, unless it is the [sameField] started again.
+     */
+    private fun dropGlide(sameField: Boolean = false) {
+        if (!sameField) keyboard?.cancelGlide()
         glide.cancel()
         glideWait.clear()
         glided = null

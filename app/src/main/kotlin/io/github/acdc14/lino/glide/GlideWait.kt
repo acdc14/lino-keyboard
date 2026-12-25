@@ -11,7 +11,9 @@ class GlideWait(
     /** The word took too long: it won't be written. */
     private val onLate: () -> Unit
 ) {
-    private val actions = ArrayDeque<() -> Unit>()
+    private class Waiting(val drop: () -> Unit, val run: () -> Unit)
+
+    private val actions = ArrayDeque<Waiting>()
     private val late = Runnable {
         onLate()
         arrived()
@@ -25,18 +27,18 @@ class GlideWait(
         waiting = true
     }
 
-    /** Does [action] now, or once the word has been written. */
-    fun then(action: () -> Unit) {
+    /** Does [action] now, or once the word has been written; [drop] instead if it never will be ([clear]). */
+    fun then(drop: () -> Unit = {}, action: () -> Unit) {
         if (!waiting) return action()
         if (actions.isEmpty()) later(late, MAX_WAIT_MS)
-        actions += action
+        actions += Waiting(drop, action)
     }
 
     /** The word was written, or there is none: what waited is done, up to the next glide. */
     fun arrived() {
         forget(late)
         waiting = false
-        while (!waiting && actions.isNotEmpty()) actions.removeFirst()()
+        while (!waiting && actions.isNotEmpty()) actions.removeFirst().run()
         if (actions.isNotEmpty()) later(late, MAX_WAIT_MS)
     }
 
@@ -44,6 +46,7 @@ class GlideWait(
     fun clear() {
         forget(late)
         waiting = false
+        actions.forEach { it.drop() }
         actions.clear()
     }
 

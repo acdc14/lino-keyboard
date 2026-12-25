@@ -241,4 +241,42 @@ class GlideGestureTest {
         ime.idle()
         assertEquals("des casa", ime.text)
     }
+
+    @Test
+    fun `a stroke never goes on in another field`() {
+        val ime = glideHarness()
+        ime.slide("hol", lift = false)
+        assertEquals(1f, ime.view.trailStrength)
+        ime.newField(ImeHarness.textField())
+        assertEquals("erased with its field", 0f, ime.view.trailStrength)
+        ime.slideThrough(listOf(ime.center("l"), ime.center("a")))
+        ime.center("a").let { (x, y) -> ime.touch(MotionEvent.ACTION_UP, 0, x, y) }
+        ime.idle()
+        assertEquals("", ime.text)
+
+        // The same field started again keeps it.
+        ime.slide("hol", lift = false)
+        val info = ImeHarness.textField()
+        ime.service.onStartInput(info, true)
+        ime.service.onStartInputView(info, true)
+        ime.slideThrough(listOf(ime.center("l"), ime.center("a")))
+        ime.center("a").let { (x, y) -> ime.touch(MotionEvent.ACTION_UP, 0, x, y) }
+        ime.idle()
+        assertEquals("hola", ime.text)
+    }
+
+    @Test
+    fun `a stroke that waited in vain is erased`() {
+        val stroke = Stroke().apply { add(1f, 2f, 3L) }
+        val wait = GlideWait({ _, _ -> }, {}) {}
+        var written = false
+        wait.start()
+        wait.then(drop = stroke::clear) { written = true }
+        assertEquals(1, stroke.size)
+        wait.clear()
+        assertEquals(0, stroke.size)
+        assertEquals(0f, stroke.x(0))
+        wait.arrived()
+        assertFalse(written)
+    }
 }
