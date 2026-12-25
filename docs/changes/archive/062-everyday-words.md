@@ -79,3 +79,4 @@ security ✗ no input, data or permission; the lists are reviewed files in the r
 - Tests: before regenerating the assets, "chat words are suggested", "are corrections" and "are found" failed. Typos that lose their correction: es 0 of 2,000, en 1; glide finds all 145 es and 70 en words among the three.
 - Note: a learned word the dictionary gains counts as near itself, so at 3 or 4 uses only the dictionary offers it; from 5 both do, shown once.
 - Verify: `tools/e2e.sh` → pass (30 tests, 45 skipped by their own conditions, API 36; two of them temporary: "hol" offers "hola" and a tap writes it; "holq" + space writes "hola" with autocorrect on)
+- Reviews: testing PASS (broke suggestions AC7 and AC8 in `DictionaryBuilder.raise`; both caught by their tests)
