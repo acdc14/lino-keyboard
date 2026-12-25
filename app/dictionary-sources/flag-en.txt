@@ -1,0 +1,1 @@
+# Words the source leaves unflagged: they get the offensive flag when the asset is built (062). Rules: README.md.

@@ -55,7 +55,6 @@ conoces
 ves
 pones
 traes
-coges
 dejas
 eres
 puedo
@@ -74,7 +73,6 @@ duermo
 veo
 pongo
 traigo
-cojo
 siento
 queremos
 venimos
@@ -124,6 +122,8 @@ pizza
 bocadillo
 deberías
 podrías
+carro
+platicar
 +porfa
 +jaja
 +jajaja
@@ -145,3 +145,5 @@ podrías
 +ayúdame
 +perdóname
 +cole
++ahorita
++chido

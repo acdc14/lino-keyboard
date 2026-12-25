@@ -37,9 +37,28 @@ class BundledWordsTest {
         assertEquals("perro", SuggestionEngine.candidates(es, "perr").first())
         assertEquals("serie", SuggestionEngine.candidates(es, "seri").first())
         assertTrue(SuggestionEngine.candidates(en, "screw").containsAll(listOf("screw", "screws")))
-        assertTrue(es.flagged("sexo"))
-        assertTrue(es.flagged("puta"))
-        assertTrue(en.flagged("fuck"))
+    }
+
+    @Test
+    fun `offensive words stay hidden`() {
+        for (dictionary in listOf(es, en)) {
+            val source = DictionarySources.entries(dictionary.language).filter { it.offensive }.map { it.word }
+            val words = source - DictionarySources.unblocked(dictionary.language) + DictionarySources.flagged(dictionary.language)
+            // Without those that share their letters with an everyday word.
+            val hidden = words.filter { word -> dictionary.exactRange(word).all(dictionary::isOffensive) }
+            assertTrue(hidden.size > 1)
+            // No word in the messages: these stay out of logs and reports.
+            assertTrue(
+                "a word lost its flag",
+                words.all { word ->
+                    dictionary.exactRange(word).none {
+                        dictionary.word(it) == word &&
+                            !dictionary.isOffensive(it)
+                    }
+                }
+            )
+            assertTrue("a flagged word is suggested", hidden.none { it in SuggestionEngine.candidates(dictionary, it) })
+        }
     }
 
     /** What the strip offers for [typed], in slot order without the typed word. */

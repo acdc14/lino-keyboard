@@ -112,7 +112,7 @@ class GlideRecognizerTest {
                 Entry("lama", 90, false),
                 Entry("llama", 150, false),
                 Entry("y", 200, false),
-                Entry("zurullo", 90, true)
+                Entry("zurubio", 90, true)
             )
         val bytes = DictionaryBuilder.build("es", words, Dictionary.BUDGET_BYTES)
         val small = (Dictionary.read(bytes, "es") as Dictionary.Result.Loaded).dictionary
@@ -122,8 +122,8 @@ class GlideRecognizerTest {
         fun found(word: String, learned: LearnedIndex = none, offensive: Boolean = false) =
             recognizer.recognize(GlideFixtures.stroke(frame, word), learned, offensive)
 
-        assertFalse("zurullo" in found("zurullo"))
-        assertEquals("zurullo", found("zurullo", offensive = true).first())
+        assertFalse("zurubio" in found("zurubio"))
+        assertEquals("zurubio", found("zurubio", offensive = true).first())
         // One path: the more frequent goes first.
         assertEquals(listOf("llama", "lama"), found("lama"))
         val threshold = LearningPolicy.threshold(near = false)

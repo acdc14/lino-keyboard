@@ -84,11 +84,11 @@ class SettingsApplyTest {
             ime.idle()
             return ime.frame.strip.slots.also { repeat("zur".length) { ime.tap(Key.Type.DELETE) } }
         }
-        assertFalse("zurullo" in offered())
+        assertFalse("zurubio" in offered())
         ime.service.prefs.putString(SettingsRepository.KEY_OFFENSIVE_WORDS, "true")
-        assertFalse("zurullo" in offered())
+        assertFalse("zurubio" in offered())
         ime.setting(SettingsRepository.KEY_OFFENSIVE_WORDS, "true")
-        assertTrue("zurullo" in offered())
+        assertTrue("zurubio" in offered())
     }
 
     @Test

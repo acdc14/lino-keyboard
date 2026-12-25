@@ -72,9 +72,9 @@ class LearningPolicyTest {
             val store = FakeLearnedWords()
             val ime = harness(store)
             ime.setting(SettingsRepository.KEY_OFFENSIVE_WORDS, "$shown")
-            repeat(5) { ime.commit("zurullo") }
+            repeat(5) { ime.commit("zurubio") }
             assertTrue(store.rows.isEmpty())
-            ime.typed("zurullo")
+            ime.typed("zurubio")
             assertEquals(AddState.NONE, ime.frame.strip.addState)
         }
     }

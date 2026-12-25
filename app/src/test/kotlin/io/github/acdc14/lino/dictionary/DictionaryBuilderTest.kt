@@ -62,7 +62,7 @@ class DictionaryBuilderTest {
     @Test
     fun `unblock list clears the flag`() {
         val entries = DictionaryBuilder.parse("$fixture\n word=perro,f=130,flags=offensive,originalFreq=130")
-        val list = DictionaryBuilder.parseUnblock("# reviewed\n\nperro\n")
+        val list = DictionaryBuilder.parseWords("# reviewed\n\nperro\n")
         val before = load(DictionaryBuilder.build("es", entries, BUDGET), "es")
         val after = load(DictionaryBuilder.build("es", DictionaryBuilder.unblock(entries, list), BUDGET), "es")
         assertEquals(listOf("insulto", "perro"), flagged(before))
@@ -76,6 +76,21 @@ class DictionaryBuilderTest {
         for (stale in listOf("ausente", "cancha")) {
             val error = assertThrows(IllegalArgumentException::class.java) { DictionaryBuilder.unblock(entries, setOf("insulto", stale)) }
             assertTrue(error.message, stale in error.message!! && "insulto" !in error.message!!)
+        }
+    }
+
+    @Test
+    fun `flag list sets the flag`() {
+        val entries = DictionaryBuilder.parse(fixture)
+        val before = load(DictionaryBuilder.build("es", entries, BUDGET), "es")
+        val list = DictionaryBuilder.parseWords("# reviewed\n\ncancha\n")
+        val after = load(DictionaryBuilder.build("es", DictionaryBuilder.flag(entries, list), BUDGET), "es")
+        assertEquals(listOf("cancha", "insulto"), flagged(after))
+        assertEquals(words(before), words(after))
+        // Missing from the source, already flagged.
+        for (stale in listOf("ausente", "insulto")) {
+            val error = assertThrows(IllegalArgumentException::class.java) { DictionaryBuilder.flag(entries, setOf("cancha", stale)) }
+            assertTrue(error.message, stale in error.message!! && "cancha" !in error.message!!)
         }
     }
 
@@ -175,7 +190,10 @@ class DictionaryBuilderTest {
             val asset = File(ASSETS, "$language.dict")
             assertArrayEquals("$asset is stale: regenerate (app/dictionary-sources/README.md)", bytes, asset.readBytes())
             val asSourced = load(DictionaryBuilder.build(language, DictionarySources.entries(language), Dictionary.BUDGET_BYTES), language)
-            assertEquals(flagged(asSourced) - DictionarySources.unblocked(language), flagged(load(bytes, language)))
+            val expected = flagged(asSourced).toSet() - DictionarySources.unblocked(language) + DictionarySources.flagged(language)
+            val built = load(bytes, language)
+            // The budget may leave the rarest out.
+            assertEquals(expected intersect words(built).map { it.first }.toSet(), flagged(built).toSet())
         }
     }
 

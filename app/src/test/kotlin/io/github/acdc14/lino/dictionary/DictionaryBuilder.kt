@@ -29,8 +29,8 @@ object DictionaryBuilder {
         Entry(word, fields.getValue("f").toInt().coerceIn(0, MAX_FREQUENCY), offensive)
     }.toList()
 
-    /** The words of an `unblock-<language>.txt`: one per line, `#` comments. */
-    fun parseUnblock(text: String): Set<String> =
+    /** The words of an `unblock-<language>.txt` or a `flag-<language>.txt`: one per line, `#` comments. */
+    fun parseWords(text: String): Set<String> =
         text.lineSequence().map(String::trim).filter { it.isNotEmpty() && !it.startsWith("#") }.toSet()
 
     /**
@@ -42,6 +42,17 @@ object DictionaryBuilder {
         val stale = unblocked - flagged
         require(stale.isEmpty()) { "unblock list: not flagged in the source: ${stale.joinToString()}" }
         return entries.map { if (it.word in unblocked) it.copy(offensive = false) else it }
+    }
+
+    /**
+     * [entries] with the [flagged] words marked as offensive (suggestions/R2). A word the source
+     * lacks or already flags is an error, as in [unblock].
+     */
+    fun flag(entries: List<Entry>, flagged: Set<String>): List<Entry> {
+        val unflagged = entries.filterNot { it.offensive }.mapTo(HashSet()) { it.word }
+        val stale = flagged - unflagged
+        require(stale.isEmpty()) { "flag list: missing or already flagged in the source: ${stale.joinToString()}" }
+        return entries.map { if (it.word in flagged) it.copy(offensive = true) else it }
     }
 
     /** A line of a `raise-<language>.txt`; [added] (`+word`) when the source lacks the word. */
