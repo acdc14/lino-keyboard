@@ -58,6 +58,14 @@ class PaintSet(val theme: LinoTheme, private val density: Float, private val fon
 
     val indicator = fill(ColorRole.ACCENT)
 
+    /** The trail of a glide (glide/R5); its alpha changes as it fades. */
+    val glideTrail = fill(ColorRole.ACCENT).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = GlideLine.WIDTH * density
+        strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
+    }
+
     /** Shadow under popups, drawn as a blurred-free offset band to stay cheap. */
     val popupShadow = fill(ColorRole.TEXT).apply { alpha = SHADOW_ALPHA }
 

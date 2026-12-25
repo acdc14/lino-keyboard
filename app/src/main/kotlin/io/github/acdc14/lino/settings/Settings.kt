@@ -36,6 +36,7 @@ data class Settings(
     val numberRow: Boolean = false,
     /** Only without the number row (editing/R8). */
     val longPressFirst: LongPressFirst = LongPressFirst.ACCENTS,
+    val glideTyping: Boolean = true,
     val cursorGesture: Boolean = true,
     val deleteGesture: Boolean = false,
     val height: RowPitch = RowPitch.NORMAL,

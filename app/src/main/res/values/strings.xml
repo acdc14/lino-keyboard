@@ -108,6 +108,8 @@
     <string name="LONG_PRESS_FIRST_ACCENTS_HINT">Holding e types é; the 3 is beside it</string>
     <string name="LONG_PRESS_FIRST_NUMBERS">Numbers</string>
     <string name="LONG_PRESS_FIRST_NUMBERS_HINT">Holding e types 3; the é is beside it</string>
+    <string name="SETTINGS_GLIDE_TYPING">Glide typing</string>
+    <string name="SETTINGS_GLIDE_TYPING_HINT">Slide across the letters to write a word. Not in passwords, email or web addresses.</string>
     <string name="SETTINGS_CURSOR_GESTURE">Move cursor with space</string>
     <string name="SETTINGS_CURSOR_GESTURE_HINT">Swipe on the space bar to move the cursor. When off, the swipe changes language.</string>
     <string name="SETTINGS_DELETE_GESTURE">Delete words by swiping from delete</string>

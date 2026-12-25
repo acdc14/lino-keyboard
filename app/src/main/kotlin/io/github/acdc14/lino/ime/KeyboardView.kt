@@ -8,6 +8,7 @@ import android.graphics.drawable.Drawable
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
@@ -17,6 +18,10 @@ import android.view.accessibility.AccessibilityNodeProvider
 import androidx.annotation.RequiresApi
 import androidx.core.view.isVisible
 import io.github.acdc14.lino.R
+import io.github.acdc14.lino.glide.GlideKeys
+import io.github.acdc14.lino.glide.GlideTouch
+import io.github.acdc14.lino.glide.GlideTrail
+import io.github.acdc14.lino.glide.Stroke
 import io.github.acdc14.lino.language.SpaceLabel
 import io.github.acdc14.lino.layout.Key
 import io.github.acdc14.lino.layout.KeyboardFrame
@@ -24,9 +29,11 @@ import io.github.acdc14.lino.layout.KeyboardGeometry
 import io.github.acdc14.lino.layout.Layer
 import io.github.acdc14.lino.layout.Layout
 import io.github.acdc14.lino.layout.Shortcut
+import io.github.acdc14.lino.theme.AndroidTheme
 import io.github.acdc14.lino.theme.GestureStep
 import io.github.acdc14.lino.theme.Icon
 import io.github.acdc14.lino.theme.Icons
+import io.github.acdc14.lino.theme.KeyGeometry
 import io.github.acdc14.lino.theme.KeyIcons
 import io.github.acdc14.lino.theme.KeyKind
 import io.github.acdc14.lino.theme.KeyboardPainter
@@ -81,6 +88,12 @@ class KeyboardView(context: Context) : View(context) {
     /** The delete gesture ended: its words are deleted, none when it ended at 0 or was cancelled (gestures/R2). */
     var onDeleteWordsEnd: (Int) -> Unit = {}
 
+    /** A word was drawn over the letters, placed as in these keys (glide/R3). The stroke is the listener's to erase. */
+    var onGlide: (Stroke, GlideKeys) -> Unit = { _, _ -> }
+
+    /** The letters were placed anew while [glides] is on: what recognizes strokes can get ready. */
+    var onGlideKeys: (GlideKeys) -> Unit = {}
+
     /** Hold time before a key's alternatives open (editing/R2). */
     var longPressDelay: Long = LongPressDelay.NORMAL.ms
 
@@ -132,6 +145,14 @@ class KeyboardView(context: Context) : View(context) {
     private val wordStep = GestureStep.WORD * density
     private val wordBack = GestureStep.WORD_BACK * density
 
+    private val glide = GlideTouch()
+    private val trail = GlideTrail()
+
+    /** How long the trail takes to fade, 0 with animations off (glide/R5); read as each glide starts. */
+    internal var trailFade: () -> Long = { AndroidTheme.motion(context).short }
+    private var trailFadeMs = 0L
+    private var glideKeys: GlideKeys? = null
+
     /** Whether the delete gesture selected a word already: until then the touch is still a tap (gestures/R2). */
     private var wordsSelected = false
 
@@ -164,6 +185,7 @@ class KeyboardView(context: Context) : View(context) {
             if (field == value) return
             field = value
             closeLongPress()
+            cancelGlide()
             place()
             accessibility.contentChanged()
         }
@@ -239,6 +261,14 @@ class KeyboardView(context: Context) : View(context) {
 
     /** Whether sliding left from delete selects words (gestures/R2). */
     var deleteSwipe: Boolean = false
+
+    /** Whether sliding across the letters writes a word (glide/R3). */
+    var glides: Boolean = false
+        set(value) {
+            if (field == value) return
+            field = value
+            if (value) offerGlideKeys() else cancelGlide()
+        }
 
     /** The layout a switch goes to, named by TalkBack's action on space; null with one language (languages/R5). */
     var nextLanguage: Layout? = null
@@ -472,6 +502,15 @@ class KeyboardView(context: Context) : View(context) {
             }
         fitLabels()
         invalidate()
+        glideKeys = null
+        offerGlideKeys()
+    }
+
+    /** The letters as placed now, read once per placing: another one would build the word index again. */
+    private fun placedLetters(): GlideKeys? = glideKeys ?: frame?.let { GlideKeys.of(it) }.also { glideKeys = it }
+
+    private fun offerGlideKeys() {
+        if (glides && layer == Layer.LETTERS) placedLetters()?.let(onGlideKeys)
     }
 
     /** Shrinks a label below the font-scale cap only when it wouldn't fit its plate, in either case. */
@@ -609,6 +648,8 @@ class KeyboardView(context: Context) : View(context) {
         if (longPress.isOpen) {
             painter.longPressPopup(canvas, longPress.bounds, longPress.items, longPress.selected, cellOf, p, popupIcon)
         }
+        // A glide's trail goes under no popup (glide/R5).
+        if (trail.draw(canvas, p.glideTrail, SystemClock.uptimeMillis())) postInvalidateOnAnimation()
     }
 
     // Keys are virtual accessibility nodes (KeyboardAccessibility); taps are not view clicks.
@@ -626,6 +667,8 @@ class KeyboardView(context: Context) : View(context) {
                     val dropped = longPress.isOpen && tracker.drop(longPressPointer)
                     closeLongPress()
                     endSwipe(cancel = true)
+                    // Another finger ends the glide: its word goes before that finger's key (glide/R3).
+                    val glided = finishGlide()
                     val i = event.actionIndex
                     var index = f.keyAt(event.getX(i), event.getY(i))
                     val down = tracker.down(event.getPointerId(i), index)
@@ -639,6 +682,11 @@ class KeyboardView(context: Context) : View(context) {
                     }
                     if (shown != null && index >= 0) {
                         pressed(index, event.getPointerId(i), shown)
+                        if (glides && layer == Layer.LETTERS && GlideKeys.isLetter(shown.keys[index].key)) {
+                            // The edge keys' touch areas are wider.
+                            val width = shown.keys[index].plate.width() + KeyGeometry.GAP * density
+                            glide.down(event.getPointerId(i), index, width, event.getX(i), event.getY(i), event.eventTime)
+                        }
                         swipeKind(shown.keys[index].key.type)?.let { kind ->
                             swipePointer = event.getPointerId(i)
                             swipeKind = kind
@@ -646,7 +694,7 @@ class KeyboardView(context: Context) : View(context) {
                             swipeY = event.getY(i)
                         }
                     }
-                    down || dropped
+                    down || dropped || glided
                 }
 
                 MotionEvent.ACTION_MOVE -> {
@@ -658,6 +706,8 @@ class KeyboardView(context: Context) : View(context) {
                             val before = longPress.selected
                             longPress.move(event.getX(i), event.getY(i))
                             any = longPress.selected != before || any
+                        } else if (glide.follows(id) && glides(event, i, f)) {
+                            any = true
                         } else if (id == swipePointer && (swiping || swiped(event.getX(i), event.getY(i)))) {
                             any = swipe(id, event.getX(i), f.keyAt(event.getX(i), event.getY(i))) || any
                         } else {
@@ -671,7 +721,9 @@ class KeyboardView(context: Context) : View(context) {
                     val i = event.actionIndex
                     val id = event.getPointerId(i)
                     if (id == swipePointer) endSwipe(cancel = false)
-                    if (longPress.isOpen && id == longPressPointer) {
+                    if (glide.follows(id) && glides(event, i, f)) {
+                        finishGlide()
+                    } else if (longPress.isOpen && id == longPressPointer) {
                         tracker.drop(id)
                         val shortcuts = longPress.shortcuts
                         val items = longPress.items
@@ -682,6 +734,7 @@ class KeyboardView(context: Context) : View(context) {
                         }
                         true
                     } else {
+                        if (glide.follows(id)) glide.cancel()
                         tracker.up(id)
                     }
                 }
@@ -689,6 +742,7 @@ class KeyboardView(context: Context) : View(context) {
                 MotionEvent.ACTION_CANCEL -> {
                     marginPointers = 0
                     endSwipe(cancel = true)
+                    cancelGlide()
                     val open = longPress.isOpen
                     closeLongPress()
                     tracker.cancelAll() || open
@@ -726,6 +780,38 @@ class KeyboardView(context: Context) : View(context) {
         }
     }
 
+    /** Pointer [i] of [event] moved or lifted: whether it is drawing a word. Once it is, its key's press, popup and timer end (glide/R3). */
+    private fun glides(event: MotionEvent, i: Int, f: KeyboardFrame): Boolean {
+        val already = glide.gliding
+        if (!glide.move(event, i, f.keyAt(event.getX(i), event.getY(i)))) return false
+        if (!already) {
+            tracker.drop(event.getPointerId(i))
+            closeLongPress()
+            trailFadeMs = trailFade()
+        }
+        trail.follow(glide)
+        return true
+    }
+
+    /** The glide under way, if any, ends: its word is asked for. */
+    private fun finishGlide(): Boolean {
+        val drawn = glide.finish() ?: return false
+        trail.lift(SystemClock.uptimeMillis(), trailFadeMs)
+        invalidate()
+        placedLetters()?.let { onGlide(drawn, it) }
+        return true
+    }
+
+    /** The glide under way, if any, writes nothing. */
+    private fun cancelGlide() {
+        if (glide.gliding) invalidate()
+        glide.cancel()
+        trail.clear()
+    }
+
+    /** How much of the trail shows now, for tests. */
+    internal val trailStrength: Float get() = trail.strength(SystemClock.uptimeMillis())
+
     private fun isMarginPointer(id: Int) = id < Int.SIZE_BITS && marginPointers and (1 shl id) != 0
 
     private fun pressed(index: Int, pointer: Int, f: KeyboardFrame) {
@@ -751,6 +837,8 @@ class KeyboardView(context: Context) : View(context) {
         if (index == NONE || !tracker.isPressed(index)) return
         val placed = f.keys[index]
         if (openPopup(index, placed.key, placed.plate, placed.hit)) {
+            // From here on, sliding selects in the popup (editing/R2).
+            glide.cancel()
             invalidate()
             accessibility.contentChanged()
             return
@@ -866,6 +954,7 @@ class KeyboardView(context: Context) : View(context) {
 
     private fun cancelTouches() {
         endSwipe(cancel = true)
+        cancelGlide()
         tracker.cancelAll()
         stopRepeat()
         closeLongPress()
@@ -876,6 +965,7 @@ class KeyboardView(context: Context) : View(context) {
         if (longPress.isOpen) tracker.drop(longPressPointer)
         closeLongPress()
         endSwipe(cancel = true)
+        finishGlide()
         tracker.down(NONE, NONE)
         stopRepeat()
         invalidate()

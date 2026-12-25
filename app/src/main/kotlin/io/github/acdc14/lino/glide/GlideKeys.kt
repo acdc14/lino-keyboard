@@ -38,6 +38,12 @@ class GlideKeys(
         return letters.indexOf(Fold.char(lower))
     }
 
+    /** The same letters in the same places: a page shown again needs no new word index. */
+    override fun equals(other: Any?): Boolean = other is GlideKeys && letters.contentEquals(other.letters) && xs.contentEquals(other.xs) &&
+        ys.contentEquals(other.ys) && width == other.width && height == other.height
+
+    override fun hashCode(): Int = 31 * xs.contentHashCode() + ys.contentHashCode()
+
     companion object {
         const val NONE = -1
         const val SKIPPED = -2
@@ -45,9 +51,11 @@ class GlideKeys(
         /** Up to Latin Extended-B, as in [Fold]. */
         private const val TABLE_SIZE = 0x250
 
+        fun isLetter(key: Key): Boolean = key.type == Key.Type.CHARACTER && key.output.singleOrNull()?.isLetter() == true
+
         /** The letters of a placed letters page. */
         fun of(frame: KeyboardFrame): GlideKeys {
-            val keys = frame.keys.filter { it.key.type == Key.Type.CHARACTER && it.key.output.singleOrNull()?.isLetter() == true }
+            val keys = frame.keys.filter { isLetter(it.key) }
             return GlideKeys(
                 CharArray(keys.size) { keys[it].key.output[0].lowercaseChar() },
                 FloatArray(keys.size) { keys[it].plate.centerX() },

@@ -248,6 +248,12 @@ private fun MainSections(
         summary = stringResource(R.string.SETTINGS_BACK_TO_LETTERS_HINT)
     )
     SwitchListItem(
+        stringResource(R.string.SETTINGS_GLIDE_TYPING),
+        settings.glideTyping,
+        { onChange(settings.copy(glideTyping = it)) },
+        summary = stringResource(R.string.SETTINGS_GLIDE_TYPING_HINT)
+    )
+    SwitchListItem(
         stringResource(R.string.SETTINGS_CURSOR_GESTURE),
         settings.cursorGesture,
         { onChange(settings.copy(cursorGesture = it)) },

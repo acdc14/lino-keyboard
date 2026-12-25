@@ -1,0 +1,244 @@
+package io.github.acdc14.lino.glide
+
+import android.text.InputType
+import android.view.MotionEvent
+import android.view.inputmethod.EditorInfo
+import io.github.acdc14.lino.gestures.drag
+import io.github.acdc14.lino.gestures.step
+import io.github.acdc14.lino.gestures.words
+import io.github.acdc14.lino.ime.ImeFrame
+import io.github.acdc14.lino.ime.ImeHarness
+import io.github.acdc14.lino.ime.LongPressDelay
+import io.github.acdc14.lino.layout.Key
+import io.github.acdc14.lino.settings.SettingsRepository
+import java.util.concurrent.Executor
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+/** glide/R3. */
+@RunWith(RobolectricTestRunner::class)
+class GlideGestureTest {
+    private fun field(type: Int) = EditorInfo().apply { inputType = type }
+
+    /** Slides [output]'s key [widths] key widths past its right edge and lifts. */
+    private fun ImeHarness.slideOff(output: String, widths: Float) {
+        val key = view.frame!!.keys[index(output)]
+        val y = key.hit.centerY()
+        touch(MotionEvent.ACTION_DOWN, 0, key.hit.centerX(), y)
+        val end = key.hit.right + key.hit.width() * widths
+        slideThrough(listOf(key.hit.centerX() to y, end to y))
+        touch(MotionEvent.ACTION_UP, 0, end, y)
+        idle()
+    }
+
+    @Test
+    fun `stroke writes a word`() {
+        val ime = glideHarness()
+        ime.glide("hola")
+        assertEquals("hola", ime.text)
+        ime.clear()
+        ime.slideOff("h", 0.4f)
+        assertEquals("half a key off: nothing, as before", "", ime.text)
+        // Every point of a move counts, not only its last.
+        assertFalse(ime.view.isKeyPressed(ime.index("h")))
+    }
+
+    @Test
+    fun `off changes nothing`() {
+        val ime = glideHarness { prefs.putString(SettingsRepository.KEY_GLIDE_TYPING, "false") }
+        assertFalse(ime.view.glides)
+        ime.glide("hola")
+        assertEquals("", ime.text)
+        assertEquals(0f, ime.view.trailStrength)
+        ime.type("hola")
+        assertEquals("hola", ime.text)
+    }
+
+    @Test
+    fun `where glide is off`() {
+        val text = InputType.TYPE_CLASS_TEXT
+        val fields =
+            listOf(
+                text or InputType.TYPE_TEXT_VARIATION_PASSWORD,
+                text or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD,
+                text or InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD,
+                text or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS,
+                text or InputType.TYPE_TEXT_VARIATION_URI,
+                text or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            )
+        for (type in fields) {
+            val ime = glideHarness(field(type))
+            ime.glide("hola")
+            assertEquals("$type", "", ime.text)
+        }
+        assertFalse(glideHarness(field(InputType.TYPE_CLASS_NUMBER)).view.glides)
+        assertFalse(glideHarness { touchExploration = { true } }.view.glides)
+
+        val ime = glideHarness()
+        ime.tapLabel("?123")
+        ime.slide("1590")
+        ime.idle()
+        assertEquals("symbols page", "", ime.text)
+        ime.tapLabel("ABC")
+        ime.glide("hola")
+        assertEquals("hola", ime.text)
+
+        ime.clear()
+        ime.openEmoji()
+        ime.frame.panel.onSearch()
+        ime.idle()
+        assertEquals(ImeFrame.Mode.SEARCH, ime.frame.mode)
+        ime.glide("hola")
+        assertEquals("", ime.text)
+    }
+
+    @Test
+    fun `long press and glide`() {
+        val ime = glideHarness()
+        val (x, y) = ime.center("e")
+        ime.touch(MotionEvent.ACTION_DOWN, 0, x, y)
+        ime.advance(LongPressDelay.NORMAL.ms)
+        assertTrue(ime.view.longPress.isOpen)
+        val item = ime.view.longPress.items[1]
+        val cell = ime.view.longPress.cell(1)
+        val at = cell.centerX() to cell.centerY()
+        ime.slideThrough(listOf(x to y, at))
+        ime.touch(MotionEvent.ACTION_UP, 0, at.first, at.second)
+        ime.idle()
+        assertEquals("the item slid to, no word", item, ime.text)
+
+        ime.clear()
+        ime.slide("el", lift = false)
+        ime.advance(LongPressDelay.LONG.ms * 2)
+        assertFalse("no popup while gliding", ime.view.longPress.isOpen)
+        val (endX, endY) = ime.center("l")
+        ime.touch(MotionEvent.ACTION_UP, 0, endX, endY)
+        ime.idle()
+        assertEquals("el", ime.text)
+    }
+
+    @Test
+    fun `other gestures unchanged`() {
+        val ime = glideHarness {
+            prefs.putString(SettingsRepository.KEY_CURSOR_GESTURE, "true")
+            prefs.putString(SettingsRepository.KEY_DELETE_GESTURE, "true")
+        }
+        ime.setting(SettingsRepository.KEY_CURSOR_GESTURE, "true")
+        ime.type("casa")
+        ime.drag(Key.Type.SPACE, -ime.step * 4)
+        assertTrue("the cursor moved", ime.input.selStart < 4)
+        ime.selectionChanged(4)
+        ime.drag(Key.Type.DELETE, -ime.words(1))
+        assertEquals("", ime.text)
+
+        ime.deliver()
+        // From "m", by delete and down to the space bar: one word, and neither of their gestures.
+        val points = listOf("m", "u", "n", "d", "o").map { ime.center(it) }
+        val space = ime.view.frame!!.keys[ime.index(Key.Type.SPACE)].plate
+        ime.touch(MotionEvent.ACTION_DOWN, 0, points[0].first, points[0].second)
+        ime.slideThrough(points.take(3) + (points[2].first to space.top + 1f) + points.drop(2))
+        ime.touch(MotionEvent.ACTION_UP, 0, points.last().first, points.last().second)
+        ime.idle()
+        assertEquals("mundo", ime.text)
+    }
+
+    @Test
+    fun `second finger ends the stroke`() {
+        val ime = glideHarness()
+        ime.slide("hola", lift = false)
+        val (x, y) = ime.center("s")
+        ime.touch(MotionEvent.ACTION_DOWN, 1, x, y)
+        ime.touch(MotionEvent.ACTION_UP, 1, x, y)
+        assertEquals("the key waits for the word", "", ime.text)
+        ime.idle()
+        assertEquals("holas", ime.text)
+        val (endX, endY) = ime.center("a")
+        ime.touch(MotionEvent.ACTION_UP, 0, endX, endY)
+        ime.idle()
+        assertEquals("holas", ime.text)
+
+        ime.clear()
+        ime.slide("hola", lift = false)
+        ime.touch(MotionEvent.ACTION_CANCEL, 0, endX, endY)
+        ime.idle()
+        assertEquals("", ime.text)
+        assertEquals(0f, ime.view.trailStrength)
+    }
+
+    @Test
+    fun `keys after a glide keep their order`() {
+        val ime = glideHarness()
+        ime.slide("hola")
+        ime.tap(Key.Type.SPACE)
+        ime.slide("mundo")
+        ime.tap(".")
+        assertEquals("", ime.text)
+        ime.idle()
+        assertEquals("hola mundo.", ime.text)
+    }
+
+    /** The recognizer never answers: the keys go on without the word. */
+    @Test
+    fun `a word that takes too long is given up`() {
+        val tasks = ArrayList<Runnable>()
+        var busy = false
+        val ime = glideHarness { glideLoader = Executor { if (busy) tasks += it else it.run() } }
+        ime.idle()
+        busy = true
+        ime.slide("hola")
+        ime.tap("s")
+        assertEquals("", ime.text)
+        ime.advance(GlideWait.MAX_WAIT_MS)
+        assertEquals("s", ime.text)
+        busy = false
+        tasks.forEach(Runnable::run)
+        ime.idle()
+        assertEquals("the late word is dropped", "s", ime.text)
+    }
+
+    /** Building the word index takes as long as reading the dictionary. */
+    @Test
+    fun `suggestions never wait for the glide index`() {
+        val tasks = ArrayList<Runnable>()
+        val ime = glideHarness { glideLoader = Executor { tasks += it } }
+        ime.idle()
+        assertTrue("the index is asked for", tasks.isNotEmpty())
+        ime.type("cas")
+        ime.idle()
+        assertEquals("casa", ime.frame.strip.slots[1])
+    }
+
+    @Test
+    fun `a word never lands in another field`() {
+        val ime = glideHarness()
+        ime.slide("hola")
+        ime.tap("s")
+        ime.newField(ImeHarness.textField())
+        ime.idle()
+        ime.advance(GlideWait.MAX_WAIT_MS)
+        assertEquals("", ime.text)
+
+        ime.type("de ")
+        ime.deliver()
+        ime.slide("hola")
+        ime.tapField(0)
+        ime.deliver()
+        ime.idle()
+        assertEquals("nor where the cursor was moved to", "de ", ime.text)
+
+        // The keys that waited go on at the new place.
+        ime.clear()
+        ime.type("de casa")
+        ime.deliver()
+        ime.slide("hola")
+        ime.tap("s")
+        ime.tapField(2)
+        ime.deliver()
+        ime.idle()
+        assertEquals("des casa", ime.text)
+    }
+}

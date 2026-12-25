@@ -54,6 +54,7 @@
 | 2026-12-22 | "Linen texture" setting on the style screen, on by default; off draws the plain keyboard background, and a pure black background never gets the weave (055) | Who doesn't like the texture keeps the colors without it; the weave is Lino's signature and an update mustn't change anyone's keyboard; threads would turn pure black grey (owner) | Weave per palette; removing the weave |
 | 2026-12-24 | Clipboard history in v1 (059): off by default, in memory only, 1 hour and 20 texts; what an app doesn't mark as sensitive can't be told apart (accepted, `security.md`) | Insert more than the last copy without writing copied text to storage | Stored history; on by default; pinned items |
 | 2026-12-24 | Glide recognizer: our own, in Kotlin, adapted from FlorisBoard's classifier (Apache-2.0): each letter gets a point of the stroke, in order; costs tuned with FUTO's recorded swipes (MIT), used in development only | No model, dependency or download; about 90 % of recorded swipes right at the first try in es and en (060) | FUTO's neural encoder (a model and a runtime to ship; another recognizer can replace ours behind the interface); FlorisBoard's comparison as is (point by point, no order of letters) |
+| 2026-12-24 | What is typed while a glide's word is looked for waits for it, up to 500 ms, then goes on without it (061) | The word is found off the main thread; a quick space or letter after a glide must not go before it, nor be lost | Dropping the word at the next key; looking for it on the main thread |
 
 ## Exceptions
 

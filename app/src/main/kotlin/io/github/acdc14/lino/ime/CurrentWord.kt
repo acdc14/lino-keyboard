@@ -25,6 +25,19 @@ internal class CurrentWord(private val onChange: (String) -> Unit) {
         return true
     }
 
+    /** Writes [text] whole as a new word (glide/R4); the one before it has ended. */
+    fun write(ic: InputConnection, text: String) {
+        set(text)
+        ic.setComposingText(text, 1)
+    }
+
+    /** Deletes the whole word. */
+    fun remove(ic: InputConnection) {
+        set("")
+        ic.setComposingText("", 1)
+        ic.finishComposingText()
+    }
+
     /** Deletes the word's last grapheme; false when there is no word and the caller deletes. */
     fun delete(ic: InputConnection): Boolean {
         if (word.isEmpty()) return false
