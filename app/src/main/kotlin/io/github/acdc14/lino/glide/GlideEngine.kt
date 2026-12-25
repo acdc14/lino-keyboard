@@ -39,7 +39,11 @@ class GlideEngine(
         val drawn = stroke.copy()
         val now = words()
         background.execute {
-            if (id != latest) return@execute
+            if (id != latest) {
+                // Not looked for, but erased all the same.
+                drawn.clear()
+                return@execute
+            }
             val found = now?.let { recognizer(it.dictionary, keys).recognize(drawn, it.learned, it.offensive) }.orEmpty()
             drawn.clear()
             deliver.execute { if (id == latest) callback(found) }
