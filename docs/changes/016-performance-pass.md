@@ -49,6 +49,7 @@ security ✗ no new data, permission or network; the stats hold no text (R2 AC2)
 - Reference phone: the owner's phone (owner, 2026-12-10); wireless debugging available; recorded in `decisions.md` as the performance reference device.
 
 ## Plan
+- Pending from 061: measure the time from lift to the word, and janky frames while gliding, long strokes included (they have no point limit). Measure how long the glide word index takes to build on the phone: until it is there (first show, language switch, new placing of the keys) a glide may write nothing after 500 ms, and at the first show it competes with the first suggestions. If it matters: keep the index when only the placing changes, since it depends on the letters alone. Targets are the owner's.
 1. Extend 015's `benchmark` build type: profileable, stats collector source set.
 2. Stats collector in the benchmark source set; no-op in main.
 3. `tools/perf.sh`: build checks, device checks, scenarios, table, restore on exit.
