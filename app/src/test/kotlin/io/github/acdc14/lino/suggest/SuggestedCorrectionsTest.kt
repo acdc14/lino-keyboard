@@ -134,11 +134,11 @@ class SuggestedCorrectionsTest {
 
     @Test
     fun `offensive corrections follow the setting`() {
-        val words = dictionary("zurullo" to 150, flagged = setOf("zurullo"))
-        assertEquals(listOf("", ""), offered(words, "zurulo"))
-        assertEquals(listOf("zurullo", ""), offered(words, "zurulo", offensive = true))
-        assertEquals(listOf("", ""), offered(words, "xurul"))
-        assertEquals(listOf("zurullo", ""), offered(words, "xurul", offensive = true))
+        val words = dictionary("zurubio" to 150, flagged = setOf("zurubio"))
+        assertEquals(listOf("", ""), offered(words, "zurubo"))
+        assertEquals(listOf("zurubio", ""), offered(words, "zurubo", offensive = true))
+        assertEquals(listOf("", ""), offered(words, "xurub"))
+        assertEquals(listOf("zurubio", ""), offered(words, "xurub", offensive = true))
     }
 
     @Test
