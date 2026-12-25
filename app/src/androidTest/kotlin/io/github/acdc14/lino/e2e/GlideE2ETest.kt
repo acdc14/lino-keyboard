@@ -30,9 +30,9 @@ class GlideE2ETest {
         keyboard.type("mun")
         keyboard.waitKey(context.getString(R.string.SUGGESTION_LABEL, "mundo"), shown = true, timeout = KeyboardDriver.FIRST_LOAD_MS)
         repeat(3) { keyboard.tap(context.getString(R.string.KEY_DELETE)) }
-        keyboard.glide("casa")
-        keyboard.waitText("field_text", "casa")
+        keyboard.glide("hola")
+        keyboard.waitText("field_text", "hola")
         keyboard.glide("mundo")
-        keyboard.waitText("field_text", "casa mundo")
+        keyboard.waitText("field_text", "hola mundo")
     }
 }

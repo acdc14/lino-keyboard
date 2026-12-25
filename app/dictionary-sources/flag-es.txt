@@ -1,0 +1,13 @@
+# Words the source leaves unflagged: they get the offensive flag when the asset is built (062). Rules: README.md.
+pendejo
+chingar
+chingue
+chinga
+chingues
+chingada
+chingo
+pendejos
+chingados
+chingando
+chingas
+chingaste

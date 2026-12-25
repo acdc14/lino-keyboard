@@ -179,7 +179,7 @@ class AutocorrectTest {
         val flagged =
             DictionaryBuilder.build(
                 "es",
-                listOf(Entry("zurullo", 200, true), Entry("cabrón", 200, true), Entry("casa", 180, false)),
+                listOf(Entry("zurubio", 200, true), Entry("balcón", 200, true), Entry("casa", 180, false)),
                 Dictionary.BUDGET_BYTES
             )
         for (shown in listOf("false", "true")) {
@@ -188,9 +188,9 @@ class AutocorrectTest {
                     dictionarySource = { flagged }
                     prefs.putString(SettingsRepository.KEY_OFFENSIVE_WORDS, shown)
                 }
-            ime.word("zurulo")
-            ime.word("cabron")
-            assertEquals("zurulo cabron ", ime.text)
+            ime.word("zurubo")
+            ime.word("balcon")
+            assertEquals("zurubo balcon ", ime.text)
         }
     }
 

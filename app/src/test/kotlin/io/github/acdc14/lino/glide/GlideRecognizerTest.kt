@@ -3,6 +3,7 @@ package io.github.acdc14.lino.glide
 import io.github.acdc14.lino.dictionary.Dictionary
 import io.github.acdc14.lino.dictionary.DictionaryBuilder
 import io.github.acdc14.lino.dictionary.DictionaryBuilder.Entry
+import io.github.acdc14.lino.dictionary.DictionarySources
 import io.github.acdc14.lino.layout.KeyboardFrame
 import io.github.acdc14.lino.learning.LearnedIndex
 import io.github.acdc14.lino.learning.LearningPolicy
@@ -57,6 +58,22 @@ class GlideRecognizerTest {
     }
 
     @Test
+    fun `chat words are found`() {
+        for (language in LANGUAGES) {
+            val frame = default(language)
+            val recognizer = recognizer(language, frame)
+
+            fun found(word: String) = recognizer.recognize(GlideFixtures.stroke(frame, word), none, offensive = false)
+
+            if (language == "es") for (word in listOf("hola", "hoja")) assertEquals(word, found(word).first())
+            val words = DictionarySources.raised(language).map { it.word }
+            val missed = words.filterNot { it in found(it) }
+            println("glide $language chat words: ${missed.size} of ${words.size} not among three $missed")
+            assertTrue("$language $missed", missed.size * 100 <= words.size * 5)
+        }
+    }
+
+    @Test
     fun `noisy strokes find the word`() {
         for (language in LANGUAGES) {
             val score = score(language, default(language), noisy = true)
@@ -95,7 +112,7 @@ class GlideRecognizerTest {
                 Entry("lama", 90, false),
                 Entry("llama", 150, false),
                 Entry("y", 200, false),
-                Entry("zurullo", 90, true)
+                Entry("zurubio", 90, true)
             )
         val bytes = DictionaryBuilder.build("es", words, Dictionary.BUDGET_BYTES)
         val small = (Dictionary.read(bytes, "es") as Dictionary.Result.Loaded).dictionary
@@ -105,8 +122,8 @@ class GlideRecognizerTest {
         fun found(word: String, learned: LearnedIndex = none, offensive: Boolean = false) =
             recognizer.recognize(GlideFixtures.stroke(frame, word), learned, offensive)
 
-        assertFalse("zurullo" in found("zurullo"))
-        assertEquals("zurullo", found("zurullo", offensive = true).first())
+        assertFalse("zurubio" in found("zurubio"))
+        assertEquals("zurubio", found("zurubio", offensive = true).first())
         // One path: the more frequent goes first.
         assertEquals(listOf("llama", "lama"), found("lama"))
         val threshold = LearningPolicy.threshold(near = false)
