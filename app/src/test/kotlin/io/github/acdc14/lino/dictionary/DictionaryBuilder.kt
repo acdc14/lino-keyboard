@@ -15,6 +15,9 @@ object DictionaryBuilder {
     private const val ENTRY_OVERHEAD = 3
     private const val MAX_FREQUENCY = 255
 
+    /** What a raised word gets: just under autocorrect's minimum for two edits, so it is only applied one edit away. */
+    const val RAISED_FREQUENCY = 119
+
     /** The word lines of a `.combined` list; shortcut lines, non-words and over-long words are skipped. */
     fun parse(text: String): List<Entry> = text.lineSequence().filter { it.startsWith(" word=") }.mapNotNull { line ->
         val fields = line.trim().split(',').associate { it.substringBefore('=') to it.substringAfter('=') }
@@ -39,6 +42,42 @@ object DictionaryBuilder {
         val stale = unblocked - flagged
         require(stale.isEmpty()) { "unblock list: not flagged in the source: ${stale.joinToString()}" }
         return entries.map { if (it.word in unblocked) it.copy(offensive = false) else it }
+    }
+
+    /** A line of a `raise-<language>.txt`; [added] (`+word`) when the source lacks the word. */
+    data class Raise(val word: String, val added: Boolean)
+
+    /** The entries of a `raise-<language>.txt`: one per line, `#` comments; repeated ones are kept for [raise] to reject. */
+    fun parseRaise(text: String): List<Raise> = text.lineSequence().map(String::trim)
+        .filter { it.isNotEmpty() && !it.startsWith("#") }
+        .map { Raise(it.removePrefix("+"), it.startsWith("+")) }
+        .toList()
+
+    /**
+     * [entries] with the [raised] words at [RAISED_FREQUENCY], those the source lacks added unflagged
+     * (suggestions/R2). It never lowers a frequency, and an entry that no longer makes sense is an
+     * error, so a source update can't leave the list stale.
+     */
+    fun raise(entries: List<Entry>, raised: List<Raise>): List<Entry> {
+        val source = entries.groupBy { it.word }
+        val seen = HashSet<String>()
+        val problems = raised.mapNotNull { (word, added) ->
+            val known = source[word]
+            val problem =
+                when {
+                    !seen.add(word) -> "repeated"
+                    word.isEmpty() || !word.all(Char::isLetter) -> "not only letters"
+                    known == null -> "not in the source".takeUnless { added }
+                    known.any { it.offensive } -> "flagged"
+                    added -> "already in the source"
+                    known.maxOf { it.frequency } >= RAISED_FREQUENCY -> "already frequent"
+                    else -> null
+                }
+            problem?.let { "$word ($it)" }
+        }
+        require(problems.isEmpty()) { "raise list: ${problems.joinToString()}" }
+        return entries.map { if (it.word in seen) it.copy(frequency = RAISED_FREQUENCY) else it } +
+            raised.filter { it.added }.map { Entry(it.word, RAISED_FREQUENCY, offensive = false) }
     }
 
     fun build(language: String, entries: List<Entry>, budget: Int): ByteArray {

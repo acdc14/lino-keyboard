@@ -3,6 +3,7 @@ package io.github.acdc14.lino.glide
 import io.github.acdc14.lino.dictionary.Dictionary
 import io.github.acdc14.lino.dictionary.DictionaryBuilder
 import io.github.acdc14.lino.dictionary.DictionaryBuilder.Entry
+import io.github.acdc14.lino.dictionary.DictionarySources
 import io.github.acdc14.lino.layout.KeyboardFrame
 import io.github.acdc14.lino.learning.LearnedIndex
 import io.github.acdc14.lino.learning.LearningPolicy
@@ -53,6 +54,22 @@ class GlideRecognizerTest {
             val score = score(language, default(language), noisy = false)
             println("glide $language perfect: first ${score.first} %, among three ${score.among} %")
             assertTrue("$language ${score.among}", score.among >= 95f)
+        }
+    }
+
+    @Test
+    fun `chat words are found`() {
+        for (language in LANGUAGES) {
+            val frame = default(language)
+            val recognizer = recognizer(language, frame)
+
+            fun found(word: String) = recognizer.recognize(GlideFixtures.stroke(frame, word), none, offensive = false)
+
+            if (language == "es") for (word in listOf("hola", "hoja")) assertEquals(word, found(word).first())
+            val words = DictionarySources.raised(language).map { it.word }
+            val missed = words.filterNot { it in found(it) }
+            println("glide $language chat words: ${missed.size} of ${words.size} not among three $missed")
+            assertTrue("$language $missed", missed.size * 100 <= words.size * 5)
         }
     }
 

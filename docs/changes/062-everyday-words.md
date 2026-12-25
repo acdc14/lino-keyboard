@@ -66,5 +66,12 @@ security ✗ no input, data or permission; the lists are reviewed files in the r
 - testing: levels → unit, on fixtures and the real assets; the asset without the raise list is built in the test from the pinned source. Error cases → AC8. Verify → `tools/e2e.sh` (typing is a critical flow) and "hol" typed on the emulator.
 
 ## Plan
+1. `app/dictionary-sources/raise-es.txt`, `raise-en.txt`: the lists above, one word per line; `README.md` explains them.
+2. Test `DictionaryBuilder`: `RAISED_FREQUENCY`, `parseRaise` and `raise`, which rejects stale entries; `DictionarySources` (new) builds an asset from the pinned sources with or without the raise list.
+3. Regenerate `es.dict` and `en.dict`. No app code changes.
+- Tests: suggestions AC5, AC7–AC10 in `DictionaryBuilderTest`; suggestions AC11 and autocorrect AC8–AC10 in `BundledWordsTest`; AC12 in `LearningPolicyTest`; glide AC7 in `GlideRecognizerTest`.
+- Risks: other tests or E2E that rely on today's frequencies; time of the 2,000-typo test.
 
 ## Result
+- Approved: in session, 2026-12-25
+- Spec recheck: 2026-12-25 · still right

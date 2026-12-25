@@ -6,8 +6,12 @@ import io.github.acdc14.lino.layout.LayoutFixtures
 import io.github.acdc14.lino.suggest.SuggestionEngine
 import io.github.acdc14.lino.suggest.Words
 import java.io.File
+import java.util.Random
+import java.util.stream.Collectors
+import java.util.stream.IntStream
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -85,5 +89,98 @@ class BundledWordsTest {
     @Test
     fun `unblocked words are corrections`() {
         assertEquals("amarillo", Autocorrect.correction(es, "amarilo"))
+    }
+
+    @Test
+    fun `chat words are suggested`() {
+        assertEquals("hola", SuggestionEngine.candidates(es, "hol").first())
+        assertEquals("Hola", SuggestionEngine.candidates(es, "Hol").first())
+        assertTrue("jaja" in SuggestionEngine.candidates(es, "jaj"))
+        assertTrue("gonna" in SuggestionEngine.candidates(en, "gon"))
+        for (autocorrect in listOf(false, true)) assertFalse("hola" in offered(es, "hoja", autocorrect))
+    }
+
+    @Test
+    fun `chat words are corrections`() {
+        assertEquals("hola", Autocorrect.correction(es, "holq"))
+        assertEquals("vienes", Autocorrect.correction(es, "vienrs"))
+        assertEquals("dime", Autocorrect.correction(es, "dimr"))
+        assertEquals("gonna", Autocorrect.correction(en, "gonns"))
+    }
+
+    @Test
+    fun `raised words never replace known words`() {
+        for (word in listOf("hoja", "hora", "mama", "papa", "llego", "tenias")) assertNull(word, Autocorrect.correction(es, word))
+        for (dictionary in listOf(es, en)) {
+            val before = unraised(dictionary.language)
+            for ((word) in DictionarySources.raised(dictionary.language)) {
+                for (i in dictionary.exactRange(word)) {
+                    val twin = dictionary.word(i)
+                    if (twin != word) assertEquals(twin, Autocorrect.correction(before, twin), Autocorrect.correction(dictionary, twin))
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `raised words keep other corrections`() {
+        for (dictionary in listOf(es, en)) {
+            val language = dictionary.language
+            val before = unraised(language)
+            val raised = DictionarySources.raised(language).mapTo(HashSet()) { it.word }
+            val common = (0 until before.size).filter { i ->
+                val word = before.word(i)
+                before.frequency(i) >= COMMON && !before.isOffensive(i) && word !in raised && word.length >= 3 && word.all(Char::isLetter)
+            }
+            // Each typo depends only on its number, so they are made in parallel and are the same on every run.
+            val changed = IntStream.range(0, TYPOS).parallel().mapToObj { n ->
+                val random = Random(SEED + n)
+                val (word, typo) = generateSequence { common[random.nextInt(common.size)] }
+                    .map { it to typo(before.word(it).lowercase(), random) }
+                    .first { (i, typo) -> Autocorrect.correction(before, typo) == before.word(i) }
+                val now = Autocorrect.correction(dictionary, typo)
+                if (now == before.word(word)) null else Triple(typo, word, now)
+            }.collect(Collectors.toList()).filterNotNull()
+            println("raised words $language: ${changed.size} of $TYPOS corrections changed")
+            val shown = changed.map { (typo, word, now) -> "$typo: ${before.word(word)} -> $now" }
+            assertTrue("$language $shown", changed.size * 100 <= TYPOS)
+            assertTrue("$language $shown", changed.none { before.frequency(it.second) >= OUT_OF_REACH })
+        }
+    }
+
+    private fun unraised(language: String) =
+        (Dictionary.read(DictionarySources.build(language, raise = false), language) as Dictionary.Result.Loaded).dictionary
+
+    /** [word] with one letter missing, extra or changed, or two neighbours swapped. */
+    private fun typo(word: String, random: Random): String {
+        val at = random.nextInt(word.length)
+        val letter = 'a' + random.nextInt('z' - 'a' + 1)
+        return when (random.nextInt(4)) {
+            0 -> word.removeRange(at, at + 1)
+
+            1 -> word.substring(0, at) + letter + word.substring(at)
+
+            2 -> word.replaceRange(at, at + 1, "$letter")
+
+            else -> if (at ==
+                0
+            ) {
+                word.substring(1, 2) + word[0] + word.substring(2)
+            } else {
+                word.substring(0, at - 1) + word[at] + word[at - 1] +
+                    word.substring(at + 1)
+            }
+        }
+    }
+
+    private companion object {
+        const val TYPOS = 2000
+        const val SEED = 62L
+
+        /** The frequency autocorrect needs to apply a word one edit away. */
+        const val COMMON = Autocorrect.MIN_FREQUENCY_ONE_EDIT
+
+        /** From here a raised word can't come within autocorrect's clear lead. */
+        const val OUT_OF_REACH = DictionaryBuilder.RAISED_FREQUENCY + Autocorrect.CLEAR_LEAD
     }
 }

@@ -2,6 +2,11 @@ package io.github.acdc14.lino.learning
 
 import android.text.InputType
 import android.view.inputmethod.EditorInfo
+import io.github.acdc14.lino.dictionary.Dictionary
+import io.github.acdc14.lino.dictionary.DictionaryBuilder
+import io.github.acdc14.lino.glide.GlideFixtures
+import io.github.acdc14.lino.glide.GlideKeys
+import io.github.acdc14.lino.glide.PathRecognizer
 import io.github.acdc14.lino.ime.ImeHarness
 import io.github.acdc14.lino.layout.Key
 import io.github.acdc14.lino.settings.SettingsRepository
@@ -182,6 +187,34 @@ class LearningPolicyTest {
         val es = harness(far)
         repeat(3) { es.commit("zorblat") }
         assertEquals("zorblat", es.typed("zor")[1])
+    }
+
+    @Test
+    fun `a learned word the dictionary gains`() {
+        val gained = DictionaryBuilder.build(
+            "es",
+            listOf(DictionaryBuilder.Entry("jaja", DictionaryBuilder.RAISED_FREQUENCY, offensive = false)),
+            Dictionary.BUDGET_BYTES
+        )
+        // The dictionary's own word counts as near, so at 3 uses only the dictionary offers it; at 5 both have it.
+        for (uses in listOf(LearningPolicy.MIN_COUNT, LearningPolicy.NEAR_TYPO_COUNT)) {
+            val store = FakeLearnedWords("jaja" to uses)
+            val ime = SuggestFixtures.harness {
+                dictionarySource = { gained }
+                learnedStore = { store }
+                prefs.putString(SettingsRepository.KEY_LEARNING, LearningMode.AUTOMATIC.name.lowercase())
+            }
+            assertEquals(listOf("jaj", "jaja", ""), ime.typed("jaj"))
+            val words = checkNotNull(ime.service.suggestions.glideWords())
+            assertEquals(uses == LearningPolicy.NEAR_TYPO_COUNT, words.learned.isLearned("jaja"))
+            val frame = GlideFixtures.frame(GlideFixtures.layout("es"))
+            val found = PathRecognizer(words.dictionary, GlideKeys.of(frame))
+                .recognize(GlideFixtures.stroke(frame, "jaja"), words.learned, words.offensive)
+            assertEquals(listOf("jaja"), found)
+            ime.clear("jaj")
+            ime.commit("jaja")
+            assertEquals(uses, store.count("jaja"))
+        }
     }
 
     @Test

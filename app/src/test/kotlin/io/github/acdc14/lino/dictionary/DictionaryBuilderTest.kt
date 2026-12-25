@@ -2,12 +2,12 @@ package io.github.acdc14.lino.dictionary
 
 import java.io.File
 import java.security.MessageDigest
-import java.util.zip.GZIPInputStream
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
+import org.junit.BeforeClass
 import org.junit.Test
 
 class DictionaryBuilderTest {
@@ -80,6 +80,81 @@ class DictionaryBuilderTest {
     }
 
     @Test
+    fun `raise list sets the frequency`() {
+        val entries = DictionaryBuilder.parse("$fixture\n word=hola,f=78,flags=,originalFreq=78")
+        val list = DictionaryBuilder.parseRaise("# reviewed\n\nhola\n+jaja\n")
+        val before = load(DictionaryBuilder.build("es", entries, BUDGET), "es")
+        val bytes = DictionaryBuilder.build("es", DictionaryBuilder.raise(entries, list), BUDGET)
+        val after = load(bytes, "es")
+        val raised = mapOf("hola" to DictionaryBuilder.RAISED_FREQUENCY, "jaja" to DictionaryBuilder.RAISED_FREQUENCY)
+        assertEquals(119, DictionaryBuilder.RAISED_FREQUENCY)
+        assertEquals(words(before).toMap() + raised, words(after).toMap())
+        assertEquals(before.size + 1, after.size)
+        assertEquals(listOf("insulto"), flagged(after))
+        assertArrayEquals(bytes, DictionaryBuilder.build("es", DictionaryBuilder.raise(entries.reversed(), list.reversed()), BUDGET))
+    }
+
+    @Test
+    fun `stale raise entry is rejected`() {
+        val level = DictionaryBuilder.RAISED_FREQUENCY
+        val entries = DictionaryBuilder.parse(
+            "$fixture\n word=hola,f=78,flags=\n word=justo,f=$level,flags=\n word=bajo,f=${level - 1},flags="
+        )
+        // Missing, exactly at the level, above it, already there, repeated, flagged, not only letters.
+        val stale = mapOf(
+            "ausente" to "ausente",
+            "justo" to "justo",
+            "cancha" to "cancha",
+            "+bajo" to "bajo",
+            "bajo\nbajo" to "bajo",
+            "+jaja\n+jaja" to "jaja",
+            "insulto" to "insulto",
+            "+insulto" to "insulto",
+            "+abc1" to "abc1",
+            "+" to "not only letters"
+        )
+        for ((lines, named) in stale) {
+            val list = DictionaryBuilder.parseRaise("hola\n$lines")
+            val error = assertThrows(lines, IllegalArgumentException::class.java) { DictionaryBuilder.raise(entries, list) }
+            assertTrue(error.message, named in error.message!! && "hola" !in error.message!!)
+        }
+        // One under the level is raised, and a non-word of the source counts as missing.
+        val fine = DictionaryBuilder.raise(entries, DictionaryBuilder.parseRaise("bajo\n+xyz\n+fake"))
+        for (word in listOf("bajo", "xyz", "fake")) {
+            assertEquals(DictionaryBuilder.Entry(word, level, false), fine.single { it.word == word })
+        }
+    }
+
+    @Test
+    fun `added words respect the budget`() {
+        val entries = DictionaryBuilder.parse(fixture)
+        val full = DictionaryBuilder.build("es", entries, BUDGET)
+        // The smallest budget every word of the fixture fits in.
+        val budget = (full.size..BUDGET).first { DictionaryBuilder.build("es", entries, it).size == full.size }
+        val bytes = DictionaryBuilder.build("es", DictionaryBuilder.raise(entries, DictionaryBuilder.parseRaise("+jaja")), budget)
+        assertTrue(bytes.size <= budget)
+        // "insulto" (100) is the least frequent.
+        assertEquals(
+            words(load(full, "es")).map { it.first }.toSet() - "insulto" + "jaja",
+            words(load(bytes, "es")).map { it.first }.toSet()
+        )
+    }
+
+    @Test
+    fun `raise lists are applied`() {
+        for (language in LANGUAGES) {
+            val raised = DictionarySources.raised(language)
+            assertTrue("$language ${raised.size}", raised.size in 1..MAX_RAISED)
+            val asset = load(File(ASSETS, "$language.dict").readBytes(), language)
+            for ((word) in raised) {
+                val at = asset.exactRange(word).filter { asset.word(it) == word }
+                assertEquals(word, listOf(DictionaryBuilder.RAISED_FREQUENCY), at.map(asset::frequency))
+                assertFalse(word, asset.isOffensive(at.single()))
+            }
+        }
+    }
+
+    @Test
     fun `assets within size budget`() {
         for (language in LANGUAGES) {
             val asset = File(ASSETS, "$language.dict")
@@ -96,30 +171,31 @@ class DictionaryBuilderTest {
         }
         for ((file, sum) in sums) assertEquals(file, sum, sha256(File(SOURCES, file)))
         for (language in LANGUAGES) {
-            val source = GZIPInputStream(File(SOURCES, "${language}_wordlist.combined.gz").inputStream()).use {
-                it.readBytes().decodeToString()
-            }
-            val entries = DictionaryBuilder.parse(source)
-            val unblocked = DictionaryBuilder.parseUnblock(File(SOURCES, "unblock-$language.txt").readText())
-            val bytes = DictionaryBuilder.build(language, DictionaryBuilder.unblock(entries, unblocked), Dictionary.BUDGET_BYTES)
+            val bytes = DictionarySources.build(language)
             val asset = File(ASSETS, "$language.dict")
-            if (System.getenv("LINO_WRITE_DICTIONARIES") == "1") {
-                ASSETS.mkdirs()
-                asset.writeBytes(bytes)
-            }
             assertArrayEquals("$asset is stale: regenerate (app/dictionary-sources/README.md)", bytes, asset.readBytes())
-            val asSourced = load(DictionaryBuilder.build(language, entries, Dictionary.BUDGET_BYTES), language)
-            assertEquals(flagged(asSourced) - unblocked, flagged(load(bytes, language)))
+            val asSourced = load(DictionaryBuilder.build(language, DictionarySources.entries(language), Dictionary.BUDGET_BYTES), language)
+            assertEquals(flagged(asSourced) - DictionarySources.unblocked(language), flagged(load(bytes, language)))
         }
     }
 
     private fun sha256(file: File) = MessageDigest.getInstance("SHA-256").digest(file.readBytes()).joinToString("") { "%02x".format(it) }
 
-    private companion object {
-        const val BUDGET = 1 shl 20
-        const val SMALL_BUDGET = 48
-        val LANGUAGES = listOf("en", "es")
-        val SOURCES = File("dictionary-sources")
-        val ASSETS = File("src/main/assets/${Dictionary.DIR}")
+    companion object {
+        /** Regenerates the assets when asked (app/dictionary-sources/README.md), before any test reads them. */
+        @BeforeClass
+        @JvmStatic
+        fun writeAssets() {
+            if (System.getenv("LINO_WRITE_DICTIONARIES") != "1") return
+            ASSETS.mkdirs()
+            for (language in LANGUAGES) File(ASSETS, "$language.dict").writeBytes(DictionarySources.build(language))
+        }
+
+        private const val BUDGET = 1 shl 20
+        private const val SMALL_BUDGET = 48
+        private const val MAX_RAISED = 200
+        private val LANGUAGES = listOf("en", "es")
+        private val SOURCES = DictionarySources.DIR
+        private val ASSETS = File("src/main/assets/${Dictionary.DIR}")
     }
 }
