@@ -3,7 +3,7 @@
 | # | Change | Depends on | Size | Status |
 |---|---|---|---|---|
 | 016 | Performance pass | 003–014, 015 | M | approved |
-| 062 | Everyday words | 060 | S | building |
+| 062 | Everyday words | 060 | S | review |
 | 061 | Glide typing | 060, 062 | M | approved |
 
 ## Ideas
