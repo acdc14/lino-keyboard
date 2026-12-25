@@ -15,12 +15,13 @@ A lightweight Android keyboard with only what's essential today, for people who 
   - Word learning: local only, off by default, viewable and deletable, never in password or incognito fields.
   - Themes: light, dark, system (default) plus color palettes; dynamic color on Android 12+.
   - Utility gestures, one toggle each: swipe on space moves the cursor (on by default; when off, the swipe switches language), swipe left from delete removes words, and web and email addresses by parts (off by default).
+  - Glide typing, on by default: a word is written by sliding a finger across its letters. It ships in the betas; v1.0 doesn't wait for it.
   - One-handed mode, off by default: the keyboard docks to the left or right edge in portrait, toggled from the comma's menu.
   - Clipboard history, off by default: the texts copied in the last hour, in memory only, from the comma's menu.
   - Haptic and sound feedback following system settings.
   - Basic TalkBack support: labeled keys and emoji, announced on touch.
   - No `INTERNET` permission.
-- Out of scope for v1: voice input, glide typing, GIFs/stickers, translation/AI, floating or split keyboard, image themes, languages other than es/en, any cloud or accounts.
+- Out of scope for v1: voice input, GIFs/stickers, translation/AI, floating or split keyboard, image themes, languages other than es/en, any cloud or accounts.
 - v1.0 release criteria:
   - Every v1 feature works as the system IME on the reference device.
   - The APK requests no `INTERNET` permission.

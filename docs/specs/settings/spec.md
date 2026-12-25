@@ -7,7 +7,7 @@
 - R2 Setup card: Lino not enabled → "Enable Lino Keyboard" opens the system input method settings; enabled but not current → "Choose Lino Keyboard" opens the system picker; enabled and current → card hidden. Re-evaluated on resume. (008)
 - AC1 Each of the three states → matching card or none · test: app/src/test/kotlin/io/github/acdc14/lino/settings/SetupCardTest.kt "setup card follows ime state"
 
-- R3 Preferences (one versioned store, languages/R4; unknown or invalid value → that key's default) (008, 024, 035, 039, 040, 047, 048, 054, 055, 059):
+- R3 Preferences (one versioned store, languages/R4; unknown or invalid value → that key's default) (008, 024, 035, 039, 040, 047, 048, 054, 055, 059, 061):
 
 | Setting | Values | Default |
 |---|---|---|
@@ -23,6 +23,7 @@
 | Auto-capitalization | on, off | on |
 | Double space → period | on, off | on |
 | Return to letters after a symbol | on, off | on |
+| Glide typing | on, off | on |
 | Number row always visible | on, off | off |
 | First on long-press | accents, numbers (editing/R8) | accents |
 | Keyboard height | low 48, normal 54, high 60 dp (row pitch, theme/R1) | normal |
@@ -72,6 +73,7 @@ First on long-press (editing/R8) opens the single-choice dialog, each option wit
 - AC22 The row at 360 dp, en and es, light and dark → nothing clipped · manual: `.evidence/055/settings/`
 - AC23 Empty store → off; "true" → on; "garbage" → off, other settings kept; an update never turns it on · test: app/src/test/kotlin/io/github/acdc14/lino/settings/SettingsRepositoryTest.kt "clipboard history off by default"
 - AC24 Row with its hint, tap → stored; en and es · test: app/src/test/kotlin/io/github/acdc14/lino/settings/SettingsScreenTest.kt "clipboard history switch"; app/src/test/kotlin/io/github/acdc14/lino/i18n/StringsTest.kt "every key exists in every language"
+- AC25 Empty store → on; "garbage" → on, others kept; "off" stored → off; row, hint and storing in en and es · test: app/src/test/kotlin/io/github/acdc14/lino/settings/SettingsRepositoryTest.kt "glide typing on by default"; app/src/test/kotlin/io/github/acdc14/lino/settings/SettingsScreenTest.kt "glide typing switch"
 
 - R4 The keyboard applies the settings the next time it is shown, and in the style screen's test field the temporary style, at once (settings/R12): theme, palette and linen texture, languages (cycle order and active fallback), sound and vibration overrides (on plays even if the system setting is off; intensity = tick, click, heavy click effects), popup, auto-caps, double space, number row (a digits row above the letters and the symbols), row pitch, side margins (portrait only, typing/R17), long-press delay, first on long-press, offensive words, back to letters, key hints; row pitch follows the height setting in portrait and is 48 dp in landscape whatever the setting. Clipboard history applies at the next show when turned on, and at once when turned off (clipboard/R2). (008, 024, 035, 037, 039, 040, 047, 048, 050, 054, 055, 059)
 - AC1 Each setting changed, key hints included → the keyboard's state at next show reflects it · test: app/src/test/kotlin/io/github/acdc14/lino/ime/SettingsApplyTest.kt "keyboard applies settings on show"

@@ -29,6 +29,11 @@ object GestureStep {
     const val WORD_BACK = 8f
 }
 
+/** The line that follows a gliding finger, in dp (glide/R5). */
+object GlideLine {
+    const val WIDTH = 4f
+}
+
 object Radius {
     const val KEY = 7f
     const val POPUP = 10f

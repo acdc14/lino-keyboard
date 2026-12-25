@@ -71,6 +71,21 @@ class SettingsRepositoryTest {
     }
 
     @Test
+    fun `glide typing on by default`() {
+        assertEquals(true, repository().load().glideTyping)
+        prefs.putString(SettingsRepository.KEY_GLIDE_TYPING, "false")
+        assertEquals(false, repository().load().glideTyping)
+        prefs.putString(SettingsRepository.KEY_GLIDE_TYPING, "garbage")
+        prefs.putString(SettingsRepository.KEY_AUTOCORRECT, "true")
+        assertEquals(true, repository().load().glideTyping)
+        assertEquals(true, repository().load().autocorrect)
+        // Stored by a version without the setting: on.
+        val old = File(dir.root, "old.json").apply { writeText("""{"version": 2, "values": {"autocorrect": "true"}}""") }
+        val updated = SettingsRepository(PrefsStore(old, Executor(Runnable::run)), listOf("en", "es"), "es", "en") { true }
+        assertEquals(true, updated.load().glideTyping)
+    }
+
+    @Test
     fun `clipboard history off by default`() {
         assertEquals(false, repository().load().clipboardHistory)
         prefs.putString(SettingsRepository.KEY_CLIPBOARD_HISTORY, "true")

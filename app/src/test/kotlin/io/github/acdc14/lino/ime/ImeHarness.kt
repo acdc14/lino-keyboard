@@ -194,6 +194,7 @@ class ImeHarness(
         service.emojiLoader = Executor(Runnable::run)
         // Dictionaries stay unloaded unless a test runs the loader itself.
         service.suggestionLoader = Executor {}
+        service.glideLoader = Executor(Runnable::run)
         service.emojiRenderable = { true }
         service.configure()
         service.onStartInput(info, false)

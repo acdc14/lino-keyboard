@@ -66,8 +66,30 @@ class KeyboardDriver(private val device: UiDevice, private val context: Context)
         }
     }
 
-    private fun inject(down: Long, action: Int, at: Rect) {
-        val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, at.exactCenterX(), at.exactCenterY(), 0)
+    /** Slides a finger across the letters of [word] as a person does, runs [check] before it lifts. */
+    fun glide(word: String, check: () -> Unit = {}) {
+        val keys = word.map { key(it.toString()) }
+        val down = SystemClock.uptimeMillis()
+        inject(down, MotionEvent.ACTION_DOWN, keys.first())
+        try {
+            for ((from, to) in keys.zipWithNext()) {
+                for (i in 1..GLIDE_MOVES) {
+                    val part = i.toFloat() / GLIDE_MOVES
+                    val x = from.exactCenterX() + (to.exactCenterX() - from.exactCenterX()) * part
+                    val y = from.exactCenterY() + (to.exactCenterY() - from.exactCenterY()) * part
+                    inject(down, MotionEvent.ACTION_MOVE, x, y)
+                }
+            }
+            check()
+        } finally {
+            inject(down, MotionEvent.ACTION_UP, keys.last())
+        }
+    }
+
+    private fun inject(down: Long, action: Int, at: Rect) = inject(down, action, at.exactCenterX(), at.exactCenterY())
+
+    private fun inject(down: Long, action: Int, x: Float, y: Float) {
+        val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, x, y, 0)
         event.source = InputDevice.SOURCE_TOUCHSCREEN
         try {
             assertTrue("inject $action", InstrumentationRegistry.getInstrumentation().uiAutomation.injectInputEvent(event, true))
@@ -81,10 +103,10 @@ class KeyboardDriver(private val device: UiDevice, private val context: Context)
     /** Whether a key read as [label] is shown now. */
     fun has(label: String): Boolean = device.hasObject(By.pkg(PACKAGE).desc(pattern(label)))
 
-    /** Waits until the key read as [label] is shown ([shown]) or gone. */
-    fun waitKey(label: String, shown: Boolean) {
+    /** Waits until the key read as [label] is shown ([shown]) or gone, up to [timeout] ms. */
+    fun waitKey(label: String, shown: Boolean, timeout: Long = TIMEOUT_MS) {
         val selector = By.pkg(PACKAGE).desc(pattern(label))
-        val done = device.wait(if (shown) Until.hasObject(selector) else Until.gone(selector), TIMEOUT_MS)
+        val done = device.wait(if (shown) Until.hasObject(selector) else Until.gone(selector), timeout)
         assertTrue("key \"$label\" ${if (shown) "not shown" else "still shown"}", done)
     }
 
@@ -102,7 +124,11 @@ class KeyboardDriver(private val device: UiDevice, private val context: Context)
     companion object {
         const val PACKAGE = "io.github.acdc14.lino"
         const val TIMEOUT_MS = 10_000L
+
+        /** A new process reads the dictionary: about 10 s on the emulator. */
+        const val FIRST_LOAD_MS = 40_000L
         const val SWIPE_STEPS = 10
+        private const val GLIDE_MOVES = 12
 
         // Far from the keyboard and its popups.
         private val OUTSIDE = Rect(0, 0, 10, 10)

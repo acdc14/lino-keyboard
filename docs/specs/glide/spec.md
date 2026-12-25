@@ -14,3 +14,30 @@
 - R2 Speed and size: recognition runs off the main thread; touch and drawing never wait for it. No new dependency, asset or permission. A result for an older stroke is dropped. (060)
   - AC1 A result that arrives after the next key or a field change → dropped · test: app/src/test/kotlin/io/github/acdc14/lino/glide/GlideEngineTest.kt "stale results dropped"
   - AC2 Strokes across the whole dictionary compare at most 5 % of its words in full · test: app/src/test/kotlin/io/github/acdc14/lino/glide/GlideRecognizerTest.kt "most words are discarded early"
+- R3 Starting: with the setting on, a finger that goes down on a letter and moves off that key by more than one key width starts a glide; the first letter's press popup and long-press timer end. Shorter slides keep today's rule: off the key, nothing is typed (typing/R4). (061)
+  - Where: letters pages where the field allows suggestions, except email and URL fields. Not in passwords, pads, symbols pages or emoji search, nor while touch exploration (TalkBack) is on.
+  - Other gestures: space and delete keep theirs, which start on those keys (gestures/R1, R2). Once the long-press popup is open, sliding selects in it (editing/R2). A stroke passing over space, delete, the digits, the strip or a margin goes on; those points don't count as letters.
+  - Second finger: it ends the glide, writes its word and then presses its key, as in fast rollover. A cancelled touch writes nothing.
+  - AC1 "h" to "a" through "o", "l" → "hola"; a slide of half a key off "h" → nothing, as today · test: app/src/test/kotlin/io/github/acdc14/lino/glide/GlideGestureTest.kt "stroke writes a word"
+  - AC2 Setting off → every touch as in the parent commit · test: app/src/test/kotlin/io/github/acdc14/lino/glide/GlideGestureTest.kt "off changes nothing"
+  - AC3 Password, email, URL, no-suggestions, number, symbols, emoji search, TalkBack → no glide · test: app/src/test/kotlin/io/github/acdc14/lino/glide/GlideGestureTest.kt "where glide is off"
+  - AC4 Popup of "e" open, then slide → selects an accent, no glide; moved before the delay → glide, no popup · test: app/src/test/kotlin/io/github/acdc14/lino/glide/GlideGestureTest.kt "long press and glide"
+  - AC5 Swipes on space and delete → as in gestures/R1 and R2; a stroke crossing them → one word, no cursor move or deletion · test: app/src/test/kotlin/io/github/acdc14/lino/glide/GlideGestureTest.kt "other gestures unchanged"
+  - AC6 Second finger on "a" during a stroke → word, then "a"; cancel → nothing · test: app/src/test/kotlin/io/github/acdc14/lino/glide/GlideGestureTest.kt "second finger ends the stroke"
+- R4 Writing: on lift, the best word is written as the current word, without a space after it. No result writes nothing. (061)
+  - Spaces: when a glide starts right after a word just glided, a space goes in first. A tapped letter goes on with the word, and a space or punctuation ends it as usual.
+  - Case: shift gives a first capital and turns off as after a letter; caps lock gives all capitals.
+  - Strip: the word on the left, the next two in the center and on the right; tapping one replaces the word and adds a space. Autocorrect never changes a glided word.
+  - Delete right after a glide removes the whole word and the space it added, once; then it works as always.
+  - Learning: an ended word counts as if it had been typed (learning/R2).
+  - AC1 Glide "hola", glide "mundo", "." → "hola mundo." · test: app/src/test/kotlin/io/github/acdc14/lino/glide/GlideWritingTest.kt "spaces between glided words"
+  - AC2 Shift, caps lock, start of sentence → "Hola", "HOLA", "Hola" · test: app/src/test/kotlin/io/github/acdc14/lino/glide/GlideWritingTest.kt "case follows shift"
+  - AC3 Tap the center slot → replaced and a space; the next glide adds no second space · test: app/src/test/kotlin/io/github/acdc14/lino/glide/GlideWritingTest.kt "alternatives replace the word"
+  - AC4 "hola " + glide "mundo" + delete → "hola "; delete again → "hola" · test: app/src/test/kotlin/io/github/acdc14/lino/glide/GlideWritingTest.kt "delete removes the glided word"
+  - AC5 No result → field unchanged, strip blank · test: app/src/test/kotlin/io/github/acdc14/lino/glide/GlideWritingTest.kt "no result writes nothing"
+  - AC6 E2E: setting on, glide "hola" and "mundo" in the test field → "hola mundo" · test: app/src/androidTest/kotlin/io/github/acdc14/lino/e2e/GlideE2ETest.kt "glidesTwoWords"
+- R5 Trail: while gliding, a line follows the finger, in accent, over the keys and under no popup; on lift it fades with the short motion token, or disappears at once with animations off. Drawing it allocates nothing (typing/R12). (061)
+  - AC1 Trail only during a glide; animations off → gone on lift · test: app/src/test/kotlin/io/github/acdc14/lino/glide/GlideTrailTest.kt "trail follows motion settings"
+  - AC2 Captures at 360 dp, light and dark, in Lino, Ink and one-handed, plus a video of a word · manual: `.evidence/061/`
+- R6 Privacy: a stroke lives in memory until its word is written; strokes and words are never logged, stored or used to adjust the recognizer. (061)
+  - AC1 Glide "secreto" → in no log line and no file · test: app/src/test/kotlin/io/github/acdc14/lino/ime/PrivacyTest.kt "glided words never logged"

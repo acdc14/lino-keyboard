@@ -78,6 +78,32 @@ class SettingsScreenTest {
     }
 
     @Test
+    fun `glide typing switch`() = assertGlideSwitch(
+        "Glide typing",
+        "Slide across the letters to write a word. Not in passwords, email or web addresses.",
+        "Move cursor with space"
+    )
+
+    @Test
+    @Config(qualifiers = "es")
+    fun `glide typing switch in Spanish`() = assertGlideSwitch(
+        "Escritura deslizando",
+        "Desliza el dedo por las letras para escribir una palabra. No funciona en contraseñas, correos ni direcciones web.",
+        "Mover el cursor con el espacio"
+    )
+
+    private fun assertGlideSwitch(title: String, hint: String, belowTitle: String) {
+        val row = hasText(title) and hasText(hint)
+        rule.onNode(row).performScrollTo().assertIsOn()
+        val below = rule.onNodeWithText(belowTitle).getUnclippedBoundsInRoot()
+        assertTrue(rule.onNode(row).getUnclippedBoundsInRoot().bottom <= below.top)
+        rule.onNode(row).performClick().assertIsOff()
+        assertEquals("false", AppPrefs.of(rule.activity).string(SettingsRepository.KEY_GLIDE_TYPING))
+        rule.onNode(row).performClick().assertIsOn()
+        assertEquals("true", AppPrefs.of(rule.activity).string(SettingsRepository.KEY_GLIDE_TYPING))
+    }
+
+    @Test
     fun `learning mode choice`() {
         val row = "Learn new words"
         rule.onNodeWithText(row).performScrollTo()

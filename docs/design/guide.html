@@ -511,10 +511,12 @@ const clipboard = (c, dark) => `<div class="kb${weave(c, dark)}" style="${vars(c
   <div style="height:40px"></div><div class="clips">${["Calle Mayor 12, 3.º B", "https://example.com/a/very/long/address/that/goes/on/and/on/until/it/no/longer/fits/in/two/lines/of/it",
     "Primera línea Segunda línea y un texto que sigue hasta cortar Tercera línea que ya no cabe"].map((t) => clipRow(t)).join("")}</div>
   <div class="krow clipbar"><div class="key fn">ABC</div><span>Clear</span><div class="key fn">⌫</div></div></div>`;
+// The line a finger draws across h, o, l, a, over the keys (glide/R5).
+const trail = `<svg style="position:absolute;inset:0;width:100%;height:100%;overflow:visible" fill="none" stroke="var(--accent)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M198,127L306,73L306,127L18,127"/></svg>`;
 const keyboard = (c, dark, opts = {}) => `<div class="kb${weave(c, dark, opts.weave !== false)}" style="${vars(c)};background-color:var(--bg)">
   ${opts.numbers ? `<div class="numrow">${"1234567890".split("").map((d) => `<span>${d}</span>`).join("")}</div>` : ""}
   ${strip(opts.words || ["hol", "hola", "hoy"])}${letters(opts.hints !== false)}
-  ${opts.popup ? `<div class="popup${dark ? " dark" : ""}" style="left:${opts.popup[0]}px;top:${opts.popup[1]}px;width:44px;height:58px">${opts.popup[2]}</div>` : ""}</div>`;
+  ${opts.popup ? `<div class="popup${dark ? " dark" : ""}" style="left:${opts.popup[0]}px;top:${opts.popup[1]}px;width:44px;height:58px">${opts.popup[2]}</div>` : ""}${opts.trail ? trail : ""}</div>`;
 
 function components() {
   const blocks = each((id, p, m, c) => {
@@ -563,6 +565,7 @@ function screens() {
     return `<div class="col" style="${s}">
       <h3>${p.name} · ${m}</h3>
       <div class="app" style="height:300px;justify-content:flex-end;background:var(--app)">${keyboard(c, dark, { popup: [72, 40, "e"] })}</div>
+      <div class="app" style="height:300px;justify-content:flex-end;background:var(--app)">${keyboard(c, dark, { trail: true, words: ["hola", "hoja", "hora"] })}</div>
       <div class="app" style="height:300px;justify-content:flex-end;background:var(--app)"><div class="kb${weave(c, dark)}" style="${s};background-color:var(--bg)">
         <div class="tabs">${"🕘😀🐻🍔⚽🚗💡🔣🏳️".match(/\p{Extended_Pictographic}\uFE0F?/gu).map((e, i) => `<span class="${i === 1 ? "on" : ""}">${e}</span>`).join("")}</div>
         <div class="emoji">${emoji.map((e) => `<span>${e}</span>`).join("")}</div>
@@ -581,7 +584,7 @@ function screens() {
         ${keyboard(c, dark, { words: ["hola", "holas", "hol"] })}
       </div></div>`;
   });
-  return `<h1>Screens</h1><div class="sub">Keyboard, emoji panel, one-handed mode, clipboard panel and style screen at 360 dp, every shipped palette, light and dark.</div>
+  return `<h1>Screens</h1><div class="sub">Keyboard, glide trail, emoji panel, one-handed mode, clipboard panel and style screen at 360 dp, every shipped palette, light and dark.</div>
     <div class="row" style="flex-wrap:wrap;width:${10 * 376}px">${shots.join("")}</div>`;
 }
 

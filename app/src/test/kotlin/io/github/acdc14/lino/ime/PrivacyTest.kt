@@ -10,6 +10,8 @@ import io.github.acdc14.lino.clipboard.ClipboardRig
 import io.github.acdc14.lino.gestures.drag
 import io.github.acdc14.lino.gestures.field
 import io.github.acdc14.lino.gestures.words
+import io.github.acdc14.lino.glide.glide
+import io.github.acdc14.lino.glide.glideHarness
 import io.github.acdc14.lino.layout.Key
 import io.github.acdc14.lino.learning.LearnedWordsDatabase
 import io.github.acdc14.lino.learning.LearningMode
@@ -150,6 +152,24 @@ class PrivacyTest {
         val logs = ShadowLog.getLogs().joinToString("\n") { "${it.tag}: ${it.msg} ${it.throwable}" }
         assertFalse(logs, "zorblat" in logs.lowercase())
         database.close()
+    }
+
+    @Test
+    fun `glided words never logged`() {
+        val ime = glideHarness { prefs.putString(SettingsRepository.KEY_LEARNING, "automatic") }
+        ShadowLog.clear()
+        ime.glide("secreto")
+        ime.glide("hola")
+        ime.tap(Key.Type.SPACE)
+        assertEquals("secreto hola ", ime.text)
+        // A write after the glides, so the store's file is there to look into.
+        ime.service.prefs.putString(SettingsRepository.KEY_SOUND, "on")
+        ime.idle()
+        val files = ime.service.dataDir.walkTopDown().filter { it.isFile }.toList()
+        assertTrue(files.isNotEmpty())
+        for (file in files) assertFalse(file.path, "secreto" in file.readText(Charsets.ISO_8859_1))
+        val logs = ShadowLog.getLogs().joinToString("\n") { "${it.tag}: ${it.msg} ${it.throwable}" }
+        assertFalse(logs, "secreto" in logs || "hola" in logs)
     }
 
     @Test

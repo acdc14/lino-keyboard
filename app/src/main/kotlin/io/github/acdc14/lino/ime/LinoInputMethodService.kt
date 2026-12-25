@@ -44,6 +44,10 @@ import io.github.acdc14.lino.emoji.EmojiSearch
 import io.github.acdc14.lino.field.FieldPolicy
 import io.github.acdc14.lino.gestures.AddressParts
 import io.github.acdc14.lino.gestures.Gestures
+import io.github.acdc14.lino.glide.GlideEngine
+import io.github.acdc14.lino.glide.GlideKeys
+import io.github.acdc14.lino.glide.GlideWait
+import io.github.acdc14.lino.glide.Stroke
 import io.github.acdc14.lino.language.ActiveLanguage
 import io.github.acdc14.lino.layout.AssetLayoutSource
 import io.github.acdc14.lino.layout.Currencies
@@ -189,6 +193,9 @@ class LinoInputMethodService : InputMethodService() {
     /** Loads the dictionary and runs lookups off the main thread (suggestions/R3, R6); tests run it when they choose. */
     internal var suggestionLoader: Executor = Executor { SUGGEST_THREAD.execute(it) }
 
+    /** Recognizes glides, apart from the suggestions: they don't wait while its word index is built (glide/R2). */
+    internal var glideLoader: Executor = Executor { GLIDE_THREAD.execute(it) }
+
     /** A language's dictionary asset, null when missing; tests fake it. Called on the loader thread. */
     internal var dictionarySource: (String) -> ByteArray? = ::dictionaryBytes
 
@@ -258,6 +265,23 @@ class LinoInputMethodService : InputMethodService() {
     /** Words inserted from the clipboard panel in this field: never learned or corrected (clipboard/R3). */
     private val insertedWords = InsertedWords()
 
+    /** Finds the word a stroke draws, with the suggestions' dictionary (glide/R1, R2). */
+    private val glide by lazy { GlideEngine({ suggestions.glideWords() }, glideLoader, { mainHandler.post(it) }) }
+    private val glideWait =
+        GlideWait({ task, ms -> mainHandler.postDelayed(task, ms) }, { mainHandler.removeCallbacks(it) }) { glide.cancel() }
+
+    /** The letters as last placed, to get ready for. */
+    private var glideKeys: GlideKeys? = null
+
+    /** The language whose dictionary [glide] may hold. */
+    private var glideLanguage: String? = null
+
+    /** The current word while it is as a glide wrote it (glide/R4); memory only. */
+    private var glided: Glided? = null
+
+    /** The glide just written, whole word and space, goes with the next delete (glide/R4). */
+    private var undoGlide: Glided? = null
+
     internal var field = FieldInfo.DEFAULT
         private set
 
@@ -269,6 +293,7 @@ class LinoInputMethodService : InputMethodService() {
     /** Called with the keyboard hidden too: the field with the focus decides whether its copies are kept (clipboard/R1). */
     override fun onStartInput(attribute: EditorInfo?, restarting: Boolean) {
         super.onStartInput(attribute, restarting)
+        dropGlide(sameField = restarting)
         focusLog.focus(attribute == null || FieldPolicy.keepsCopies(attribute.inputType, attribute.imeOptions))
         if (settings.load().clipboardHistory) startCapture()
     }
@@ -279,6 +304,8 @@ class LinoInputMethodService : InputMethodService() {
     }
 
     override fun onDestroy() {
+        dropGlide()
+        glide.release()
         accessibilityManager?.removeTouchExplorationStateChangeListener(touchExplorationListener)
         StyleSession.stopListening(temporaryStyle)
         stopCapture()
@@ -287,17 +314,20 @@ class LinoInputMethodService : InputMethodService() {
 
     override fun onCreateInputView(): View = ImeFrame(this).also { f ->
         f.keyboard.apply {
-            onKey = ::onKey
-            onAlternative = ::onAlternative
-            onShortcut = ::onShortcut
+            // While a glide's word is looked for, what the fingers do next waits for it (glide/R3).
+            onKey = { key -> glideWait.then { this@LinoInputMethodService.onKey(key) } }
+            onAlternative = { text -> glideWait.then { this@LinoInputMethodService.onAlternative(text) } }
+            onShortcut = { shortcut -> glideWait.then { this@LinoInputMethodService.onShortcut(shortcut) } }
+            onGlide = { stroke, keys -> glideWait.then(drop = stroke::clear) { this@LinoInputMethodService.onGlide(stroke, keys) } }
+            onGlideKeys = ::prepareGlide
             availableShortcuts = ::offeredShortcuts
             onPress = feedback::press
-            onHold = ::onHold
+            onHold = { glideWait.then { this@LinoInputMethodService.onHold() } }
             onNextLanguage = { switchLanguage(1) }
-            onSpaceSwipe = ::switchLanguage
-            onCursorMove = ::moveCursor
-            onDeleteWords = ::selectWords
-            onDeleteWordsEnd = ::deleteWords
+            onSpaceSwipe = { step -> glideWait.then { switchLanguage(step) } }
+            onCursorMove = { steps -> glideWait.then { moveCursor(steps) } }
+            onDeleteWords = { words -> glideWait.then { selectWords(words) } }
+            onDeleteWordsEnd = { words -> glideWait.then { deleteWords(words) } }
             id = R.id.keyboard
         }
         f.panel.apply {
@@ -331,12 +361,13 @@ class LinoInputMethodService : InputMethodService() {
             onPress = { feedback.press(PANEL_KEY) }
         }
         f.strip.apply {
-            onPick = ::pickSuggestion
+            // Until the glide's word is there, the strip still shows the one before.
+            onPick = { if (!glideWait.waiting) pickSuggestion(it) }
             onPress = { feedback.press(PANEL_KEY) }
             onAdd = ::addWord
             onRemove = ::removeWord
             onLongPressTyped = { if (added == word.word) removeWord() else addWord() }
-            onEmoji = ::pickEmoji
+            onEmoji = { if (!glideWait.waiting) pickEmoji(it) }
             describe = { emojiCatalog?.name(it, uiLanguage()) ?: it }
         }
         f.search.apply {
@@ -359,6 +390,7 @@ class LinoInputMethodService : InputMethodService() {
 
     override fun onFinishInputView(finishingInput: Boolean) {
         super.onFinishInputView(finishingInput)
+        dropGlide()
         testField = false
         StyleSession.stopListening(temporaryStyle)
         learnPending()
@@ -382,6 +414,7 @@ class LinoInputMethodService : InputMethodService() {
 
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
+        dropGlide(sameField = restarting)
         field = FieldInfo.from(info)
         // Shown again in the same editor, its initial selection is old; the reports kept coming meanwhile.
         if (restarting || info == null || info !== cursorInfo) cursor.reset(info?.initialSelStart ?: 0, info?.initialSelEnd ?: 0)
@@ -407,7 +440,7 @@ class LinoInputMethodService : InputMethodService() {
         val user = styled(settings.load()).also { current = it }
         if (user.languages != languages.enabled) activeLanguage = buildLanguages(user.languages)
         if (user.clipboardHistory) startCapture()
-        suggestions.setLanguage(languages.current)
+        useDictionary(languages.current)
         suggestions.expire()
         suggestions.setLearning(user.learning)
         suggestions.offensiveWords = user.offensiveWords
@@ -477,6 +510,15 @@ class LinoInputMethodService : InputMethodService() {
         return audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).any { it.type in PRIVATE_OUTPUTS }
     }
 
+    /** The suggestions' dictionary, and so the glides', follows the language; the previous one is let go. */
+    private fun useDictionary(language: String) {
+        if (language != glideLanguage) {
+            releaseGlide()
+            glideLanguage = language
+        }
+        suggestions.setLanguage(language)
+    }
+
     /** The cursor moved (also after our own edits): auto caps and the current word follow it, unless the report is late (typing/R18). */
     override fun onUpdateSelection(
         oldSelStart: Int,
@@ -489,7 +531,8 @@ class LinoInputMethodService : InputMethodService() {
         super.onUpdateSelection(oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd)
         val ic = editor()
         val report = ExpectedCursor.Step(newSelStart, newSelEnd, candidatesStart, candidatesEnd)
-        if (cursor.report(report) == ExpectedCursor.Report.LATE) {
+        val kind = cursor.report(report)
+        if (kind == ExpectedCursor.Report.LATE) {
             if (ic == null || word.isIn(ic)) return
             // The app changed the text under the word: not our step, whatever its position.
             cursor.follow(report)
@@ -498,6 +541,11 @@ class LinoInputMethodService : InputMethodService() {
         if (ic != null && composes()) word.selectionChanged(ic, newSelStart, newSelEnd, candidatesStart, candidatesEnd)
         justTyped?.let { if (newSelStart != newSelEnd || ic?.getTextBeforeCursor(it.length + 1, 0)?.toString() != "$it ") dropJustTyped() }
         updateAutoCaps()
+        if (kind == ExpectedCursor.Report.MOVED && glideWait.waiting) {
+            // The word was drawn for where the cursor was; what came after it goes where it is now.
+            glide.cancel()
+            glideWait.arrived()
+        }
     }
 
     /** Only the keys take touches; the popup strip above them lets taps reach the app (typing/R8). */
@@ -519,7 +567,9 @@ class LinoInputMethodService : InputMethodService() {
         val ic = editor()
         val space = key.type == Key.Type.SPACE
         val undone = undo
+        val undoneGlide = undoGlide
         undo = null
+        undoGlide = null
         dropJustTyped()
         if (key.type == Key.Type.DELETE) toLearn = null else learnPending()
         // Every way into the symbols pages is a key on the letters: they start with nothing typed.
@@ -550,7 +600,10 @@ class LinoInputMethodService : InputMethodService() {
             }
 
             Key.Type.DELETE -> {
-                if (ic != null && !(undone != null && undoCorrection(ic, undone)) && !word.delete(ic)) Editing.deleteBackward(ic)
+                if (ic != null) {
+                    val whole = (undone != null && undoCorrection(ic, undone)) || (undoneGlide != null && removeGlided(ic, undoneGlide))
+                    if (!whole && !word.delete(ic)) Editing.deleteBackward(ic)
+                }
             }
 
             Key.Type.ENTER -> {
@@ -576,6 +629,99 @@ class LinoInputMethodService : InputMethodService() {
         }
         if (!space) lastSpace = NEVER
         if (key.type != Key.Type.SHIFT && key.type != Key.Type.LAYER) updateAutoCaps()
+    }
+
+    /** Gets ready for [keys] once the dictionary is there: its load is ahead on the suggestions' thread. */
+    private fun prepareGlide(keys: GlideKeys) {
+        glideKeys = keys
+        suggestionLoader.execute { mainHandler.post { if (keys === glideKeys && keyboard?.glides == true) glide.prepare(keys) } }
+    }
+
+    /** A word was drawn (glide/R4): it is written once found; without a dictionary there is none. */
+    private fun onGlide(stroke: Stroke, keys: GlideKeys) {
+        if (suggestions.glideWords() != null && composes()) {
+            glideWait.start()
+            glide.recognize(stroke, keys) { words ->
+                writeGlided(words)
+                glideWait.arrived()
+            }
+        }
+        stroke.clear()
+    }
+
+    /** Lets the dictionary go; a word still looked for won't come, so what waited for it goes on. */
+    private fun releaseGlide() {
+        glide.release()
+        if (glideWait.waiting) glideWait.arrived()
+    }
+
+    /**
+     * The field is changing: a word still looked for isn't for the next one (glide/R2), nor is one
+     * being drawn, unless it is the [sameField] started again.
+     */
+    private fun dropGlide(sameField: Boolean = false) {
+        if (!sameField) keyboard?.cancelGlide()
+        glide.cancel()
+        glideWait.clear()
+        glided = null
+        undoGlide = null
+    }
+
+    /**
+     * Writes the best of [words] as the current word, with a space first when it would touch the word
+     * before it, which ends as with any space; the others wait in the strip (glide/R4).
+     */
+    private fun writeGlided(words: List<String>) {
+        if (words.isEmpty()) {
+            frame?.strip?.show("", emptyList())
+            return
+        }
+        val ic = editor() ?: return
+        dropJustTyped()
+        learnPending()
+        backToLetters.forget()
+        lastSpace = NEVER
+        ic.beginBatchEdit()
+        val touches =
+            cursor.start == cursor.end && ic.getTextBeforeCursor(1, 0)?.lastOrNull()?.let { Words.isWordChar(it) || it.isDigit() } == true
+        if (touches) {
+            separate(ic) {
+                word.finish(ic)
+                ic.commitText(WORD_SEPARATOR, 1)
+            }
+            // A field that capitalizes words wants it after the space too (editing/R3).
+            updateAutoCaps()
+        } else {
+            word.finish(ic)
+        }
+        val shown = words.map(::inShiftCase)
+        val written = Glided(shown.first(), shown.drop(1), touches)
+        glided = written
+        undoGlide = written
+        // Delete takes the glided word, not the correction of the one before.
+        undo = null
+        insertedWords.wordStarted()
+        word.write(ic, written.word)
+        ic.endBatchEdit()
+        if (shift.afterCharacter()) keyboard?.shift = shift.state
+        updateAutoCaps()
+    }
+
+    private fun inShiftCase(text: String): String = when (shift.state) {
+        ShiftState.OFF -> text
+        ShiftState.ON -> text.replaceFirstChar { it.uppercaseChar() }
+        ShiftState.CAPS_LOCK -> text.uppercase()
+    }
+
+    /** Delete right after a glide takes the whole word and the space it added, if they are still there (glide/R4). */
+    private fun removeGlided(ic: InputConnection, last: Glided): Boolean {
+        if (word.word != last.word || !word.isIn(ic)) return false
+        ic.beginBatchEdit()
+        word.remove(ic)
+        if (last.spaced && ic.getTextBeforeCursor(1, 0)?.toString() == WORD_SEPARATOR) ic.deleteSurroundingText(1, 0)
+        ic.endBatchEdit()
+        lastSpace = NEVER
+        return true
     }
 
     /** On a symbols page, shows the letters when [returns] says what was just typed ends it (editing/R7). */
@@ -887,6 +1033,7 @@ class LinoInputMethodService : InputMethodService() {
     private fun switchLanguage(step: Int) {
         lastSpace = NEVER
         undo = null
+        undoGlide = null
         learnPending()
         languages.cycle(step)
     }
@@ -919,8 +1066,9 @@ class LinoInputMethodService : InputMethodService() {
     /** The layout follows the new language, and TalkBack names it (languages/R1, R5). */
     private fun onLanguageChanged(language: String) {
         val layout = layout(language)
+        // Before the keys change: placing them gets the glides of this language ready.
+        useDictionary(language)
         keyboard?.keyboardLayout = fieldLayout(language)
-        suggestions.setLanguage(language)
         // Queued after the new dictionary's load on the same thread.
         onWordChanged(word.word)
         updateGestures()
@@ -940,6 +1088,8 @@ class LinoInputMethodService : InputMethodService() {
         val searching = frame?.mode == ImeFrame.Mode.SEARCH
         view.cursorSwipe = cursorGesture && !exploring && !searching
         view.deleteSwipe = current?.deleteGesture == true && !exploring && !searching
+        view.glides = current?.glideTyping != false && field.policy.glide && !exploring && !searching
+        if (!view.glides) releaseGlide()
         view.languageSwipe = several && !cursorGesture && !exploring
         view.nextLanguage = if (several) layout(languages.peek(1)) else null
     }
@@ -1033,7 +1183,8 @@ class LinoInputMethodService : InputMethodService() {
 
     /** Whether the current word may be corrected now (autocorrect/R1, R3, R4). */
     private fun corrects(typed: String): Boolean =
-        current?.autocorrect == true && field.policy.autocorrect && composes() && typed.lowercase() !in rejected && typed !in insertedWords
+        current?.autocorrect == true && field.policy.autocorrect && composes() && typed.lowercase() !in rejected &&
+            typed !in insertedWords && typed != glided?.word
 
     /**
      * A separator ends the word: it becomes its pending correction, if the lookup found one for
@@ -1098,10 +1249,21 @@ class LinoInputMethodService : InputMethodService() {
         val strip = frame?.strip
         pending = null
         if (current != added) added = null
+        if (current != glided?.word) {
+            glided = null
+            undoGlide = null
+        }
+        // A glided word keeps the stroke's other words beside it, and nothing corrects it (glide/R4).
+        val others = glided?.others
+        if (others != null) strip?.show(current, others)
         if (current.isEmpty()) strip?.show("", emptyList())
         val withEmoji = current.isNotEmpty() && emojiSuggestions()
         if (withEmoji) loadEmoji()
-        suggestions.lookup(current, corrects(current), withEmoji, neighbours(), recents.items) { found ->
+        suggestions.lookup(current, corrects(current), withEmoji, neighbours().takeIf { others == null }, recents.items) { found ->
+            if (others != null) {
+                strip?.show(current, others, emoji = found.emoji)
+                return@lookup
+            }
             pending = found.correction?.let { current to it }
             strip?.show(current, found.completions, found.correction, addState(current), found.emoji, found.corrections)
         }
@@ -1264,6 +1426,9 @@ class LinoInputMethodService : InputMethodService() {
         }
     }
 
+    /** What a glide wrote (glide/R4): the [word], the stroke's [others], and whether it put a space first. */
+    private class Glided(val word: String, val others: List<String>, val spaced: Boolean)
+
     internal companion object {
         const val ON = 1
         const val OFF = 0
@@ -1293,6 +1458,7 @@ class LinoInputMethodService : InputMethodService() {
 
         private val EMOJI_THREAD: Executor by lazy { Executors.newSingleThreadExecutor() }
         private val SUGGEST_THREAD: Executor by lazy { Executors.newSingleThreadExecutor() }
+        private val GLIDE_THREAD: Executor by lazy { Executors.newSingleThreadExecutor() }
 
         /** The languages to cycle through, in order, joined by [ActiveLanguage.SEPARATOR]; settings write it (languages/R1). */
         const val KEY_ENABLED = SettingsRepository.KEY_LANGUAGES

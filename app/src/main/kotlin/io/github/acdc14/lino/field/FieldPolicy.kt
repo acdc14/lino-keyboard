@@ -26,6 +26,9 @@ data class FieldPolicy(
     /** Autocorrect may change words here (autocorrect/R4): where suggestions show, but never in addresses. */
     val autocorrect: Boolean get() = suggestions && kind != LayoutKind.EMAIL && kind != LayoutKind.URL
 
+    /** Words can be written by sliding here (glide/R3): where they are corrected, so not in addresses. */
+    val glide: Boolean get() = autocorrect
+
     /** A password of any kind, digits included. */
     val password: Boolean get() = kind == LayoutKind.PASSWORD || kind == LayoutKind.NUMERIC_PASSWORD
 

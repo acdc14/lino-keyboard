@@ -63,6 +63,24 @@ security ✓ typed text · ui ✓ trail, setting, strip · data ✓ one prefs ke
 
 ## Plan
 - Pending from 060: call `GlideEngine.cancel()` on every key press, field or layout change, outside cursor move and when the service ends; `release()` on a language change, glide off and when the service ends; a single-thread `background`; clear the live `Stroke` when its word is written or cancelled; keep one `GlideKeys` per placing of the keys (a new one builds the word index again).
+1. `glide/GlideTouch.kt` (the finger's points and when they become a glide), `glide/GlideTrail.kt` (the line and its fade), `glide/GlideWait.kt` (what is typed while the word is looked for keeps its order).
+2. `ime/KeyboardView.kt`: feeds them from touches and draws the trail last; `theme/`: token and paint.
+3. `ime/LinoInputMethodService.kt`, `ime/CurrentWord.kt`: writes the word, its alternatives, spaces, case and delete; `field/FieldPolicy.kt`: where it is allowed.
+4. Setting, strings, docs (`design-system.md`, `design/`, `product.md`, `security.md`, `decisions.md`).
+- Tests: as listed, plus the order of keys typed right after a glide, a word that comes too late and one meant for another field.
+- Risks: keys typed right after a glide must neither go before its word nor get lost; typing by taps must stay as it was (its tests unchanged).
 
 ## Result
 - Approved: in session, 2026-12-24
+- Spec recheck: still right. 058, 059 and 060 merged since; the clipboard panel hides the keys, so there is no glide there. "Pending from 060" asked to cancel at every key press; instead the key waits for the word (up to 500 ms), so that a quick space after a glide doesn't lose it (glide/R3, second finger). The other points are done as written.
+- Threads: the word index has its own thread. On the emulator it takes 3.4 s to build (debug build), against 4.3 s to read the dictionary, and on the suggestions' thread it held the first ones back by as much.
+- Beyond the spec: a glide right after a word typed by taps also puts a space first, so the two don't join.
+- Build: unit tests pass, `GlideE2ETest` passed with "casa" and "mundo" before 062; with `main` merged it glides "hola" and "mundo", as approved.
+- Verify: emulator API 36, 14 captures and a video in `.evidence/061/` (`GlideCaptureE2ETest`): trail and strip in Lino, Ink and one-handed, and the setting's row, light and dark. Nothing clipped.
+- Needs owner (answered 2026-12-24, in session: option 1's change of its own, 062, first, and AC6 keeps "hola"; 062 merged 2026-12-25): glide/R4 AC6 glides "hola", but the bundled dictionary ranks it as a rare word (78, "hoja" 124), so the same stroke writes "hoja" with "hola" beside it; typing "hol" doesn't suggest it either · 1) use "casa" and "mundo" in AC6, and raise everyday words the source underrates in a change of its own (recommended); 2) raise "hola" in this change; 3) leave the dictionary as it is and only change AC6 · tried: in 55 everyday Spanish words with clean strokes 37 come first, most others are accent pairs with the same stroke (si, sí); 33 of 36 in English; "hola" comes first from 95 up.
+- After merging 062: `.setout/run-check.sh` pass; `tools/e2e.sh` pass on API 36 (`GlideE2ETest` writes "hola mundo"). A first run stopped at the first-show check after a boot (6 s, limit 5) with another emulator loading the machine; the second, just as loaded, took 1–2 s. Captures and video retaken on the last code commit, 40047e0.
+- Security review: 0 findings (`/security-review`, read inline). Hardening from it: the copy of a stroke that is no longer looked for is erased too, as `security.md` says; it has no test of its own, the copy isn't visible from outside.
+- Known limit: a glide right after the first show, a language switch or a new placing of the keys may write nothing: its word index is still being built, and what waits gives up after 500 ms.
+- Reviews: data PASS · ui PASS (the setting in Spanish captured afterwards: nothing clipped) · performance CONCERNS (nothing blocking; passed to 016: the limit above, the index built again when only the placing changes, its cost at the first show, and long strokes, which have no point limit) · security CONCERNS, both fixed with a test each: a stroke still being drawn when the field changes is cancelled, and one that waited in vain is erased; the trail is erased with its field too.
+- The captures and the emulator E2E are from before those two fixes, which change nothing visible; the E2E runs again on the PR (label `e2e`).
+- Reviews: testing PASS (broke glide/R3 AC6, glide/R4 AC4 and the field-change fix; each caught by its test)

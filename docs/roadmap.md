@@ -3,7 +3,6 @@
 | # | Change | Depends on | Size | Status |
 |---|---|---|---|---|
 | 016 | Performance pass | 003–014, 015 | M | approved |
-| 061 | Glide typing | 060, 062 | M | approved |
 
 ## Ideas
 - f-droid: publish on F-Droid
