@@ -2,7 +2,7 @@
 
 | # | Change | Depends on | Size | Status |
 |---|---|---|---|---|
-| 063 | Emoji recents guard | – | S | needs-approval |
+| 063 | Guarded clear in the emoji and clipboard panels | – | M | approved |
 | 016 | Performance pass | 003–014, 015 | M | approved |
 
 ## Ideas
