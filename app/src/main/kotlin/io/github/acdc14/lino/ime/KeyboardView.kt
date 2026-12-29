@@ -184,8 +184,8 @@ class KeyboardView(context: Context) : View(context) {
         set(value) {
             if (field == value) return
             field = value
-            closeLongPress()
-            cancelGlide()
+            // The keys change under the fingers: a rollover presses its key again on the new page (typing/R4).
+            cancelTouches()
             place()
             accessibility.contentChanged()
         }
@@ -417,7 +417,7 @@ class KeyboardView(context: Context) : View(context) {
 
     /** Commits [index] as a tap would; used by accessibility clicks and touch exploration. */
     internal fun typeKey(index: Int) {
-        frame?.let { onKey(it.keys[index].key) }
+        frame?.keys?.getOrNull(index)?.let { onKey(it.key) }
     }
 
     override fun getAccessibilityNodeProvider(): AccessibilityNodeProvider = accessibility
@@ -952,7 +952,25 @@ class KeyboardView(context: Context) : View(context) {
         repeated = false
     }
 
+    /**
+     * Another field starts: gestures, popups and repeats end. Only a character key goes on held, and types
+     * if its page and layout stay (typing/R4).
+     */
+    internal fun fieldChanged() {
+        if (longPress.isOpen) tracker.drop(longPressPointer)
+        closeLongPress()
+        endSwipe(cancel = true)
+        cancelGlide()
+        stopRepeat()
+        tracker.cancel { !isCharacter(it) }
+        if (!isCharacter(accessibility.hovered)) accessibility.dropHover()
+        invalidate()
+    }
+
+    private fun isCharacter(index: Int) = frame?.keys?.getOrNull(index)?.let { kind(it.key) } == KeyKind.CHARACTER
+
     private fun cancelTouches() {
+        accessibility.dropHover()
         endSwipe(cancel = true)
         cancelGlide()
         tracker.cancelAll()

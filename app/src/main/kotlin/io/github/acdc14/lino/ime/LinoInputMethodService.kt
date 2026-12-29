@@ -426,6 +426,7 @@ class LinoInputMethodService : InputMethodService() {
         if (restarting || !again) cursor.reset(info?.initialSelStart ?: 0, info?.initialSelEnd ?: 0)
         cursorInfo = info
         deleteAnchor = -1
+        if (!restarting) keyboard?.fieldChanged()
         learnPending()
         // What was composing stays as typed: the next edit would replace it (suggestions/R7).
         editor()?.finishComposingText()

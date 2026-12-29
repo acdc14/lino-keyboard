@@ -286,4 +286,76 @@ class TouchTest {
             assertEquals(1, presses)
         }
     }
+
+    /** Another text field starts, with or without a finger down. */
+    private fun ImeHarness.anotherField(restarting: Boolean = false) = service.onStartInputView(ImeHarness.textField(), restarting)
+
+    @Test
+    fun `a key held across fields types nothing`() {
+        for ((language, output) in listOf("en" to null, "es" to "?")) {
+            val ime = ImeHarness(languages = listOf(language))
+            ime.tapLabel("?123")
+            val index = output?.let(ime::index) ?: ime.index(Key.Type.ENTER)
+            val key = ime.view.frame!!.keys[index].plate
+            ime.touch(MotionEvent.ACTION_DOWN, 0, key.centerX(), key.centerY())
+            ime.anotherField()
+            ime.touch(MotionEvent.ACTION_UP, 0, key.centerX(), key.centerY())
+            assertEquals(language, "", ime.text)
+            assertTrue(ime.input.actions.isEmpty() && ime.input.keyEvents.isEmpty())
+            assertEquals(Layer.LETTERS, ime.view.layer)
+            ime.tap("a")
+            assertEquals(language, "a", ime.text)
+        }
+    }
+
+    @Test
+    fun `same layout keeps only the held character`() {
+        val ime = ImeHarness()
+        val (mx, my) = ime.center("m")
+        ime.touch(MotionEvent.ACTION_DOWN, 0, mx, my)
+        ime.anotherField()
+        ime.touch(MotionEvent.ACTION_UP, 0, mx, my)
+        assertEquals("m", ime.text)
+
+        ime.clear()
+        val (ex, ey) = ime.center("e")
+        ime.touch(MotionEvent.ACTION_DOWN, 0, ex, ey)
+        ime.advance(LongPressDelay.NORMAL.ms)
+        assertTrue(ime.view.longPress.isOpen)
+        ime.anotherField()
+        assertFalse(ime.view.longPress.isOpen)
+        ime.touch(MotionEvent.ACTION_UP, 0, ex, ey)
+        assertEquals("", ime.text)
+
+        ime.input.set("uno dos tres")
+        val delete = ime.view.frame!!.keys[ime.index(Key.Type.DELETE)].plate
+        ime.touch(MotionEvent.ACTION_DOWN, 0, delete.centerX(), delete.centerY())
+        ime.advance(ViewConfiguration.getKeyRepeatTimeout() + ViewConfiguration.getKeyRepeatDelay() * 2L)
+        assertTrue(ime.text.length < "uno dos tres".length)
+        ime.input.set("otro campo")
+        ime.anotherField()
+        ime.advance(ViewConfiguration.getKeyRepeatDelay() * 5L)
+        ime.touch(MotionEvent.ACTION_UP, 0, delete.centerX(), delete.centerY())
+        assertEquals("otro campo", ime.text)
+    }
+
+    @Test
+    fun `a restarted field keeps the finger`() {
+        val ime = ImeHarness()
+        val (mx, my) = ime.center("m")
+        ime.touch(MotionEvent.ACTION_DOWN, 0, mx, my)
+        ime.anotherField(restarting = true)
+        ime.touch(MotionEvent.ACTION_UP, 0, mx, my)
+        assertEquals("m", ime.text)
+
+        ime.input.set("uno dos tres")
+        val delete = ime.view.frame!!.keys[ime.index(Key.Type.DELETE)].plate
+        ime.touch(MotionEvent.ACTION_DOWN, 0, delete.centerX(), delete.centerY())
+        ime.advance(ViewConfiguration.getKeyRepeatTimeout().toLong())
+        ime.anotherField(restarting = true)
+        val left = ime.text.length
+        ime.advance(ViewConfiguration.getKeyRepeatDelay() * 3L)
+        assertTrue(ime.text.length < left)
+        ime.touch(MotionEvent.ACTION_UP, 0, delete.centerX(), delete.centerY())
+    }
 }

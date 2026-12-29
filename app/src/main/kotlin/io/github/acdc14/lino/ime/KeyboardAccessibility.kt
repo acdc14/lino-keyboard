@@ -21,7 +21,10 @@ class KeyboardAccessibility(private val view: KeyboardView) : AccessibilityNodeP
     private val location = IntArray(2)
     private val rect = Rect()
     private var focused = NONE
-    private var hovered = NONE
+
+    /** The key under the finger that explores the keyboard. */
+    var hovered = NONE
+        private set
 
     private val keyCount get() = view.frame?.keys?.size ?: 0
 
@@ -183,6 +186,9 @@ class KeyboardAccessibility(private val view: KeyboardView) : AccessibilityNodeP
         }
         return true
     }
+
+    /** The keys change under the finger exploring them: its lift types nothing (typing/R4). */
+    fun dropHover() = hover(NONE)
 
     private fun hover(key: Int) {
         if (key == hovered) return
