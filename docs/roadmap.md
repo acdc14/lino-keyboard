@@ -3,6 +3,7 @@
 | # | Change | Depends on | Size | Status |
 |---|---|---|---|---|
 | 067 | Resume the current word | 064 | S | approved |
+| 077 | Back in the panels | 009, 049, 059, 067 | S | approved |
 | 068 | Suggestions for a tapped word | 064, 067 | M | approved |
 | 069 | A field restart keeps the panel | 063, 064, 065, 067 | M | approved |
 | 070 | Typing privacy | 064, 067, 068 | M | approved |
