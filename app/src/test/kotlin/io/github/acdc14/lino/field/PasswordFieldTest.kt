@@ -35,10 +35,16 @@ class PasswordFieldTest {
 
     @Test
     fun `a hidden keyboard never tracks a password`() {
-        var lookups = 0
+        // Showing the keyboard uses the loader in any field (expiry, glide): a password adds nothing to it.
+        assertEquals("lookups once shown", tasksOnShow(""), tasksOnShow("secreto"))
+    }
+
+    /** Hides the keyboard on a text field, focuses a password field with [content] and shows it there; the loader's tasks since the show. */
+    private fun tasksOnShow(content: String): Int {
+        var tasks = 0
         val ime = SuggestFixtures.harness {
             suggestionLoader = Executor {
-                lookups++
+                tasks++
                 it.run()
             }
         }
@@ -47,28 +53,36 @@ class PasswordFieldTest {
         ime.service.onFinishInputView(false)
         ime.deliver()
         ime.idle()
-        lookups = 0
+        tasks = 0
         // The focus goes to a password field; the keyboard is still hidden.
+        val end = content.length
         val password = EditorInfo().apply {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
-            initialSelStart = 7
-            initialSelEnd = 7
+            initialSelStart = end
+            initialSelEnd = end
         }
         ime.service.onStartInput(password, false)
-        ime.input.set("secreto", 3)
+        ime.input.set(content, end / 2)
         ime.input.report()
-        ime.input.setSelection(7, 7)
+        ime.input.setSelection(end, end)
         ime.deliver()
         ime.idle()
         assertNull(ime.input.composing)
         assertEquals("", ime.service.word.word)
-        assertEquals("no lookup", 0, lookups)
+        assertEquals("no lookup while hidden", 0, tasks)
         ime.service.onStartInputView(password, false)
-        ime.deliver()
+        // The cursor moves away and back to the end, where a word would be taken.
+        for (position in listOf(0, end)) {
+            ime.tapField(position)
+            ime.deliver()
+        }
         ime.idle()
         assertNull(ime.input.composing)
         assertEquals("", ime.service.word.word)
+        val shown = tasks
         ime.type("s")
-        assertEquals("secretos", ime.text)
+        assertEquals(content + "s", ime.text)
+        assertEquals("", ime.service.word.word)
+        return shown
     }
 }
