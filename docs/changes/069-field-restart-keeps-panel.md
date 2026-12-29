@@ -46,3 +46,4 @@ security ✓ the field's policy can change in a restart · ui ✗ no new screen 
 ## Plan
 
 ## Result
+- Approved: in session, 2026-12-28

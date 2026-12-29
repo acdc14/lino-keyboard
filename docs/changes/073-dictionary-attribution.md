@@ -34,3 +34,4 @@ security ✗ static text · ui ✓ · data ✗ a read-only asset · performance 
 ## Plan
 
 ## Result
+- Approved: in session, 2026-12-28

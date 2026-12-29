@@ -65,3 +65,4 @@ security ✓ more field text read · ui ✓ · data ✗ · performance ✗ one l
 ## Plan
 
 ## Result
+- Approved: in session, 2026-12-28
