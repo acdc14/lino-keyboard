@@ -46,3 +46,4 @@ security ✓ password text judged with another field's policy · ui ✗ nothing 
 ## Plan
 
 ## Result
+- Approved: in session, 2026-12-28

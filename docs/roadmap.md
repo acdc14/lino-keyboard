@@ -2,9 +2,9 @@
 
 | # | Change | Depends on | Size | Status |
 |---|---|---|---|---|
-| 064 | Word lost on reopen | 011, 051 | S | needs-approval |
-| 065 | Key held across fields | 003, 040, 061 | S | needs-approval |
-| 066 | Stale settings screen | 008, 054, 059 | S | needs-approval |
+| 064 | Word lost on reopen | 011, 051 | S | approved |
+| 065 | Key held across fields | 003, 040, 061 | S | approved |
+| 066 | Stale settings screen | 008, 054, 059 | S | approved |
 | 016 | Performance pass | 003–014, 015 | M | approved |
 
 ## Ideas

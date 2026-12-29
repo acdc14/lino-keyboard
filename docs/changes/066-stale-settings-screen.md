@@ -46,3 +46,4 @@ security ✓ a stale screen can undo a privacy choice · ui ✗ same screens, ro
 ## Plan
 
 ## Result
+- Approved: in session, 2026-12-28
