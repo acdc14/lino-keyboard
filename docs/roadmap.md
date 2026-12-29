@@ -14,7 +14,7 @@
 | 073 | Dictionary attribution in the app | 008, 015 | S | approved |
 | 074 | Release safeguards | 001, 015, 038 | S | approved |
 | 075 | Gradle dependency checksums | 001, 017 | S | approved |
-| 076 | Small audit fixes | 006, 009, 064, 067, 068 | M | needs-approval |
+| 076 | Small audit fixes | 006, 009, 064, 067, 068 | M | approved |
 | 016 | Performance pass | 003–014, 015 | M | approved |
 
 ## Ideas

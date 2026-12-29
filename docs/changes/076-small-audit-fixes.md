@@ -72,3 +72,4 @@ security ✓ deleting personal data, privacy choices · ui ✓ one new text · d
 ## Plan
 
 ## Result
+- Approved: in session, 2026-12-28
