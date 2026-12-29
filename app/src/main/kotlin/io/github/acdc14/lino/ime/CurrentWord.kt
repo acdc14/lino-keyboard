@@ -85,7 +85,7 @@ internal class CurrentWord(private val onChange: (String) -> Unit) {
         if (selStart == selEnd && selStart >= 0) take(ic, selStart, ic.getTextBeforeCursor(Words.LOOKBEHIND, 0)) else set("")
     }
 
-    /** The keyboard starts again in the same field with the cursor at [position]: the word ending there goes on. */
+    /** The keyboard starts in a field, or returns to the letters, with the cursor at [position]: the word ending there goes on. */
     fun resume(ic: InputConnection, position: Int) {
         val before = ic.getTextBeforeCursor(Words.LOOKBEHIND, 0) ?: return
         // The text doesn't match the position: a report will tell.

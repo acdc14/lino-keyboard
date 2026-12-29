@@ -337,7 +337,7 @@ class LinoInputMethodService : InputMethodService() {
             // A view recreated after the load (rotation, system theme) gets no other chance to receive it (emoji/R6).
             catalog = emojiCatalog
             onEmoji = ::commitEmoji
-            onLetters = { showLetters() }
+            onLetters = ::leavePanel
             onSearch = { openSearch() }
             onDelete = { editor()?.let(Editing::deleteBackward) }
             onClear = { this@LinoInputMethodService.recents.clear().also { syncRecents() } }
@@ -351,7 +351,7 @@ class LinoInputMethodService : InputMethodService() {
                 history.delete(it)
                 announce(getString(R.string.A11Y_CLIPBOARD_DELETED))
             }
-            onLetters = { showLetters() }
+            onLetters = ::leavePanel
             onDelete = { editor()?.let(Editing::deleteBackward) }
             onClear = {
                 history.clear()
@@ -375,7 +375,7 @@ class LinoInputMethodService : InputMethodService() {
         }
         f.search.apply {
             onEmoji = ::commitEmoji
-            onLetters = { showLetters() }
+            onLetters = ::leavePanel
             onPress = { feedback.press(PANEL_KEY) }
             describe = { emojiCatalog?.name(it, uiLanguage()) ?: it }
         }
@@ -407,7 +407,7 @@ class LinoInputMethodService : InputMethodService() {
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
         val f = frame
         if (keyCode == KeyEvent.KEYCODE_BACK && isInputViewShown && f != null && f.mode != ImeFrame.Mode.LETTERS) {
-            showLetters()
+            leavePanel()
             return true
         }
         return super.onKeyDown(keyCode, event)
@@ -460,7 +460,7 @@ class LinoInputMethodService : InputMethodService() {
         applyLook(user, restarting)
         frame?.suggestions = field.policy.suggestions
         frame?.strip?.emojiSlot = emojiSuggestions()
-        if (restarting || again) resumeWord()
+        resumeWord()
         updateAutoCaps()
         keyboard?.shift = shift.state
         // Once per password field while its keys are obscured (typing/R10).
@@ -845,7 +845,7 @@ class LinoInputMethodService : InputMethodService() {
 
     /** A copied text goes to the field whole, over any selection; it is neither corrected nor learned (clipboard/R3). */
     private fun insertCopy(id: Long) {
-        if (keyguardLocked()) return showLetters()
+        if (keyguardLocked()) return leavePanel()
         val text = history.text(id) ?: return syncClipboard()
         lastSpace = NEVER
         undo = null
@@ -854,7 +854,7 @@ class LinoInputMethodService : InputMethodService() {
         word.finish(ic)
         ic?.commitText(text, 1)
         insertedWords.inserted(text)
-        showLetters()
+        leavePanel()
         updateAutoCaps()
     }
 
@@ -878,7 +878,7 @@ class LinoInputMethodService : InputMethodService() {
         capture.stop()
         prefs.stopListening(clipboardSetting)
         history.onChange = {}
-        if (frame?.mode == ImeFrame.Mode.CLIPBOARD) showLetters()
+        if (frame?.mode == ImeFrame.Mode.CLIPBOARD) leavePanel()
     }
 
     private fun openSearch() {
@@ -887,6 +887,12 @@ class LinoInputMethodService : InputMethodService() {
         f.keyboard.layer = Layer.LETTERS
         setMode(ImeFrame.Mode.SEARCH)
         updateSearch()
+    }
+
+    /** From a panel or the emoji search back to the letters, where the word at the cursor goes on (suggestions/R7). */
+    private fun leavePanel() {
+        showLetters()
+        resumeWord()
     }
 
     /** Back to the letters; a cleared recents list can no longer be undone (emoji/R4). */
