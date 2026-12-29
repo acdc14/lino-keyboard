@@ -40,6 +40,15 @@ security ✗ no new data or input · ui ✗ nothing new to see · data ✗ · pe
 - testing: Verify scenario → the E2E suite (typing is a critical flow), with `tools/e2e.sh` or the label `e2e`. The exact moment of a field change can't be timed reliably on an emulator, so the ACs are JVM tests.
 
 ## Plan
+1. `KeyboardView`: the `layer` setter cancels the touches, as the other setters that place the keys do; the rollover presses its key again after it. `typeKey` ignores an index the page doesn't have.
+2. `KeyboardView.fieldChanged`, called by `onStartInputView` for another field: ends gestures, popups and repeats, and releases every held key that isn't a character. `TouchTracker.cancel` takes the condition.
+3. `KeyboardAccessibility.dropHover`: the explored key follows the same rule, so only a character on the same page still types.
+- Tests: AC5 to AC7 `TouchTest`; AC8 `GlideGestureTest`; AC9 `KeyboardAccessibilityTest`.
+- Risks: cancelling inside a rollover's own page change (AC4 covers it); a cursor or delete gesture restoring the old field's cursor in the new one, so it is cancelled after the service forgets the gesture's anchor.
 
 ## Result
 - Approved: in session, 2026-12-28
+- Spec recheck: 2026-12-28 · still right
+- Regression: on the parent commit AC5 (index out of bounds, the crash), AC6, AC8 and AC9 fail; AC7 passes on both, as it must. With the change, 310 tests of the touched areas pass
+- Verify: the E2E suite, in CI on this PR (label `e2e`)
+- Review: testing PASS · broke AC6 (a held delete keeps repeating in the new field) and AC8 (the late page change keeps the finger): their tests fail. The popup case of AC6 wasn't broken separately

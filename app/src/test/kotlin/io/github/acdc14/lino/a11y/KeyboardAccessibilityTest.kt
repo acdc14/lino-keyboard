@@ -3,6 +3,7 @@ package io.github.acdc14.lino.a11y
 import android.graphics.Rect
 import android.provider.Settings
 import android.text.InputType
+import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
@@ -708,5 +709,33 @@ class KeyboardAccessibilityTest {
             click("uno más")
             assertEquals("uno\nmás", ime.text)
         }
+    }
+
+    @Test
+    fun `a field change drops the explored key`() {
+        val ime = ImeHarness(languages = listOf("es"))
+        val manager = ime.service.getSystemService(AccessibilityManager::class.java)
+        shadowOf(manager).setEnabled(true)
+        shadowOf(manager).setTouchExplorationEnabled(true)
+        fun hover(action: Int, x: Float, y: Float) {
+            val event = MotionEvent.obtain(0L, 0L, action, x, y, 0)
+            event.source = InputDevice.SOURCE_TOUCHSCREEN
+            ime.view.dispatchGenericMotionEvent(event)
+            event.recycle()
+        }
+        // The same page: the explored character still types on lift.
+        val (ax, ay) = ime.center("a")
+        hover(MotionEvent.ACTION_HOVER_ENTER, ax, ay)
+        ime.service.onStartInputView(ImeHarness.textField(), false)
+        hover(MotionEvent.ACTION_HOVER_EXIT, ax, ay)
+        assertEquals("a", ime.text)
+
+        ime.clear()
+        ime.tapLabel("?123")
+        val (x, y) = ime.center("?")
+        hover(MotionEvent.ACTION_HOVER_ENTER, x, y)
+        ime.service.onStartInputView(ImeHarness.textField(), false)
+        hover(MotionEvent.ACTION_HOVER_EXIT, x, y)
+        assertEquals("", ime.text)
     }
 }

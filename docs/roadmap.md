@@ -2,7 +2,6 @@
 
 | # | Change | Depends on | Size | Status |
 |---|---|---|---|---|
-| 065 | Key held across fields | 003, 040, 061 | S | approved |
 | 066 | Stale settings screen | 008, 054, 059 | S | approved |
 | 067 | Resume the current word | 064 | S | approved |
 | 068 | Suggestions for a tapped word | 064, 067 | M | approved |

@@ -10,6 +10,7 @@ import io.github.acdc14.lino.ime.ImeFrame
 import io.github.acdc14.lino.ime.ImeHarness
 import io.github.acdc14.lino.ime.LongPressDelay
 import io.github.acdc14.lino.layout.Key
+import io.github.acdc14.lino.layout.Layer
 import io.github.acdc14.lino.settings.SettingsRepository
 import java.util.concurrent.Executor
 import org.junit.Assert.assertEquals
@@ -278,5 +279,21 @@ class GlideGestureTest {
         assertEquals(0f, stroke.x(0))
         wait.arrived()
         assertFalse(written)
+    }
+
+    @Test
+    fun `a late page change drops the finger`() {
+        val ime = glideHarness()
+        ime.slide("hola")
+        ime.tapLabel("?123")
+        val (x, y) = ime.center("m")
+        ime.touch(MotionEvent.ACTION_DOWN, 0, x, y)
+        assertEquals(Layer.LETTERS, ime.view.layer)
+        ime.idle()
+        assertEquals("hola", ime.text)
+        assertEquals(Layer.SYMBOLS, ime.view.layer)
+        ime.touch(MotionEvent.ACTION_UP, 0, x, y)
+        ime.idle()
+        assertEquals("hola", ime.text)
     }
 }
