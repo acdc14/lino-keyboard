@@ -114,6 +114,9 @@ class LinoInputMethodService : InputMethodService() {
     /** The editor the cursor was last reset for. */
     private var cursorInfo: EditorInfo? = null
 
+    /** The keyboard is shown in [field]; hidden, another field may have the focus (suggestions/R7). */
+    private var started = false
+
     /** Tests drive time (shift double-tap). */
     internal var clock: () -> Long = SystemClock::uptimeMillis
 
@@ -390,6 +393,7 @@ class LinoInputMethodService : InputMethodService() {
 
     override fun onFinishInputView(finishingInput: Boolean) {
         super.onFinishInputView(finishingInput)
+        started = false
         dropGlide()
         testField = false
         StyleSession.stopListening(temporaryStyle)
@@ -417,10 +421,14 @@ class LinoInputMethodService : InputMethodService() {
         dropGlide(sameField = restarting)
         field = FieldInfo.from(info)
         // Shown again in the same editor, its initial selection is old; the reports kept coming meanwhile.
-        if (restarting || info == null || info !== cursorInfo) cursor.reset(info?.initialSelStart ?: 0, info?.initialSelEnd ?: 0)
+        val again = info != null && info === cursorInfo
+        started = true
+        if (restarting || !again) cursor.reset(info?.initialSelStart ?: 0, info?.initialSelEnd ?: 0)
         cursorInfo = info
         deleteAnchor = -1
         learnPending()
+        // What was composing stays as typed: the next edit would replace it (suggestions/R7).
+        editor()?.finishComposingText()
         word.reset()
         justTyped = null
         pending = null
@@ -451,6 +459,7 @@ class LinoInputMethodService : InputMethodService() {
         applyLook(user, restarting)
         frame?.suggestions = field.policy.suggestions
         frame?.strip?.emojiSlot = emojiSuggestions()
+        if (restarting || again) resumeWord()
         updateAutoCaps()
         keyboard?.shift = shift.state
         // Once per password field while its keys are obscured (typing/R10).
@@ -532,6 +541,8 @@ class LinoInputMethodService : InputMethodService() {
         val ic = editor()
         val report = ExpectedCursor.Step(newSelStart, newSelEnd, candidatesStart, candidatesEnd)
         val kind = cursor.report(report)
+        // Hidden, only the position is followed: the report may be another field's, a password's too (suggestions/R7).
+        if (!started) return
         if (kind == ExpectedCursor.Report.LATE) {
             if (ic == null || word.isIn(ic)) return
             // The app changed the text under the word: not our step, whatever its position.
@@ -1243,6 +1254,12 @@ class LinoInputMethodService : InputMethodService() {
 
     /** Letters build a composing word only on the letters, where the field allows suggestions (suggestions/R5, R7). */
     private fun composes(): Boolean = field.policy.suggestions && frame?.mode == ImeFrame.Mode.LETTERS
+
+    /** The word at the cursor is the current one again, where words are tracked and the position is known (suggestions/R7). */
+    private fun resumeWord() {
+        val position = cursor.position ?: return
+        if (composes()) editor()?.let { word.resume(it, position) }
+    }
 
     /** The strip follows the current word; an empty word clears it at once and drops pending lookups. */
     private fun onWordChanged(current: String) {
