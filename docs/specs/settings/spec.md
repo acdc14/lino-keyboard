@@ -7,7 +7,7 @@
 - R2 Setup card: Lino not enabled → "Enable Lino Keyboard" opens the system input method settings; enabled but not current → "Choose Lino Keyboard" opens the system picker; enabled and current → card hidden. Re-evaluated on resume. (008)
 - AC1 Each of the three states → matching card or none · test: app/src/test/kotlin/io/github/acdc14/lino/settings/SetupCardTest.kt "setup card follows ime state"
 
-- R3 Preferences (one versioned store, languages/R4; unknown or invalid value → that key's default) (008, 024, 035, 039, 040, 047, 048, 054, 055, 059, 061):
+- R3 Preferences (one versioned store, languages/R4; unknown or invalid value → that key's default) (008, 024, 035, 039, 040, 047, 048, 054, 055, 059, 061, 066):
 
 | Setting | Values | Default |
 |---|---|---|
@@ -49,6 +49,8 @@ First on long-press (editing/R8) opens the single-choice dialog, each option wit
 | Its hint | Holding e types 3; the é is beside it | Al mantener la e se escribe 3; la é queda al lado |
 | Row while the number row is on | Available with the number row off | Disponible con la fila de números desactivada |
 
+A change writes only the setting the user changed, over what the store has then. Each time the screen comes back to the front it shows the stored values.
+
 - AC1 Empty store → every default above; Languages: device es → only es, device de → only en · test: app/src/test/kotlin/io/github/acdc14/lino/settings/SettingsRepositoryTest.kt "defaults"
 - AC2 Invalid stored value for a key → that key's default, others kept · test: app/src/test/kotlin/io/github/acdc14/lino/settings/SettingsRepositoryTest.kt "invalid value falls back per key"
 - AC3 Unchecking the last enabled language → not allowed, message says why · test: app/src/test/kotlin/io/github/acdc14/lino/settings/LanguagesSettingTest.kt "last language cannot be disabled"
@@ -74,6 +76,9 @@ First on long-press (editing/R8) opens the single-choice dialog, each option wit
 - AC23 Empty store → off; "true" → on; "garbage" → off, other settings kept; an update never turns it on · test: app/src/test/kotlin/io/github/acdc14/lino/settings/SettingsRepositoryTest.kt "clipboard history off by default"
 - AC24 Row with its hint, tap → stored; en and es · test: app/src/test/kotlin/io/github/acdc14/lino/settings/SettingsScreenTest.kt "clipboard history switch"; app/src/test/kotlin/io/github/acdc14/lino/i18n/StringsTest.kt "every key exists in every language"
 - AC25 Empty store → on; "garbage" → on, others kept; "off" stored → off; row, hint and storing in en and es · test: app/src/test/kotlin/io/github/acdc14/lino/settings/SettingsRepositoryTest.kt "glide typing on by default"; app/src/test/kotlin/io/github/acdc14/lino/settings/SettingsScreenTest.kt "glide typing switch"
+- AC26 Screen in the background, clipboard history turned off and learning set from Automatic to Off in the store, screen resumed → its rows show both off; tap Auto-capitalization → stored, and both stay off · test: app/src/test/kotlin/io/github/acdc14/lino/settings/StaleSettingsTest.kt "coming back shows the stored values"
+- AC27 The same store changes with the screen in front, so it isn't refreshed; tap Auto-capitalization → only that key is written, both stay off · test: app/src/test/kotlin/io/github/acdc14/lino/settings/StaleSettingsTest.kt "a change writes only its setting"
+- AC28 Each setting changed alone from an old snapshot, with every other key different in the store → only its key changes · test: app/src/test/kotlin/io/github/acdc14/lino/settings/SettingsRepositoryTest.kt "each change writes one key"
 
 - R4 The keyboard applies the settings the next time it is shown, and in the style screen's test field the temporary style, at once (settings/R12): theme, palette and linen texture, languages (cycle order and active fallback), sound and vibration overrides (on plays even if the system setting is off; intensity = tick, click, heavy click effects), popup, auto-caps, double space, number row (a digits row above the letters and the symbols), row pitch, side margins (portrait only, typing/R17), long-press delay, first on long-press, offensive words, back to letters, key hints; row pitch follows the height setting in portrait and is 48 dp in landscape whatever the setting. Clipboard history applies at the next show when turned on, and at once when turned off (clipboard/R2). (008, 024, 035, 037, 039, 040, 047, 048, 050, 054, 055, 059)
 - AC1 Each setting changed, key hints included → the keyboard's state at next show reflects it · test: app/src/test/kotlin/io/github/acdc14/lino/ime/SettingsApplyTest.kt "keyboard applies settings on show"
@@ -146,10 +151,10 @@ First on long-press (editing/R8) opens the single-choice dialog, each option wit
 - AC11 Captures at 360 dp, en and es, light and dark: main page, style screen with the keyboard closed, open, and open at its tallest (High with the number row), palette page with the keyboard, leave dialog, both messages; landscape with the keyboard open; 360 × 640 dp with the tallest keyboard → nothing clipped or covered, and in portrait at least one whole row visible above the field, the rest by scrolling · manual: `.evidence/054/`
 
 
-- R12 Temporary style (054): the changes not saved yet live only in memory, and only the test field sees them.
+- R12 Temporary style (054, 066): the changes not saved yet live only in memory, and only the test field sees them.
 - **Where it applies:** the keyboard uses the temporary style only while the style screen (or its palette page) is in front and the keyboard is open for its test field. The field must belong to Lino itself, checked with what the system reports about the caller, not with what the field says of itself. In every other case, another app's field in split screen included, the keyboard uses the saved style from its first frame.
 - **While typing:** each change shows on the open keyboard at once, without closing it or touching the text.
-- **How long it lasts:** it survives rotation, a change of the system theme, and going to another app and coming back while the process lives. It ends with Save, Discard, leaving the screen, closing the app from the recents list, or the end of the process; the screen then opens with the saved style and no dialog. It is never written to the store, the saved instance state or a log.
+- **How long it lasts:** it survives rotation, a change of the system theme, and going to another app and coming back while the process lives. It ends with Save, Discard, leaving the screen, closing the app from the recents list, or the end of the process; the screen then opens with the saved style and no dialog. It is never written to the store, the saved instance state or a log. When the screen comes back to the front, the changes not saved are kept, and Discard goes to the style stored then. Without changes, the screen shows the style stored then.
 - **Other settings:** Save writes only the style's settings, over whatever the store has then.
 - AC1 Each style setting changed without saving, test field focused → the keyboard's state reflects it; another app's field right after → the saved state · test: app/src/test/kotlin/io/github/acdc14/lino/ime/TemporaryStyleTest.kt "only the test field sees the temporary style"
 - AC2 Another app's field that copies every value of the test field's `EditorInfo` → saved style · test: app/src/test/kotlin/io/github/acdc14/lino/ime/TemporaryStyleTest.kt "a copied field gets the saved style"
@@ -160,6 +165,8 @@ First on long-press (editing/R8) opens the single-choice dialog, each option wit
 - AC7 Changes pending and another setting's key written meanwhile → Save keeps that key's new value · test: app/src/test/kotlin/io/github/acdc14/lino/settings/StyleScreenTest.kt "save leaves other settings alone"
 - AC8 E2E: choose dark and Graphite without saving, type in the test field → keyboard in Graphite dark; open the test app's field → saved style; come back, Discard → saved style in the test field · test: app/src/androidTest/kotlin/io/github/acdc14/lino/e2e/StyleScreenE2ETest.kt "temporaryStyleStaysInTheTestField"
 - AC9 Learning on Automatic, type a new word three times and an emoji in the test field → no learned word, no recent emoji; neither the saved instance state nor any log line has the text · test: app/src/test/kotlin/io/github/acdc14/lino/ime/PrivacyTest.kt "test field leaves no trace"; app/src/test/kotlin/io/github/acdc14/lino/settings/StyleScreenTest.kt "test field text is not saved"
+- AC10 Palette changed without saving, screen in the background, another theme stored, screen resumed → the unsaved palette still there, Save and Discard enabled; Discard → the stored theme and palette · test: app/src/test/kotlin/io/github/acdc14/lino/settings/StaleSettingsTest.kt "unsaved style survives the refresh"
+- AC11 Another theme stored while the screen is in the background, on the main page and on the style screen without changes; resumed → the style screen shows that theme, buttons disabled · test: app/src/test/kotlin/io/github/acdc14/lino/settings/StaleSettingsTest.kt "style screen starts from the stored style"
 
 
 - R13 Keyboard drawing (054): when Lino isn't the active keyboard (settings/R2, checked on resume and when the window gets the focus back), the style screen and its palette page show, instead of the test field, a drawing of Lino with the temporary style and the line "Choose Lino as your keyboard to try it by typing." / "Elige Lino como teclado para probarlo escribiendo." It is the letters page of the first enabled language, full size, with the strip. It takes no touch, and TalkBack reads one label, "Keyboard drawing" / "Dibujo del teclado". In portrait it is fixed at the bottom; in landscape it scrolls with the rows, first. When Lino becomes active, the field replaces it, and the other way round; the changes are kept.

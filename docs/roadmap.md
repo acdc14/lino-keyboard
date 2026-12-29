@@ -2,7 +2,6 @@
 
 | # | Change | Depends on | Size | Status |
 |---|---|---|---|---|
-| 066 | Stale settings screen | 008, 054, 059 | S | approved |
 | 067 | Resume the current word | 064 | S | approved |
 | 068 | Suggestions for a tapped word | 064, 067 | M | approved |
 | 069 | A field restart keeps the panel | 063, 064, 065, 067 | M | approved |
