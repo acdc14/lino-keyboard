@@ -42,6 +42,11 @@ class StyleEditor(saved: Style, var store: (Style) -> Style) {
         }
     }
 
+    /** The activity is in front again, with [stored] in the store: changes not saved stay (settings/R12). */
+    fun refresh(stored: Style) {
+        if (changed) saved = stored else open(stored)
+    }
+
     fun save() {
         saved = store(draft)
         draft = saved

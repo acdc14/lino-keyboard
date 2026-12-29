@@ -44,6 +44,18 @@ security ✓ a stale screen can undo a privacy choice · ui ✗ same screens, ro
 - testing: Verify scenario → the E2E suite (settings are a critical flow), with `tools/e2e.sh` or the label `e2e`.
 
 ## Plan
+1. `SettingsRepository.change(shown, next)` writes the keys that differ between the two; `save` is that from what is stored.
+2. `SettingsActivity`: each change goes with the settings it was made on; `onResume` loads the settings again.
+3. `StyleEditor.refresh`: takes the stored style, and keeps the draft when it has changes.
+- Tests: AC26, AC27, AC10 and AC11 in the new `StaleSettingsTest`, on the real activity; AC28 `SettingsRepositoryTest`, which also fails when a new setting isn't in its list.
+- Risks: a refresh dropping an unsaved style (AC10); two fast taps before the screen redraws, so the shown settings are the ones the tapped screen was drawn with.
 
 ## Result
 - Approved: in session, 2026-12-28
+- Spec recheck: 2026-12-28 · still right
+- Regression: with the parent's `SettingsActivity` the four tests of `StaleSettingsTest` (AC26, AC27, AC10, AC11) fail; with the change, every settings and store test passes
+- Verify: the E2E suite, in CI on this PR (label `e2e`)
+- Security review: 2026-12-29 · the whole diff, following `/security-review` · no findings
+- Review: security PASS · no path left where touching another setting turns a privacy choice back on
+- Review: data PASS · one write per field, no format change; the languages list is still written whole (Assumptions)
+- Review: testing PASS · broke AC27 (the change compared with the store) and AC10 (the refresh always takes the stored style): their tests fail

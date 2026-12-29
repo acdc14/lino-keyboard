@@ -100,7 +100,7 @@ class SettingsActivity : ComponentActivity() {
                     notices = ::notices,
                     licenseText = { license -> text(license.textAsset) },
                     appLicense = { text(APP_NOTICE) + "\n" + text(APP_LICENSE) },
-                    onChange = ::update,
+                    onChange = { next -> update(current, next) },
                     onEnable = { startActivity(Intent(SystemSettings.ACTION_INPUT_METHOD_SETTINGS)) },
                     onChoose = { getSystemService(InputMethodManager::class.java)?.showInputMethodPicker() },
                     learnedWords = learned,
@@ -116,9 +116,13 @@ class SettingsActivity : ComponentActivity() {
     /** Transparent bars whose icons follow the resolved theme, not the system's mode (settings/R10). */
     private fun applyBars() = enableEdgeToEdge(statusBarStyle = barStyle, navigationBarStyle = barStyle)
 
-    /** The setup card follows the system: re-checked on resume and when the picker closes (settings/R2). */
+    /**
+     * The setup card follows the system: re-checked on resume and when the picker closes (settings/R2). The settings
+     * follow the store, which another settings screen may have changed (settings/R3, R12).
+     */
     override fun onResume() {
         super.onResume()
+        settings = repository.load().also { styleModel.editor?.refresh(it.style) }
         setup = AndroidSettings.setupState(this)
         resumed = true
     }
@@ -133,8 +137,8 @@ class SettingsActivity : ComponentActivity() {
         if (hasFocus) setup = AndroidSettings.setupState(this)
     }
 
-    private fun update(next: Settings) {
-        repository.save(next)
+    private fun update(shown: Settings, next: Settings) {
+        repository.change(shown, next)
         settings = repository.load()
     }
 
