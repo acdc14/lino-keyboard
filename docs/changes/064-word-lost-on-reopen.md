@@ -44,6 +44,13 @@ security ✓ password text judged with another field's policy · ui ✗ nothing 
 - testing: Verify scenario → API 36 emulator: "hola casa", back, tap the field, space; the same and "s"; rotate in the middle of a word and go on; in a text field and in the browser's address field. `tools/e2e.sh` (typing is a critical flow).
 
 ## Plan
+1. `LinoInputMethodService`: a `started` flag between `onStartInputView` and `onFinishInputView`; `onUpdateSelection` only feeds `ExpectedCursor` while it is off.
+2. `onStartInputView`: always finishes the field's composing text, then resumes the word in the same field (same `EditorInfo` object, or `restarting`).
+3. `CurrentWord.resume` takes the word at a known position; it does nothing if the text before the cursor doesn't match it. `ExpectedCursor.position`.
+- Tests: AC5, AC6 `CurrentWordTest`; AC7 `PasswordFieldTest`; AC10 `LateReportsTest`.
+- Risks: a wrong position would compose other text, so it is checked against the text; one more `finishComposingText` per start.
 
 ## Result
 - Approved: in session, 2026-12-28
+- Spec recheck: 2026-12-28 · still right
+- Regression: the four new tests fail on the parent commit and pass with the change

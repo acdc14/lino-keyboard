@@ -2,6 +2,7 @@ package io.github.acdc14.lino.suggest
 
 import android.text.InputType
 import android.view.inputmethod.EditorInfo
+import io.github.acdc14.lino.ime.ImeHarness
 import io.github.acdc14.lino.layout.Key
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -131,5 +132,58 @@ class CurrentWordTest {
         assertEquals("d", ime.service.word.word)
         assertEquals(4 to 5, ime.input.composingStart to ime.input.composingEnd)
         assertEquals(strip, ime.frame.strip.slots)
+    }
+
+    private fun field(start: Int = 0) = EditorInfo().apply {
+        inputType = InputType.TYPE_CLASS_TEXT
+        initialSelStart = start
+        initialSelEnd = start
+    }
+
+    /** Taps [keys], the app reporting after each one. */
+    private fun ImeHarness.typeReported(keys: String) = keys.forEach {
+        if (it == ' ') tap(Key.Type.SPACE) else type(it.toString())
+        deliver()
+    }
+
+    @Test
+    fun `hiding the keyboard keeps the word`() {
+        for (reports in listOf("before", "after", "never")) {
+            for ((key, expected) in listOf(" " to "hola casa ", "s" to "hola casas", "<" to "hola cas")) {
+                val info = field()
+                val ime = SuggestFixtures.harness(info)
+                ime.typeReported("hola casa")
+                ime.service.onFinishInputView(false)
+                assertNull(ime.input.composing)
+                if (reports == "before") {
+                    ime.deliver()
+                    assertNull("nothing composes while hidden", ime.input.composing)
+                }
+                ime.service.onStartInputView(info, false)
+                if (reports == "after") ime.deliver()
+                if (key == "<") ime.tap(Key.Type.DELETE) else ime.typeKey(key)
+                assertEquals("reports $reports, key '$key'", expected, ime.text)
+                if (key == "s") assertEquals("casas", ime.service.word.word)
+            }
+        }
+    }
+
+    private fun ImeHarness.typeKey(key: String) = if (key == " ") tap(Key.Type.SPACE) else type(key)
+
+    @Test
+    fun `a restarted view keeps the word`() {
+        for (restarting in listOf(false, true)) {
+            val info = field(start = 5)
+            val ime = SuggestFixtures.harness(info)
+            ime.input.open("hola ", 5)
+            ime.typeReported("casa")
+            // A rotation starts the view again with the same info; the app's restart brings a new one.
+            ime.service.onStartInputView(if (restarting) field(start = 9) else info, restarting)
+            ime.deliver()
+            assertEquals("casa", ime.input.composing)
+            ime.type("s")
+            assertEquals("restarting $restarting", "hola casas", ime.text)
+            assertEquals("casas", ime.service.word.word)
+        }
     }
 }
