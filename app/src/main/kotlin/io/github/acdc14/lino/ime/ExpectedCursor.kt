@@ -32,6 +32,9 @@ internal class ExpectedCursor {
     val start: Int get() = now.start
     val end: Int get() = now.end
 
+    /** Where the cursor is; null with a selection or while it isn't known. */
+    val position: Int? get() = now.start.takeIf { known && now.start == now.end }
+
     /** A new field; a negative position is one the app doesn't give: unknown until its first report. */
     fun reset(start: Int, end: Int) {
         follow(Step(start.coerceAtLeast(0), end.coerceAtLeast(0)))

@@ -110,6 +110,9 @@ class KeyboardDriver(private val device: UiDevice, private val context: Context)
         assertTrue("key \"$label\" ${if (shown) "not shown" else "still shown"}", done)
     }
 
+    /** Waits until the whole keyboard is gone from the screen. */
+    fun waitHidden() = assertTrue("keyboard still shown", device.wait(Until.gone(By.res(PACKAGE, "keyboard")), TIMEOUT_MS))
+
     /** Swipes along the space bar, read as [spaceLabel], from its center a quarter of its width to the right. */
     fun swipeSpace(spaceLabel: String) {
         val space = key(spaceLabel)

@@ -51,10 +51,13 @@ class TouchTracker(private val onCommit: (Int) -> Unit) {
         return true
     }
 
-    fun cancelAll(): Boolean {
+    fun cancelAll(): Boolean = cancel { true }
+
+    /** Releases, without committing them, the pressed keys that [matches] picks. */
+    fun cancel(matches: (Int) -> Boolean): Boolean {
         var changed = false
         for (i in pointers.indices) {
-            if (pointers[i] != NONE) {
+            if (pointers[i] != NONE && matches(keys[i])) {
                 release(i)
                 changed = true
             }

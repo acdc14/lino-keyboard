@@ -185,4 +185,21 @@ class LateReportsTest {
         assertEquals("uno dos tres", ime.text)
         assertNull(ime.input.reports.firstOrNull())
     }
+
+    @Test
+    fun `a move while hidden is followed`() {
+        val info = info()
+        val ime = SuggestFixtures.harness(info)
+        ime.typeLate("uno dos", 0)
+        ime.service.onFinishInputView(false)
+        ime.deliver()
+        ime.tapField(3)
+        ime.deliver()
+        assertNull(ime.input.composing)
+        ime.service.onStartInputView(info, false)
+        ime.deliver()
+        ime.press("a")
+        assertEquals("unoa dos", ime.text)
+        assertEquals("unoa", ime.service.word.word)
+    }
 }

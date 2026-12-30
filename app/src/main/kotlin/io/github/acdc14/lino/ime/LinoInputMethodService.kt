@@ -114,6 +114,9 @@ class LinoInputMethodService : InputMethodService() {
     /** The editor the cursor was last reset for. */
     private var cursorInfo: EditorInfo? = null
 
+    /** The keyboard is shown in [field]; hidden, another field may have the focus (suggestions/R7). */
+    private var started = false
+
     /** Tests drive time (shift double-tap). */
     internal var clock: () -> Long = SystemClock::uptimeMillis
 
@@ -131,6 +134,19 @@ class LinoInputMethodService : InputMethodService() {
 
     /** A private audio output (headset, headphones, hearing aid) is connected: password keys may be spoken (typing/R10). */
     internal var headset: () -> Boolean = ::privateAudioOutput
+
+    /** Listened to only while a password field is open; tests fake it. */
+    internal val outputs: AudioOutputs by lazy { newOutputs() }
+    internal var newOutputs: () -> AudioOutputs = { AndroidAudioOutputs(getSystemService(AudioManager::class.java)) }
+
+    /** The headphones hint was announced in this password field (typing/R10). */
+    private var hinted = false
+
+    /** The system's Back (emoji/R2); null before Android 13, where it comes as a key. Tests fake it. */
+    internal var backSource: () -> BackSource? = {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) WindowBack { window?.onBackInvokedDispatcher } else null
+    }
+    private val panelBack = PanelBack({ backSource() }, ::onPanelBack)
 
     private val accessibilityManager by lazy { getSystemService(AccessibilityManager::class.java) }
     private val touchExplorationListener = AccessibilityManager.TouchExplorationStateChangeListener { updateGestures() }
@@ -304,7 +320,10 @@ class LinoInputMethodService : InputMethodService() {
     }
 
     override fun onDestroy() {
+        started = false
         dropGlide()
+        panelBack.open = false
+        outputs.stop()
         glide.release()
         accessibilityManager?.removeTouchExplorationStateChangeListener(touchExplorationListener)
         StyleSession.stopListening(temporaryStyle)
@@ -334,7 +353,7 @@ class LinoInputMethodService : InputMethodService() {
             // A view recreated after the load (rotation, system theme) gets no other chance to receive it (emoji/R6).
             catalog = emojiCatalog
             onEmoji = ::commitEmoji
-            onLetters = { showLetters() }
+            onLetters = ::leavePanel
             onSearch = { openSearch() }
             onDelete = { editor()?.let(Editing::deleteBackward) }
             onClear = { this@LinoInputMethodService.recents.clear().also { syncRecents() } }
@@ -348,7 +367,7 @@ class LinoInputMethodService : InputMethodService() {
                 history.delete(it)
                 announce(getString(R.string.A11Y_CLIPBOARD_DELETED))
             }
-            onLetters = { showLetters() }
+            onLetters = ::leavePanel
             onDelete = { editor()?.let(Editing::deleteBackward) }
             onClear = {
                 history.clear()
@@ -372,7 +391,7 @@ class LinoInputMethodService : InputMethodService() {
         }
         f.search.apply {
             onEmoji = ::commitEmoji
-            onLetters = { showLetters() }
+            onLetters = ::leavePanel
             onPress = { feedback.press(PANEL_KEY) }
             describe = { emojiCatalog?.name(it, uiLanguage()) ?: it }
         }
@@ -386,10 +405,14 @@ class LinoInputMethodService : InputMethodService() {
         }
         frame = f
         keyboard = f.keyboard
+        // A new view starts on the letters.
+        panelBack.open = false
     }
 
     override fun onFinishInputView(finishingInput: Boolean) {
         super.onFinishInputView(finishingInput)
+        started = false
+        outputs.stop()
         dropGlide()
         testField = false
         StyleSession.stopListening(temporaryStyle)
@@ -403,7 +426,7 @@ class LinoInputMethodService : InputMethodService() {
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
         val f = frame
         if (keyCode == KeyEvent.KEYCODE_BACK && isInputViewShown && f != null && f.mode != ImeFrame.Mode.LETTERS) {
-            showLetters()
+            leavePanel()
             return true
         }
         return super.onKeyDown(keyCode, event)
@@ -417,10 +440,15 @@ class LinoInputMethodService : InputMethodService() {
         dropGlide(sameField = restarting)
         field = FieldInfo.from(info)
         // Shown again in the same editor, its initial selection is old; the reports kept coming meanwhile.
-        if (restarting || info == null || info !== cursorInfo) cursor.reset(info?.initialSelStart ?: 0, info?.initialSelEnd ?: 0)
+        val again = info != null && info === cursorInfo
+        started = true
+        if (restarting || !again) cursor.reset(info?.initialSelStart ?: 0, info?.initialSelEnd ?: 0)
         cursorInfo = info
         deleteAnchor = -1
+        if (!restarting) keyboard?.fieldChanged()
         learnPending()
+        // What was composing stays as typed: the next edit would replace it (suggestions/R7).
+        editor()?.finishComposingText()
         word.reset()
         justTyped = null
         pending = null
@@ -451,10 +479,26 @@ class LinoInputMethodService : InputMethodService() {
         applyLook(user, restarting)
         frame?.suggestions = field.policy.suggestions
         frame?.strip?.emojiSlot = emojiSuggestions()
+        resumeWord()
         updateAutoCaps()
         keyboard?.shift = shift.state
-        // Once per password field while its keys are obscured (typing/R10).
-        if (!restarting && keyboard?.obscureKeys == true) announce(getString(R.string.A11Y_PASSWORD_HEADPHONES))
+        if (!restarting) hinted = false
+        hintHeadphones()
+        if (field.policy.password) outputs.start(::onOutputs) else outputs.stop()
+    }
+
+    /** An output came or went with a password field open: its labels follow at once (typing/R10). */
+    private fun onOutputs() {
+        if (!started || !field.policy.password) return
+        keyboard?.obscureKeys = obscured()
+        hintHeadphones()
+    }
+
+    /** Once per password field, the first time its keys are obscured (typing/R10). */
+    private fun hintHeadphones() {
+        if (hinted || keyboard?.obscureKeys != true) return
+        hinted = true
+        announce(getString(R.string.A11Y_PASSWORD_HEADPHONES))
     }
 
     /** [saved], or in the style screen's test field the temporary style over it (settings/R12). */
@@ -532,6 +576,8 @@ class LinoInputMethodService : InputMethodService() {
         val ic = editor()
         val report = ExpectedCursor.Step(newSelStart, newSelEnd, candidatesStart, candidatesEnd)
         val kind = cursor.report(report)
+        // Hidden, only the position is followed: the report may be another field's, a password's too (suggestions/R7).
+        if (!started) return
         if (kind == ExpectedCursor.Report.LATE) {
             if (ic == null || word.isIn(ic)) return
             // The app changed the text under the word: not our step, whatever its position.
@@ -833,7 +879,7 @@ class LinoInputMethodService : InputMethodService() {
 
     /** A copied text goes to the field whole, over any selection; it is neither corrected nor learned (clipboard/R3). */
     private fun insertCopy(id: Long) {
-        if (keyguardLocked()) return showLetters()
+        if (keyguardLocked()) return leavePanel()
         val text = history.text(id) ?: return syncClipboard()
         lastSpace = NEVER
         undo = null
@@ -842,7 +888,7 @@ class LinoInputMethodService : InputMethodService() {
         word.finish(ic)
         ic?.commitText(text, 1)
         insertedWords.inserted(text)
-        showLetters()
+        leavePanel()
         updateAutoCaps()
     }
 
@@ -866,7 +912,7 @@ class LinoInputMethodService : InputMethodService() {
         capture.stop()
         prefs.stopListening(clipboardSetting)
         history.onChange = {}
-        if (frame?.mode == ImeFrame.Mode.CLIPBOARD) showLetters()
+        if (frame?.mode == ImeFrame.Mode.CLIPBOARD) leavePanel()
     }
 
     private fun openSearch() {
@@ -875,6 +921,17 @@ class LinoInputMethodService : InputMethodService() {
         f.keyboard.layer = Layer.LETTERS
         setMode(ImeFrame.Mode.SEARCH)
         updateSearch()
+    }
+
+    /** The system's Back with a panel or the search open; it may come late, with the letters already there. */
+    private fun onPanelBack() {
+        if (frame?.mode != ImeFrame.Mode.LETTERS) leavePanel()
+    }
+
+    /** From a panel or the emoji search back to the letters, where the word at the cursor goes on (suggestions/R7). */
+    private fun leavePanel() {
+        showLetters()
+        resumeWord()
     }
 
     /** Back to the letters; a cleared recents list can no longer be undone (emoji/R4). */
@@ -896,6 +953,7 @@ class LinoInputMethodService : InputMethodService() {
         val f = frame ?: return
         val was = f.mode
         f.mode = mode
+        panelBack.open = mode != ImeFrame.Mode.LETTERS
         if ((was == ImeFrame.Mode.SEARCH) == (mode == ImeFrame.Mode.SEARCH)) return
         // Leaving search shows the letters, as leaving the panel does.
         f.keyboard.layer = Layer.LETTERS
@@ -1243,6 +1301,12 @@ class LinoInputMethodService : InputMethodService() {
 
     /** Letters build a composing word only on the letters, where the field allows suggestions (suggestions/R5, R7). */
     private fun composes(): Boolean = field.policy.suggestions && frame?.mode == ImeFrame.Mode.LETTERS
+
+    /** The word at the cursor is the current one again, where words are tracked and the position is known (suggestions/R7). */
+    private fun resumeWord() {
+        val position = cursor.position ?: return
+        if (composes()) editor()?.let { word.resume(it, position) }
+    }
 
     /** The strip follows the current word; an empty word clears it at once and drops pending lookups. */
     private fun onWordChanged(current: String) {

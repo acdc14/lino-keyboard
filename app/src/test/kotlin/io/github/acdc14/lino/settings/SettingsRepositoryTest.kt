@@ -8,6 +8,7 @@ import io.github.acdc14.lino.theme.RowPitch
 import io.github.acdc14.lino.theme.SideMargin
 import io.github.acdc14.lino.theme.ThemeMode
 import java.io.File
+import java.lang.reflect.Modifier
 import java.util.concurrent.Executor
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -201,5 +202,50 @@ class SettingsRepositoryTest {
         assertEquals(true, repository().load().numberRow)
         repository().save(repository().load().copy(sideMargin = SideMargin.MEDIUM))
         assertEquals("medium", prefs.string(SettingsRepository.KEY_SIDE_MARGIN))
+    }
+
+    /** Every setting, each with a change from its default. */
+    private val changes: List<(Settings) -> Settings> = listOf(
+        { it.copy(languages = listOf("en")) },
+        { it.copy(theme = ThemeMode.DARK) },
+        { it.copy(palette = "graphite") },
+        { it.copy(linenTexture = false) },
+        { it.copy(sound = Override.ON) },
+        { it.copy(vibration = Override.ON) },
+        { it.copy(intensity = Intensity.STRONG) },
+        { it.copy(keyPopup = false) },
+        { it.copy(keyHints = false) },
+        { it.copy(autoCaps = false) },
+        { it.copy(autocorrect = true) },
+        { it.copy(offensiveWords = true) },
+        { it.copy(doubleSpace = false) },
+        { it.copy(backToLetters = false) },
+        { it.copy(numberRow = true) },
+        { it.copy(longPressFirst = LongPressFirst.entries.last()) },
+        { it.copy(glideTyping = false) },
+        { it.copy(cursorGesture = false) },
+        { it.copy(deleteGesture = true) },
+        { it.copy(height = RowPitch.HIGH) },
+        { it.copy(sideMargin = SideMargin.LARGE) },
+        { it.copy(longPressDelay = LongPressDelay.LONG) },
+        { it.copy(learning = LearningMode.AUTOMATIC) },
+        { it.copy(clipboardHistory = true) }
+    )
+
+    @Test
+    fun `each change writes one key`() {
+        val fields = Settings::class.java.declaredFields.count { !Modifier.isStatic(it.modifiers) }
+        assertEquals("a setting is missing from the list", fields, changes.size)
+        val repository = repository()
+        val shown = repository.load()
+        // Every other key is different in the store by the time the user touches one.
+        val stored = changes.fold(shown) { settings, change -> change(settings) }
+        for ((i, change) in changes.withIndex()) {
+            repository.save(stored)
+            assertEquals("setting $i is stored", stored, repository.load())
+            repository.change(change(shown), shown)
+            val expected = changes.filterIndexed { j, _ -> j != i }.fold(shown) { settings, other -> other(settings) }
+            assertEquals("setting $i alone changes", expected, repository.load())
+        }
     }
 }
