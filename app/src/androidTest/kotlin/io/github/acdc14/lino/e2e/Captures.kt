@@ -85,6 +85,20 @@ class Captures {
         device.waitForIdle()
     }
 
+    /** Captures [name] with the finger just down on [label], before a long press runs, then slides off so nothing does. */
+    fun press(label: String, name: String) {
+        val key = keyboard.key(label)
+        val down = SystemClock.uptimeMillis()
+        inject(down, down, MotionEvent.ACTION_DOWN, key.centerX(), key.centerY())
+        SystemClock.sleep(PRESS_MS)
+        val screen = instrumentation.uiAutomation.takeScreenshot()
+        val now = SystemClock.uptimeMillis()
+        inject(down, now, MotionEvent.ACTION_MOVE, OUTSIDE, OUTSIDE)
+        inject(down, now, MotionEvent.ACTION_UP, OUTSIDE, OUTSIDE)
+        save(context, name, checkNotNull(screen) { "screenshot $name" })
+        device.waitForIdle()
+    }
+
     private fun inject(down: Long, time: Long, action: Int, x: Int, y: Int) {
         val event = MotionEvent.obtain(down, time, action, x.toFloat(), y.toFloat(), 0).apply { source = InputDevice.SOURCE_TOUCHSCREEN }
         try {
@@ -107,6 +121,9 @@ class Captures {
 
         // A hold, not a wait: well past the slowest long-press delay setting, so the popup is open.
         private val HOLD_MS = LongPressDelay.LONG.ms * 3
+
+        // The pressed state on screen, well before the slowest long press.
+        private const val PRESS_MS = 100L
 
         // Lift far from the keyboard and its popups.
         private const val OUTSIDE = 5

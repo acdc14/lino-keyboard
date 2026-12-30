@@ -110,7 +110,7 @@ class EmojiSuggestionsTest {
         ime.idle()
         assertEquals("🐱", ime.frame.strip.emoji)
         ime.openEmoji()
-        ime.tapPanel(EmojiPanelView.Kind.CLEAR)
+        ime.holdClear()
         ime.tapPanel(EmojiPanelView.Kind.LETTERS)
         ime.type("gato")
         ime.idle()

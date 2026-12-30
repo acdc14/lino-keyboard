@@ -65,6 +65,7 @@
     <string name="EMOJI_NO_RESULTS">No se encontraron emoji</string>
     <string name="EMOJI_RECENTS_EMPTY">Aquí aparecen los emoji que usas</string>
     <string name="EMOJI_CLEAR">Borrar</string>
+    <string name="EMOJI_CLEAR_HINT">Mantén para borrar</string>
     <string name="EMOJI_UNDO">Deshacer</string>
     <string name="EMOJI_CLEAR_RECENTS">Borrar emoji recientes</string>
     <string name="SUGGESTION_LABEL">Sugerencia: %1$s</string>
