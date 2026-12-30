@@ -41,6 +41,17 @@ security ✓ field text read at one more moment · ui ✗ no new element; the st
 - testing: Verify scenario → API 36 emulator: "ho", emoji panel, back, "la"; the same with the clipboard panel; open a note at the end of a half word and go on. `tools/e2e.sh` (typing is a critical flow).
 
 ## Plan
+1. `LinoInputMethodService.leavePanel`: shows the letters and takes the word at the cursor. Every way out of a panel or the search uses it: ABC, back, an inserted copy, the clipboard history turned off. Hiding the keyboard still only shows the letters.
+2. `onStartInputView` takes the word in any field, not only the same one.
+- Tests: AC8, AC9 and AC11 `CurrentWordTest`; AC10 `AutocorrectTest`; AC12 `PasswordFieldTest`, with a field that counts reads.
+- Risks: an inserted word taken as typed (AC11; `InsertedWords` covers it); a wrong initial position (`CurrentWord.resume` compares it with the text).
 
 ## Result
 - Approved: in session, 2026-12-28
+- Spec recheck: 2026-12-29 · still right
+- Regression: with the parent's service AC8, AC9 and AC10 fail, and so does the control case of AC12's test; AC11 passes on both. With the change, every test of the touched areas passes
+- Verify: API 36 emulator, autocorrect on, "te", then "h" and a space; both builds correct "teh" typed at once. Back from the emoji panel with ABC (4 runs), from the clipboard panel (2) and from another field (2): the parent leaves "teh" in all 8, the change writes "the" in all 8. E2E suite: in CI on this PR (label `e2e`)
+- Found in Verify, out of scope: on API 36 Back in the emoji panel or its search hides the keyboard instead of going back to the letters (emoji/R2, R3), on the parent too; it has its own change, 077. So "and back" of AC8 is only covered by its JVM test
+- Security review: 2026-12-29 · the whole diff, following `/security-review` · no findings
+- Review: security PASS · every new read waits for the field's policy; an inserted word is marked before its first lookup
+- Review: testing PASS · broke AC8 (leaving a panel doesn't take the word) and AC12 (the word is taken whatever the field's policy): their tests fail
