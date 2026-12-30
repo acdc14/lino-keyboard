@@ -98,7 +98,9 @@ class ClipboardPanelView(context: Context) : PanelView(context) {
     internal enum class Kind { ITEM, REMOVE, LETTERS, CLEAR, DELETE }
 
     internal class Target(val kind: Kind, bounds: RectF, val id: Long = NONE, val text: String = "") :
-        PanelTarget(bounds, scrolls = kind == Kind.ITEM || kind == Kind.REMOVE, clears = kind == Kind.CLEAR)
+        PanelTarget(bounds, scrolls = kind == Kind.ITEM || kind == Kind.REMOVE, clears = kind == Kind.CLEAR) {
+        override val key: Any get() = if (kind == Kind.ITEM || kind == Kind.REMOVE) kind to id else kind
+    }
 
     override val offersClear get() = items.isNotEmpty() || canUndo
 

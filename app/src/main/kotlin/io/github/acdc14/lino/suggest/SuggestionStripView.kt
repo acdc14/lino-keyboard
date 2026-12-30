@@ -233,7 +233,7 @@ class SuggestionStripView(context: Context) : View(context) {
                 AddState.ADDED -> resources.getString(R.string.A11Y_REMOVE_WORD, typed)
                 else -> null
             }
-        A11yTarget(slot(i), label, longClickLabel, longClickLabel?.let { { onLongPressTyped() } }) { tap(i) }
+        A11yTarget(i, slot(i), label, longClickLabel, longClickLabel?.let { { onLongPressTyped() } }) { tap(i) }
     }
 
     override fun onDraw(canvas: Canvas) {

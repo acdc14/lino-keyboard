@@ -12,10 +12,12 @@ import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityNodeProvider
 
 /**
- * Something tappable that a Canvas view draws: its bounds in the view, its TalkBack label and its
- * action; [longClick], if any, is offered as TalkBack's long-press action, read as [longClickLabel].
+ * Something tappable that a Canvas view draws: what tells it apart from the view's others for as long as the view
+ * lives ([key], emoji/R11), its bounds in the view, its TalkBack label and its action; [longClick], if any, is
+ * offered as TalkBack's long-press action, read as [longClickLabel].
  */
 internal class A11yTarget(
+    val key: Any,
     val bounds: RectF,
     val label: String,
     val longClickLabel: String? = null,
@@ -26,7 +28,8 @@ internal class A11yTarget(
 /**
  * TalkBack for the emoji panel and search bar (emoji/R5): each target is a virtual node, labeled and
  * clickable; with touch exploration on, a target activates when the finger lifts on it.
- * [targets] is read again on every request: the list follows scrolling.
+ * [targets] is read again on every request: the list follows scrolling. A node's id goes with its target's key, not
+ * with its place in the list, and is never reused (emoji/R11).
  */
 internal class TargetAccessibility(private val view: View, private val targets: () -> List<A11yTarget>) : AccessibilityNodeProvider() {
     private val manager = view.context.getSystemService(AccessibilityManager::class.java)
@@ -34,16 +37,21 @@ internal class TargetAccessibility(private val view: View, private val targets: 
     private val rect = Rect()
     private var focused = NONE
     private var hovered = NONE
+    private val ids = HashMap<Any, Int>()
+
+    private fun id(target: A11yTarget): Int = ids.getOrPut(target.key) { ids.size }
+
+    /** The target of node [virtualViewId], or null when it isn't there now. */
+    private fun find(virtualViewId: Int): A11yTarget? = targets().firstOrNull { id(it) == virtualViewId }
 
     override fun createAccessibilityNodeInfo(virtualViewId: Int): AccessibilityNodeInfo? {
-        val all = targets()
         if (virtualViewId == View.NO_ID) {
             val info = newNode(View.NO_ID)
             view.onInitializeAccessibilityNodeInfo(info)
-            for (i in all.indices) info.addChild(view, i)
+            for (t in targets()) info.addChild(view, id(t))
             return info
         }
-        val t = all.getOrNull(virtualViewId) ?: return null
+        val t = find(virtualViewId) ?: return null
         return newNode(virtualViewId).apply {
             setParent(view)
             setSource(view, virtualViewId)
@@ -75,7 +83,12 @@ internal class TargetAccessibility(private val view: View, private val targets: 
 
     override fun performAction(virtualViewId: Int, action: Int, arguments: Bundle?): Boolean {
         if (virtualViewId == View.NO_ID) return view.performAccessibilityAction(action, arguments)
-        val t = targets().getOrNull(virtualViewId) ?: return false
+        val t = find(virtualViewId)
+        if (t == null) {
+            // The system takes the focus away from a node that is gone: it must not have it if it comes back.
+            if (action == AccessibilityNodeInfo.ACTION_CLEAR_ACCESSIBILITY_FOCUS && focused == virtualViewId) focused = NONE
+            return false
+        }
         return when (action) {
             AccessibilityNodeInfo.ACTION_CLICK -> {
                 t.click()
@@ -118,17 +131,16 @@ internal class TargetAccessibility(private val view: View, private val targets: 
         parent.requestSendAccessibilityEvent(view, event)
     }
 
-    /** Touch exploration: hovering moves between targets; lifting on one activates it. */
+    /** Touch exploration: hovering moves between targets; lifting on the one last read activates it (emoji/R11). */
     fun onHover(event: MotionEvent): Boolean {
         if (manager?.isTouchExplorationEnabled != true) return false
-        val all = targets()
-        val index = all.indexOfFirst { it.bounds.contains(event.x, event.y) }
+        val target = targets().firstOrNull { it.bounds.contains(event.x, event.y) }
         when (event.actionMasked) {
-            MotionEvent.ACTION_HOVER_ENTER, MotionEvent.ACTION_HOVER_MOVE -> hover(index, all)
+            MotionEvent.ACTION_HOVER_ENTER, MotionEvent.ACTION_HOVER_MOVE -> hover(target)
 
             MotionEvent.ACTION_HOVER_EXIT -> {
-                if (index != NONE && index == hovered) all[index].click()
-                hover(NONE, all)
+                if (target != null && id(target) == hovered) target.click()
+                hover(null)
             }
 
             else -> return false
@@ -136,11 +148,12 @@ internal class TargetAccessibility(private val view: View, private val targets: 
         return true
     }
 
-    private fun hover(index: Int, all: List<A11yTarget>) {
-        if (index == hovered) return
-        all.getOrNull(hovered)?.let { send(hovered, it.label, AccessibilityEvent.TYPE_VIEW_HOVER_EXIT) }
-        hovered = index
-        all.getOrNull(index)?.let { send(index, it.label, AccessibilityEvent.TYPE_VIEW_HOVER_ENTER) }
+    private fun hover(target: A11yTarget?) {
+        val id = target?.let(::id) ?: NONE
+        if (id == hovered) return
+        find(hovered)?.let { send(hovered, it.label, AccessibilityEvent.TYPE_VIEW_HOVER_EXIT) }
+        hovered = id
+        target?.let { send(id, it.label, AccessibilityEvent.TYPE_VIEW_HOVER_ENTER) }
     }
 
     private fun send(virtualViewId: Int, label: String, type: Int) {

@@ -589,13 +589,13 @@ class KeyboardAccessibilityTest {
         val rect = Rect()
 
         fun check(where: String, view: View, count: Int? = null) {
-            val provider = view.accessibilityNodeProvider
-            val children = provider.createAccessibilityNodeInfo(-1)!!.childCount
-            count?.let { assertEquals(where, it, children) }
-            assertTrue(where, children > 0)
+            val nodes = Nodes(view)
+            val children = nodes.ids
+            count?.let { assertEquals(where, it, children.size) }
+            assertTrue(where, children.isNotEmpty())
             val location = IntArray(2).also(view::getLocationOnScreen)
-            for (i in 0 until children) {
-                provider.createAccessibilityNodeInfo(i)!!.getBoundsInScreen(rect)
+            for (i in children) {
+                nodes.find(i)!!.getBoundsInScreen(rect)
                 rect.offset(-location[0], -location[1])
                 assertTrue("$where $i $rect", rect.left >= m - 1f && rect.right <= width - m + 1f)
             }
@@ -630,12 +630,12 @@ class KeyboardAccessibilityTest {
             val rect = Rect()
 
             fun check(where: String, view: View) {
-                val provider = view.accessibilityNodeProvider
-                val children = provider.createAccessibilityNodeInfo(-1)!!.childCount
-                assertTrue(where, children > 0)
+                val nodes = Nodes(view)
+                val children = nodes.ids
+                assertTrue(where, children.isNotEmpty())
                 val location = IntArray(2).also(view::getLocationOnScreen)
-                for (i in 0 until children) {
-                    provider.createAccessibilityNodeInfo(i)!!.getBoundsInScreen(rect)
+                for (i in children) {
+                    nodes.find(i)!!.getBoundsInScreen(rect)
                     rect.offset(-location[0], -location[1])
                     assertTrue("$where $i $rect", rect.left >= insets.left - 1f && rect.right <= view.width - insets.right + 1f)
                 }
@@ -693,13 +693,9 @@ class KeyboardAccessibilityTest {
             rig.copy("uno\nmás", "dos")
             rig.openPanel()
             assertEquals(name, ime.announcements.last())
-            val nodes = ime.frame.clipboard.accessibilityNodeProvider
-            fun labels() = List(nodes.createAccessibilityNodeInfo(-1)!!.childCount) {
-                nodes.createAccessibilityNodeInfo(it)!!.contentDescription.toString()
-            }
-
-            fun click(label: String) =
-                assertTrue(label, nodes.performAction(labels().indexOf(label), AccessibilityNodeInfo.ACTION_CLICK, null))
+            val nodes = Nodes(ime.frame.clipboard)
+            fun labels() = nodes.labels
+            fun click(label: String) = assertTrue(label, nodes.click(nodes.one(label)))
             assertEquals(listOf("dos", deleteDos, "uno más"), labels().take(3))
             click(deleteDos)
             assertEquals(deleted, ime.announcements.last())
