@@ -7,6 +7,7 @@ import android.os.SystemClock
 import android.view.inputmethod.EditorInfo
 import io.github.acdc14.lino.ime.ImeHarness
 import io.github.acdc14.lino.ime.LinoInputMethodService
+import io.github.acdc14.lino.ime.LongPressDelay
 import io.github.acdc14.lino.settings.SettingsRepository
 import io.github.acdc14.lino.suggest.SuggestFixtures
 import org.robolectric.util.ReflectionHelpers
@@ -99,6 +100,12 @@ class ClipboardRig(
     internal fun tap(kind: ClipboardPanelView.Kind, text: String? = null) {
         val t = target(kind, text)
         ime.tapIn(ime.frame.clipboard, t.bounds.centerX(), t.bounds.centerY())
+    }
+
+    /** Holds the clear button until it clears (emoji/R9). */
+    fun holdClear() {
+        val t = target(ClipboardPanelView.Kind.CLEAR)
+        ime.holdIn(ime.frame.clipboard, t.bounds.centerX(), t.bounds.centerY(), LongPressDelay.NORMAL.ms)
     }
 
     companion object {

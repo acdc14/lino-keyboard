@@ -2,7 +2,10 @@ package io.github.acdc14.lino.panel
 
 import android.content.Context
 import android.graphics.Canvas
+import android.graphics.Paint
 import android.graphics.RectF
+import android.os.Handler
+import android.os.Looper
 import android.view.MotionEvent
 import android.view.VelocityTracker
 import android.view.View
@@ -12,6 +15,7 @@ import android.widget.OverScroller
 import io.github.acdc14.lino.R
 import io.github.acdc14.lino.emoji.A11yTarget
 import io.github.acdc14.lino.emoji.TargetAccessibility
+import io.github.acdc14.lino.ime.LongPressDelay
 import io.github.acdc14.lino.theme.Icon
 import io.github.acdc14.lino.theme.KeyIcons
 import io.github.acdc14.lino.theme.KeyKind
@@ -24,8 +28,11 @@ import io.github.acdc14.lino.theme.Touch
 import io.github.acdc14.lino.theme.Weave
 import kotlin.math.abs
 
-/** Something in a panel that takes a tap; one that [scrolls] lets go when the finger drags the content. */
-internal open class PanelTarget(val bounds: RectF, val scrolls: Boolean)
+/**
+ * Something in a panel that takes a tap; one that [scrolls] lets go when the finger drags the content, and the one
+ * that [clears] takes a hold unless it shows undo (emoji/R9).
+ */
+internal open class PanelTarget(val bounds: RectF, val scrolls: Boolean, val clears: Boolean = false)
 
 /**
  * What the panels in the keys' place share (emoji/R2, clipboard/R3): content that scrolls with fling between
@@ -76,9 +83,13 @@ abstract class PanelView(context: Context) : View(context) {
         set(value) {
             if (field == value) return
             field = value
+            listChanged()
             invalidate()
             accessibility.contentChanged()
         }
+
+    /** How long the clear button is held (settings/R3). */
+    var longPressDelay: Long = LongPressDelay.NORMAL.ms
 
     /** Space under the bar for the navigation bar, in px. */
     var bottomInset: Int = 0
@@ -101,6 +112,13 @@ abstract class PanelView(context: Context) : View(context) {
     /** The width between the side insets. */
     internal val inner get() = insets.inner(width.toFloat())
     internal var scroll = 0f
+        set(value) {
+            field = value
+            if (!offersClear) hideHint()
+        }
+
+    /** Whether the bar has the clear button now. */
+    internal abstract val offersClear: Boolean
 
     internal abstract val gridTop: Float
     internal val gridBottom get() = height - bottomInset - barHeight
@@ -119,6 +137,7 @@ abstract class PanelView(context: Context) : View(context) {
     /** What TalkBack reads for [target]. */
     internal abstract fun describe(target: PanelTarget): String
 
+    /** What [target] does; the clear button's, from a tap, waits for a hold (emoji/R9). */
     internal abstract fun perform(target: PanelTarget)
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) = rebuild()
@@ -145,8 +164,90 @@ abstract class PanelView(context: Context) : View(context) {
     internal fun drawBarIcon(canvas: Canvas, t: PanelTarget, icon: Icon, down: Boolean, p: PaintSet) =
         barKey(canvas, t, down, p) { painter.icon(canvas, rect, icons[icon]) }
 
-    internal fun drawClear(canvas: Canvas, t: PanelTarget, p: PaintSet) =
-        painter.label(canvas, t.bounds, resources.getString(if (canUndo) R.string.EMOJI_UNDO else R.string.EMOJI_CLEAR), p.stripText)
+    private val clearButton = ClearButton(density)
+    private val timer = Handler(Looper.getMainLooper())
+
+    /** A tap on "Clear" left its hint in place of the text (emoji/R9). */
+    internal var clearHint = false
+        private set(value) {
+            if (field == value) return
+            field = value
+            invalidate()
+            accessibility.contentChanged()
+        }
+    private val hintEnds = Runnable { clearHint = false }
+
+    /** The finger is still down: the undo that takes the button's place doesn't get its lift. */
+    private val holdEnds = Runnable {
+        pressed = null
+        hideHint()
+        onClear()
+        invalidate()
+    }
+
+    private fun clearPaint(p: PaintSet): Paint = if (clearHint && !canUndo) p.keyLabelSmall else p.stripText
+
+    /** The clear button's place, after the button that ends at [start]; empty until there is a theme. */
+    internal fun clearBounds(start: Float): RectF {
+        val p = paints ?: return RectF()
+        val text =
+            when {
+                canUndo -> R.string.EMOJI_UNDO
+                clearHint -> R.string.EMOJI_CLEAR_HINT
+                else -> R.string.EMOJI_CLEAR
+            }
+        return clearButton.layOut(resources.getString(text), clearPaint(p), start, deleteBounds().left, gridBottom, gridBottom + barHeight)
+    }
+
+    /** What clears takes the accent while it is held or asks to be; undo is pressed like any other button (emoji/R9). */
+    internal fun drawClear(canvas: Canvas, t: PanelTarget, down: Boolean, p: PaintSet) {
+        val asks = !canUndo && (down || clearHint)
+        val paint =
+            when {
+                !asks -> clearPaint(p)
+                clearHint -> p.onAccentSmall
+                else -> p.onAccentStrip
+            }
+        val fill =
+            when {
+                asks && down -> p.accentPressed
+                asks -> p.accent
+                down -> p.keyPressed
+                else -> null
+            }
+        clearButton.draw(canvas, t.bounds, painter, paint, fill)
+    }
+
+    /** The lines on the clear button, for tests. */
+    internal val clearLines get() = clearButton.lines
+    internal val clearTextScale get() = clearButton.textScale
+
+    /** What clear would take is another list now: neither a hold under way nor the hint goes on. */
+    internal fun listChanged() {
+        dropPress()
+        hideHint()
+    }
+
+    private fun showHint() {
+        timer.removeCallbacks(hintEnds)
+        clearHint = true
+        timer.postDelayed(hintEnds, HINT_MS)
+    }
+
+    private fun hideHint() {
+        timer.removeCallbacks(hintEnds)
+        clearHint = false
+    }
+
+    override fun setVisibility(visibility: Int) {
+        super.setVisibility(visibility)
+        if (visibility != VISIBLE) listChanged()
+    }
+
+    override fun onDetachedFromWindow() {
+        listChanged()
+        super.onDetachedFromWindow()
+    }
 
     private inline fun barKey(canvas: Canvas, t: PanelTarget, down: Boolean, p: PaintSet, content: () -> Unit) {
         rect.set(t.bounds)
@@ -155,10 +256,13 @@ abstract class PanelView(context: Context) : View(context) {
         content()
     }
 
-    // Touch: a tap on a target performs it; a vertical drag scrolls the content, with fling.
+    // Touch: a tap on a target performs it; a vertical drag scrolls the content, with fling. Clear takes a hold.
 
     internal var pressed: PanelTarget? = null
-        private set
+        private set(value) {
+            field = value
+            timer.removeCallbacks(holdEnds)
+        }
     private var downX = 0f
     private var downY = 0f
     private var lastY = 0f
@@ -188,6 +292,7 @@ abstract class PanelView(context: Context) : View(context) {
                 dragging = false
                 pressed = targets().firstOrNull { it.bounds.contains(event.x, event.y) }
                 if (pressed != null) onPress()
+                if (pressed?.clears == true && !canUndo) timer.postDelayed(holdEnds, longPressDelay)
                 invalidate()
             }
 
@@ -202,8 +307,16 @@ abstract class PanelView(context: Context) : View(context) {
                     scrollBy(lastY - event.y)
                 } else if (abs(event.x - downX) > touchSlop && pressed?.scrolls == true) {
                     pressed = null
+                } else if (pressed?.let { it.clears && !it.bounds.contains(event.x, event.y) } == true) {
+                    pressed = null
                 }
                 lastY = event.y
+                invalidate()
+            }
+
+            // The finger that went down lifts while another one stays.
+            MotionEvent.ACTION_POINTER_UP -> if (event.actionIndex == 0 && pressed?.clears == true) {
+                pressed = null
                 invalidate()
             }
 
@@ -218,7 +331,7 @@ abstract class PanelView(context: Context) : View(context) {
                         postInvalidateOnAnimation()
                     }
                 } else if (target != null && target.bounds.contains(event.x, event.y)) {
-                    perform(target)
+                    if (target.clears && !canUndo) showHint() else perform(target)
                 }
                 dragging = false
                 invalidate()
@@ -255,6 +368,9 @@ abstract class PanelView(context: Context) : View(context) {
         /** Side keys of the bar (ABC, delete) are this many bar heights wide. */
         const val SIDE_KEY = 1.5f
         const val MILLIS = 1000
+
+        /** How long "Hold to clear" shows (emoji/R9). */
+        const val HINT_MS = 2_000L
         const val LETTERS = "ABC"
     }
 }

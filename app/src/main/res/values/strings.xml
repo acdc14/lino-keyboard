@@ -66,6 +66,7 @@
     <string name="EMOJI_NO_RESULTS">No emoji found</string>
     <string name="EMOJI_RECENTS_EMPTY">Emoji you use appear here</string>
     <string name="EMOJI_CLEAR">Clear</string>
+    <string name="EMOJI_CLEAR_HINT">Hold to clear</string>
     <string name="EMOJI_UNDO">Undo</string>
     <string name="EMOJI_CLEAR_RECENTS">Clear recent emoji</string>
     <string name="SUGGESTION_LABEL">Suggestion: %1$s</string>

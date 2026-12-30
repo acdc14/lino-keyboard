@@ -39,7 +39,7 @@ class ClipboardPanelView(context: Context) : PanelView(context) {
             if (field.map { it.id } == value.map { it.id }) return
             field = value
             // The row under the finger may be another one now.
-            dropPress()
+            listChanged()
             rebuild()
         }
 
@@ -98,7 +98,9 @@ class ClipboardPanelView(context: Context) : PanelView(context) {
     internal enum class Kind { ITEM, REMOVE, LETTERS, CLEAR, DELETE }
 
     internal class Target(val kind: Kind, bounds: RectF, val id: Long = NONE, val text: String = "") :
-        PanelTarget(bounds, scrolls = kind == Kind.ITEM || kind == Kind.REMOVE)
+        PanelTarget(bounds, scrolls = kind == Kind.ITEM || kind == Kind.REMOVE, clears = kind == Kind.CLEAR)
+
+    override val offersClear get() = items.isNotEmpty() || canUndo
 
     override fun targets(): List<Target> {
         val out = ArrayList<Target>()
@@ -112,10 +114,9 @@ class ClipboardPanelView(context: Context) : PanelView(context) {
             if (remove.intersect(0f, gridTop, width.toFloat(), gridBottom)) out += Target(Kind.REMOVE, remove, row.copy.id, row.text)
         }
         val letters = lettersBounds()
-        val delete = deleteBounds()
         out += Target(Kind.LETTERS, letters)
-        if (items.isNotEmpty() || canUndo) out += Target(Kind.CLEAR, RectF(letters.right, letters.top, delete.left, letters.bottom))
-        out += Target(Kind.DELETE, delete)
+        if (offersClear) out += Target(Kind.CLEAR, clearBounds(letters.right))
+        out += Target(Kind.DELETE, deleteBounds())
         return out
     }
 
@@ -163,7 +164,7 @@ class ClipboardPanelView(context: Context) : PanelView(context) {
             when (t.kind) {
                 Kind.LETTERS -> drawLetters(canvas, t, down?.kind == t.kind, p)
                 Kind.DELETE -> drawBarIcon(canvas, t, Icon.DELETE, down?.kind == t.kind, p)
-                Kind.CLEAR -> drawClear(canvas, t, p)
+                Kind.CLEAR -> drawClear(canvas, t, down?.kind == t.kind, p)
                 Kind.ITEM, Kind.REMOVE -> Unit
             }
         }
