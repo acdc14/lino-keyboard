@@ -199,11 +199,28 @@ abstract class PanelView(context: Context) : View(context) {
         return clearButton.layOut(resources.getString(text), clearPaint(p), start, deleteBounds().left, gridBottom, gridBottom + barHeight)
     }
 
-    internal fun drawClear(canvas: Canvas, t: PanelTarget, down: Boolean, p: PaintSet) =
-        clearButton.draw(canvas, t.bounds, down, padding, painter, clearPaint(p), p)
+    /** What clears takes the accent while it is held or asks to be; undo is pressed like any other button (emoji/R9). */
+    internal fun drawClear(canvas: Canvas, t: PanelTarget, down: Boolean, p: PaintSet) {
+        val asks = !canUndo && (down || clearHint)
+        val paint =
+            when {
+                !asks -> clearPaint(p)
+                clearHint -> p.onAccentSmall
+                else -> p.onAccentStrip
+            }
+        val fill =
+            when {
+                asks && down -> p.accentPressed
+                asks -> p.accent
+                down -> p.keyPressed
+                else -> null
+            }
+        clearButton.draw(canvas, t.bounds, painter, paint, fill)
+    }
 
     /** The lines on the clear button, for tests. */
     internal val clearLines get() = clearButton.lines
+    internal val clearTextScale get() = clearButton.textScale
 
     /** What clear would take is another list now: neither a hold under way nor the hint goes on. */
     internal fun listChanged() {

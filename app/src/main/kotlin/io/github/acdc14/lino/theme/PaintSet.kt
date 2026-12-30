@@ -53,6 +53,8 @@ class PaintSet(val theme: LinoTheme, private val density: Float, private val fon
     val emojiGlyph = text(ColorRole.TEXT, KeyType.EMOJI_GLYPH)
     val popupItemSelectedLabel = text(ColorRole.ON_ACCENT, KeyType.KEY_LABEL)
     val stripText = text(ColorRole.TEXT, KeyType.STRIP_TEXT)
+    val onAccentStrip = text(ColorRole.ON_ACCENT, KeyType.STRIP_TEXT)
+    val onAccentSmall = text(ColorRole.ON_ACCENT, KeyType.KEY_LABEL_SMALL)
     val stripTextHighlighted = text(ColorRole.TEXT, KeyType.STRIP_TEXT).apply { typeface = Typeface.DEFAULT_BOLD }
     val stripDivider = fill(ColorRole.SECONDARY_TEXT).apply { alpha = DIVIDER_ALPHA }
 

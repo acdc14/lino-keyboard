@@ -1,5 +1,7 @@
 package io.github.acdc14.lino.panel
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.RectF
 import android.view.MotionEvent
 import android.view.View
@@ -11,12 +13,14 @@ import io.github.acdc14.lino.ime.ImeHarness
 import io.github.acdc14.lino.ime.LongPressDelay
 import io.github.acdc14.lino.ime.OneHandedMode
 import io.github.acdc14.lino.settings.SettingsRepository
+import io.github.acdc14.lino.theme.ColorRole
 import io.github.acdc14.lino.theme.DockSide
 import io.github.acdc14.lino.theme.PaintSet
 import io.github.acdc14.lino.theme.SideMargin
 import io.github.acdc14.lino.theme.ThemeFixtures
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -220,6 +224,36 @@ class ClearButtonTest {
         }
     }
 
+    @Test
+    @Config(qualifiers = "w360dp-xxhdpi")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `the button takes the accent to confirm`() = each { name, panel ->
+        val colors = panel.view.theme!!.colors
+        val rest = panel.fill()
+        assertNotEquals(name, colors[ColorRole.ACCENT], rest)
+        panel.touch(MotionEvent.ACTION_DOWN)
+        assertEquals("$name held", colors[ColorRole.ACCENT_PRESSED], panel.fill())
+        panel.touch(MotionEvent.ACTION_UP)
+        assertEquals("$name hint", colors[ColorRole.ACCENT], panel.fill())
+        panel.touch(MotionEvent.ACTION_DOWN)
+        assertEquals("$name hint held", colors[ColorRole.ACCENT_PRESSED], panel.fill())
+        panel.ime.advance(HELD)
+        panel.view.targets()
+        assertEquals("$name undo, finger down", rest, panel.fill())
+        panel.touch(MotionEvent.ACTION_UP)
+        panel.touch(MotionEvent.ACTION_DOWN)
+        assertEquals("$name undo pressed", colors[ColorRole.KEY_PRESSED], panel.fill())
+        panel.touch(MotionEvent.ACTION_UP)
+        assertEquals("$name undone", rest, panel.fill())
+    }
+
+    /** The color between the button's edge and its text. */
+    private fun Open.fill(): Int {
+        val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+        view.draw(Canvas(bitmap))
+        return bitmap.getPixel((button.left + 3 * view.density).toInt(), button.centerY().toInt())
+    }
+
     private fun checkButton(where: String, panel: Open, text: Int) {
         val view = panel.view
         val density = view.density
@@ -229,9 +263,13 @@ class ClearButtonTest {
         assertTrue("$where $lines", lines.size == 1 || (text == R.string.EMOJI_CLEAR_HINT && lines.size == 2))
         val paints = PaintSet(ThemeFixtures.theme("lino", dark = false), density, view.resources.configuration.fontScale)
         val paint = if (text == R.string.EMOJI_CLEAR_HINT) paints.keyLabelSmall else paints.stripText
-        val width = lines.maxOf(paint::measureText)
-        assertTrue("$where: $width in ${button.width()}", width <= button.width())
-        assertTrue("$where: too tall", paint.fontSpacing * lines.size <= button.height())
+        val scale = view.clearTextScale
+        if (view.resources.configuration.fontScale == 1f) assertEquals(where, 1f, scale)
+        assertTrue("$where: text at $scale", scale >= SMALLEST)
+        val width = lines.maxOf(paint::measureText) * scale
+        // Off the fill's edges: 4 dp at each side; above and below, 2 dp and the 4 dp to the button's own edge.
+        assertTrue("$where: $width in ${button.width()}", width <= button.width() - 8 * density + ROUNDING)
+        assertTrue("$where: too tall", paint.fontSpacing * scale * lines.size <= button.height() - 12 * density + ROUNDING)
         assertTrue(where, button.width() >= 48 * density - ROUNDING && button.height() >= 48 * density - ROUNDING)
         assertTrue("$where: too wide", button.width() <= maxOf(width + 16 * density, 48 * density) + ROUNDING)
         val delete = view.deleteBounds()
@@ -246,5 +284,8 @@ class ClearButtonTest {
     private companion object {
         const val HELD = 501L
         const val ROUNDING = 0.5f
+
+        /** The large font grows text up to 1.3 times: never under its normal size. */
+        const val SMALLEST = 1 / 1.3f
     }
 }
