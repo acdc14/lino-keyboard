@@ -1,0 +1,8 @@
+# Everything the merged manifest may request or export (project/R2). ManifestTest and check-apk.sh compare it, exactly.
+# permission <name>
+# exported <component> [permission that protects it; a provider: read=<permission> write=<permission>]
+permission android.permission.VIBRATE
+permission io.github.acdc14.lino.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+exported androidx.profileinstaller.ProfileInstallReceiver android.permission.DUMP
+exported io.github.acdc14.lino.ime.LinoInputMethodService android.permission.BIND_INPUT_METHOD
+exported io.github.acdc14.lino.settings.SettingsActivity

@@ -57,6 +57,10 @@ done
 [ -f "$LINO_KEYSTORE" ] || die "LINO_KEYSTORE doesn't point to a file: $LINO_KEYSTORE"
 outside_repo "$LINO_KEYSTORE" || die "LINO_KEYSTORE is inside the repo: keep the keystore outside"
 
+# The release certificate, also in the README: an APK signed with another key doesn't install over the previous one.
+PINNED_CERT=$(cat tools/release/certificate.sha256 2>/dev/null || true)
+[[ "$PINNED_CERT" =~ ^[0-9a-f]{64}$ ]] || die "tools/release/certificate.sha256 must hold the certificate's SHA-256: 64 lowercase hex digits"
+
 OUT=build/release/$TAG
 APK=lino-keyboard-$TAG.apk
 BUILD_TIMEOUT=30m
@@ -78,6 +82,8 @@ unset LINO_STORE_PASSWORD LINO_KEY_PASSWORD # git, its hooks and gh don't need t
 for f in "$APK" "$APK.sha256" mapping.txt checks.txt; do [ -s "$OUT/$f" ] || die "missing output $OUT/$f"; done
 
 value_of() { sed -n "s/^$1=//p" "$OUT/checks.txt"; }
+[ "$(value_of cert_sha256)" = "$PINNED_CERT" ] ||
+  die "the APK is signed with another certificate: $(value_of cert_sha256), expected $PINNED_CERT"
 sed -e "s/{{APK_SHA256}}/$(value_of apk_sha256)/" -e "s/{{CERT_SHA256}}/$(value_of cert_sha256)/" "$NOTES" > "$OUT/notes.md"
 echo "release: $OUT/$APK ready"
 [ $PUBLISH = 1 ] || exit 0

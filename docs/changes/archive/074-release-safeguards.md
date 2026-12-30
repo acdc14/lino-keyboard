@@ -51,6 +51,18 @@ security ✓ permissions, exported components, signing · ui ✗ · data ✗ · 
 - testing: Verify scenario → `check-apk.sh` on the published v0.4.0 APK → passes with the pinned certificate; no release is made.
 
 ## Plan
+1. One list, `tools/release/allowed-manifest.txt`, read by `ManifestTest` (merged manifest, debug and release) and by `check-apk.sh` (the APK's own manifest).
+2. `tools/release/certificate.sha256`: `release.sh` validates it before building and compares it after signing, before the notes and the tag.
+3. `docs/security.md`, Controls.
+- Tests: AC6 `ManifestTest`; release/R2 AC5, R3 AC3 and AC4 `tools/test/release-test.sh`.
+- Risks: an androidx update that adds an entry stops the check until the list is edited (wanted); the manifest is parsed from `aapt2 dump xmltree`, by resource id, so a stripped attribute name doesn't hide anything.
 
 ## Result
 - Approved: in session, 2026-12-28
+- Spec recheck: 2026-12-30 · still right
+- Regression: with the scripts of before, the three new script tests fail (an unlisted permission or export is accepted; an APK with another certificate is published)
+- Verify: `check-apk.sh` on the published v0.4.0 APK → accepted, its certificate is the pinned one; no release made
+- Security review: 2026-12-30 · the whole diff, following the checklist of `/security-review` by hand (the skill only sees the diff of its own folder), again after the fixes below · no findings
+- Review: security CONCERNS · nothing unlisted gets past both checks and the pin holds · fixed, with fixtures: a provider's read and write permissions are compared, a component exported only by its intent filter counts, a failed comparison stops the script
+- Review: ops PASS · the pin is validated before the build and compared before the notes, the tag, the push and `gh`, resumed publish included
+- Review: testing PASS · broke project/R2 AC6 (a debug activity exported) and release/R3 AC3 (no comparison), each caught by its test
