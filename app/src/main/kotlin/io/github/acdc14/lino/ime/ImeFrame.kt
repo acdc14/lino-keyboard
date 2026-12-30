@@ -1,6 +1,8 @@
 package io.github.acdc14.lino.ime
 
 import android.content.Context
+import android.view.MotionEvent
+import android.view.View
 import android.view.ViewGroup
 import androidx.core.view.isVisible
 import io.github.acdc14.lino.clipboard.ClipboardPanelView
@@ -40,6 +42,7 @@ class ImeFrame(context: Context) : ViewGroup(context) {
         // Over them all, but it only takes touches on its buttons (typing/R19).
         addView(sideStrip)
         sideStrip.visibility = GONE
+        keyboard.onAbove = ::touchAbove
         apply(Mode.LETTERS)
     }
 
@@ -100,6 +103,38 @@ class ImeFrame(context: Context) : ViewGroup(context) {
         strip.visibility = if (suggestions && mode != Mode.SEARCH) VISIBLE else GONE
     }
 
+    /** What shows right above the keys and takes the finger that went down there with another one on the keys. */
+    private var touchedAbove: View? = null
+
+    /** The gesture's first finger, while it is down above the keys: what shows there has it already, and takes one at a time. */
+    private var firstAbove = NONE
+
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        val id = event.getPointerId(event.actionIndex)
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                val above = event.y < keysTop && keyboard.insets.contains(event.x, width.toFloat())
+                firstAbove = if (above) id else NONE
+            }
+
+            MotionEvent.ACTION_POINTER_UP -> if (id == firstAbove) firstAbove = NONE
+        }
+        return super.dispatchTouchEvent(event)
+    }
+
+    /** The keyboard covers the strip and the search, and gets every finger after its first one: those above the keys go on to them. */
+    private fun touchAbove(event: MotionEvent) {
+        if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+            touchedAbove = if (firstAbove == NONE) listOf(search, strip).firstOrNull { it.isVisible } else null
+        }
+        val target = touchedAbove ?: return
+        // A held key may have opened a panel: what was there takes no lift.
+        if (!target.isVisible) event.action = MotionEvent.ACTION_CANCEL
+        if (event.actionMasked == MotionEvent.ACTION_CANCEL || event.actionMasked == MotionEvent.ACTION_UP) touchedAbove = null
+        event.offsetLocation((keyboard.left - target.left).toFloat(), (keyboard.top - target.top).toFloat())
+        target.dispatchTouchEvent(event)
+    }
+
     private val stripHeight: Int get() = if (strip.isVisible) strip.measuredHeight else 0
 
     /** The top of the touchable area, in px from this view's top. */
@@ -158,4 +193,8 @@ class ImeFrame(context: Context) : ViewGroup(context) {
     val keysTop: Int get() = keyboard.top + keyboard.keyboardTop
 
     override fun shouldDelayChildPressedState() = false
+
+    private companion object {
+        const val NONE = -1
+    }
 }

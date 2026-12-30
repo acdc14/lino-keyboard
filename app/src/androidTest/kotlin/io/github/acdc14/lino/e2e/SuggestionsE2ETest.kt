@@ -102,4 +102,23 @@ class SuggestionsE2ETest {
     }
 
     private fun hostArea() = device.findObject(By.res(KeyboardDriver.PACKAGE, "tap_target")).visibleBounds
+
+    @Test
+    fun tappedWordIsReplaced() {
+        device.executeShellCommand("ime disable $LINO_ID")
+        AppPrefs.of(context).apply {
+            putString(LinoInputMethodService.KEY_ENABLED, "en")
+            putString(SettingsRepository.KEY_AUTOCORRECT, "false")
+        }
+        keyboard.withoutSpellChecker {
+            keyboard.open()
+            keyboard.type("wrold")
+            keyboard.tap(context.getString(R.string.KEY_SPACE))
+            keyboard.type("cat")
+            keyboard.waitText("field_text", "wrold cat")
+            keyboard.tapInFirstWord("field_text")
+            keyboard.tap(context.getString(R.string.SUGGESTION_LABEL, "world"))
+            keyboard.waitText("field_text", "world cat")
+        }
+    }
 }
