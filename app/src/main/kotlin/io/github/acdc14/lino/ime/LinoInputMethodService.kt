@@ -320,9 +320,10 @@ class LinoInputMethodService : InputMethodService() {
     /** Called with the keyboard hidden too: the field with the focus decides whether its copies are kept (clipboard/R1). */
     override fun onStartInput(attribute: EditorInfo?, restarting: Boolean) {
         super.onStartInput(attribute, restarting)
-        dropGlide(sameField = restarting)
+        val saved = settings.load()
+        dropGlide(sameField = restarting && FieldInfo.from(attribute, saved.alwaysSuggestions).policy.glide)
         focusLog.focus(attribute == null || FieldPolicy.keepsCopies(attribute.inputType, attribute.imeOptions))
-        if (settings.load().clipboardHistory) startCapture()
+        if (saved.clipboardHistory) startCapture()
     }
 
     override fun onFinishInput() {
@@ -448,9 +449,9 @@ class LinoInputMethodService : InputMethodService() {
 
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
-        dropGlide(sameField = restarting)
         val saved = settings.load()
         field = FieldInfo.from(info, saved.alwaysSuggestions)
+        dropGlide(sameField = restarting && field.policy.glide)
         // Shown again in the same editor, its initial selection is old; the reports kept coming meanwhile.
         val again = info != null && info === cursorInfo
         started = true
@@ -471,7 +472,7 @@ class LinoInputMethodService : InputMethodService() {
             word.newField()
             emojiFailed = false
         }
-        showLetters()
+        if (!restarting || !allows(frame?.mode)) showLetters()
         if (!restarting) shift.reset()
         lastSpace = NEVER
         // The field's own words are untrusted: only the uid the system reports proves it is Lino's (settings/R12).
@@ -493,7 +494,8 @@ class LinoInputMethodService : InputMethodService() {
         updateGestures()
         applyLook(user, restarting)
         frame?.suggestions = field.policy.suggestions
-        frame?.strip?.emojiSlot = emojiSuggestions()
+        // Whatever shows now: a restart may keep a panel open over the strip.
+        frame?.strip?.emojiSlot = field.policy.suggestions && field.policy.emojiKey
         resumeWord()
         updateAutoCaps()
         keyboard?.shift = shift.state
@@ -724,12 +726,14 @@ class LinoInputMethodService : InputMethodService() {
 
     /**
      * The field is changing: a word still looked for isn't for the next one (glide/R2), nor is one
-     * being drawn, unless it is the [sameField] started again.
+     * being drawn, unless it is the [sameField] started again, where both go on (field-layouts/R8).
      */
     private fun dropGlide(sameField: Boolean = false) {
-        if (!sameField) keyboard?.cancelGlide()
-        glide.cancel()
-        glideWait.clear()
+        if (!sameField) {
+            keyboard?.cancelGlide()
+            glide.cancel()
+            glideWait.clear()
+        }
         glided = null
         undoGlide = null
     }
@@ -956,6 +960,13 @@ class LinoInputMethodService : InputMethodService() {
     private fun leavePanel() {
         showLetters()
         resumeWord()
+    }
+
+    /** Whether the field, started again by the app, still allows the panel or the search in [mode] (field-layouts/R8). */
+    private fun allows(mode: ImeFrame.Mode?): Boolean = when (mode) {
+        ImeFrame.Mode.PANEL, ImeFrame.Mode.SEARCH -> field.policy.emojiKey
+        ImeFrame.Mode.CLIPBOARD -> Shortcut.CLIPBOARD in offeredShortcuts(listOf(Shortcut.CLIPBOARD))
+        ImeFrame.Mode.LETTERS, null -> false
     }
 
     /** Back to the letters; a cleared recents list can no longer be undone (emoji/R4). */
@@ -1392,8 +1403,8 @@ class LinoInputMethodService : InputMethodService() {
     private fun pickInside(ic: InputConnection, text: String) {
         val after = ic.getTextAfterCursor(Words.LOOKBEHIND, 0)
         val now = wordAround(ic, after) ?: return
-        val shown = frame?.strip?.slots?.first()
-        if (now.text != shown || now.text != inside?.text || !ic.getSelectedText(0).isNullOrEmpty()) return
+        val shown = frame?.strip?.slots?.first().orEmpty()
+        if (!Words.sameWriting(shown, now.text) || now.text != inside?.text || !ic.getSelectedText(0).isNullOrEmpty()) return
         lastSpace = NEVER
         undo = null
         learnPending()

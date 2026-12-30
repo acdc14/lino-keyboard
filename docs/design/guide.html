@@ -100,8 +100,8 @@
   .clips { height: 168px; }
   .clipbar { height: 48px; align-items: center; color: var(--text); }
   .clear { height: 40px; padding: 0 8px; border-radius: 7px; margin-right: auto; display: flex; align-items: center; font-size: 16px; white-space: nowrap; }
-  .clear.pressed { background: var(--pressed); }
-  .clear.held { font-size: 14px; }
+  .clear.pressed { background: var(--accentpressed); color: var(--onaccent); }
+  .clear.held { background: var(--accent); color: var(--onaccent); font-size: 14px; }
   .clipbar .key { width: 64px; height: 40px; flex: none; }
   .popup.menu { position: relative; width: 48px; height: 48px; }
   .popup.menu .on { width: 44px; height: 44px; border-radius: 8px; background: var(--accent); color: var(--onaccent); display: flex; align-items: center; justify-content: center; }
@@ -453,7 +453,7 @@ const part = new URLSearchParams(location.search).get("part") || "foundations";
 const page = document.getElementById("page");
 
 const vars = (c) => `--bg:${c.keyboardBackground};--key:${c.key};--fn:${c.functionKey};--pressed:${c.keyPressed};--text:${c.text};` +
-  `--sec:${c.secondaryText};--accent:${c.accent};--onaccent:${c.onAccent};--popup:${c.popupSurface};--app:${c.appBackground};` +
+  `--sec:${c.secondaryText};--accent:${c.accent};--accentpressed:${c.accentPressed};--onaccent:${c.onAccent};--popup:${c.popupSurface};--app:${c.appBackground};` +
   `--card:${c.card};--numrow:${c.numberRow}`;
 const each = (fn) => Object.entries(PALETTES).flatMap(([id, p]) => MODES.map((m) => fn(id, p, m, p[m])));
 // Off, or on a pure black background, the keyboard is the plain color (theme/R8).

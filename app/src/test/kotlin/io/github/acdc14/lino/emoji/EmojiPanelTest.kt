@@ -362,6 +362,65 @@ class EmojiPanelTest {
         }
     }
 
+    @Test
+    fun `a restart keeps the panel and the search`() {
+        val ime = SuggestFixtures.harness()
+        ime.openEmoji()
+        ime.tapPanel(EmojiPanelView.Kind.TAB, EmojiGroup.FOOD_DRINK)
+        val shown = ime.frame.panel.targets().filter { it.kind == EmojiPanelView.Kind.CELL }.map { it.emoji }
+        ime.restart()
+        assertEquals(ImeFrame.Mode.PANEL, ime.frame.mode)
+        assertEquals(EmojiGroup.FOOD_DRINK, ime.frame.panel.selectedTab)
+        assertEquals(shown, ime.frame.panel.targets().filter { it.kind == EmojiPanelView.Kind.CELL }.map { it.emoji })
+
+        ime.tapPanel(EmojiPanelView.Kind.SEARCH)
+        ime.type("ga")
+        val results = ime.frame.search.results
+        assertTrue(results.isNotEmpty())
+        ime.restart()
+        assertEquals(ImeFrame.Mode.SEARCH, ime.frame.mode)
+        assertEquals("ga", ime.frame.search.query)
+        assertEquals(results, ime.frame.search.results)
+        ime.type("t")
+        assertEquals("gat", ime.frame.search.query)
+        assertEquals("", ime.text)
+
+        // Back on the letters all is as if the field had never restarted, the strip's emoji slot too.
+        ime.frame.search.onLetters()
+        ime.type("gato")
+        ime.idle()
+        assertEquals("gato", ime.text)
+        assertTrue(ime.frame.strip.emojiSlot)
+        assertNotNull(ime.frame.strip.emoji)
+    }
+
+    @Test
+    fun `only a restart keeps the panel`() {
+        val leaves =
+            mapOf<String, (ImeHarness) -> Unit>(
+                "another field" to { it.newField(ImeHarness.textField()) },
+                "hidden and shown" to {
+                    val info = ImeHarness.textField()
+                    it.service.onFinishInputView(false)
+                    it.service.onStartInputView(info, false)
+                },
+                "hidden, then restarted" to {
+                    it.service.onFinishInputView(false)
+                    it.restart()
+                },
+                "the view starts again" to { it.service.onStartInputView(ImeHarness.textField(), false) }
+            )
+        for ((name, leave) in leaves) {
+            for (search in listOf(false, true)) {
+                val ime = ImeHarness()
+                ime.openEmoji()
+                if (search) ime.tapPanel(EmojiPanelView.Kind.SEARCH)
+                leave(ime)
+                assertEquals("$name, search $search", ImeFrame.Mode.LETTERS, ime.frame.mode)
+            }
+        }
+    }
+
     private companion object {
         const val GRIN = "😀"
     }

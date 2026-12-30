@@ -893,4 +893,58 @@ class KeyboardAccessibilityTest {
         shadowOf(Looper.getMainLooper()).idle()
         assertEquals(before + 2, changes)
     }
+
+    @Test
+    fun `suggestions are found by touch`() {
+        RuntimeEnvironment.setQualifiers("en")
+        fun ImeHarness.explore(vararg points: Pair<Float, Float>, lift: Boolean = true) {
+            val actions = listOf(MotionEvent.ACTION_HOVER_ENTER) + List(points.size - 1) { MotionEvent.ACTION_HOVER_MOVE }
+            val steps = points.zip(actions) + if (lift) listOf(points.last() to MotionEvent.ACTION_HOVER_EXIT) else emptyList()
+            for ((at, action) in steps) {
+                val event = MotionEvent.obtain(0L, 0L, action, at.first, at.second, 0)
+                event.source = InputDevice.SOURCE_TOUCHSCREEN
+                frame.dispatchGenericMotionEvent(event)
+                event.recycle()
+            }
+        }
+
+        fun exploring(ime: ImeHarness) {
+            shadowOf(ime.view.context.getSystemService(AccessibilityManager::class.java)).setTouchExplorationEnabled(true)
+        }
+        val ime = SuggestFixtures.harness()
+        exploring(ime)
+        val events = recordEvents(ime)
+        ime.type("cancio")
+        ime.idle()
+        val slots = (0 until 3).map { i -> ime.frame.strip.slot(i).let { it.centerX() to ime.frame.strip.top + it.centerY() } }
+        val q = ime.centerInFrame("q")
+        for ((slot, word) in slots.zip(listOf("cancio", "canción", "canciones"))) {
+            events.clear()
+            // From the keys to the strip and back: each one's node is read.
+            ime.explore(q, slot, q, lift = false)
+            val read = events.filterNot { it.startsWith("null") }.map { it.substringBefore(' ') }
+            assertTrue(events.joinToString(), events.any { "Suggestion: $word" in it })
+            // Entered, left and entered again.
+            assertEquals("$read", 3, read.count { it == "q" })
+            ime.explore(q, 0f to ime.frame.height + 1f)
+        }
+        assertEquals("cancio", ime.text)
+        ime.explore(q, slots[1])
+        assertEquals("canción ", ime.text)
+        assertTrue(ime.frame.strip.accessibilityNodeProvider.performAction(0, AccessibilityNodeInfo.ACTION_CLICK, null).not())
+
+        val searching = ImeHarness(languages = listOf("en")).apply {
+            openEmoji()
+            tapPanel(EmojiPanelView.Kind.SEARCH)
+            type("cat")
+        }
+        exploring(searching)
+        val heard = recordEvents(searching)
+        val search = searching.frame.search
+        val (emoji, cell) = search.resultCells().first()
+        val result = cell.centerX() to search.top + cell.centerY()
+        searching.explore(searching.centerInFrame("q"), search.width / 2f to search.top + 1f, result)
+        assertTrue(heard.joinToString(), heard.any { it.startsWith("cat") })
+        assertEquals(emoji, searching.text)
+    }
 }

@@ -2,6 +2,7 @@ package io.github.acdc14.lino.glide
 
 import android.text.InputType
 import android.view.MotionEvent
+import android.view.ViewConfiguration
 import android.view.inputmethod.EditorInfo
 import io.github.acdc14.lino.gestures.drag
 import io.github.acdc14.lino.gestures.step
@@ -298,6 +299,38 @@ class GlideGestureTest {
     }
 
     @Test
+    fun `a restart keeps the word being looked for`() {
+        val ime = glideHarness()
+        ime.slide("hola")
+        ime.tap("s")
+        ime.restart()
+        assertEquals("", ime.text)
+        ime.idle()
+        assertEquals("holas", ime.text)
+
+        // After a word, and with the wait's limit still running.
+        ime.clear()
+        ime.type("de")
+        ime.deliver()
+        ime.slide("hola")
+        ime.restart()
+        ime.idle()
+        assertEquals("de hola", ime.text)
+    }
+
+    @Test
+    fun `a restarted flagged field follows the setting`() {
+        for (on in listOf(true, false)) {
+            val flagged = { field(InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS) }
+            val ime = glideHarness { prefs.putString(SettingsRepository.KEY_ALWAYS_SUGGESTIONS, "$on") }
+            ime.slide("hola")
+            ime.restart(flagged())
+            ime.idle()
+            assertEquals(if (on) "hola" else "", ime.text)
+        }
+    }
+
+    @Test
     fun `flagged fields follow the setting`() {
         for (on in listOf(true, false)) {
             val ime =
@@ -308,5 +341,63 @@ class GlideGestureTest {
             ime.glide("hola")
             assertEquals(if (on) "hola" else "", ime.text)
         }
+    }
+
+    @Test
+    fun `the strip ends a stroke`() {
+        val ime = glideHarness()
+        ime.type("cas")
+        ime.idle()
+        val slot = ime.frame.strip.slot(1).let { ime.frame.strip.left + it.centerX() to ime.frame.strip.top + it.centerY() }
+        assertEquals("casa", ime.frame.strip.slots[1])
+        fun tapStrip() {
+            ime.touchFrame(MotionEvent.ACTION_DOWN, 1, slot.first, slot.second)
+            ime.idle()
+            ime.touchFrame(MotionEvent.ACTION_UP, 1, slot.first, slot.second)
+            ime.idle()
+        }
+        ime.slideInFrame("hola")
+        tapStrip()
+        assertEquals("cas hola", ime.text)
+        val end = ime.centerInFrame("a")
+        ime.touchFrame(MotionEvent.ACTION_UP, 0, end.first, end.second)
+        ime.idle()
+        assertEquals("cas hola", ime.text)
+
+        // Delete repeating: it stops, and nothing is taken for what it left.
+        ime.clear()
+        ime.type("casas")
+        ime.idle()
+        val delete = ime.view.frame!!.keys[ime.index(Key.Type.DELETE)].plate.let { it.centerX() to it.centerY() + ime.view.top }
+        ime.touchFrame(MotionEvent.ACTION_DOWN, 0, delete.first, delete.second)
+        ime.advance(ViewConfiguration.getKeyRepeatTimeout() + ViewConfiguration.getKeyRepeatDelay().toLong())
+        val left = ime.text
+        assertTrue(left, left.isNotEmpty() && left.length < "casas".length)
+        tapStrip()
+        ime.advance(ViewConfiguration.getKeyRepeatTimeout() * 2L)
+        ime.touchFrame(MotionEvent.ACTION_UP, 0, delete.first, delete.second)
+        ime.idle()
+        assertEquals(left, ime.text)
+    }
+
+    /** [slide] through the whole frame; the finger stays down. */
+    private fun ImeHarness.slideInFrame(keys: String) {
+        val centers = keys.map { centerInFrame(it.toString()) }
+        touchFrame(MotionEvent.ACTION_DOWN, 0, centers.first().first, centers.first().second)
+        for ((from, to) in centers.zipWithNext()) {
+            for (i in 1..STEPS) {
+                val part = i.toFloat() / STEPS
+                touchFrame(
+                    MotionEvent.ACTION_MOVE,
+                    0,
+                    from.first + (to.first - from.first) * part,
+                    from.second + (to.second - from.second) * part
+                )
+            }
+        }
+    }
+
+    private companion object {
+        const val STEPS = 6
     }
 }

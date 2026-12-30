@@ -195,7 +195,7 @@ class TappedWordTest {
             val ime = harness()
             ime.tapAt("uno wr|old dos")
             val slot = ime.slots.indexOf("world")
-            ime.change()
+            change(ime)
             val before = ime.marked
             // The report hasn't arrived: the strip still offers it.
             ime.tapStripSlot(slot)

@@ -5,7 +5,12 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnectionWrapper
+import io.github.acdc14.lino.clipboard.ClipboardRig
 import io.github.acdc14.lino.emoji.EmojiPanelView
+import io.github.acdc14.lino.glide.GlideWait
+import io.github.acdc14.lino.glide.glideHarness
+import io.github.acdc14.lino.glide.slide
+import io.github.acdc14.lino.ime.ImeFrame
 import io.github.acdc14.lino.ime.ImeHarness
 import io.github.acdc14.lino.settings.SettingsRepository
 import io.github.acdc14.lino.suggest.SuggestFixtures
@@ -148,6 +153,37 @@ class PasswordFieldTest {
             assertEquals("", ime.service.word.word)
         }
         return tasks
+    }
+
+    @Test
+    fun `a restart as password closes the panel`() {
+        val password = { EditorInfo().apply { inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD } }
+        val pin = EditorInfo().apply { inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD }
+        for (search in listOf(false, true)) {
+            for ((info, key) in listOf(password() to "a", pin to "1")) {
+                val ime = ImeHarness()
+                ime.openEmoji()
+                if (search) ime.tapPanel(EmojiPanelView.Kind.SEARCH)
+                ime.restart(info)
+                assertEquals("search $search", ImeFrame.Mode.LETTERS, ime.frame.mode)
+                ime.type(key)
+                assertEquals(key, ime.text)
+            }
+        }
+        val rig = ClipboardRig()
+        rig.copy("uno")
+        rig.openPanel()
+        rig.ime.restart(password())
+        assertEquals(ImeFrame.Mode.LETTERS, rig.ime.frame.mode)
+        assertEquals(emptyList<String>(), rig.ime.frame.clipboard.items.map { it.text })
+
+        val glide = glideHarness()
+        glide.slide("hola")
+        glide.tap("s")
+        glide.restart(password())
+        glide.idle()
+        glide.advance(GlideWait.MAX_WAIT_MS)
+        assertEquals("", glide.text)
     }
 
     @Test
