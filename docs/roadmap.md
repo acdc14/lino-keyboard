@@ -5,6 +5,7 @@
 | 068 | Suggestions for a tapped word | 064, 067 | M | approved |
 | 069 | A field restart keeps the panel | 063, 064, 065, 067 | M | approved |
 | 070 | Typing privacy | 064, 067, 068 | M | approved |
+| 078 | Always show suggestions | 061, 068, 070 | M | approved |
 | 071 | Password keys follow the headphones | 019, 037 | S | approved |
 | 072 | Touches near the strip and the period | 065, 068 | M | approved |
 | 073 | Dictionary attribution in the app | 008, 015 | S | approved |
