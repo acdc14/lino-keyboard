@@ -6,8 +6,8 @@ import org.json.JSONObject
 /** A license the app ships: its display name and the asset with its text. */
 data class License(val id: String, val name: String, val textAsset: String)
 
-/** A bundled component (runtime dependency or data) under [license]. */
-data class Component(val id: String, val license: String)
+/** A bundled component (runtime dependency or data) under [license], with the [attribution] lines it came with, quoted. */
+data class Component(val id: String, val license: String, val attribution: List<String> = emptyList())
 
 /**
  * Open-source notices (settings/R6), from `assets/notices.json`: every runtime dependency and its
@@ -29,7 +29,9 @@ data class Notices(val licenses: Map<String, License>, val components: List<Comp
             val components =
                 (0 until list.length()).map { i ->
                     val c = list.getJSONObject(i)
-                    Component(c.getString(ID), c.getString(LICENSE)).also {
+                    val attribution = c.optJSONArray(ATTRIBUTION)
+                    val lines = List(attribution?.length() ?: 0) { attribution!!.getString(it) }
+                    Component(c.getString(ID), c.getString(LICENSE), lines).also {
                         check(it.license in byId) { "notices: unknown license ${it.license}" }
                     }
                 }
@@ -44,5 +46,6 @@ data class Notices(val licenses: Map<String, License>, val components: List<Comp
         private const val TEXT = "text"
         private const val ID = "id"
         private const val LICENSE = "license"
+        private const val ATTRIBUTION = "attribution"
     }
 }
