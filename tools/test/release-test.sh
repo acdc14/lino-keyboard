@@ -7,6 +7,7 @@ REPO=$PWD
 BUILD_TOOLS=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 | sort -V | tail -1)
 PLATFORM=$ANDROID_HOME/platforms/android-36/android.jar
 CHECK=$REPO/tools/release/check-apk.sh
+ALLOWED=$REPO/tools/release/allowed-manifest.txt
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 export KEY_PASS=fixture
@@ -40,14 +41,19 @@ fi
 
 # --- check-apk.sh, on tiny APKs
 keytool -genkeypair -keystore "$WORK/ok.jks" -storepass "$KEY_PASS" -alias k -keyalg RSA -keysize 2048 -validity 10000 -dname CN=Fixture >/dev/null 2>&1
-apk() { # output, manifest attributes of <application>, extra manifest, extra file size in bytes
+apk() { # output, manifest attributes of <application>, extra manifest, extra file size in bytes, extra components
   local dir=$WORK/apk
   rm -rf "$dir" && mkdir -p "$dir/assets"
   cat > "$dir/AndroidManifest.xml" <<XML
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.github.acdc14.fixture">
   <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="36" />
+  $(sed -nE 's|^permission (.*)|<uses-permission android:name="\1" />|p' "$ALLOWED")
   $3
-  <application android:hasCode="false" $2 />
+  <application android:hasCode="false" $2>
+    <activity android:name="io.github.acdc14.fixture.Private" android:exported="false" />
+    $(sed -nE 's|^exported ([^ ]+)$|<activity android:name="\1" android:exported="true" />|p; s|^exported ([^ ]+) (.+)|<receiver android:name="\1" android:exported="true" android:permission="\2" />|p' "$ALLOWED")
+    ${5:-}
+  </application>
 </manifest>
 XML
   head -c "${4:-10}" /dev/urandom > "$dir/assets/blob"
@@ -61,8 +67,24 @@ apk "$WORK/internet.apk" "" '<uses-permission android:name="android.permission.I
 apk "$WORK/big.apk" "" "" 10500000
 
 out=$("$CHECK" "$WORK/good.apk" 2>&1) && grep -Eq '^cert_sha256=[0-9a-f]{64}$' <<<"$out"; check "release checks accept a good apk" $?
-rejects "FAIL debuggable" "$CHECK" "$WORK/debuggable.apk" && rejects "FAIL permission: requests INTERNET" "$CHECK" "$WORK/internet.apk" &&
+rejects "FAIL debuggable" "$CHECK" "$WORK/debuggable.apk" && rejects "FAIL manifest: not allowed: permission android.permission.INTERNET" "$CHECK" "$WORK/internet.apk" &&
   rejects "FAIL size" "$CHECK" "$WORK/big.apk"; check "release checks reject bad apks" $?
+
+receiver=androidx.profileinstaller.ProfileInstallReceiver
+apk "$WORK/camera.apk" "" '<uses-permission android:name="android.permission.CAMERA" />'
+apk "$WORK/activity.apk" "" "" 10 '<activity android:name="io.github.acdc14.fixture.Open" android:exported="true" />'
+grep -v "$receiver" "$ALLOWED" > "$WORK/allowed-manifest.txt"
+(ALLOWED=$WORK/allowed-manifest.txt && apk "$WORK/receiver.apk" "" "" 10 "<receiver android:name=\"$receiver\" android:exported=\"true\" />")
+(ALLOWED=$WORK/allowed-manifest.txt && apk "$WORK/missing.apk" "" "")
+apk "$WORK/implicit.apk" "" "" 10 '<service android:name="io.github.acdc14.fixture.Implicit"><meta-data android:name="other" android:value="x" /><intent-filter><action android:name="x" /></intent-filter></service>'
+apk "$WORK/provider.apk" "" "" 10 '<provider android:name="io.github.acdc14.fixture.Data" android:authorities="x" android:exported="true" android:permission="p.STRONG" android:writePermission="p.WEAK" />'
+rejects "not allowed: exported io.github.acdc14.fixture.Implicit$" "$CHECK" "$WORK/implicit.apk" &&
+  rejects "not allowed: exported io.github.acdc14.fixture.Data read=p.STRONG write=p.WEAK$" "$CHECK" "$WORK/provider.apk" &&
+  rejects "not allowed: permission android.permission.CAMERA$" "$CHECK" "$WORK/camera.apk" &&
+  rejects "not allowed: exported io.github.acdc14.fixture.Open$" "$CHECK" "$WORK/activity.apk" &&
+  rejects "not allowed: exported $receiver$" "$CHECK" "$WORK/receiver.apk" &&
+  rejects "missing: exported $receiver android.permission.DUMP$" "$CHECK" "$WORK/missing.apk" &&
+  out=$("$CHECK" "$WORK/good.apk" 2>&1); check "release checks reject unlisted permissions and exports" $?
 
 # --- release.sh, in a throwaway repo with a fake docker and gh
 export GIT_CONFIG_GLOBAL=$WORK/gitconfig GIT_CONFIG_SYSTEM=/dev/null
@@ -79,7 +101,7 @@ if [[ "$*" != *sign-apk.sh* ]]; then
 fi
 dir=${*: -2:1} name=${*: -1}
 echo apk > "$dir/$name"; echo sum > "$dir/$name.sha256"; echo map > "$dir/mapping.txt"
-printf 'apk_bytes=1\napk_sha256=aaa\ncert_sha256=ccc\n' > "$dir/checks.txt"
+printf 'apk_bytes=1\napk_sha256=aaa\ncert_sha256=%s\n' "${CERT:-$PINNED}" > "$dir/checks.txt"
 SH
 cat > "$WORK/bin/gh" <<'SH'
 #!/usr/bin/env bash
@@ -93,7 +115,8 @@ esac
 SH
 chmod +x "$WORK/bin/docker" "$WORK/bin/gh"
 SIGNING=$WORK/signing.env
-export CALLS=$WORK/calls PATH=$WORK/bin:$PATH
+PINNED=$(printf 'c%.0s' {1..64})
+export PINNED CALLS=$WORK/calls PATH=$WORK/bin:$PATH
 
 # A repo at version [1], pushed to a bare origin, with notes and signing variables.
 project() {
@@ -103,8 +126,9 @@ project() {
   git init -q --bare "$WORK/origin.git"
   git init -q "$WORK/repo"
   cd "$WORK/repo" || exit 1
-  mkdir -p tools docs/release-notes
+  mkdir -p tools/release docs/release-notes
   cp "$REPO/tools/release.sh" tools/
+  echo "$PINNED" > tools/release/certificate.sha256
   echo "version=$version" > version.properties
   echo "APK {{APK_SHA256}} cert {{CERT_SHA256}}" > "docs/release-notes/v$version.md"
   printf '.env\nbuild/\n' > .gitignore
@@ -184,7 +208,7 @@ call=$(grep '^gh release create v0.1.0 ' "$CALLS") || ok=1
 for part in --prerelease --notes-file lino-keyboard-v0.1.0.apk lino-keyboard-v0.1.0.apk.sha256 mapping.txt; do
   grep -q -- " [^ ]*$part\( \|\$\)" <<<"$call" || ok=1
 done
-[ "$(cat build/release/v0.1.0/notes.md)" = "APK aaa cert ccc" ] || ok=1
+[ "$(cat build/release/v0.1.0/notes.md)" = "APK aaa cert $PINNED" ] || ok=1
 [ -n "$(git ls-remote --tags origin v0.1.0)" ] || ok=1
 ! grep -q "hunter2\|passwords reach" "$CALLS" || ok=1
 ! grep -q hunter2 <<<"$out" || ok=1
@@ -193,6 +217,30 @@ out=$(tools/release.sh v1.0.0 --publish 2>&1) || ok=1
 grep -q '^gh release create v1.0.0 ' "$CALLS" || ok=1
 ! grep -q -- --prerelease "$CALLS" || ok=1
 check "betas are pre-releases" $ok
+
+project 0.1.0
+ok=0
+other=$(printf 'd%.0s' {1..64})
+for option in "" --publish; do
+  CERT=$other rejects "$other, expected $PINNED" tools/release.sh v0.1.0 $option || ok=1
+  [ ! -e build/release/v0.1.0/notes.md ] || ok=1
+done
+[ -z "$(git tag)" ] && [ -z "$(git ls-remote --tags origin)" ] && ! grep -q '^gh ' "$CALLS" || ok=1
+out=$(tools/release.sh v0.1.0 --publish 2>&1) || ok=1
+grep -q '^created$' "$CALLS" || ok=1
+check "another certificate is never published" $ok
+
+ok=0
+for value in "" "${PINNED:1}" "${PINNED^^}" "$PINNED$PINNED" none; do
+  project 0.1.0
+  if [ "$value" = none ]; then git rm -q tools/release/certificate.sha256; else echo "$value" > tools/release/certificate.sha256; fi
+  git commit -qam "bad pin" && git push -q origin main
+  rejects "certificate.sha256 must hold" tools/release.sh v0.1.0 --publish || ok=1
+  untouched || ok=1
+done
+pinned=$(cat "$REPO/tools/release/certificate.sha256")
+[[ "$pinned" =~ ^[0-9a-f]{64}$ ]] && [ "$(grep -Eo '[0-9a-f]{64}' "$REPO/README.md" | sort -u)" = "$pinned" ] || ok=1
+check "the pinned certificate is valid and in the README" $ok
 
 project 0.1.0
 ok=0
