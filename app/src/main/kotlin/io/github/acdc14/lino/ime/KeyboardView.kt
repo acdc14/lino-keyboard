@@ -178,6 +178,11 @@ class KeyboardView(context: Context) : View(context) {
 
     /** Character keys are labeled with a neutral word, not their character (typing/R10, password fields). */
     var obscureKeys = false
+        set(value) {
+            if (field == value) return
+            field = value
+            accessibility.contentChanged()
+        }
 
     /** The page shown (editing/R1). */
     var layer: Layer = Layer.LETTERS

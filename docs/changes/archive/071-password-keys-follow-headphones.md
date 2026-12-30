@@ -34,6 +34,18 @@ security ✓ password privacy · ui ✓ TalkBack only, nothing to see · data �
 - testing: Verify scenario → the E2E suite (password fields are a critical flow), with `tools/e2e.sh` or the label `e2e`. Optional: the owner's phone with TalkBack and a headset.
 
 ## Plan
+1. `AudioOutputs`: the system's callback for outputs that come and go, behind an interface tests fake.
+2. The service listens from the show of a password field until it is hidden, another field starts or it is destroyed; each change sets `KeyboardView.obscureKeys` again, which tells TalkBack that the labels changed.
+3. The hint keeps a flag per password field.
+- Tests: AC11 to AC14 `KeyboardAccessibilityTest`, plus one on the system's callback with Robolectric's audio manager.
+- Risks: a callback already queued when the field is left (it checks the field again); listening for good (AC14).
 
 ## Result
 - Approved: in session, 2026-12-28
+- Spec recheck: 2026-12-29 · still right
+- Regression: with the outputs not listened to, as before, the four tests of AC11 to AC14 fail
+- Security review: 2026-12-30 · the whole diff, following the checklist of `/security-review` by hand (the skill only sees the diff of its own folder) · no findings
+- Review: ui PASS · TalkBack only; labels, open popup and hint follow the headphones, with one content-changed event per change
+- Review: security PASS · neutral as soon as the system reports the private output gone, popup included; in doubt neutral; the listener always goes; no permission, nothing logged or stored
+- Verify: the E2E suite, password fields included, in CI (label `e2e`) · a real headset with TalkBack: not checked, optional in the spec
+- Review: testing PASS · broke AC13 ("headphones hint is said once") and AC14 ("outputs matter only in password fields"), each caught by its test
