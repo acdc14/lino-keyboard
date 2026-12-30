@@ -29,5 +29,11 @@ security ✗ no new input or data; a clipboard entry is known by its number in t
 - Verify scenario → AC7, `tools/e2e.sh`, and TalkBack over the panel while the emoji load.
 
 ## Plan
+- `emoji/TargetAccessibility`: `A11yTarget` gets a `key`; the class maps each key to an id, given on first use and never reused, and finds, focuses and hovers by id. The system taking the focus from a node that is gone is obeyed, or it would claim it on coming back.
+- Keys: `PanelTarget.key` (`EmojiPanelView`: kind, group and emoji; `ClipboardPanelView`: kind and entry id), `EmojiSearchBar` (part, or the emoji), `SuggestionStripView` (slot), `SideStripView` (button).
+- Tests: `a11y/Nodes.kt` finds the nodes by the ids of their root, as a screen reader; the ones the ACs name; positions used as ids in the existing tests go through it.
+- Risks: two targets with one key would share a node (AC2 counts them); the map grows with the emoji seen, at most two entries each.
 
 ## Result
+- Approved: in session, 2026-12-30
+- Spec recheck: 2026-12-30, still right against `emoji`, `clipboard`, `suggestions` and `typing`; nothing merged since it was written

@@ -133,7 +133,9 @@ class EmojiPanelView(context: Context) : PanelView(context) {
     internal enum class Kind { TAB, CELL, LETTERS, SEARCH, CLEAR, DELETE }
 
     internal class Target(val kind: Kind, bounds: RectF, val emoji: String = "", val group: EmojiGroup? = null) :
-        PanelTarget(bounds, scrolls = kind == Kind.CELL, clears = kind == Kind.CLEAR)
+        PanelTarget(bounds, scrolls = kind == Kind.CELL, clears = kind == Kind.CLEAR) {
+        override val key: Any get() = if (kind == Kind.TAB || kind == Kind.CELL) Triple(kind, group, emoji) else kind
+    }
 
     override val offersClear get() = selectedTab == EmojiGroup.RECENTS && (recents.isNotEmpty() || hasRecents || canUndo)
 

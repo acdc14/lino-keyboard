@@ -7,6 +7,7 @@ import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import io.github.acdc14.lino.R
+import io.github.acdc14.lino.a11y.Nodes
 import io.github.acdc14.lino.ime.ALTERNATIVE_ID
 import io.github.acdc14.lino.ime.ImeFrame
 import io.github.acdc14.lino.ime.ImeHarness
@@ -375,12 +376,12 @@ class EmojiSearchTest {
             assertEquals(304f * bar.resources.displayMetrics.density, right - left, 0.5f)
             assertEquals("$side", left, bar.resultCells().first().second.left, 0.5f)
             bar.resultCells().forEach { (_, cell) -> assertTrue("$side $cell", cell.right > left && cell.left < right) }
-            val provider = bar.accessibilityNodeProvider
+            val nodes = Nodes(bar)
             val origin = IntArray(2).also(bar::getLocationOnScreen)
             val bounds = Rect()
             // ABC, the query and every result, as they show.
-            for (i in 0 until provider.createAccessibilityNodeInfo(-1)!!.childCount) {
-                provider.createAccessibilityNodeInfo(i)!!.getBoundsInScreen(bounds)
+            for (i in nodes.ids) {
+                nodes.find(i)!!.getBoundsInScreen(bounds)
                 bounds.offset(-origin[0], -origin[1])
                 assertTrue("$side $i $bounds", bounds.left >= left - 1f && bounds.right <= right + 1f)
             }
@@ -388,11 +389,7 @@ class EmojiSearchTest {
     }
 
     /** What TalkBack finds in the results row: the nodes after ABC and the query. */
-    private fun spoken(ime: ImeHarness): List<String> {
-        val provider = ime.frame.search.accessibilityNodeProvider
-        val count = provider.createAccessibilityNodeInfo(-1)!!.childCount
-        return (2 until count).map { provider.createAccessibilityNodeInfo(it)!!.contentDescription.toString() }
-    }
+    private fun spoken(ime: ImeHarness): List<String> = Nodes(ime.frame.search).labels.drop(2)
 
     @Test
     fun `loading is not an empty result`() {

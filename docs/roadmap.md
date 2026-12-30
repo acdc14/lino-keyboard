@@ -2,7 +2,7 @@
 
 | # | Change | Depends on | Size | Status |
 |---|---|---|---|---|
-| 080 | Stable nodes in the panels | 063, 076 | S | needs-approval |
+| 080 | Stable nodes in the panels | 063, 076 | S | verify |
 | 016 | Performance pass | 003–014, 015 | M | approved |
 
 ## Ideas

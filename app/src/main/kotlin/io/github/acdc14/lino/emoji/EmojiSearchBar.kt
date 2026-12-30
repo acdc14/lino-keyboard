@@ -121,16 +121,19 @@ class EmojiSearchBar(context: Context) : View(context) {
         if (left + row <= insets.left || left >= end) null else emoji to RectF(left, bar, left + row, bar + row)
     }
 
+    /** The nodes that aren't results; a result's key is its emoji (emoji/R11). */
+    private enum class Part { LETTERS, QUERY, MESSAGE }
+
     private fun targets(): List<A11yTarget> {
         val out = ArrayList<A11yTarget>()
-        out += A11yTarget(letters, resources.getString(R.string.KEY_LETTERS), click = onLetters)
+        out += A11yTarget(Part.LETTERS, letters, resources.getString(R.string.KEY_LETTERS), click = onLetters)
         val box = RectF(letters.right, 0f, end, bar)
-        out += A11yTarget(box, query.ifEmpty { resources.getString(R.string.EMOJI_SEARCH) }) {}
-        message?.let { out += A11yTarget(RectF(insets.left, bar, end, bar + row), it) {} }
+        out += A11yTarget(Part.QUERY, box, query.ifEmpty { resources.getString(R.string.EMOJI_SEARCH) }) {}
+        message?.let { out += A11yTarget(Part.MESSAGE, RectF(insets.left, bar, end, bar + row), it) {} }
         // A result cut by the margin is a node only where it shows (typing/R17).
         resultCells().forEach { (emoji, bounds) ->
             bounds.intersect(insets.left, bounds.top, end, bounds.bottom)
-            out += A11yTarget(bounds, describe(emoji)) { onEmoji(emoji) }
+            out += A11yTarget(emoji, bounds, describe(emoji)) { onEmoji(emoji) }
         }
         return out
     }

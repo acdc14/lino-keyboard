@@ -84,7 +84,7 @@ class SideStripView(context: Context) : View(context) {
     )
 
     private fun targets(): List<A11yTarget> =
-        if (width == 0) emptyList() else Button.entries.map { A11yTarget(bounds(it), label(it)) { perform(it) } }
+        if (width == 0) emptyList() else Button.entries.map { A11yTarget(it, bounds(it), label(it)) { perform(it) } }
 
     private fun perform(button: Button) = when (button) {
         Button.CHANGE_SIDE -> onChangeSide()

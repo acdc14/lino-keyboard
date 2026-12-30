@@ -32,7 +32,10 @@ import kotlin.math.abs
  * Something in a panel that takes a tap; one that [scrolls] lets go when the finger drags the content, and the one
  * that [clears] takes a hold unless it shows undo (emoji/R9).
  */
-internal open class PanelTarget(val bounds: RectF, val scrolls: Boolean, val clears: Boolean = false)
+internal abstract class PanelTarget(val bounds: RectF, val scrolls: Boolean, val clears: Boolean = false) {
+    /** What makes it the same button when the panel changes around it, for TalkBack (emoji/R11). */
+    abstract val key: Any
+}
 
 /**
  * What the panels in the keys' place share (emoji/R2, clipboard/R3): content that scrolls with fling between
@@ -52,7 +55,7 @@ abstract class PanelView(context: Context) : View(context) {
 
     /** Inflated once per view, tinted on theme change (theme/R11). */
     internal val icons = KeyIcons(context)
-    internal val accessibility = TargetAccessibility(this) { targets().map { t -> A11yTarget(t.bounds, describe(t)) { perform(t) } } }
+    internal val accessibility = TargetAccessibility(this) { targets().map(::node) }
     private val scroller = OverScroller(context)
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop.toFloat()
     private val maxFling = ViewConfiguration.get(context).scaledMaximumFlingVelocity.toFloat()
@@ -139,6 +142,8 @@ abstract class PanelView(context: Context) : View(context) {
 
     /** What [target] does; the clear button's, from a tap, waits for a hold (emoji/R9). */
     internal abstract fun perform(target: PanelTarget)
+
+    private fun node(target: PanelTarget) = A11yTarget(target.key, target.bounds, describe(target)) { perform(target) }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) = rebuild()
 
