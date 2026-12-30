@@ -3,7 +3,6 @@
 | # | Change | Depends on | Size | Status |
 |---|---|---|---|---|
 | 069 | A field restart keeps the panel | 063, 064, 065, 067 | M | approved |
-| 070 | Typing privacy | 064, 067, 068 | M | approved |
 | 071 | Password keys follow the headphones | 019, 037 | S | approved |
 | 072 | Touches near the strip and the period | 065, 068 | M | approved |
 | 073 | Dictionary attribution in the app | 008, 015 | S | approved |
@@ -23,3 +22,4 @@
 - tests-docs-cleanup: performance criteria tested on unused classes, `onDraw` allocations, outdated texts, repeated ids in typing/R10, dead code (from the 2026-12 audit)
 - split-ime-service: `LinoInputMethodService` in smaller parts, after 016 and 063 (from the 2026-12 audit)
 - back-in-panels-leftovers: check Back in the panels with TalkBack on, on Android 13 to 15, and with an edge swipe that starts over the keyboard on a real phone (077), before the next release
+- fragment-after-letters: autocorrect/R2 could also say a fragment starts "right after other letters", as the code already does; for the owner to add or not (from 070)

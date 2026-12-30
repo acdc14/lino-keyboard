@@ -1230,7 +1230,7 @@ class LinoInputMethodService : InputMethodService() {
     /** Whether the current word may be corrected now (autocorrect/R1, R3, R4). */
     private fun corrects(typed: String): Boolean =
         current?.autocorrect == true && field.policy.autocorrect && composes() && typed.lowercase() !in rejected &&
-            typed !in insertedWords && typed != glided?.word
+            typed !in insertedWords && typed != glided?.word && !word.fragment
 
     /**
      * A separator ends the word: it becomes its pending correction, if the lookup found one for
@@ -1250,9 +1250,10 @@ class LinoInputMethodService : InputMethodService() {
         ic?.beginBatchEdit()
         try {
             val typed = word.word
+            val fragment = isFragment(ic)
             return autocorrect(ic).also {
                 // A corrected word was not the user's: only words kept as typed are learned (learning/R2).
-                if (it == null) learnLater(typed)
+                if (it == null) learnLater(typed, fragment)
                 separator()
             }
         } finally {
@@ -1273,12 +1274,16 @@ class LinoInputMethodService : InputMethodService() {
         return true
     }
 
-    /** Keeps [typed] to learn at the next action, where the user and the field allow it (learning/R1, R3). */
-    private fun learnLater(typed: String) {
+    /** Whether the current word is a fragment for learning, where a hyphen right after it counts too (learning/R2). */
+    private fun isFragment(ic: InputConnection?): Boolean =
+        word.fragment || (word.word.isNotEmpty() && ic?.getTextAfterCursor(1, 0)?.firstOrNull() == Words.HYPHEN)
+
+    /** Keeps [typed] to learn at the next action, where the user and the field allow it (learning/R1, R3); a [fragment] never is. */
+    private fun learnLater(typed: String, fragment: Boolean) {
         toLearn =
             typed.takeIf {
-                it.isNotEmpty() && it !in insertedWords && current?.learning == LearningMode.AUTOMATIC && field.policy.learning &&
-                    composes()
+                !fragment && it.isNotEmpty() && it !in insertedWords && current?.learning == LearningMode.AUTOMATIC &&
+                    field.policy.learning && composes()
             }
     }
 
@@ -1432,7 +1437,8 @@ class LinoInputMethodService : InputMethodService() {
     }
 
     private fun canAdd(typed: String): Boolean =
-        current?.learning?.usesWords == true && field.policy.learning && composes() && suggestions.addable(typed)
+        current?.learning?.usesWords == true && field.policy.learning && composes() && !isFragment(editor()) &&
+            suggestions.addable(typed)
 
     /** Adds the current word to the learned words by hand (learning/R6); TalkBack hears it. */
     private fun addWord() {
@@ -1464,8 +1470,9 @@ class LinoInputMethodService : InputMethodService() {
         learnPending()
         // The typed word's own slot commits it as typed; any other slot replaces it (learning/R2).
         val typed = word.word
+        val fragment = isFragment(ic)
         word.replace(ic, text)
-        if (text == typed) learnLater(typed)
+        if (text == typed) learnLater(typed, fragment)
         updateAutoCaps()
     }
 

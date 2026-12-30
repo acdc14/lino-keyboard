@@ -13,6 +13,7 @@ import io.github.acdc14.lino.settings.SettingsRepository
 import io.github.acdc14.lino.suggest.AddState
 import io.github.acdc14.lino.suggest.SuggestFixtures
 import io.github.acdc14.lino.suggest.SuggestFixtures.holdStripSlot
+import io.github.acdc14.lino.suggest.SuggestFixtures.tapStripSlot
 import io.github.acdc14.lino.suggest.SuggestionStripView
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -64,6 +65,51 @@ class LearningPolicyTest {
         val off = harness(kept, mode = LearningMode.OFF)
         assertEquals(listOf("zor", "", ""), off.typed("zor"))
         assertEquals(5, kept.count("zorblat"))
+    }
+
+    @Test
+    fun `a fragment is never learned`() {
+        for (before in listOf("5", "@", "#", "_", "/", "\\", "-")) {
+            val store = FakeLearnedWords()
+            val ime = harness(store)
+            repeat(3) {
+                ime.input.set(before)
+                ime.selectionChanged()
+                ime.commit("zorblat")
+            }
+            assertEquals(before, emptyList<String>(), store.rows.map { it.word })
+            // Neither half of a hyphenated word, whichever ends first.
+            repeat(3) {
+                ime.input.set("zorblat-krimt")
+                ime.selectionChanged()
+                ime.tap(Key.Type.SPACE)
+                ime.type("x")
+                ime.tap(Key.Type.DELETE)
+                ime.input.set("zorblat-krimt", "zorblat".length)
+                ime.selectionChanged()
+                ime.idle()
+                ime.tapStripSlot(0)
+                ime.type("x")
+                ime.tap(Key.Type.DELETE)
+                // Cut by a space right before the hyphen.
+                ime.input.set("zorblat-krimt", "zorblat".length)
+                ime.selectionChanged()
+                ime.tap(Key.Type.SPACE)
+                ime.type("x")
+                ime.tap(Key.Type.DELETE)
+            }
+            assertEquals("hyphenated", emptyList<String>(), store.rows.map { it.word })
+            repeat(3) {
+                ime.input.set("${before}abcd", 3, 5)
+                ime.selectionChanged(3, 5)
+                ime.commit("zorblat")
+            }
+            assertEquals("over the selected end", emptyList<String>(), store.rows.map { it.word })
+            ime.input.set("")
+            ime.selectionChanged()
+            ime.commit("zorblat")
+            assertEquals(1, store.count("zorblat"))
+        }
     }
 
     @Test

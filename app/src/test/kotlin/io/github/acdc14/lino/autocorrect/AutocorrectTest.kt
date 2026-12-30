@@ -90,6 +90,86 @@ class AutocorrectTest {
         assertEquals("teh ", early.text)
     }
 
+    /** The characters that make the letters after them a fragment, and some that don't (autocorrect/R2). */
+    private val joiners = listOf("5", "@", "#", "_", "/", "\\", "-")
+    private val openers = listOf(" ", "(", "\"", "'", "🐱")
+
+    @Test
+    fun `a fragment is never corrected`() {
+        for (before in joiners + openers) {
+            val ime = harness("en")
+            ime.input.set(before)
+            ime.selectionChanged()
+            ime.type("teh")
+            ime.idle()
+            val fragment = before in joiners
+            assertEquals(before, if (fragment) -1 else 1, ime.frame.strip.highlighted)
+            assertEquals("the strip still offers words after $before", "teh", ime.frame.strip.slots.first())
+            ime.tap(Key.Type.SPACE)
+            assertEquals(if (fragment) "${before}teh " else "${before}the ", ime.text)
+            // The next word is one again.
+            ime.word("teh")
+            assertTrue(ime.text, ime.text.endsWith(" the "))
+        }
+    }
+
+    @Test
+    fun `a fragment picked up is never corrected`() {
+        for (before in joiners + openers) {
+            val fragment = before in joiners
+            val expected = if (fragment) "${before}teh " else "${before}the "
+            val opened = harness("en")
+            opened.input.open("${before}teh", Int.MAX_VALUE)
+            val info =
+                ImeHarness.textField().apply {
+                    initialSelStart = opened.text.length
+                    initialSelEnd = initialSelStart
+                }
+            opened.service.onStartInput(info, false)
+            opened.service.onStartInputView(info, false)
+            opened.idle()
+            assertEquals("$before opened", if (fragment) -1 else 1, opened.frame.strip.highlighted)
+            opened.tap(Key.Type.SPACE)
+            assertEquals(expected, opened.text)
+
+            val panel = harness("en")
+            panel.input.set(before)
+            panel.selectionChanged()
+            panel.type("te")
+            panel.openEmoji()
+            panel.tapPanel(EmojiPanelView.Kind.LETTERS)
+            panel.type("h")
+            panel.idle()
+            panel.tap(Key.Type.SPACE)
+            assertEquals("a panel in the middle", expected, panel.text)
+
+            // The cursor jumps from one to the other: the same letters, not the same word.
+            val jump = harness("en")
+            jump.input.set("teh ${before}teh")
+            jump.selectionChanged()
+            jump.idle()
+            jump.tapField(3)
+            jump.deliver()
+            jump.idle()
+            assertEquals("$before then a word", 1, jump.frame.strip.highlighted)
+            jump.tapField(jump.text.length)
+            jump.deliver()
+            jump.idle()
+            assertEquals("a word then $before", if (fragment) -1 else 1, jump.frame.strip.highlighted)
+        }
+    }
+
+    @Test
+    fun `letters over a selected end are a fragment`() {
+        for (before in listOf("5ab", "#ab", "ab", "5''")) {
+            val ime = harness("en")
+            ime.input.set("${before}cd", before.length, before.length + 2)
+            ime.selectionChanged(before.length, before.length + 2)
+            ime.word("teh")
+            assertEquals("${before}teh ", ime.text)
+        }
+    }
+
     @Test
     fun `off does nothing`() {
         val ime = harness("en", on = false)

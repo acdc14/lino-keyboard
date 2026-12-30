@@ -25,13 +25,14 @@ fun selectLino(device: UiDevice) {
 
 /**
  * Opens the test host through the instrumentation, which may start activities right after a boot;
- * [action] sets the field's IME action (`TestHostActivity.EXTRA_ACTION`).
+ * [action] sets the field's IME action (`TestHostActivity.EXTRA_ACTION`); [untyped], a field without an input type.
  */
-fun openTestHost(instrumentation: Instrumentation, action: String? = null) {
+fun openTestHost(instrumentation: Instrumentation, action: String? = null, untyped: Boolean = false) {
     val context = instrumentation.targetContext
     instrumentation.startActivitySync(
         Intent(context, TestHostActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+            .putExtra(TestHostActivity.EXTRA_UNTYPED, untyped)
             .apply { action?.let { putExtra(TestHostActivity.EXTRA_ACTION, it) } }
     )
 }

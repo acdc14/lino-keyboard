@@ -33,9 +33,9 @@ class Captures {
 
     /**
      * Rebinds the keyboard so it reads [theme], [language] and [prefs]; both languages stay enabled and
-     * the cursor gesture is off unless [prefs] says otherwise.
+     * the cursor gesture is off unless [prefs] says otherwise; [untyped] opens a field without an input type.
      */
-    fun open(theme: String, language: String, prefs: Map<String, String> = emptyMap()) {
+    fun open(theme: String, language: String, prefs: Map<String, String> = emptyMap(), untyped: Boolean = false) {
         device.executeShellCommand("ime disable $LINO_ID")
         AppPrefs.of(context).apply {
             putString(SettingsRepository.KEY_THEME, theme)
@@ -44,7 +44,7 @@ class Captures {
             putString(SettingsRepository.KEY_CURSOR_GESTURE, "false")
             prefs.forEach { (key, value) -> putString(key, value) }
         }
-        keyboard.open()
+        keyboard.open(untyped = untyped)
     }
 
     /** Turns the screen and waits until it has turned. Call it with the test host open: the home screen stays in portrait. */
