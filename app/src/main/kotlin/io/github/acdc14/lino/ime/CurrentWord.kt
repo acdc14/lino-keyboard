@@ -49,11 +49,12 @@ internal class CurrentWord(private val onChange: (String) -> Unit) {
         return true
     }
 
-    /** Replaces the word with [replacement] plus a space (suggestions/R5). */
+    /** Replaces the word with [replacement], ready for the next one (suggestions/R5, R13). */
     fun replace(ic: InputConnection, replacement: String) {
         ic.beginBatchEdit()
+        val next = ic.getTextAfterCursor(1, 0)
         correct(ic, replacement)
-        ic.commitText(SPACE, 1)
+        Editing.spaceAfterPick(ic, next)
         ic.endBatchEdit()
     }
 
@@ -108,9 +109,5 @@ internal class CurrentWord(private val onChange: (String) -> Unit) {
         if (value == word) return
         word = value
         onChange(value)
-    }
-
-    private companion object {
-        const val SPACE = " "
     }
 }

@@ -126,6 +126,7 @@ class FakeField : InputConnectionWrapper(null, false) {
     override fun getTextBeforeCursor(n: Int, flags: Int): CharSequence = text.substring(maxOf(0, selStart - n), selStart)
 
     override fun deleteSurroundingText(beforeLength: Int, afterLength: Int): Boolean = edit {
+        text.delete(selEnd, minOf(text.length, selEnd + afterLength))
         text.delete(selStart - beforeLength, selStart)
         selStart -= beforeLength
         selEnd = selStart

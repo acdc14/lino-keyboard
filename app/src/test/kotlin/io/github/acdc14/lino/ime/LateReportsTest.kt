@@ -202,4 +202,27 @@ class LateReportsTest {
         assertEquals("unoa dos", ime.text)
         assertEquals("unoa", ime.service.word.word)
     }
+
+    @Test
+    fun `late reports keep the tapped word`() {
+        val ime = SuggestFixtures.harness(info())
+        ime.appSets("uno hoa")
+        ime.deliver()
+        ime.tapField(6)
+        ime.deliver()
+        ime.idle()
+        assertEquals("hoa", ime.frame.strip.slots[0])
+        ime.press("lx<")
+        ime.idle()
+        val strip = ime.frame.strip.slots.toList()
+        assertEquals("hola", strip[0])
+        while (ime.input.reports.isNotEmpty()) {
+            ime.deliver(1)
+            ime.idle()
+            assertEquals(strip, ime.frame.strip.slots)
+        }
+        ime.press("s")
+        assertEquals("uno holsa", ime.text)
+        assertNull(ime.input.composing)
+    }
 }
