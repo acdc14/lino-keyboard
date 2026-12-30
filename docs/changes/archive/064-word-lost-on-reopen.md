@@ -44,6 +44,20 @@ security ✓ password text judged with another field's policy · ui ✗ nothing 
 - testing: Verify scenario → API 36 emulator: "hola casa", back, tap the field, space; the same and "s"; rotate in the middle of a word and go on; in a text field and in the browser's address field. `tools/e2e.sh` (typing is a critical flow).
 
 ## Plan
+1. `LinoInputMethodService`: a `started` flag between `onStartInputView` and `onFinishInputView`; `onUpdateSelection` only feeds `ExpectedCursor` while it is off.
+2. `onStartInputView`: always finishes the field's composing text, then resumes the word in the same field (same `EditorInfo` object, or `restarting`).
+3. `CurrentWord.resume` takes the word at a known position; it does nothing if the text before the cursor doesn't match it. `ExpectedCursor.position`.
+- Tests: AC5, AC6 `CurrentWordTest`; AC7 `PasswordFieldTest`; AC10 `LateReportsTest`.
+- Risks: a wrong position would compose other text, so it is checked against the text; one more `finishComposingText` per start.
 
 ## Result
 - Approved: in session, 2026-12-28
+- Spec recheck: 2026-12-28 · still right
+- Regression: the four new tests fail on the parent commit and pass with the change
+- Verify (API 36), "hola casa", keyboard hidden with back, field tapped, then space or "s", twice each in a text field and in the browser's address field: parent commit 0 of 8 right ("casa" deleted), this build 8 of 8. Rotation in the middle of the word, then "s": 2 of 2 on both, so that case is only reproduced as a JVM test
+- /security-review: 2026-12-29 · no findings (diff against main, read in the main session)
+- security PASS no blocking findings and no CONCERNS; by reading only
+- testing FAIL AC7's test, with an assertion added in Review, counted the loader's unrelated tasks as lookups when the keyboard was shown; AC5 and AC7 broken on purpose → their tests fail
+- Fix after testing FAIL: the test compares a written password with an empty field, which must give the same tasks, and moves the cursor once the keyboard is shown; no production code changed, so Verify isn't repeated
+- testing PASS on re-review, no CONCERNS; the password test fails with the policy check removed
+- E2E: runs in CI on this PR (label `e2e`)

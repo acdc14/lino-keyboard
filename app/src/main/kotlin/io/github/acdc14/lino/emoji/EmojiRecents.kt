@@ -3,7 +3,7 @@ package io.github.acdc14.lino.emoji
 /**
  * Recent emoji (emoji/R4): the last [LIMIT] distinct ones, newest first, kept in the prefs store
  * under [KEY]. Entries that aren't emoji are dropped on load, and once the catalog is known, those
- * it doesn't hold. [clear] can be undone until [settle], which the panel calls when it closes.
+ * it doesn't hold. [clear] can be undone, also after using others, until [settle], when the panel closes.
  */
 class EmojiRecents(private val read: () -> String?, private val write: (String) -> Unit) {
     var items: List<String> = decode(read())
@@ -14,7 +14,6 @@ class EmojiRecents(private val read: () -> String?, private val write: (String) 
 
     fun add(emoji: String) {
         if (!plausible(emoji)) return
-        cleared = null
         update((listOf(emoji) + items.filter { it != emoji }).take(LIMIT))
     }
 
@@ -24,10 +23,11 @@ class EmojiRecents(private val read: () -> String?, private val write: (String) 
         update(emptyList())
     }
 
+    /** Puts the cleared ones back, after those used since. */
     fun undo() {
         val previous = cleared ?: return
         cleared = null
-        update(previous)
+        update((items + previous).distinct().take(LIMIT))
     }
 
     /** The panel closed: a clear can no longer be undone. */
@@ -37,6 +37,7 @@ class EmojiRecents(private val read: () -> String?, private val write: (String) 
 
     /** Drops entries the catalog doesn't hold (removed from the data, or not drawable here). */
     fun keepOnly(known: (String) -> Boolean) {
+        cleared = cleared?.filter(known)
         val kept = items.filter(known)
         if (kept.size != items.size) update(kept)
     }

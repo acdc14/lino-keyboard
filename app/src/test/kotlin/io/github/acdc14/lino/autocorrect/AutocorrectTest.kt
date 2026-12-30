@@ -5,6 +5,7 @@ import android.view.inputmethod.EditorInfo
 import io.github.acdc14.lino.dictionary.Dictionary
 import io.github.acdc14.lino.dictionary.DictionaryBuilder
 import io.github.acdc14.lino.dictionary.DictionaryBuilder.Entry
+import io.github.acdc14.lino.emoji.EmojiPanelView
 import io.github.acdc14.lino.ime.ImeHarness
 import io.github.acdc14.lino.ime.LinoInputMethodService
 import io.github.acdc14.lino.layout.Key
@@ -221,5 +222,35 @@ class AutocorrectTest {
         // Stored but under its threshold (5: one edit from "ten" and "the") is not learned yet: corrected as before.
         ime.word("tem")
         assertEquals("teh Lino ten ", ime.text)
+    }
+
+    @Test
+    fun `a word split by a panel is corrected whole`() {
+        fun field() = ImeHarness.textField().apply {
+            initialSelStart = 0
+            initialSelEnd = 0
+        }
+
+        fun ImeHarness.split(start: String, end: String) {
+            type(start)
+            openEmoji()
+            tapPanel(EmojiPanelView.Kind.LETTERS)
+            word(end)
+        }
+        val ime = harness("en", info = field())
+        ime.split("te", "h")
+        assertEquals("the ", ime.text)
+
+        val learned = FakeLearnedWords(language = "en")
+        val learning =
+            harness("en", on = false, info = field()) {
+                learnedStore = { learned }
+                prefs.putString(SettingsRepository.KEY_LEARNING, "automatic")
+            }
+        learning.split("zorb", "lat")
+        // The next action learns it.
+        learning.type("x")
+        assertEquals("zorblat x", learning.text)
+        assertEquals(listOf("zorblat"), learned.rows.map { it.word })
     }
 }

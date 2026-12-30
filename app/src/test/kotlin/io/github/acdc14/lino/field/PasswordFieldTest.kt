@@ -3,9 +3,15 @@ package io.github.acdc14.lino.field
 import android.text.InputType
 import android.view.MotionEvent
 import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputConnectionWrapper
+import io.github.acdc14.lino.emoji.EmojiPanelView
 import io.github.acdc14.lino.ime.ImeHarness
+import io.github.acdc14.lino.suggest.SuggestFixtures
+import io.github.acdc14.lino.suggest.Words
+import java.util.concurrent.Executor
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -28,5 +34,116 @@ class PasswordFieldTest {
         assertFalse(ime.view.isPopupShown(a))
         ime.touch(MotionEvent.ACTION_UP, 0, x, y)
         assertEquals("a", ime.text)
+    }
+
+    @Test
+    fun `a hidden keyboard never tracks a password`() {
+        // Showing the keyboard uses the loader in any field (expiry, glide): a password adds nothing to it.
+        assertEquals("lookups once shown", tasksOnShow(""), tasksOnShow("secreto"))
+    }
+
+    /** Hides the keyboard on a text field, focuses a password field with [content] and shows it there; the loader's tasks since the show. */
+    private fun tasksOnShow(content: String): Int {
+        var tasks = 0
+        val ime = SuggestFixtures.harness {
+            suggestionLoader = Executor {
+                tasks++
+                it.run()
+            }
+        }
+        ime.type("hola")
+        ime.deliver()
+        ime.service.onFinishInputView(false)
+        ime.deliver()
+        ime.idle()
+        tasks = 0
+        // The focus goes to a password field; the keyboard is still hidden.
+        val end = content.length
+        val password = EditorInfo().apply {
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+            initialSelStart = end
+            initialSelEnd = end
+        }
+        ime.service.onStartInput(password, false)
+        ime.input.set(content, end / 2)
+        ime.input.report()
+        ime.input.setSelection(end, end)
+        ime.deliver()
+        ime.idle()
+        assertNull(ime.input.composing)
+        assertEquals("", ime.service.word.word)
+        assertEquals("no lookup while hidden", 0, tasks)
+        ime.service.onStartInputView(password, false)
+        // The cursor moves away and back to the end, where a word would be taken.
+        for (position in listOf(0, end)) {
+            ime.tapField(position)
+            ime.deliver()
+        }
+        ime.idle()
+        assertNull(ime.input.composing)
+        assertEquals("", ime.service.word.word)
+        val shown = tasks
+        ime.type("s")
+        assertEquals(content + "s", ime.text)
+        assertEquals("", ime.service.word.word)
+        return shown
+    }
+
+    @Test
+    fun `opening never tracks a password`() {
+        val password = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+        val noSuggestions = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+        assertEquals("password", tracked(password, ""), tracked(password, "secreto"))
+        assertEquals("no suggestions", tracked(noSuggestions, "", panel = true), tracked(noSuggestions, "secreto", panel = true))
+        // The same steps do find a word where words are tracked.
+        assertFalse(tracked(InputType.TYPE_CLASS_TEXT, "") == tracked(InputType.TYPE_CLASS_TEXT, "secreto"))
+    }
+
+    /** Opens a field of [type] with [content], the cursor at its end, and with [panel] goes to the emoji panel and back; the loader's tasks since. */
+    private fun tracked(type: Int, content: String, panel: Boolean = false): Int {
+        var tasks = 0
+        var reads = 0
+        var regions = 0
+        val ime = SuggestFixtures.harness {
+            suggestionLoader = Executor {
+                tasks++
+                it.run()
+            }
+        }
+        ime.service.onFinishInputView(false)
+        ime.input.open(content, content.length)
+        val watched = object : InputConnectionWrapper(ime.input, false) {
+            override fun getTextBeforeCursor(n: Int, flags: Int): CharSequence? {
+                if (n >= Words.LOOKBEHIND) reads++
+                return super.getTextBeforeCursor(n, flags)
+            }
+
+            override fun setComposingRegion(start: Int, end: Int): Boolean {
+                regions++
+                return super.setComposingRegion(start, end)
+            }
+        }
+        ime.service.connection = { watched }
+        val info = EditorInfo().apply {
+            inputType = type
+            initialSelStart = content.length
+            initialSelEnd = content.length
+        }
+        tasks = 0
+        ime.service.onStartInput(info, false)
+        ime.service.onStartInputView(info, false)
+        ImeHarness.layOut(ime.frame)
+        if (panel) {
+            ime.openEmoji()
+            ime.tapPanel(EmojiPanelView.Kind.LETTERS)
+        }
+        ime.idle()
+        if (!ime.service.field.policy.suggestions) {
+            assertEquals("text read for a word", 0, reads)
+            assertEquals("regions", 0, regions)
+            assertNull(ime.input.composing)
+            assertEquals("", ime.service.word.word)
+        }
+        return tasks
     }
 }

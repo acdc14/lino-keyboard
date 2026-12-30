@@ -23,8 +23,8 @@
 
 ## Controls
 - No `INTERNET` permission: nothing can leave the device, even a compromised dependency.
-- Only normal permissions: `VIBRATE` (008, the vibration "on" setting); no runtime permissions.
-- The settings screen is the only exported activity (launcher and system keyboard settings); it takes no input from intents.
+- Only normal permissions: `VIBRATE` (008, the vibration "on" setting) and androidx's own, private to the app, for its receivers; no runtime permissions.
+- Exported, exactly: the settings screen (launcher and system keyboard settings; it takes no input from intents), the keyboard service (only the system can bind it) and the profile installer's receiver from androidx (needs `DUMP`). These and the permissions are a list, `tools/release/allowed-manifest.txt`, compared in the check and with each release APK (074).
 - Style screen test field (054): the unsaved style is kept in memory only and applied only to a field carrying the screen's marker whose owner is Lino's own uid, as the system reports it (`currentInputBinding.uid`), while the screen is in front; the field turns off learning, recents and extract UI, its text isn't saved with the activity's state, and the settings shortcut does nothing there.
 - Typed text is never persisted or logged; only learned words, opt-in, and the learned words the user deleted.
 - A glide's stroke is typed text (061): in memory until its word is looked for, then erased; never logged, stored or used to adjust the recognizer. Glide is off in password, email and URL fields.
@@ -38,7 +38,7 @@
 - Words inserted from the panel are neither learned nor autocorrected while the field stays open: they are told apart by hash, in memory. Limit: an inserted word the user goes back to and edits after typing another, or one found in the field when it is opened again, counts as typed, so with learning on Automatic it can be learned.
 - App data excluded from system and device-transfer backups.
 - Release builds minified (R8), not debuggable, no debug tooling.
-- Signing: keystore and passwords outside the repo, the keystore with an offline backup; `.env` only has the path of the signing file; Gradle runs in a container without the key or its passwords, and a second one only signs and checks, after making sure the build left the repo unchanged (`tools/release.sh`). Limit: Gradle can write to the repo folder, `.git` included, so a build dependency attacking this script on purpose could hide the change; dependencies are locked. Each release publishes the SHA-256 of the APK and of the certificate.
+- Signing: keystore and passwords outside the repo, the keystore with an offline backup; `.env` only has the path of the signing file; Gradle runs in a container without the key or its passwords, and a second one only signs and checks, after making sure the build left the repo unchanged (`tools/release.sh`). Limit: Gradle can write to the repo folder, `.git` included, so a build dependency attacking this script on purpose could hide the change; dependencies are locked and verified by checksum, except against code that already ran in a build and changed Gradle's settings in the cache volume. Each release publishes the SHA-256 of the APK and of the certificate; `tools/release.sh` stops if the certificate isn't the one pinned in `tools/release/certificate.sha256` (074).
 
 ## Personal data
 
@@ -48,13 +48,13 @@ Privacy baseline: GDPR.
 |---|---|---|---|
 | Learned words (opt-in): word, language, use count, last use | Better suggestions | Entered by typing (Automatic) or by hand from the strip (Manual and Automatic); only the user, on the device (Room database, no backup); export only to a file the user picks | Until the user deletes them (in settings) or uninstalls; words used once are deleted after 30 days without use (daily, off the main thread, no words logged); turning learning off keeps them until deleted |
 | Deleted words: word, language | So a deleted word isn't learned again | Entered by deleting a learned word; only the user, on the device (same Room database, no backup); never exported or suggested | Until the user adds the word by hand, deletes all learned words, clears the app's data or uninstalls |
-| Recent emoji (last 30) | Emoji panel recents tab (009); not recorded in incognito or password fields; emoji searches are never stored | Only the user, on the device (prefs store, no backup) | Rolling, last 30; clearable in the panel |
-| Copied texts (opt-in) | Insert an earlier copy (059) | Only the user, in the memory of the app's process; never stored, logged, exported or backed up | 1 hour from the copy, last 20; deletable in the panel; erased when turned off or the process ends |
+| Recent emoji (last 30) | Emoji panel recents tab (009); not recorded in incognito or password fields; emoji searches are never stored | Only the user, on the device (prefs store, no backup) | Rolling, last 30; clearable in the panel; cleared ones stay in memory for Undo until the panel closes |
+| Copied texts (opt-in) | Insert an earlier copy (059) | Only the user, in the memory of the app's process; never stored, logged, exported or backed up | 1 hour from the copy, last 20; deletable in the panel; deleted ones stay in memory for Undo until the next change, their hour or the panel closing; erased when turned off or the process ends |
 | Settings | Preferences | Only the user, on the device | Until uninstall |
 
 ## Accepted risks
 
-- Recent emoji have no export: 30 visible emoji, clearable in the panel (009; spec approved by the owner, 2026-12-10).
+- Recent emoji have no export: at most 30 emoji, the newest 3 rows visible in the panel, all cleared there by holding Clear (009; spec approved by the owner, 2026-12-10; reworded in 063, approved 2026-12-27).
 - Digits in password fields: with the number row off, the long-press popup of the top row shows the held key's digit, as it already showed accents; the corner hints show them too. Shoulder surfing can see which key is held (047; owner, 2026-12-20).
 - Password keys are spoken while a private audio output (headset, headphones, hearing aid) is connected: their labels then reach every accessibility service, not only TalkBack. A connected output counts even if audio is routed elsewhere, and Bluetooth A2DP also covers speakers and car audio (as in AOSP) (019; owner decision, 2026-12-10).
 - Clipboard history can keep a secret for up to an hour when the app it was copied from doesn't mark it as sensitive: Lino can't tell it apart. It is off by default, and the setting's hint and the privacy notice say it. The texts can also be read from memory on a rooted phone while they last (059; owner, 2026-12-24).

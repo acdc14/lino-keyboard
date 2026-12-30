@@ -53,5 +53,7 @@ security ✗ no new input or data · ui ✓ touch and TalkBack, nothing new to s
 
 ## Plan
 
+- Pending from 067: the strip drops a tap when new suggestions arrive between touch down and lift (`SuggestionStripView.show` clears `pressed`; reproduced in a unit test with "canci" → "cancio" under the finger). The word tapped is the one shown at touch down, as this change already says for a held key
+
 ## Result
 - Approved: in session, 2026-12-28

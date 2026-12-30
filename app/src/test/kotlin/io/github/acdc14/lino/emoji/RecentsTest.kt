@@ -10,9 +10,11 @@ import io.github.acdc14.lino.layout.Key
 import io.github.acdc14.lino.layout.LayoutSource
 import io.github.acdc14.lino.prefs.AppPrefs
 import io.github.acdc14.lino.prefs.PrefsStore
+import io.github.acdc14.lino.settings.SettingsRepository
 import io.github.acdc14.lino.suggest.SuggestFixtures
 import io.github.acdc14.lino.suggest.SuggestFixtures.tapStripSlot
 import io.github.acdc14.lino.suggest.SuggestionStripView
+import io.github.acdc14.lino.theme.DockSide
 import java.io.File
 import java.util.concurrent.Executor
 import org.junit.Assert.assertEquals
@@ -23,6 +25,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 class RecentsTest {
@@ -101,14 +104,17 @@ class RecentsTest {
         ime.openEmoji()
         ime.tapEmoji("🐱")
         ime.frame.panel.showTab(EmojiGroup.RECENTS)
-        ime.tapPanel(EmojiPanelView.Kind.CLEAR)
+        ime.holdClear()
         assertTrue(ime.frame.panel.recents.isEmpty())
         ime.tapPanel(EmojiPanelView.Kind.CLEAR)
         assertEquals("🐱", ime.frame.panel.recents.first())
-        ime.tapPanel(EmojiPanelView.Kind.CLEAR)
+        assertFalse("Clear is back", ime.frame.panel.canUndo)
+        ime.holdClear()
         ime.tapPanel(EmojiPanelView.Kind.LETTERS)
         assertTrue(ime.service.recents.items.isEmpty())
         assertFalse(ime.service.recents.canUndo)
+        ime.openEmoji()
+        assertFalse("no Undo at the next open", ime.frame.panel.canUndo)
     }
 
     @Test
@@ -248,10 +254,72 @@ class RecentsTest {
         val ime = seeded("😀", "🐱")
         ime.tapEmoji("🍔")
         ime.frame.panel.showTab(EmojiGroup.RECENTS)
-        ime.tapPanel(EmojiPanelView.Kind.CLEAR)
+        ime.holdClear()
         assertTrue(ime.frame.panel.recents.isEmpty())
         ime.tapPanel(EmojiPanelView.Kind.CLEAR)
         assertEquals(listOf("🍔", "😀", "🐱"), ime.frame.panel.recents)
+    }
+
+    /** The recents on screen and how many rows they take. */
+    private fun shownRecents(ime: ImeHarness): Pair<List<String>, Int> {
+        val cells = recentsCells(ime)
+        return cells.map { it.emoji } to cells.map { it.bounds.top }.distinct().size
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-xxhdpi")
+    fun `panel shows three rows of recents`() {
+        val thirty = thirtyOne.take(30)
+        val ime = seeded(*thirty.toTypedArray())
+        fun check(where: String, shown: Int, rows: Int) {
+            ime.frame.panel.showTab(EmojiGroup.RECENTS)
+            assertEquals(where, thirty.take(shown) to rows, shownRecents(ime))
+            assertEquals(where, thirty, ime.service.recents.items)
+        }
+        check("360 dp", 21, 3)
+        ime.setting(SettingsRepository.KEY_SIDE_MARGIN, "large")
+        reopen(ime)
+        check("large margin", 18, 3)
+        ime.setting(SettingsRepository.KEY_SIDE_MARGIN, "none")
+        ime.oneHanded(DockSide.RIGHT)
+        reopen(ime)
+        check("one-handed", 18, 3)
+        ime.oneHanded(null)
+        reopen(ime)
+        val panel = ime.frame.panel
+        panel.layout(0, 0, (640 * panel.resources.displayMetrics.density).toInt(), panel.height)
+        check("640 dp", 30, 3)
+    }
+
+    @Test
+    fun `one tap clears nothing`() {
+        val ime = seeded("😀", "🐱")
+        ime.tapPanel(EmojiPanelView.Kind.CLEAR)
+        assertEquals(listOf("😀", "🐱"), ime.frame.panel.recents)
+        assertEquals(listOf("😀", "🐱"), ime.service.recents.items)
+        assertTrue(ime.frame.panel.clearHint)
+    }
+
+    @Test
+    fun `undo keeps the emoji used since the clear`() {
+        val ime = seeded("😀", "🐱", "🍔")
+        ime.holdClear()
+        ime.tapEmoji("🐶")
+        ime.tapEmoji("🐱")
+        ime.frame.panel.showTab(EmojiGroup.RECENTS)
+        assertTrue(ime.frame.panel.canUndo)
+        assertTrue(ime.frame.panel.recents.isEmpty())
+        ime.tapPanel(EmojiPanelView.Kind.CLEAR)
+        assertEquals(listOf("🐱", "🐶", "😀", "🍔"), ime.frame.panel.recents)
+        assertEquals(listOf("🐱", "🐶", "😀", "🍔"), ime.service.recents.items)
+
+        val thirty = thirtyOne.take(30)
+        val full = seeded(*thirty.toTypedArray())
+        full.holdClear()
+        full.tapEmoji("🐶")
+        full.frame.panel.showTab(EmojiGroup.RECENTS)
+        full.tapPanel(EmojiPanelView.Kind.CLEAR)
+        assertEquals(listOf("🐶") + thirty.take(29), full.service.recents.items)
     }
 
     @Test

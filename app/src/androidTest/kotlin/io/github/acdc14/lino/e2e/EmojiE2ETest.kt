@@ -100,6 +100,36 @@ class EmojiE2ETest {
         }
     }
 
+    /** The system's own Back, not a call to the key handler (077: emoji/R2 AC7). */
+    @Test
+    fun backLeavesThePanelAndTheSearch() {
+        device.executeShellCommand("ime disable $LINO_ID")
+        AppPrefs.of(context).putString(LinoInputMethodService.KEY_ENABLED, "es")
+        keyboard.open()
+        keyboard.type("ho")
+        keyboard.tap(context.getString(R.string.KEY_EMOJI))
+        keyboard.waitKey(context.getString(R.string.EMOJI_SEARCH), shown = true)
+        device.pressBack()
+        keyboard.waitKey("q", shown = true)
+        keyboard.waitText("field_text", "ho")
+        keyboard.type("la")
+        keyboard.waitText("field_text", "hola")
+
+        keyboard.tap(context.getString(R.string.KEY_EMOJI))
+        keyboard.tap(context.getString(R.string.EMOJI_SEARCH))
+        keyboard.waitKey("q", shown = true)
+        keyboard.type("ga")
+        keyboard.waitKey("ga", shown = true)
+        device.pressBack()
+        // The emoji key is on the letters, not in the search nor the panel.
+        keyboard.waitKey("ga", shown = false)
+        keyboard.waitKey(context.getString(R.string.KEY_EMOJI), shown = true)
+        keyboard.waitKey("q", shown = true)
+        keyboard.waitText("field_text", "hola")
+        device.pressBack()
+        keyboard.waitHidden()
+    }
+
     private fun topmost(label: String) = device.findObjects(By.pkg(KeyboardDriver.PACKAGE).desc(label))
         .map { it.visibleBounds }
         .minBy { it.top }

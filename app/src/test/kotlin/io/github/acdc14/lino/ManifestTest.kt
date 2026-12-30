@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import androidx.test.core.app.ApplicationProvider
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -33,6 +34,30 @@ class ManifestTest {
         val requested = packageInfo(PackageManager.GET_PERMISSIONS).requestedPermissions.orEmpty().toList()
         assertFalse(requested.toString(), Manifest.permission.INTERNET in requested)
         assertFalse(requested.toString(), Manifest.permission.ACCESS_NETWORK_STATE in requested)
+    }
+
+    @Test
+    fun `only the allowed permissions and exported components`() {
+        val info =
+            packageInfo(
+                PackageManager.GET_PERMISSIONS or PackageManager.GET_ACTIVITIES or PackageManager.GET_SERVICES or
+                    PackageManager.GET_RECEIVERS or PackageManager.GET_PROVIDERS or PackageManager.MATCH_DISABLED_COMPONENTS
+            )
+        val exported =
+            info.activities.orEmpty().filter { it.exported }.map { it.name to it.permission } +
+                info.services.orEmpty().filter { it.exported }.map { it.name to it.permission } +
+                info.receivers.orEmpty().filter { it.exported }.map { it.name to it.permission } +
+                info.providers.orEmpty().filter { it.exported }.map { provider ->
+                    val guards = listOfNotNull(provider.readPermission?.let { "read=$it" }, provider.writePermission?.let { "write=$it" })
+                    provider.name to guards.joinToString(" ").ifEmpty { null }
+                }
+        val declared =
+            info.requestedPermissions.orEmpty().map { "permission $it" } +
+                exported.map { (name, permission) -> listOfNotNull("exported", name, permission).joinToString(" ") }
+        val allowed = File("../tools/release/allowed-manifest.txt").readLines().filterNot { it.startsWith("#") }.toMutableSet()
+        if (BuildConfig.DEBUG) allowed += "exported io.github.acdc14.lino.debug.ThemeGalleryActivity"
+        assertEquals("not in the list", emptySet<String>(), declared.toSet() - allowed)
+        assertEquals("missing from the manifest", emptySet<String>(), allowed - declared.toSet())
     }
 
     @Test

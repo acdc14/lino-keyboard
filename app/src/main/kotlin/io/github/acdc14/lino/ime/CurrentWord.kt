@@ -82,16 +82,22 @@ internal class CurrentWord(private val onChange: (String) -> Unit) {
     fun selectionChanged(ic: InputConnection, selStart: Int, selEnd: Int, composingStart: Int, composingEnd: Int) {
         if (word.isNotEmpty() && composingStart >= 0 && composingEnd == selStart && selStart == selEnd) return
         if (word.isNotEmpty() || composingStart >= 0) ic.finishComposingText()
-        val found =
-            if (selStart == selEnd && selStart >= 0) {
-                // A word longer than the text before the cursor: the report doesn't match the text, another follows.
-                Words.endingAt(ic.getTextBeforeCursor(Words.LOOKBEHIND, 0), ic.getTextAfterCursor(1, 0)).takeIf {
-                    it.length <= selStart
-                }.orEmpty()
-            } else {
-                ""
-            }
-        if (found.isNotEmpty()) ic.setComposingRegion(selStart - found.length, selStart)
+        if (selStart == selEnd && selStart >= 0) take(ic, selStart, ic.getTextBeforeCursor(Words.LOOKBEHIND, 0)) else set("")
+    }
+
+    /** The keyboard starts in a field, or returns to the letters, with the cursor at [position]: the word ending there goes on. */
+    fun resume(ic: InputConnection, position: Int) {
+        val before = ic.getTextBeforeCursor(Words.LOOKBEHIND, 0) ?: return
+        // The text doesn't match the position: a report will tell.
+        if (before.length < Words.LOOKBEHIND && before.length != position) return
+        take(ic, position, before)
+    }
+
+    /** Takes the word at the end of [before], the text that ends at [cursor]. */
+    private fun take(ic: InputConnection, cursor: Int, before: CharSequence?) {
+        // A word longer than the text before the cursor: the report doesn't match the text, another follows.
+        val found = Words.endingAt(before, ic.getTextAfterCursor(1, 0)).takeIf { it.length <= cursor }.orEmpty()
+        if (found.isNotEmpty()) ic.setComposingRegion(cursor - found.length, cursor)
         set(found)
     }
 

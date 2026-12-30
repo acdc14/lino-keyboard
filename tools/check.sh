@@ -19,6 +19,9 @@ echo "$GRADLE_WRAPPER_JAR_SHA256  gradle/wrapper/gradle-wrapper.jar" | sha256sum
 echo "== ktlint"
 ktlint --relative "**/*.kt" "**/*.kts" "!**/build/**"
 
+echo "== dependency verification is strict"
+tools/test/dependency-verification-test.sh
+
 echo "== release script tests"
 tools/test/release-test.sh
 

@@ -48,8 +48,13 @@ class SettingsRepository(
     }
 
     /** Writes the keys whose value differs from what [load] gives now. */
-    fun save(settings: Settings) {
-        val current = load()
+    fun save(settings: Settings) = change(load(), settings)
+
+    /**
+     * Writes only the keys that changed between [current], what the user was shown, and [settings]: the store
+     * may have newer values of the others (settings/R3).
+     */
+    fun change(current: Settings, settings: Settings) {
         fun put(key: String, old: Any, new: Any) {
             if (old != new) prefs.putString(key, encode(new))
         }
