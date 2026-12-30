@@ -28,6 +28,20 @@ object Words {
         return before.substring(start)
     }
 
+    /** The word [text] around the cursor, [before] and [after] of its characters on each side (suggestions/R13). */
+    data class Around(val text: String, val before: Int, val after: Int)
+
+    /**
+     * The word the cursor is inside of, between [before] and [after]; null at a word's start or end. Apostrophes at
+     * its ends aren't part of it. Nor is there one when a side reaches [LOOKBEHIND]: it may be cut.
+     */
+    fun around(before: CharSequence?, after: CharSequence?): Around? {
+        val left = before?.takeLastWhile(::isWordChar)?.trimStart(*APOSTROPHES) ?: return null
+        val right = after?.takeWhile(::isWordChar)?.trimEnd(*APOSTROPHES) ?: return null
+        if (left.isEmpty() || right.isEmpty() || left.length >= LOOKBEHIND || right.length >= LOOKBEHIND) return null
+        return Around("$left$right", left.length, right.length)
+    }
+
     /**
      * The strip's three slots (suggestions/R5): the typed word, then the best two candidates; a
      * candidate equal to the typed word is not repeated. A pending [correction] takes the center

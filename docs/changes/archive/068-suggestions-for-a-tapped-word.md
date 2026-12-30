@@ -63,6 +63,20 @@ security ✓ more field text read · ui ✓ · data ✗ · performance ✗ one l
 - testing: Verify scenario → emulator, test host and browser: tap inside a misspelled word, pick; type and delete inside; cursor swipe across words. `tools/e2e.sh`.
 
 ## Plan
+1. `Words.around`: the word on both sides of the cursor, or none (pure text).
+2. `LinoInputMethodService.lookInside`: after a report, the keyboard's own edits there, a show or a return from a panel, the strip gets that word's lookup. `CurrentWord` stays empty, so nothing composes and typing there goes in as plain text.
+3. `pickInside`: reads the field again, and replaces the word only if it is the one the strip shows.
+4. `Editing.spaceAfterPick`: the space rule of every pick, `CurrentWord.replace` included.
+- Tests: AC1 to AC6 and AC10 in the new `TappedWordTest`; AC7 `SuggestionStripTest`; AC8 `PasswordFieldTest`; AC9 `LateReportsTest`; AC11 `PrivacyTest`; AC12 `SuggestionsE2ETest`; AC13 `TappedWordCaptureE2ETest`.
+- Risks: a result or a tap that belongs to the word before (compared by text); a word cut by the 48 characters read, so it isn't offered; a delete that joins two words before the app reports it (read again after each delete).
 
 ## Result
 - Approved: in session, 2026-12-28
+- Spec recheck: 2026-12-29 · still right
+- Security review: 2026-12-30 · the whole diff, following the checklist of `/security-review` by hand (the skill only sees the diff of its own folder), again after the two fixes below · no findings
+- Regression: with the service of before, 10 of the new tests fail, those of AC1, AC2, AC4 and AC7 among them
+- Verify: emulator API 36, before and after this change · AC12: before 2 of 2 fail (no "world" in the strip), after 2 of 2 pass; `suggestionsAndPasswordField` 2 of 2 and `tapsASuggestedCorrection` pass · a page in a browser: "Wrold cat", tap inside, pick → "World cat"; before, nothing offered · AC13 captures taken, 8 · typing, deleting and swiping the cursor inside a word: unit tests only
+- Found in Verify: where the device's spell checker underlines the word, a tap on it also opens the system's list, and the first touch outside only closes it, on the keyboard too; the second one picks. Not Lino's to change; the E2E runs with that checker off
+- Review: security CONCERNS · no leak: text read only where suggestions are allowed, in memory only, never logged · two gaps, both fixed with a test that fails without the fix: the strip of the word left could be tapped into the next one until its lookup came; typing over a selected part of a word still corrected and learned the fragment
+- Review: ui PASS · same strip, slots and labels; captures in both themes and languages match the spec
+- Review: testing PASS · broke AC2 ("a pick replaces the whole word") and AC6 ("a stale pick changes nothing"), each caught by its test; the device setting the E2E changes is restored

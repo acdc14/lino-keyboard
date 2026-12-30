@@ -459,4 +459,17 @@ class SuggestionStripTest {
             }
         }
     }
+
+    @Test
+    fun `a pick never doubles the space`() {
+        for ((before, after) in listOf("teh cat" to "the cat", "teh, cat" to "the, cat", "teh" to "the ")) {
+            val ime = SuggestFixtures.harness(language = "en")
+            ime.input.set(before)
+            ime.selectionChanged(3)
+            ime.idle()
+            ime.tapSlot(ime.frame.strip.slots.indexOf("the"))
+            assertEquals(after, ime.text)
+            assertEquals("the cursor of \"$before\"", if (before == "teh, cat") 3 else 4, ime.input.selStart)
+        }
+    }
 }
