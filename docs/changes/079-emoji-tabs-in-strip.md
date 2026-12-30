@@ -96,3 +96,7 @@ security ✗ no new input or data; which fields get the strip doesn't change · 
 ## Result
 - Approved: in session, 2026-12-30
 - Spec recheck: 2026-12-30, still right with 069, 070, 072, 078 and 080 in. AC8 reads the nodes by the ids of emoji/R11 (080), which came after: nothing approved changes
+- Build: AC1 and AC2 fail on `main`'s code and pass with the change
+- Verify: 2026-12-30, emulator API 36 · AC13: 88 captures of `main` and the same 88 with the change → one more row, recents whole at every height and margin, one surface, fields without the strip and the clipboard panel as they were; ready to review in `.evidence/079/before/` and `.evidence/079/after/`; only tests changed since · `tools/e2e.sh`: 98 of 98, AC12 in it · TalkBack itself wasn't run: the emulator's image doesn't have it; order, exploration and taps on the nodes are read in AC8's test through the system's own interface
+- Found: `SuggestionsE2ETest` "stripKeepsTheKeyboardHeight" can't fail, as the test host's views no longer shrink with the keyboard; in the roadmap's Ideas (tests-docs-cleanup)
+- Review: ui PASS · tabs, grid and bar are one surface, icons whole and clear of the underline, docs agree with the code; two wordings of the design system made clearer. Not checked: touches and TalkBack on a device (AC6 and AC8 cover them)
