@@ -12,15 +12,17 @@ class SettingsRepository(
     private val prefs: PrefsStore,
     /** Languages with a layout. */
     private val available: List<String>,
-    private val deviceLanguage: String,
+    /** Asked at each load: the phone may change it while the process lives (languages/R1). */
+    private val deviceLanguage: () -> String,
     private val fallbackLanguage: String,
     /** Whether a palette id can be shown (dynamic only on API 31+). */
     private val paletteAvailable: (String) -> Boolean
 ) {
     fun load(): Settings {
-        val defaults = Settings(languages = ActiveLanguage.enabled(null, deviceLanguage, fallbackLanguage) { it in available })
+        val device = deviceLanguage()
+        val defaults = Settings(languages = ActiveLanguage.enabled(null, device, fallbackLanguage) { it in available })
         return Settings(
-            languages = ActiveLanguage.enabled(prefs.string(KEY_LANGUAGES), deviceLanguage, fallbackLanguage) { it in available },
+            languages = ActiveLanguage.enabled(prefs.string(KEY_LANGUAGES), device, fallbackLanguage) { it in available },
             theme = enum(KEY_THEME, defaults.theme),
             palette = prefs.string(KEY_PALETTE)?.takeIf(paletteAvailable) ?: defaults.palette,
             sound = enum(KEY_SOUND, defaults.sound),

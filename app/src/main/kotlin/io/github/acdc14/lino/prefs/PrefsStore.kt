@@ -2,6 +2,7 @@ package io.github.acdc14.lino.prefs
 
 import android.util.Log
 import java.io.File
+import java.io.FileOutputStream
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
@@ -11,11 +12,31 @@ import org.json.JSONObject
 
 /**
  * Small local preferences (languages/R4), one JSON file: `{"version": 2, "values": {"key": "value"}}`.
- * Read once, synchronously, when created; each change is written on [writer] with temp + rename,
- * and the last good file is kept as `<name>.bak`. A file that fails validation is replaced by its
- * `.bak`, else by defaults. Callers validate the values they read.
+ * Read once, synchronously, when created; each change is written on [writer], whole, to the file and
+ * then to `<name>.bak`, so a value that was cleared or turned off stays in neither. A file that fails
+ * validation is replaced by its `.bak`, else by defaults. Callers validate the values they read.
  */
-class PrefsStore(private val file: File, private val writer: Executor, private val log: (String) -> Unit = { Log.w(TAG, it) }) {
+class PrefsStore internal constructor(
+    private val file: File,
+    private val writer: Executor,
+    private val disk: Disk,
+    private val log: (String) -> Unit
+) {
+    constructor(file: File, writer: Executor, log: (String) -> Unit = { Log.w(TAG, it) }) : this(file, writer, Disk, log)
+
+    /** The steps of a write that survives a power cut: written, synced, and only then in the file's place. */
+    internal interface Disk {
+        fun write(file: File, text: String) = file.writeText(text)
+
+        fun sync(file: File) = FileOutputStream(file, true).use { it.fd.sync() }
+
+        fun replace(file: File, with: File) {
+            Files.move(with.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
+        }
+
+        companion object : Disk
+    }
+
     private val backup = File(file.path + BAK)
     private val temp = File(file.path + TMP)
     private val values: MutableMap<String, String> = load()
@@ -41,20 +62,37 @@ class PrefsStore(private val file: File, private val writer: Executor, private v
     }
 
     private fun load(): MutableMap<String, String> {
-        read(file)?.let { return it }
+        // Left by a write that never ended: it may hold values cleared since.
+        writer.execute { temp.delete() }
+        read(file)?.let { valid ->
+            // A backup from before the last change, as earlier versions kept, or from a write cut in half.
+            val text = encode(valid)
+            writer.execute { attempt { if (read(backup)?.let(::encode) != text) save(backup, text) } }
+            return valid
+        }
         val restored = read(backup)
         if (file.exists()) log(if (restored != null) "prefs invalid, restored from backup" else "prefs and backup invalid, using defaults")
         return restored ?: HashMap()
     }
 
-    private fun write(text: String) {
+    /** The backup only after the file: whatever fails, one of the two is whole. */
+    private fun write(text: String) = attempt {
+        save(file, text)
+        save(backup, text)
+    }
+
+    private fun save(target: File, text: String) {
+        disk.write(temp, text)
+        disk.sync(temp)
+        disk.replace(target, temp)
+    }
+
+    private inline fun attempt(write: () -> Unit) {
         try {
-            temp.writeText(text)
-            // Only a valid file becomes the backup: a corrupt one never replaces the last good state.
-            if (read(file) != null) Files.move(file.toPath(), backup.toPath(), StandardCopyOption.REPLACE_EXISTING)
-            Files.move(temp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
+            write()
         } catch (e: IOException) {
             log("prefs not saved: ${e.javaClass.simpleName}")
+            temp.delete()
         }
     }
 
@@ -117,6 +155,6 @@ class PrefsStore(private val file: File, private val writer: Executor, private v
         }
 
         private fun encode(values: Map<String, String>): String =
-            JSONObject().put(KEY_VERSION, VERSION).put(KEY_VALUES, JSONObject(values as Map<*, *>)).toString()
+            JSONObject().put(KEY_VERSION, VERSION).put(KEY_VALUES, JSONObject(values.toSortedMap() as Map<*, *>)).toString()
     }
 }

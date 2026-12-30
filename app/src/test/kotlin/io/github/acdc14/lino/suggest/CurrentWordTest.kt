@@ -4,6 +4,7 @@ import android.inputmethodservice.InputMethodService
 import android.text.InputType
 import android.view.KeyEvent
 import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputConnectionWrapper
 import io.github.acdc14.lino.clipboard.ClipboardPanelView
 import io.github.acdc14.lino.clipboard.ClipboardRig
 import io.github.acdc14.lino.emoji.EmojiPanelView
@@ -300,5 +301,118 @@ class CurrentWordTest {
             assertEquals(before + "teh x", ime.text)
         }
         assertEquals(emptyList<String>(), learned.rows.map { it.word })
+    }
+
+    /** Lets the field be asked for the word it took, a moment after the last letter. */
+    private fun ImeHarness.pause(reports: Boolean) {
+        if (reports) deliver() else input.reports.clear()
+        advance(ASKED_MS)
+        idle()
+    }
+
+    @Test
+    fun `a full field keeps only what fits`() {
+        for (reports in listOf(true, false)) {
+            // With the pause the strip has shown it already; without, the delete finds out.
+            for (pause in listOf(true, false)) {
+                val name = "reports $reports, pause $pause"
+                val ime = SuggestFixtures.harness(field())
+                ime.input.maxLength = 4
+                ime.type("holamu")
+                if (pause) {
+                    ime.pause(reports)
+                    assertEquals(name, "hola", ime.service.word.word)
+                    assertEquals(name, "hola", ime.frame.strip.slots[0])
+                }
+                ime.tap(Key.Type.DELETE)
+                assertEquals(name, "hol", ime.text)
+                assertEquals(name, "hol", ime.service.word.word)
+                ime.tap(Key.Type.DELETE)
+                assertEquals(name, "ho", ime.text)
+
+                val next = SuggestFixtures.harness(field())
+                next.input.maxLength = 5
+                next.type("hola")
+                next.tap(Key.Type.SPACE)
+                next.type("xy")
+                if (pause) {
+                    next.pause(reports)
+                    assertEquals(name, "", next.service.word.word)
+                    assertEquals(name, listOf("", "", ""), next.frame.strip.slots)
+                }
+                next.tap(Key.Type.DELETE)
+                assertEquals(name, "hola", next.text)
+            }
+        }
+    }
+
+    @Test
+    fun `a cut word is not corrected or learned`() {
+        fun harness(store: FakeLearnedWords, connect: ImeHarness.() -> Unit = {}): ImeHarness {
+            val ime = SuggestFixtures.harness(field(), "en") {
+                learnedStore = { store }
+                prefs.putString(SettingsRepository.KEY_AUTOCORRECT, "true")
+                prefs.putString(SettingsRepository.KEY_LEARNING, "automatic")
+            }
+            return ime.apply(connect)
+        }
+        // "teh" would be corrected, "zorb" learned.
+        for ((typed, kept) in listOf("tehran" to "teh", "zorblat" to "zorb")) {
+            for (room in listOf(false, true)) {
+                val store = FakeLearnedWords(language = "en")
+                val ime = harness(store)
+                ime.input.set("ab ")
+                ime.selectionChanged()
+                ime.input.maxLength = 3 + kept.length
+                ime.type(typed)
+                if (room) {
+                    ime.pause(reports = true)
+                    // Deletes the "b" and comes back to the end of the word.
+                    ime.tapField(2)
+                    ime.deliver()
+                    ime.tap(Key.Type.DELETE)
+                    ime.deliver()
+                    ime.tapField(ime.text.length)
+                    ime.deliver()
+                    ime.idle()
+                    assertEquals(kept, ime.service.word.word)
+                }
+                ime.tap(Key.Type.SPACE)
+                ime.type("x")
+                ime.tap(Key.Type.DELETE)
+                assertEquals("$typed, room $room", if (room) "a $kept" else "ab ${kept.dropLast(1)}", ime.text)
+                assertEquals("$typed, room $room", emptyList<String>(), store.rows.map { it.word })
+            }
+        }
+        // Its last letter deleted to make room: what is left is still a piece.
+        val store = FakeLearnedWords(language = "en")
+        val shorter = harness(store)
+        shorter.input.maxLength = 5
+        shorter.type("zorblat")
+        shorter.tap(Key.Type.DELETE)
+        shorter.tap(Key.Type.SPACE)
+        shorter.tap(Key.Type.DELETE)
+        assertEquals("zorb", shorter.text)
+        assertEquals(emptyList<String>(), store.rows.map { it.word })
+        // A field that gives no text, or an empty one: the word is what was typed, as ever.
+        for (text in listOf(null, "")) {
+            val ime = harness(FakeLearnedWords(language = "en")) {
+                service.connection = {
+                    object : InputConnectionWrapper(input, false) {
+                        override fun getTextBeforeCursor(n: Int, flags: Int): CharSequence? = text
+                    }
+                }
+            }
+            ime.type("linu")
+            ime.pause(reports = false)
+            assertEquals("linu", ime.service.word.word)
+            ime.tap(Key.Type.DELETE)
+            assertEquals("lin", ime.text)
+        }
+    }
+
+    private companion object {
+        /** Longer than the wait before the field is asked. */
+        const val ASKED_MS = 150L
     }
 }

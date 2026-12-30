@@ -1,10 +1,14 @@
 package io.github.acdc14.lino.language
 
+import android.os.LocaleList
 import android.view.MotionEvent
 import android.view.ViewConfiguration
+import io.github.acdc14.lino.R
 import io.github.acdc14.lino.ime.ImeHarness
 import io.github.acdc14.lino.layout.Key
 import io.github.acdc14.lino.layout.Layer
+import io.github.acdc14.lino.suggest.SuggestFixtures
+import java.util.concurrent.Executor
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
@@ -114,5 +118,37 @@ class LanguageSwitchTest {
         ime.swipeSpace(slop / 2)
         assertEquals(" ", ime.text)
         assertEquals("es", shown(ime))
+    }
+
+    @Test
+    fun `the default follows the phone's language`() {
+        for (stored in listOf(null, listOf("es"))) {
+            var phone = "es"
+            val ime =
+                ImeHarness(languages = stored) {
+                    phoneLocales = { LocaleList.forLanguageTags(phone) }
+                    suggestionLoader = Executor(Runnable::run)
+                    dictionarySource = { SuggestFixtures.dictionaries[it] }
+                }
+            assertEquals("es", shown(ime))
+            phone = "en"
+            ime.service.onStartInputView(ImeHarness.textField(), false)
+            val expected = if (stored == null) "en" else "es"
+            assertEquals(expected, shown(ime))
+            assertEquals(expected, ime.service.suggestions.language)
+            assertEquals(listOf(expected), ime.service.languages.enabled)
+        }
+    }
+
+    @Test
+    fun `the app's language doesn't choose the keyboard's`() {
+        // The resources are in Lino's own language, es; the phone is in en.
+        val ime = ImeHarness(languages = null) { phoneLocales = { LocaleList.forLanguageTags("en") } }
+        assertEquals(listOf("en"), ime.service.languages.enabled)
+        assertEquals("en", shown(ime))
+        assertEquals("Escritura", ime.service.getString(R.string.SETTINGS_TYPING))
+        // Without that setting on the device, the resources' language is the phone's.
+        val older = ImeHarness(languages = null) { phoneLocales = { null } }
+        assertEquals(listOf("es"), older.service.languages.enabled)
     }
 }

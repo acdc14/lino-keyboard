@@ -64,6 +64,7 @@
     <string name="EMOJI_TAB_FLAGS">Flags</string>
     <string name="EMOJI_SEARCH">Search emoji</string>
     <string name="EMOJI_NO_RESULTS">No emoji found</string>
+    <string name="EMOJI_LOAD_FAILED">Couldn’t load the emoji</string>
     <string name="EMOJI_RECENTS_EMPTY">Emoji you use appear here</string>
     <string name="EMOJI_CLEAR">Clear</string>
     <string name="EMOJI_CLEAR_HINT">Hold to clear</string>

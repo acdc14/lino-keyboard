@@ -70,6 +70,20 @@ security ✓ deleting personal data, privacy choices · ui ✓ one new text · d
 - testing: Verify scenario → emulator: a field with a maximum length in the test host; the phone's language changed with the keyboard's process alive, and the per-app language (Android 13+); clear the recents and look at both files in a debug build. `tools/e2e.sh` (typing, emoji search and settings are critical flows).
 
 ## Plan
+- `PrefsStore`: each change is written, synced and put in place, first the file and then its `.bak`, through `Disk` (tests give a failing one); opening brings an older `.bak` up to date on the writer.
+- `EmojiRecents.plausible` lets ℹ in. `EmojiSearchBar.Source`: loading, ready or failed, and one `message` for the row and TalkBack.
+- `AndroidSettings.phoneLocales`: `LocaleManager.getSystemLocales` from API 33, the resources before; `SettingsRepository` asks at each load.
+- `CurrentWord.settle`: keeps only what the field took. Asked 100 ms after the last letter, unless a report already confirmed the word, and before a delete, pick or separator; words cut short are remembered while the field lasts, neither corrected nor learned.
+- Test host: `--ei max_length N`. Tests: the ones the ACs name.
+- Risks: a field that answers with text older than the last letter would lose it (Assumptions); a corrupt file overwriting a good `.bak` (AC6, AC7).
 
 ## Result
 - Approved: in session, 2026-12-28
+- Spec recheck: 2026-12-30, still right against `languages`, `emoji`, `suggestions` and `learning` with 063, 068, 070 and 078 in; nothing approved changes
+- Verify: 2026-12-30, emulator API 36 · a field with room for 4 letters and 6 typed: one delete leaves 3, another 2; an emoji used is in `prefs.json` and its `.bak`, and after Clear in neither, with Undo offered; nothing stored, phone in en and Lino in es → English keyboard; `EmojiE2ETest`, `TypingE2ETest`, `SuggestionsE2ETest` and `SettingsE2ETest` pass; no crashes. The rest of `tools/e2e.sh` runs in CI (label `e2e`). Only in unit tests: the phone's language changed with the keyboard running, the settings' texts with Lino in es, a power cut
+- Captures (emoji/R3 AC18): 16, en and es, light and dark, font scale 1.0 and 2.0 at 360 dp, in `.evidence/076/captures/`, ready to review: `search-failed` (a build without the emoji list) and `search-none`; nothing clipped. The two sets have different palettes, left by the tests run before
+- Security review: 2026-12-30, the diff read by hand following the checklist of `/security-review` (the skill only sees the diff of its own folder): no findings. A cleared or turned-off value leaves both files at once; the field's text is read only where suggestions are allowed
+- Review security: 2026-12-30, CONCERNS, nothing blocking · fixed, each with a test: a cut word made shorter could be learned; a field that answers with empty text lost the word; letters dropped after a dropped space stayed in the word; a failed write left its temporary file · known limit: the folder isn't synced, so a power cut right after a Clear can bring back the state before it, whole
+- Review data: 2026-12-30, PASS · order of writes, failures at each step, an old `.bak` at opening, versions and validation. Known limit, inside the failed-write Assumption: if only the `.bak` can't be written, it keeps the values before until the next change or opening
+- Review ui: 2026-12-30, CONCERNS · the new text, its TalkBack node, tokens and captures are right; `docs/design-system.md` didn't name the new text (fixed)
+- Review testing: 2026-12-30, PASS · the `.bak` as a copy of the previous file (languages/R4 AC5) → "the backup never brings back what was turned off" and two more of `PrefsStoreTest` fail; nothing asked to the field (suggestions/R7 AC13) → "a full field keeps only what fits" and "a cut word is not corrected or learned" fail

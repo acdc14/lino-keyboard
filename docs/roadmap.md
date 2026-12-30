@@ -5,7 +5,6 @@
 | 069 | A field restart keeps the panel | 063, 064, 065, 067 | M | approved |
 | 072 | Touches near the strip and the period | 065, 068 | M | approved |
 | 073 | Dictionary attribution in the app | 008, 015 | S | approved |
-| 076 | Small audit fixes | 006, 009, 064, 067, 068 | M | approved |
 | 016 | Performance pass | 003–014, 015 | M | approved |
 
 ## Ideas

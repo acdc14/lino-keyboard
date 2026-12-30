@@ -26,7 +26,7 @@ class SettingsRepositoryTest {
     private val prefs by lazy { PrefsStore(File(dir.root, "prefs.json"), Executor(Runnable::run)) }
 
     private fun repository(device: String = "es", palettes: Set<String> = setOf("lino", "graphite")) =
-        SettingsRepository(prefs, listOf("en", "es"), device, "en") { it in palettes }
+        SettingsRepository(prefs, listOf("en", "es"), { device }, "en") { it in palettes }
 
     @Test
     fun defaults() {
@@ -93,7 +93,7 @@ class SettingsRepositoryTest {
         assertEquals(true, repository().load().autocorrect)
         // Stored by a version without the setting: on.
         val old = File(dir.root, "old.json").apply { writeText("""{"version": 2, "values": {"autocorrect": "true"}}""") }
-        val updated = SettingsRepository(PrefsStore(old, Executor(Runnable::run)), listOf("en", "es"), "es", "en") { true }
+        val updated = SettingsRepository(PrefsStore(old, Executor(Runnable::run)), listOf("en", "es"), { "es" }, "en") { true }
         assertEquals(true, updated.load().glideTyping)
     }
 
@@ -108,7 +108,7 @@ class SettingsRepositoryTest {
         assertEquals(true, repository().load().autocorrect)
         // Stored by a version without the setting: still off.
         val old = File(dir.root, "old.json").apply { writeText("""{"version": 2, "values": {"autocorrect": "true"}}""") }
-        val updated = SettingsRepository(PrefsStore(old, Executor(Runnable::run)), listOf("en", "es"), "es", "en") { true }
+        val updated = SettingsRepository(PrefsStore(old, Executor(Runnable::run)), listOf("en", "es"), { "es" }, "en") { true }
         assertEquals(false, updated.load().clipboardHistory)
     }
 

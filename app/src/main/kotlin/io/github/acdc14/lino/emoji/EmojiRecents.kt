@@ -53,9 +53,14 @@ class EmojiRecents(private val read: () -> String?, private val write: (String) 
         private const val SEPARATOR = " "
         private const val MAX_LENGTH = 32
 
+        /** The one emoji Unicode counts as a letter. */
+        private const val INFORMATION = '\u2139'
+
         /** Emoji only: no letters, digits on their own, or whitespace. */
-        private fun plausible(text: String) =
-            text.isNotEmpty() && text.length <= MAX_LENGTH && text.none { it.isWhitespace() || it.isLetter() } && !text.all { it.isDigit() }
+        private fun plausible(text: String): Boolean {
+            if (text.isEmpty() || text.length > MAX_LENGTH || text.all { it.isDigit() }) return false
+            return text.none { it.isWhitespace() || (it.isLetter() && it != INFORMATION) }
+        }
 
         private fun decode(value: String?): List<String> = value.orEmpty().split(SEPARATOR).filter(::plausible).distinct().take(LIMIT)
     }

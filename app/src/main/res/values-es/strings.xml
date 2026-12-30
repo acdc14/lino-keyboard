@@ -63,6 +63,7 @@
     <string name="EMOJI_TAB_FLAGS">Banderas</string>
     <string name="EMOJI_SEARCH">Buscar emoji</string>
     <string name="EMOJI_NO_RESULTS">No se encontraron emoji</string>
+    <string name="EMOJI_LOAD_FAILED">No se pudieron cargar los emoji</string>
     <string name="EMOJI_RECENTS_EMPTY">Aquí aparecen los emoji que usas</string>
     <string name="EMOJI_CLEAR">Borrar</string>
     <string name="EMOJI_CLEAR_HINT">Mantén para borrar</string>
