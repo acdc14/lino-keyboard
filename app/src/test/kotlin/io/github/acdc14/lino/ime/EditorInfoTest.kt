@@ -2,6 +2,7 @@ package io.github.acdc14.lino.ime
 
 import android.text.InputType
 import android.view.inputmethod.EditorInfo
+import io.github.acdc14.lino.field.FieldPolicy
 import io.github.acdc14.lino.field.LayoutKind
 import io.github.acdc14.lino.layout.FieldLayouts
 import io.github.acdc14.lino.layout.LongPressFirst
@@ -23,7 +24,9 @@ class EditorInfoTest {
             }
         for (info in listOf(unknown, null, EditorInfo())) {
             val ime = ImeHarness(info)
-            assertEquals(FieldInfo.DEFAULT, ime.service.field)
+            // Without a type (0) the letters are the same, but nothing is suggested or learned (field-layouts/R1).
+            val policy = if (info?.inputType == InputType.TYPE_NULL) FieldPolicy.from(InputType.TYPE_NULL, 0) else FieldPolicy.DEFAULT
+            assertEquals(FieldInfo(EnterAction.NONE, policy), ime.service.field)
             // The shown layout has its currency resolved (editing/R5); the letters are the device language's.
             val expected = ime.service.layouts.forLocale(Locale.getDefault())
             assertEquals(expected.language, ime.view.keyboardLayout!!.language)

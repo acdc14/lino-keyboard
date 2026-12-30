@@ -35,6 +35,9 @@ data class FieldPolicy(
     companion object {
         val DEFAULT = FieldPolicy()
 
+        /** A field without an input type, as in terminals: commands and sometimes secrets, taken as typed. */
+        private val UNTYPED = FieldPolicy(doubleSpacePeriod = false, suggestions = false, learning = false)
+
         private const val CAPS_FLAGS =
             InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS or InputType.TYPE_TEXT_FLAG_CAP_WORDS or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
 
@@ -53,6 +56,7 @@ data class FieldPolicy(
             imeOptions and EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING == 0 && !from(inputType, imeOptions).password
 
         fun from(inputType: Int, imeOptions: Int): FieldPolicy {
+            if (inputType == InputType.TYPE_NULL) return UNTYPED
             val noLearning = imeOptions and EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING != 0
             return when (inputType and InputType.TYPE_MASK_CLASS) {
                 InputType.TYPE_CLASS_TEXT -> text(inputType, noLearning)

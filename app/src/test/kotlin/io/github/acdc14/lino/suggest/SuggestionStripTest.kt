@@ -228,6 +228,33 @@ class SuggestionStripTest {
     }
 
     @Test
+    fun `a fragment can't be added`() {
+        for (before in listOf("#", "5")) {
+            val store = FakeLearnedWords()
+            val ime = manual(store)
+            ime.input.set(before)
+            ime.selectionChanged()
+            ime.typeAndWait("zorblat")
+            assertNull(before, ime.frame.strip.centerIcon)
+            assertEquals(before, AddState.NONE, ime.frame.strip.addState)
+            ime.holdStripSlot(0)
+            ime.idle()
+            assertTrue(before, store.rows.isEmpty())
+        }
+        // The first half of a hyphenated word.
+        val store = FakeLearnedWords()
+        val ime = manual(store)
+        ime.input.set("zorblat-krimt", "zorblat".length)
+        ime.selectionChanged()
+        ime.idle()
+        assertEquals("zorblat", ime.frame.strip.slots.first())
+        assertNull(ime.frame.strip.centerIcon)
+        ime.holdStripSlot(0)
+        ime.idle()
+        assertTrue(store.rows.isEmpty())
+    }
+
+    @Test
     fun `undo manual add`() {
         // Stored twice before: undo restores that count.
         val store = FakeLearnedWords("zorblat" to 2)
