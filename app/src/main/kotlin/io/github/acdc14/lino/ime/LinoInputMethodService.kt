@@ -1353,8 +1353,8 @@ class LinoInputMethodService : InputMethodService() {
     private fun pickInside(ic: InputConnection, text: String) {
         val after = ic.getTextAfterCursor(Words.LOOKBEHIND, 0)
         val now = wordAround(ic, after) ?: return
-        val shown = frame?.strip?.slots?.first()
-        if (now.text != shown || now.text != inside?.text || !ic.getSelectedText(0).isNullOrEmpty()) return
+        val shown = frame?.strip?.slots?.first().orEmpty()
+        if (!Words.sameWriting(shown, now.text) || now.text != inside?.text || !ic.getSelectedText(0).isNullOrEmpty()) return
         lastSpace = NEVER
         undo = null
         learnPending()

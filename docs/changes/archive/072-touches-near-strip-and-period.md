@@ -52,8 +52,18 @@ security ✗ no new input or data · ui ✓ touch and TalkBack, nothing new to s
 - testing: Verify scenario → emulator: two-finger taps (margin and held key) and TalkBack exploration over the strip and the search. `tools/e2e.sh` (typing and emoji search are critical flows).
 
 ## Plan
+- `ime/KeyboardView`: the popup opens from where the finger is; a second finger above the keys commits the held ones as a side button does and goes on as a gesture of its own (`onAbove`), which `ImeFrame` hands to the strip or the search. A stroke, a swipe, a repeat or a popup drawn there only ends.
+- `ime/OneFinger`: a view that takes one finger ignores one resting in the margin and follows the next (strip and search bar).
+- `suggest/SuggestionStripView`: a press keeps what the slot showed when the finger went down while the same word goes on (`Words.sameWriting`); otherwise it is dropped. That covers the item pending from 067.
+- `ime/KeyboardAccessibility`: above the keys it takes exploration only over an open popup.
+- Tests: `LongPressTest`, `SuggestionStripTest`, `EmojiSearchTest`, `GlideGestureTest`, `KeyboardAccessibilityTest`, through the whole frame.
+- Risks: a tap taken for a word that is no longer there (dropped unless the word is the same with letters added or deleted at one place); Android's split touches, checked on the emulator with two real fingers.
 
 - Pending from 067: the strip drops a tap when new suggestions arrive between touch down and lift (`SuggestionStripView.show` clears `pressed`; reproduced in a unit test with "canci" → "cancio" under the finger). The word tapped is the one shown at touch down, as this change already says for a held key
 
 ## Result
 - Approved: in session, 2026-12-28
+- Spec recheck: 2026-12-30, still right against `editing`, `typing`, `suggestions` and `emoji` with 068, 071 and 074 in; nothing approved changes. A held space or Enter ends the word, so there the strip's tap does nothing: AC8 is about keys that go on with it
+- Verify: 2026-12-30, emulator API 36 · with a key held, tapping "canción" types the key and takes the suggestion; with a finger in the Large margin, it takes it; the period held at its corner types its hint; explored by touch, the strip's slots are read and lifting takes one (`SecondFingerE2ETest`, 3 of 3; every test fails on the parent commit) · typing, suggestions, glide and emoji E2E pass; no crashes. The rest of `tools/e2e.sh` runs in CI (label `e2e`)
+- Review ui: 2026-12-30, CONCERNS · a third finger on the strip, with the first one there and another on the keys, took over the first one's press (fixed, with a test); a cancel and a popup open on the held key had no test (added: the popup closes without typing, as with a side button, and the strip takes the tap)
+- Review testing: 2026-12-30, PASS · a held key's popup preselecting from the key's center instead of the finger (typing AC12) → "lifting in place takes the preselected one" fails; a finger in the margin taken like any other (suggestions/R5 AC7) → "a finger in the margin doesn't block the strip" fails

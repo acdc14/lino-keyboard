@@ -65,6 +65,12 @@ object Words {
         return listOf(typed, shown.getOrElse(0) { "" }, shown.getOrElse(1) { "" })
     }
 
+    /** Whether [a] and [b] are one word at two moments of its writing: letters added or deleted at a single place. */
+    fun sameWriting(a: String, b: String): Boolean {
+        val shorter = minOf(a.length, b.length)
+        return shorter > 0 && a.commonPrefixWith(b).length + a.commonSuffixWith(b).length >= shorter
+    }
+
     /** Chars that end a word and may trigger autocorrect after it (autocorrect/R2), besides space and Enter. */
     private const val PUNCTUATION = ".,;:!?)]}\"»”…"
 
