@@ -14,6 +14,20 @@ object Words {
     fun extends(word: String, text: String): Boolean =
         text.isNotEmpty() && text.all(::isWordChar) && (word.isNotEmpty() || text.first() !in APOSTROPHES)
 
+    /** Right before the letters, these make them a piece of something else: a code, a tag, an address, a hyphenated word. */
+    private const val JOINERS = "@#_/\\-"
+    const val HYPHEN = '-'
+
+    /** Enough text before a word for [startsFragment]: quotes may come between. */
+    const val FRAGMENT_LOOKBEHIND = 8
+
+    /**
+     * Whether letters that start a word right after [before] are a fragment, not a word (autocorrect/R2, learning/R2).
+     * Right after other letters, as when a selected end is replaced, they are the rest of something too.
+     */
+    fun startsFragment(before: CharSequence?): Boolean =
+        before?.trimEnd(*APOSTROPHES)?.lastOrNull()?.let { it.isDigit() || it in JOINERS || isWordChar(it) } == true
+
     /**
      * The word that ends at the cursor: the word characters at the end of [before], not starting
      * with an apostrophe. Empty when the cursor sits inside a word ([after] starts with a word
@@ -26,6 +40,20 @@ object Words {
         while (start > 0 && isWordChar(before[start - 1])) start--
         while (start < before.length && before[start] in APOSTROPHES) start++
         return before.substring(start)
+    }
+
+    /** The word [text] around the cursor, [before] and [after] of its characters on each side (suggestions/R13). */
+    data class Around(val text: String, val before: Int, val after: Int)
+
+    /**
+     * The word the cursor is inside of, between [before] and [after]; null at a word's start or end. Apostrophes at
+     * its ends aren't part of it. Nor is there one when a side reaches [LOOKBEHIND]: it may be cut.
+     */
+    fun around(before: CharSequence?, after: CharSequence?): Around? {
+        val left = before?.takeLastWhile(::isWordChar)?.trimStart(*APOSTROPHES) ?: return null
+        val right = after?.takeWhile(::isWordChar)?.trimEnd(*APOSTROPHES) ?: return null
+        if (left.isEmpty() || right.isEmpty() || left.length >= LOOKBEHIND || right.length >= LOOKBEHIND) return null
+        return Around("$left$right", left.length, right.length)
     }
 
     /**

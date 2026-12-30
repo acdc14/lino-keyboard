@@ -226,6 +226,33 @@ class SuggestionStripTest {
     }
 
     @Test
+    fun `a fragment can't be added`() {
+        for (before in listOf("#", "5")) {
+            val store = FakeLearnedWords()
+            val ime = manual(store)
+            ime.input.set(before)
+            ime.selectionChanged()
+            ime.typeAndWait("zorblat")
+            assertNull(before, ime.frame.strip.centerIcon)
+            assertEquals(before, AddState.NONE, ime.frame.strip.addState)
+            ime.holdStripSlot(0)
+            ime.idle()
+            assertTrue(before, store.rows.isEmpty())
+        }
+        // The first half of a hyphenated word.
+        val store = FakeLearnedWords()
+        val ime = manual(store)
+        ime.input.set("zorblat-krimt", "zorblat".length)
+        ime.selectionChanged()
+        ime.idle()
+        assertEquals("zorblat", ime.frame.strip.slots.first())
+        assertNull(ime.frame.strip.centerIcon)
+        ime.holdStripSlot(0)
+        ime.idle()
+        assertTrue(store.rows.isEmpty())
+    }
+
+    @Test
     fun `undo manual add`() {
         // Stored twice before: undo restores that count.
         val store = FakeLearnedWords("zorblat" to 2)
@@ -457,6 +484,19 @@ class SuggestionStripTest {
                 ime.tapIn(strip, slots.first().centerX(), y)
                 assertEquals(where, 1, picked.size)
             }
+        }
+    }
+
+    @Test
+    fun `a pick never doubles the space`() {
+        for ((before, after) in listOf("teh cat" to "the cat", "teh, cat" to "the, cat", "teh" to "the ")) {
+            val ime = SuggestFixtures.harness(language = "en")
+            ime.input.set(before)
+            ime.selectionChanged(3)
+            ime.idle()
+            ime.tapSlot(ime.frame.strip.slots.indexOf("the"))
+            assertEquals(after, ime.text)
+            assertEquals("the cursor of \"$before\"", if (before == "teh, cat") 3 else 4, ime.input.selStart)
         }
     }
 }

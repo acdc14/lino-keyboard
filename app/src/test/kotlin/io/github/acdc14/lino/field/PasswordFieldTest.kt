@@ -146,4 +146,51 @@ class PasswordFieldTest {
         }
         return tasks
     }
+
+    @Test
+    fun `a tap inside reads no private text`() {
+        val text = InputType.TYPE_CLASS_TEXT
+        val private =
+            listOf(
+                text or InputType.TYPE_TEXT_VARIATION_PASSWORD,
+                InputType.TYPE_CLASS_NUMBER,
+                text or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            )
+        for (type in private) assertEquals("type $type", 0 to listOf("", "", ""), tappedInside(type, "cancoin"))
+        for (variation in listOf(InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS, InputType.TYPE_TEXT_VARIATION_URI)) {
+            val completions = tappedInside(text or variation, "canc").second
+            assertEquals("completions", listOf("canc", "canciones"), listOf(completions[0], completions[2]))
+            assertEquals("no corrections", listOf("cancoin", "", ""), tappedInside(text or variation, "cancoin").second)
+        }
+        assertEquals("canción", tappedInside(text, "cancoin").second[1])
+    }
+
+    /** Taps inside [content] in a field of [type]: how often text was read for a word, and what the strip shows. */
+    private fun tappedInside(type: Int, content: String): Pair<Int, List<String>> {
+        var reads = 0
+        val info = EditorInfo().apply {
+            inputType = type
+            initialSelStart = 0
+            initialSelEnd = 0
+        }
+        val ime = SuggestFixtures.harness(info)
+        val watched = object : InputConnectionWrapper(ime.input, false) {
+            override fun getTextBeforeCursor(n: Int, flags: Int): CharSequence? {
+                if (n >= Words.LOOKBEHIND) reads++
+                return super.getTextBeforeCursor(n, flags)
+            }
+
+            override fun getTextAfterCursor(n: Int, flags: Int): CharSequence? {
+                if (n >= Words.LOOKBEHIND) reads++
+                return super.getTextAfterCursor(n, flags)
+            }
+        }
+        ime.service.connection = { watched }
+        ime.appSets(content)
+        ime.deliver()
+        ime.tapField(2)
+        ime.deliver()
+        ime.idle()
+        return reads to ime.frame.strip.slots
+    }
 }

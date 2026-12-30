@@ -64,4 +64,21 @@ class ClipboardE2ETest {
             assertFalse(keyboard.has(item))
         }
     }
+
+    /** The system's own Back (077: clipboard/R3 AC11). */
+    @Test
+    fun backLeavesThePanel() {
+        val item = context.getString(R.string.SHORTCUT_CLIPBOARD)
+        AppPrefs.of(context).putString(SettingsRepository.KEY_CLIPBOARD_HISTORY, "true")
+        keyboard.open()
+        keyboard.type("ho")
+        keyboard.choose(",", item)
+        copy("primer texto")
+        keyboard.waitKey("primer texto", shown = true)
+        device.pressBack()
+        keyboard.waitKey("q", shown = true)
+        keyboard.waitText("field_text", "ho")
+        device.pressBack()
+        keyboard.waitHidden()
+    }
 }

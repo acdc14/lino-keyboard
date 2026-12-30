@@ -6,6 +6,18 @@ import android.view.inputmethod.InputConnection
 
 /** Edits sent through the [InputConnection]; nothing here keeps or logs the text (typing/R13). */
 object Editing {
+    private const val SPACE = " "
+
+    /** After a picked word (suggestions/R13), [next] being the text that follows it: one space at the end of the text, or the one already there. */
+    fun spaceAfterPick(ic: InputConnection, next: CharSequence?) {
+        if (!next.isNullOrEmpty()) {
+            if (!next.startsWith(SPACE)) return
+            // Typed again instead of moving the cursor over it, which takes its position.
+            ic.deleteSurroundingText(0, SPACE.length)
+        }
+        ic.commitText(SPACE, 1)
+    }
+
     /** Enough text before the cursor to hold the longest emoji ZWJ or tag sequence. */
     private const val LOOKBEHIND = 64
 

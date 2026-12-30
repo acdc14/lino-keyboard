@@ -16,9 +16,9 @@ import org.junit.Assert.assertTrue
 
 /** Drives the real keyboard through its accessibility nodes (typing/R10): one node per key, by label. */
 class KeyboardDriver(private val device: UiDevice, private val context: Context) {
-    fun open(action: String? = null) {
+    fun open(action: String? = null, untyped: Boolean = false) {
         selectLino(device)
-        openTestHost(InstrumentationRegistry.getInstrumentation(), action)
+        openTestHost(InstrumentationRegistry.getInstrumentation(), action, untyped)
         assertNotNull("text field not shown", device.wait(Until.findObject(By.res(PACKAGE, "field_text")), TIMEOUT_MS))
         assertNotNull("keyboard not shown", device.wait(Until.findObject(By.res(PACKAGE, "keyboard")), TIMEOUT_MS))
         device.waitForIdle()
@@ -110,10 +110,20 @@ class KeyboardDriver(private val device: UiDevice, private val context: Context)
         assertTrue("key \"$label\" ${if (shown) "not shown" else "still shown"}", done)
     }
 
+    /** Waits until the whole keyboard is gone from the screen. */
+    fun waitHidden() = assertTrue("keyboard still shown", device.wait(Until.gone(By.res(PACKAGE, "keyboard")), TIMEOUT_MS))
+
     /** Swipes along the space bar, read as [spaceLabel], from its center a quarter of its width to the right. */
     fun swipeSpace(spaceLabel: String) {
         val space = key(spaceLabel)
         device.swipe(space.centerX(), space.centerY(), space.centerX() + space.width() / 4, space.centerY(), SWIPE_STEPS)
+    }
+
+    /** Taps the field [id] inside its first word, which needs four letters or more. */
+    fun tapInFirstWord(id: String) {
+        val field = device.findObject(By.res(PACKAGE, id)).visibleBounds
+        device.click(field.left + (FIRST_WORD_DP * context.resources.displayMetrics.density).toInt(), field.centerY())
+        device.waitForIdle()
     }
 
     fun waitText(id: String, text: String) {
@@ -121,7 +131,24 @@ class KeyboardDriver(private val device: UiDevice, private val context: Context)
         assertNotNull("$id shows: ${device.findObject(By.res(PACKAGE, id))?.text}", found)
     }
 
+    /**
+     * Runs [check] with the device's spell checker off: a tap on a word it underlines opens its list over the app,
+     * and the next touch, on the keyboard too, only closes that list.
+     */
+    fun withoutSpellChecker(check: () -> Unit) {
+        val was = device.executeShellCommand("settings get secure $SPELL_CHECKER").trim()
+        device.executeShellCommand("settings put secure $SPELL_CHECKER 0")
+        try {
+            check()
+        } finally {
+            device.executeShellCommand(
+                if (was == "null") "settings delete secure $SPELL_CHECKER" else "settings put secure $SPELL_CHECKER $was"
+            )
+        }
+    }
+
     companion object {
+        private const val SPELL_CHECKER = "spell_checker_enabled"
         const val PACKAGE = "io.github.acdc14.lino"
         const val TIMEOUT_MS = 10_000L
 
@@ -129,6 +156,9 @@ class KeyboardDriver(private val device: UiDevice, private val context: Context)
         const val FIRST_LOAD_MS = 40_000L
         const val SWIPE_STEPS = 10
         private const val GLIDE_MOVES = 12
+
+        // Past the field's padding, about two letters into its text.
+        private const val FIRST_WORD_DP = 24
 
         // Far from the keyboard and its popups.
         private val OUTSIDE = Rect(0, 0, 10, 10)
