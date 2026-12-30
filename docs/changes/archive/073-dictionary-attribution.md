@@ -32,6 +32,15 @@ security ✗ static text · ui ✓ · data ✗ a read-only asset · performance 
 - testing: Verify scenario → emulator: About, notices, in both languages and themes.
 
 ## Plan
+1. `notices.json`: an optional `attribution` list per component, read by `Notices`; both lines on both dictionaries.
+2. `NoticesPage`: the lines between the name and the license, in the entry's secondary style.
+- Tests: AC4 `NoticesTest`, AC5 `SettingsScreenTest` in en and es, AC6 `NoticesCaptureE2ETest`.
+- Risks: none of note; an entry without the list stays as it is.
 
 ## Result
 - Approved: in session, 2026-12-28
+- Spec recheck: 2026-12-30 · still right
+- Regression: with the notices asset of before, the three tests of AC4 and AC5 fail
+- Verify: emulator API 36, notices page at 360 dp, light and dark, en and es, font scale 1.0 and 2.0: both lines whole under each dictionary, wrapping, nothing clipped · AC6 captures taken, 8
+- Review: ui PASS · both lines whole and wrapping under each dictionary, in the secondary style, read as part of the entry
+- Review: testing PASS · broke AC4 (one word of one line in one dictionary) and AC5 (lines not shown), each caught by its tests; the order of the lines and the license is checked only in the captures
