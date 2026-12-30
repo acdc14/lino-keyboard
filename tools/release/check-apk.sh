@@ -13,9 +13,34 @@ fail() { echo "check-apk: FAIL $*" >&2; failures=$((failures + 1)); }
 
 badging=$("$BUILD_TOOLS/aapt2" dump badging "$APK")
 manifest=$("$BUILD_TOOLS/aapt2" dump xmltree --file AndroidManifest.xml "$APK")
-for permission in INTERNET ACCESS_NETWORK_STATE; do
-  ! grep -q "android.permission.$permission'" <<<"$badging" || fail "permission: requests $permission"
-done
+# What the manifest requests and exports, in the form of allowed-manifest.txt. Attributes are found by resource id.
+# Before Android 12 an intent filter alone exports its component.
+declared=$(awk '
+  function flush() {
+    if (tag ~ /^uses-permission/) print "permission " name
+    else if (tag == "provider" && exported == "yes") print "exported " name guard("read=", reads) guard("write=", writes)
+    else if (tag != "" && exported == "yes") print "exported " name guard("", all)
+    tag = name = all = reads = writes = exported = ""
+  }
+  function guard(label, own) { own = own == "" ? all : own; return own == "" ? "" : " " label own }
+  function value(line) { sub(/^[^=]*=/, "", line); sub(/ \(Raw: .*/, "", line); gsub(/"/, "", line); return line }
+  $1 == "E:" {
+    element = $2
+    if (element ~ /^(uses-permission.*|activity|activity-alias|service|receiver|provider)$/) { flush(); tag = element }
+    if (element == "intent-filter" && tag != "" && exported == "") exported = "yes"
+  }
+  element != tag { next }
+  /\(0x01010003\)=/ { name = value($0) }
+  /\(0x01010006\)=/ { all = value($0) }
+  /\(0x01010007\)=/ { reads = value($0) }
+  /\(0x01010008\)=/ { writes = value($0) }
+  /\(0x01010010\)=/ { exported = value($0) == "false" ? "no" : "yes" }
+  END { flush() }' <<<"$manifest" | sort -u)
+allowed=$(grep -v '^#' "$(dirname "$0")/allowed-manifest.txt" | sort -u)
+extra=$(comm -23 <(echo "$declared") <(echo "$allowed"))
+missing=$(comm -13 <(echo "$declared") <(echo "$allowed"))
+[ -z "$extra" ] || while read -r entry; do fail "manifest: not allowed: $entry"; done <<<"$extra"
+[ -z "$missing" ] || while read -r entry; do fail "manifest: missing: $entry"; done <<<"$missing"
 ! grep -q "^application-debuggable" <<<"$badging" || fail "debuggable: the APK is debuggable"
 for tool in TestHostActivity ThemeGalleryActivity; do
   ! grep -q "$tool" <<<"$manifest" || fail "debug tooling: contains $tool"
