@@ -37,3 +37,6 @@ security ✗ no new input or data; a clipboard entry is known by its number in t
 ## Result
 - Approved: in session, 2026-12-30
 - Spec recheck: 2026-12-30, still right against `emoji`, `clipboard`, `suggestions` and `typing`; nothing merged since it was written
+- Tests against the old numbering (an id by position in the list): the six new ones fail; with keys all pass
+- Verify: 2026-12-30, emulator API 36 · AC7: 300 rounds of rotation, emoji panel and Search, in 10 passes of 30 → 299 pass and none taps another button. One stopped before touching anything: the keyboard didn't come up after being disabled and enabled ("keyboard not shown", no crash of Lino); not this bug, cause unknown, in Ideas. Before the fix it failed once in about 230, so the rounds alone prove little: AC1 to AC6 reproduce the cause each time · `tools/e2e.sh` passes whole · TalkBack itself wasn't run: the emulator's image doesn't have it; the nodes, focus and exploration are read in the tests through the system's own interface
+- Review ui: 2026-12-30, CONCERNS, nothing blocking · one key per button in each view, focus and exploration by id, order, labels and actions unchanged · known limit: a node that is gone drops the focus when the system says so; if it never did, the node could claim it on coming back, until another takes it
