@@ -88,7 +88,7 @@ security ✗ no new input or data; which fields get the strip doesn't change · 
 - `EmojiPanelView.tabsInStrip`: tabs 40 dp tall instead of 48; the rest of the panel follows from `gridTop`. The panel stays one view, so weave, touches, nodes and scroll have no seam.
 - `ImeFrame`: the panel starts at the strip's top wherever the field shows it (`suggestions`), and the strip goes while the panel is open. The row's height comes from the strip measured, shown or not: the frame's height and `contentTop` don't change.
 - `KeyboardPainter.tabPaint`: a smaller icon only if one of the nine would be cut or reach the underline; worked out with the tabs' layout, never while drawing.
-- `SuggestionStripView.setVisibility`: hidden, it lets go of a press and its long press.
+- A press on the strip (AC5): nothing to add, opening the panel empties the strip, which already drops the press and its long press.
 - Docs: design-system, decisions (Exceptions), `guide.html` and its image.
 - Tests: the ones the ACs name; "strip stays above the panel" becomes suggestions/R11 AC6. Captures: `EmojiTabsCaptureE2ETest`, on the parent commit too.
 - Risks: a field that gains or loses the strip with the panel open (AC11); 48 dp fields must stay as they were (AC3).
@@ -100,3 +100,4 @@ security ✗ no new input or data; which fields get the strip doesn't change · 
 - Verify: 2026-12-30, emulator API 36 · AC13: 88 captures of `main` and the same 88 with the change → one more row, recents whole at every height and margin, one surface, fields without the strip and the clipboard panel as they were; ready to review in `.evidence/079/before/` and `.evidence/079/after/`; only tests changed since · `tools/e2e.sh`: 98 of 98, AC12 in it · TalkBack itself wasn't run: the emulator's image doesn't have it; order, exploration and taps on the nodes are read in AC8's test through the system's own interface
 - Found: `SuggestionsE2ETest` "stripKeepsTheKeyboardHeight" can't fail, as the test host's views no longer shrink with the keyboard; in the roadmap's Ideas (tests-docs-cleanup)
 - Review: ui PASS · tabs, grid and bar are one surface, icons whole and clear of the underline, docs agree with the code; two wordings of the design system made clearer. Not checked: touches and TalkBack on a device (AC6 and AC8 cover them)
+- Review: testing FAIL, fixed · AC5's test passed with `SuggestionStripView.setVisibility` broken: that code was redundant and is gone (`show` drops the press as the panel opens). The test now also counts what the strip asks for, lifting at once and past the long press, and fails when `show` keeps the press
