@@ -138,7 +138,10 @@ class KeyboardPainter(private val density: Float) {
     }
 
     /** The fill under a pressed row or button that has no plate. */
-    fun pressedFill(canvas: Canvas, bounds: RectF, p: PaintSet) = canvas.drawRoundRect(bounds, keyRadius, keyRadius, p.keyPressed)
+    fun pressedFill(canvas: Canvas, bounds: RectF, p: PaintSet) = buttonFill(canvas, bounds, p.keyPressed)
+
+    /** A fill of another color for a button that has no plate. */
+    fun buttonFill(canvas: Canvas, bounds: RectF, fill: Paint) = canvas.drawRoundRect(bounds, keyRadius, keyRadius, fill)
 
     /** A button beside the docked keys (typing/R19) or in a clipboard row (clipboard/R3): its icon on the keyboard background, a fill while [pressed]. */
     fun sideButton(canvas: Canvas, bounds: RectF, icon: Drawable, pressed: Boolean, p: PaintSet) {

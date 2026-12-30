@@ -1,5 +1,7 @@
 package io.github.acdc14.lino.settings
 
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -7,12 +9,14 @@ import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import io.github.acdc14.lino.ime.ImeHarness
 import io.github.acdc14.lino.layout.Layer
 import io.github.acdc14.lino.learning.FakeLearnedWords
@@ -55,6 +59,45 @@ class SettingsScreenTest {
         rule.onNode(row).performClick().assertIsOn()
         // Stored: the keyboard reads it at its next show.
         assertTrue(SuggestFixtures.harness().service.suggestions.offensiveWords)
+    }
+
+    @Test
+    fun `always suggestions switch`() {
+        val hint =
+            "Also in fields where the app turns them off, with autocorrect if it’s on. Nothing you type there is learned. Never in passwords."
+        val row = hasText("Always show suggestions") and hasText(hint)
+        rule.onNode(row).performScrollTo().assertIsOff()
+        val above = rule.onNodeWithText("Suggest offensive words").getUnclippedBoundsInRoot()
+        val below = rule.onNodeWithText("Double space types a period").getUnclippedBoundsInRoot()
+        val own = rule.onNode(row).getUnclippedBoundsInRoot()
+        assertTrue(own.top >= above.bottom && own.bottom <= below.top)
+        rule.onNode(row).performClick().assertIsOn()
+        assertEquals("true", AppPrefs.of(rule.activity).string(SettingsRepository.KEY_ALWAYS_SUGGESTIONS))
+    }
+
+    @Test
+    fun `notices show the dictionary attribution`() = assertAttribution("Open-source notices")
+
+    @Test
+    @Config(qualifiers = "es")
+    fun `notices show the dictionary attribution in Spanish`() = assertAttribution("Avisos de código abierto")
+
+    private fun assertAttribution(page: String) {
+        rule.onNodeWithText(page).performScrollTo().performClick()
+        val list = rule.onNode(hasScrollToIndexAction())
+        // The page's entries are one semantics node each: name, attribution, license.
+        for (language in listOf("en", "es")) {
+            val name = "AOSP LatinIME word list ($language)"
+            list.performScrollToNode(hasText(name))
+            rule.onNodeWithText(name).assert(
+                hasText("Copyright (c) 2008, The Android Open Source Project") and
+                    hasText("Includes Dictionaries © Lexiteria LLC. Used by permission.") and hasText("Apache License 2.0")
+            )
+        }
+        val plain = "FlorisBoard"
+        list.performScrollToNode(hasText(plain, substring = true))
+        val texts = rule.onNodeWithText(plain, substring = true).fetchSemanticsNode().config[SemanticsProperties.Text]
+        assertEquals("$texts", 2, texts.size)
     }
 
     @Test

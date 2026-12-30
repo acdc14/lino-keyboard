@@ -14,20 +14,24 @@ internal class CurrentWord(private val onChange: (String) -> Unit) {
     var word = ""
         private set
 
+    /** The word is a piece of a code, a tag, an address or a hyphenated word: neither corrected nor learned (autocorrect/R2). */
+    var fragment = false
+        private set
+
     /** Types [text]; false when it ends the word instead, and the caller commits it. */
     fun type(ic: InputConnection, text: String): Boolean {
         if (!Words.extends(word, text)) {
             finish(ic)
             return false
         }
-        set(word + text)
+        set(word + text, if (word.isEmpty()) startsFragment(ic) else fragment)
         ic.setComposingText(word, 1)
         return true
     }
 
     /** Writes [text] whole as a new word (glide/R4); the one before it has ended. */
     fun write(ic: InputConnection, text: String) {
-        set(text)
+        set(text, startsFragment(ic))
         ic.setComposingText(text, 1)
     }
 
@@ -43,17 +47,18 @@ internal class CurrentWord(private val onChange: (String) -> Unit) {
         if (word.isEmpty()) return false
         val graphemes = BreakIterator.getCharacterInstance()
         graphemes.setText(word)
-        set(word.substring(0, graphemes.preceding(word.length).coerceAtLeast(0)))
+        set(word.substring(0, graphemes.preceding(word.length).coerceAtLeast(0)), fragment)
         ic.setComposingText(word, 1)
         if (word.isEmpty()) ic.finishComposingText()
         return true
     }
 
-    /** Replaces the word with [replacement] plus a space (suggestions/R5). */
+    /** Replaces the word with [replacement], ready for the next one (suggestions/R5, R13). */
     fun replace(ic: InputConnection, replacement: String) {
         ic.beginBatchEdit()
+        val next = ic.getTextAfterCursor(1, 0)
         correct(ic, replacement)
-        ic.commitText(SPACE, 1)
+        Editing.spaceAfterPick(ic, next)
         ic.endBatchEdit()
     }
 
@@ -98,19 +103,19 @@ internal class CurrentWord(private val onChange: (String) -> Unit) {
         // A word longer than the text before the cursor: the report doesn't match the text, another follows.
         val found = Words.endingAt(before, ic.getTextAfterCursor(1, 0)).takeIf { it.length <= cursor }.orEmpty()
         if (found.isNotEmpty()) ic.setComposingRegion(cursor - found.length, cursor)
-        set(found)
+        set(found, found.isNotEmpty() && Words.startsFragment(before?.dropLast(found.length)))
     }
+
+    private fun startsFragment(ic: InputConnection) = Words.startsFragment(ic.getTextBeforeCursor(Words.FRAGMENT_LOOKBEHIND, 0))
 
     /** Whether the field still has the word before the cursor; true without a word. */
     fun isIn(ic: InputConnection): Boolean = word.isEmpty() || ic.getTextBeforeCursor(word.length, 0)?.toString() == word
 
-    private fun set(value: String) {
-        if (value == word) return
+    private fun set(value: String, piece: Boolean = false) {
+        val same = value == word && (piece == fragment || value.isEmpty())
+        fragment = piece && value.isNotEmpty()
+        if (same) return
         word = value
         onChange(value)
-    }
-
-    private companion object {
-        const val SPACE = " "
     }
 }

@@ -59,3 +59,4 @@ security ✓ the field's policy can change in a restart · ui ✗ no new screen 
 - Without the fix (063's code): AC1, AC2, AC3, AC6 and the kept Back fail; AC4 and AC5 pass, as nothing was kept
 - Verify: the unit tests of the touched areas pass with the change; `tools/e2e.sh` runs in CI (label `e2e`)
 - Review testing: 2026-12-30, PASS · a restart that drops the pending glide (AC3) → "a restart keeps the word being looked for" fails; a restart as a password that keeps it (AC4) → "a restart as password closes the panel" fails
+- With 078 merged: `onStartInput` reads "Always show suggestions" too, or a restart of a flagged field would drop the glide it now allows · test: `GlideGestureTest` "a restarted flagged field follows the setting", fails without it. `TappedWordTest` calls `change(ime)`: with the lambdas of `EmojiPanelTest`, the Kotlin compiler rejects `ime.change()`. Reviews not repeated: one line and its test

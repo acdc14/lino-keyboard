@@ -11,6 +11,7 @@ import android.view.ViewConfiguration
 import android.view.accessibility.AccessibilityNodeProvider
 import androidx.core.graphics.withClip
 import io.github.acdc14.lino.R
+import io.github.acdc14.lino.ime.OneFinger
 import io.github.acdc14.lino.panel.PanelView
 import io.github.acdc14.lino.theme.KeyKind
 import io.github.acdc14.lino.theme.KeyboardPainter
@@ -187,41 +188,43 @@ class EmojiSearchBar(context: Context) : View(context) {
     }
 
     private var pressed: String? = null
+
+    /** Where the pressed result was when the finger went down: a key held then types first and the row changes (emoji/R3). */
+    private val pressedCell = RectF()
     private var pressedLetters = false
     private var downX = 0f
     private var lastX = 0f
     private var dragging = false
 
-    /** The gesture went down in a side margin: it does nothing until the next one (typing/R17). */
-    private var inMargin = false
+    private val finger = OneFinger()
 
     // Targets are virtual accessibility nodes (TargetAccessibility); taps are not view clicks.
     @Suppress("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
-        if (event.actionMasked == MotionEvent.ACTION_DOWN) inMargin = !insets.contains(event.x, width.toFloat())
-        if (inMargin) return true
-        when (event.actionMasked) {
+        when (finger.action(event) { insets.contains(it, width.toFloat()) }) {
             MotionEvent.ACTION_DOWN -> {
-                downX = event.x
-                lastX = event.x
+                downX = finger.x
+                lastX = finger.x
                 dragging = false
-                pressedLetters = letters.contains(event.x, event.y)
-                pressed = resultCells().firstOrNull { it.second.contains(event.x, event.y) }?.first
+                pressedLetters = letters.contains(finger.x, finger.y)
+                val cell = resultCells().firstOrNull { it.second.contains(finger.x, finger.y) }
+                pressed = cell?.first
+                cell?.second?.let(pressedCell::set)
                 if (pressedLetters || pressed != null) onPress()
             }
 
             MotionEvent.ACTION_MOVE -> {
-                if (!dragging && event.y >= bar && abs(event.x - downX) > touchSlop) {
+                if (!dragging && finger.y >= bar && abs(finger.x - downX) > touchSlop) {
                     dragging = true
                     pressed = null
                 }
-                if (dragging) scroll = (scroll + lastX - event.x).coerceIn(0f, maxScroll)
-                lastX = event.x
+                if (dragging) scroll = (scroll + lastX - finger.x).coerceIn(0f, maxScroll)
+                lastX = finger.x
             }
 
             MotionEvent.ACTION_UP -> {
-                val hitLetters = pressedLetters && letters.contains(event.x, event.y)
-                val result = pressed?.takeIf { e -> resultCells().any { it.first == e && it.second.contains(event.x, event.y) } }
+                val hitLetters = pressedLetters && letters.contains(finger.x, finger.y)
+                val result = pressed?.takeIf { pressedCell.contains(finger.x, finger.y) }
                 pressed = null
                 pressedLetters = false
                 if (dragging) accessibility.contentChanged()

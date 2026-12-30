@@ -13,16 +13,28 @@ internal class ClearButton(density: Float) {
     private val minSize = Touch.MIN_TARGET * density
     private val side = Spacing.S * density
     private val gap = Spacing.S * density
+
+    /** Leaves the fill as tall as the bar's keys. */
+    private val inset = Spacing.XS * density
+    private val sideRoom = Spacing.XS * density
+    private val lineRoom = LINE_ROOM * density
     private val line = RectF()
 
     var lines: List<String> = emptyList()
+        private set
+
+    /** Under 1 when the text needs it to keep off the edges of the fill. */
+    var textScale = 1f
         private set
 
     /** Where the button showing [text] goes: from [start], ending [gap] or more before [end]. */
     fun layOut(text: String, paint: Paint, start: Float, end: Float, top: Float, bottom: Float): RectF {
         val room = end - gap - start
         lines = if (paint.measureText(text) <= room) listOf(text) else halves(text, paint)
-        val width = lines.maxOf(paint::measureText) + side * 2
+        val widest = lines.maxOf(paint::measureText)
+        val tall = bottom - top - (inset + lineRoom) * 2
+        textScale = minOf(1f, (room - sideRoom * 2) / widest, tall / (paint.fontSpacing * lines.size))
+        val width = widest * textScale + side * 2
         return RectF(start, top, start + width.coerceAtMost(room).coerceAtLeast(minSize), bottom)
     }
 
@@ -31,12 +43,14 @@ internal class ClearButton(density: Float) {
         .map { listOf(text.substring(0, it), text.substring(it + 1)) }
         .minByOrNull { pair -> pair.maxOf(paint::measureText) } ?: listOf(text)
 
-    /** [inset] leaves the pressed fill as tall as the bar's keys. */
-    fun draw(canvas: Canvas, bounds: RectF, pressed: Boolean, inset: Float, painter: KeyboardPainter, paint: Paint, p: PaintSet) {
-        if (pressed) {
+    /** The text over [fill], if any. */
+    fun draw(canvas: Canvas, bounds: RectF, painter: KeyboardPainter, paint: Paint, fill: Paint?) {
+        if (fill != null) {
             line.set(bounds.left, bounds.top + inset, bounds.right, bounds.bottom - inset)
-            painter.pressedFill(canvas, line, p)
+            painter.buttonFill(canvas, line, fill)
         }
+        val size = paint.textSize
+        paint.textSize = size * textScale
         val height = paint.fontSpacing
         var top = bounds.centerY() - height * lines.size / 2
         for (text in lines) {
@@ -44,5 +58,11 @@ internal class ClearButton(density: Float) {
             painter.label(canvas, line, text, paint)
             top += height
         }
+        paint.textSize = size
+    }
+
+    private companion object {
+        /** Free above and below the text, inside the fill, in dp. */
+        const val LINE_ROOM = 2f
     }
 }

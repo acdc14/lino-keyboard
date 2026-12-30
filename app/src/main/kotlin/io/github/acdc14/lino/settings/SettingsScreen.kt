@@ -240,6 +240,12 @@ private fun MainSections(
         { onChange(settings.copy(offensiveWords = it)) },
         summary = stringResource(R.string.SETTINGS_OFFENSIVE_WORDS_HINT)
     )
+    SwitchListItem(
+        stringResource(R.string.SETTINGS_ALWAYS_SUGGESTIONS),
+        settings.alwaysSuggestions,
+        { onChange(settings.copy(alwaysSuggestions = it)) },
+        summary = stringResource(R.string.SETTINGS_ALWAYS_SUGGESTIONS_HINT)
+    )
     SwitchListItem(stringResource(R.string.SETTINGS_DOUBLE_SPACE), settings.doubleSpace, { onChange(settings.copy(doubleSpace = it)) })
     SwitchListItem(
         stringResource(R.string.SETTINGS_BACK_TO_LETTERS),
@@ -453,7 +459,12 @@ private fun NoticesPage(notices: () -> Notices, licenseText: (License) -> String
             items(loaded.components, key = { it.id }) { component ->
                 ListItem(
                     headlineContent = { Text(component.id) },
-                    supportingContent = { Text(loaded.licenses.getValue(component.license).name) }
+                    supportingContent = {
+                        Column {
+                            component.attribution.forEach { Text(it) }
+                            Text(loaded.licenses.getValue(component.license).name)
+                        }
+                    }
                 )
             }
             items(loaded.licenses.values.toList(), key = { it.id }) { license ->

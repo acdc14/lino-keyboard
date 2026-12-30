@@ -382,4 +382,47 @@ class EmojiSearchTest {
             }
         }
     }
+
+    @Test
+    fun `results take a second finger`() {
+        val ime = ImeHarness(languages = listOf("en")).apply {
+            openEmoji()
+            tapPanel(EmojiPanelView.Kind.SEARCH)
+        }
+        ime.type("ca")
+        val search = ime.frame.search
+        val (emoji, cell) = search.resultCells()[2]
+        val result = search.left + cell.centerX() to search.top + cell.centerY()
+        val t = ime.centerInFrame("t")
+        ime.touchFrame(MotionEvent.ACTION_DOWN, 0, t.first, t.second)
+        ime.touchFrame(MotionEvent.ACTION_DOWN, 1, result.first, result.second)
+        assertEquals("cat", search.query.lowercase())
+        ime.touchFrame(MotionEvent.ACTION_UP, 1, result.first, result.second)
+        ime.touchFrame(MotionEvent.ACTION_UP, 0, t.first, t.second)
+        assertEquals(emoji, ime.text)
+        assertEquals("cat", search.query.lowercase())
+
+        // The bar's ABC too, and with a finger resting in the margin.
+        ime.setting(SettingsRepository.KEY_SIDE_MARGIN, "large")
+        for (y in listOf(ime.frame.keysTop + 1f, 1f)) {
+            ime.clear()
+            ime.openEmoji()
+            ime.tapPanel(EmojiPanelView.Kind.SEARCH)
+            ime.type("cat")
+            val (first, at) = search.resultCells().first()
+            val spot = search.left + at.centerX() to search.top + at.centerY()
+            val rest = search.top + y
+            ime.touchFrame(MotionEvent.ACTION_DOWN, 0, 1f, rest)
+            ime.touchFrame(MotionEvent.ACTION_DOWN, 1, spot.first, spot.second)
+            ime.touchFrame(MotionEvent.ACTION_UP, 1, spot.first, spot.second)
+            assertEquals(first, ime.text)
+            val abc = search.insets.left + spot.second - search.top - at.top
+            ime.touchFrame(MotionEvent.ACTION_DOWN, 1, abc, search.top + 1f)
+            ime.touchFrame(MotionEvent.ACTION_UP, 1, abc, search.top + 1f)
+            ime.touchFrame(MotionEvent.ACTION_UP, 0, 1f, rest)
+            ime.idle()
+            assertEquals(ImeFrame.Mode.LETTERS, ime.frame.mode)
+            assertEquals(first, ime.text)
+        }
+    }
 }

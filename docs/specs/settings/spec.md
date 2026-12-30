@@ -7,7 +7,7 @@
 - R2 Setup card: Lino not enabled → "Enable Lino Keyboard" opens the system input method settings; enabled but not current → "Choose Lino Keyboard" opens the system picker; enabled and current → card hidden. Re-evaluated on resume. (008)
 - AC1 Each of the three states → matching card or none · test: app/src/test/kotlin/io/github/acdc14/lino/settings/SetupCardTest.kt "setup card follows ime state"
 
-- R3 Preferences (one versioned store, languages/R4; unknown or invalid value → that key's default) (008, 024, 035, 039, 040, 047, 048, 054, 055, 059, 061, 066):
+- R3 Preferences (one versioned store, languages/R4; unknown or invalid value → that key's default) (008, 024, 035, 039, 040, 047, 048, 054, 055, 059, 061, 066, 078):
 
 | Setting | Values | Default |
 |---|---|---|
@@ -30,6 +30,7 @@
 | Side margins | none 0, small 4, medium 8, large 12 dp per side (theme/R1) | none |
 | Long-press delay | short, normal, long (editing/R2) | normal |
 | Suggest offensive words | on, off | off |
+| Always show suggestions | on, off (suggestions/R14) | off |
 | Clipboard history | on, off | off |
 
 Linen texture is stored as `linen_texture`; its row sits on the style screen right after Palette, with a hint: en "A subtle weave behind the keys. The colors stay the same without it." · es "Una trama sutil detrás de las teclas. Sin ella, los colores no cambian."
@@ -80,7 +81,7 @@ A change writes only the setting the user changed, over what the store has then.
 - AC27 The same store changes with the screen in front, so it isn't refreshed; tap Auto-capitalization → only that key is written, both stay off · test: app/src/test/kotlin/io/github/acdc14/lino/settings/StaleSettingsTest.kt "a change writes only its setting"
 - AC28 Each setting changed alone from an old snapshot, with every other key different in the store → only its key changes · test: app/src/test/kotlin/io/github/acdc14/lino/settings/SettingsRepositoryTest.kt "each change writes one key"
 
-- R4 The keyboard applies the settings the next time it is shown, and in the style screen's test field the temporary style, at once (settings/R12): theme, palette and linen texture, languages (cycle order and active fallback), sound and vibration overrides (on plays even if the system setting is off; intensity = tick, click, heavy click effects), popup, auto-caps, double space, number row (a digits row above the letters and the symbols), row pitch, side margins (portrait only, typing/R17), long-press delay, first on long-press, offensive words, back to letters, key hints; row pitch follows the height setting in portrait and is 48 dp in landscape whatever the setting. Clipboard history applies at the next show when turned on, and at once when turned off (clipboard/R2). (008, 024, 035, 037, 039, 040, 047, 048, 050, 054, 055, 059)
+- R4 The keyboard applies the settings the next time it is shown, and in the style screen's test field the temporary style, at once (settings/R12): theme, palette and linen texture, languages (cycle order and active fallback), sound and vibration overrides (on plays even if the system setting is off; intensity = tick, click, heavy click effects), popup, auto-caps, double space, number row (a digits row above the letters and the symbols), row pitch, side margins (portrait only, typing/R17), long-press delay, first on long-press, offensive words, always show suggestions, back to letters, key hints; row pitch follows the height setting in portrait and is 48 dp in landscape whatever the setting. Clipboard history applies at the next show when turned on, and at once when turned off (clipboard/R2). (008, 024, 035, 037, 039, 040, 047, 048, 050, 054, 055, 059, 078)
 - AC1 Each setting changed, key hints included → the keyboard's state at next show reflects it · test: app/src/test/kotlin/io/github/acdc14/lino/ime/SettingsApplyTest.kt "keyboard applies settings on show"
 - AC2 Vibration on with system haptics off → vibrates with the chosen effect; sound off with system sounds on → silent · test: app/src/test/kotlin/io/github/acdc14/lino/ime/FeedbackTest.kt "overrides beat system settings"
 - AC3 E2E: set dark theme and palette on the style screen and Save, restart the IME process → keyboard drawn with them · test: app/src/androidTest/kotlin/io/github/acdc14/lino/e2e/SettingsE2ETest.kt "settings and theme persist after restart"
@@ -93,10 +94,13 @@ A change writes only the setting the user changed, over what the store has then.
 - AC1 Every new key in en and es; no literals · test: app/src/test/kotlin/io/github/acdc14/lino/i18n/StringsTest.kt "every key exists in every language"
 - AC2 `locales_config` → en, es · test: app/src/test/kotlin/io/github/acdc14/lino/ManifestTest.kt "locales config lists en and es"
 
-- R6 About: app version, author credit ("acdc14", with `github.com/acdc14` as plain text, not a link), Apache-2.0 license (the row opens the notice and the full text of release/R10), the privacy notice (the row shows the short statement, no internet access and nothing typed leaves the device, and opens the full notice of release/R6), and open-source notices for every runtime dependency and bundled data (from a notices asset). (008, 015)
+- R6 About: app version, author credit ("acdc14", with `github.com/acdc14` as plain text, not a link), Apache-2.0 license (the row opens the notice and the full text of release/R10), the privacy notice (the row shows the short statement, no internet access and nothing typed leaves the device, and opens the full notice of release/R6), and open-source notices for every runtime dependency and bundled data (from a notices asset). Each bundled dictionary's entry also shows the attribution lines of the NOTICE that came with it, word for word and in their original language. (008, 015, 073)
 - AC1 Every runtime dependency in the lockfile → has an entry in the notices asset · test: app/src/test/kotlin/io/github/acdc14/lino/settings/NoticesTest.kt "every dependency has a notice"
 - AC2 About → shows the author row, the license row opens the notice and the Apache-2.0 text, the privacy row opens the full notice; system back returns to About · test: app/src/androidTest/kotlin/io/github/acdc14/lino/e2e/SettingsAboutTest.kt "about shows author, license and privacy"
 - AC3 About, license and privacy screens at 360 dp, en and es, light and dark, no clipping · manual: captures in `.evidence/015/`
+- AC4 Every dictionary entry of the notices asset → carries both lines, equal to those in `app/dictionary-sources/NOTICE` (runs of spaces count as one); a line changed or missing in either → the test names it; fails on the parent commit · test: app/src/test/kotlin/io/github/acdc14/lino/settings/NoticesTest.kt "dictionaries carry their attribution"
+- AC5 Notices page, en and es → both lines shown under each dictionary, in English in both; an entry without attribution looks as before · test: app/src/test/kotlin/io/github/acdc14/lino/settings/SettingsScreenTest.kt "notices show the dictionary attribution"
+- AC6 Captures at 360 dp, light and dark, en and es, font scale 1.0 and 2.0 → lines whole, wrapping, nothing clipped · manual: `.evidence/073/`
 
 - R7 Accessibility and look: every control labeled, touch targets ≥ 48 dp, palette swatches show selection with a check mark, Android accessibility checks pass; screens at 360 dp in en and es, light and dark, without clipping; the accessibility checks include text contrast, measured on a screen capture. (008, 036)
   - AC1 Settings screens under the accessibility test framework checks, each with its screen capture → no errors, and no text contrast errors or warnings · test: app/src/androidTest/kotlin/io/github/acdc14/lino/e2e/SettingsAccessibilityTest.kt "settingsPassAccessibilityChecks"

@@ -173,6 +173,11 @@ class KeyboardAccessibility(private val view: KeyboardView) : AccessibilityNodeP
     /** Touch exploration: hovering moves between keys; lifting on a key types it. */
     fun onHover(event: MotionEvent): Boolean {
         if (manager?.isTouchExplorationEnabled != true) return false
+        // Above the keys there is only an open popup: the strip or the emoji search gets the finger (suggestions/R5).
+        if (event.y < view.keyboardTop && !view.popupAt(event.x, event.y)) {
+            hover(NONE)
+            return false
+        }
         val key = view.frame?.keyAt(event.x, event.y) ?: NONE
         when (event.actionMasked) {
             MotionEvent.ACTION_HOVER_ENTER, MotionEvent.ACTION_HOVER_MOVE -> hover(key)

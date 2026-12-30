@@ -32,6 +32,7 @@ class SettingsRepository(
             autoCaps = bool(KEY_AUTO_CAPS, defaults.autoCaps),
             autocorrect = bool(KEY_AUTOCORRECT, defaults.autocorrect),
             offensiveWords = bool(KEY_OFFENSIVE_WORDS, defaults.offensiveWords),
+            alwaysSuggestions = bool(KEY_ALWAYS_SUGGESTIONS, defaults.alwaysSuggestions),
             doubleSpace = bool(KEY_DOUBLE_SPACE, defaults.doubleSpace),
             backToLetters = bool(KEY_BACK_TO_LETTERS, defaults.backToLetters),
             numberRow = bool(KEY_NUMBER_ROW, defaults.numberRow),
@@ -70,6 +71,7 @@ class SettingsRepository(
         put(KEY_AUTO_CAPS, current.autoCaps, settings.autoCaps)
         put(KEY_AUTOCORRECT, current.autocorrect, settings.autocorrect)
         put(KEY_OFFENSIVE_WORDS, current.offensiveWords, settings.offensiveWords)
+        put(KEY_ALWAYS_SUGGESTIONS, current.alwaysSuggestions, settings.alwaysSuggestions)
         put(KEY_DOUBLE_SPACE, current.doubleSpace, settings.doubleSpace)
         put(KEY_BACK_TO_LETTERS, current.backToLetters, settings.backToLetters)
         put(KEY_NUMBER_ROW, current.numberRow, settings.numberRow)
@@ -121,6 +123,7 @@ class SettingsRepository(
         const val KEY_AUTO_CAPS = "auto_capitalization"
         const val KEY_AUTOCORRECT = "autocorrect"
         const val KEY_OFFENSIVE_WORDS = "offensive_words"
+        const val KEY_ALWAYS_SUGGESTIONS = "always_suggestions"
         const val KEY_DOUBLE_SPACE = "double_space_period"
         const val KEY_BACK_TO_LETTERS = "back_to_letters"
         const val KEY_NUMBER_ROW = "number_row"

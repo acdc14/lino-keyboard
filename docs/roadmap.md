@@ -2,11 +2,6 @@
 
 | # | Change | Depends on | Size | Status |
 |---|---|---|---|---|
-| 068 | Suggestions for a tapped word | 064, 067 | M | approved |
-| 070 | Typing privacy | 064, 067, 068 | M | approved |
-| 072 | Touches near the strip and the period | 065, 068 | M | approved |
-| 073 | Dictionary attribution in the app | 008, 015 | S | approved |
-| 075 | Gradle dependency checksums | 001, 017 | S | approved |
 | 016 | Performance pass | 003–014, 015 | M | approved |
 
 ## Ideas

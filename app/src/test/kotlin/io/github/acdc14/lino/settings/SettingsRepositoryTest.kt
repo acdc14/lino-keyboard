@@ -61,6 +61,17 @@ class SettingsRepositoryTest {
     }
 
     @Test
+    fun `always suggestions off by default`() {
+        assertEquals(false, repository().load().alwaysSuggestions)
+        prefs.putString(SettingsRepository.KEY_ALWAYS_SUGGESTIONS, "true")
+        assertEquals(true, repository().load().alwaysSuggestions)
+        prefs.putString(SettingsRepository.KEY_ALWAYS_SUGGESTIONS, "garbage")
+        prefs.putString(SettingsRepository.KEY_AUTOCORRECT, "true")
+        assertEquals(false, repository().load().alwaysSuggestions)
+        assertEquals(true, repository().load().autocorrect)
+    }
+
+    @Test
     fun `offensive words off by default`() {
         assertEquals(false, repository().load().offensiveWords)
         prefs.putString(SettingsRepository.KEY_OFFENSIVE_WORDS, "true")
@@ -218,6 +229,7 @@ class SettingsRepositoryTest {
         { it.copy(autoCaps = false) },
         { it.copy(autocorrect = true) },
         { it.copy(offensiveWords = true) },
+        { it.copy(alwaysSuggestions = true) },
         { it.copy(doubleSpace = false) },
         { it.copy(backToLetters = false) },
         { it.copy(numberRow = true) },

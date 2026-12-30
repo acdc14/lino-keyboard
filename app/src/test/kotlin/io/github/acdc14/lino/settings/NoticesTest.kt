@@ -45,6 +45,18 @@ class NoticesTest {
     }
 
     @Test
+    fun `dictionaries carry their attribution`() {
+        val quoted =
+            File("dictionary-sources/NOTICE").readLines()
+                .filter { "Copyright (c)" in it || "©" in it }
+                .map { words(it).joinToString(" ") }
+        assertEquals("attribution lines in the repo's NOTICE: $quoted", 2, quoted.size)
+        val dictionaries = Notices.parse(File(assets, Notices.ASSET).readText()).components.filter { "word list" in it.id }
+        assertEquals(File(assets, Dictionary.DIR).list().orEmpty().count { it.endsWith(".dict") }, dictionaries.size)
+        for (dictionary in dictionaries) assertEquals(dictionary.id, quoted, dictionary.attribution)
+    }
+
+    @Test
     fun `icon set has a notice`() {
         val notices = Notices.parse(File(assets, Notices.ASSET).readText())
         val icons = notices.components.single { it.id.startsWith("Material Symbols") }
