@@ -51,3 +51,4 @@ security ✓ supply chain · ui ✗ · data ✗ · performance ✗ build only ·
 - security CONCERNS → fixed: the guard also notices `disableDependencyVerification()`, values in any case, the short options and builds that write checksums; the command in `CLAUDE.md` says that a changed checksum of an unchanged version is an alarm; the cache volume's limit is in `docs/security.md`
 - ops CONCERNS → fixed: the command asks for an empty volume when the file is written again. Rollback also removes the guard's line from `tools/check.sh`
 - testing PASS · AC5: metadata check turned off, one checksum deleted, and two of the script's own checks disabled → "verification stays strict" fails each time
+- Outside the scope: `tools/docker/e2e-device.sh` read a pass as a failure now and then (seen in this PR, 78 tests OK); the same fix is in 068
