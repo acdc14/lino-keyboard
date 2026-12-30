@@ -84,6 +84,7 @@ android {
             isIncludeAndroidResources = true
             all {
                 it.maxParallelForks = (Runtime.getRuntime().availableProcessors() / 2).coerceAtLeast(1)
+                it.inputs.file(rootProject.file("tools/release/allowed-manifest.txt")) // read by ManifestTest
                 it.systemProperty("robolectric.offline", "true")
                 it.systemProperty("robolectric.dependency.dir", robolectricJars.get().asFile.absolutePath)
                 // VersionTest checks the build's own derivation.

@@ -1,6 +1,9 @@
 package io.github.acdc14.lino.a11y
 
 import android.graphics.Rect
+import android.media.AudioDeviceInfo
+import android.media.AudioManager
+import android.os.Looper
 import android.provider.Settings
 import android.text.InputType
 import android.view.InputDevice
@@ -16,6 +19,8 @@ import io.github.acdc14.lino.R
 import io.github.acdc14.lino.clipboard.ClipboardRig
 import io.github.acdc14.lino.emoji.EmojiPanelView
 import io.github.acdc14.lino.ime.ALTERNATIVE_ID
+import io.github.acdc14.lino.ime.AndroidAudioOutputs
+import io.github.acdc14.lino.ime.AudioOutputs
 import io.github.acdc14.lino.ime.ImeHarness
 import io.github.acdc14.lino.ime.LinoInputMethodService
 import io.github.acdc14.lino.layout.FieldLayouts
@@ -35,6 +40,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.shadows.AudioDeviceInfoBuilder
 
 @RunWith(RobolectricTestRunner::class)
 class KeyboardAccessibilityTest {
@@ -737,5 +743,143 @@ class KeyboardAccessibilityTest {
         ime.service.onStartInputView(ImeHarness.textField(), false)
         hover(MotionEvent.ACTION_HOVER_EXIT, x, y)
         assertEquals("", ime.text)
+    }
+
+    /** The device's outputs: whether a private one is [connected], and who listens. */
+    private class FakeOutputs(var connected: Boolean) : AudioOutputs {
+        var listener: (() -> Unit)? = null
+
+        override fun start(onChange: () -> Unit) {
+            listener = onChange
+        }
+
+        override fun stop() {
+            listener = null
+        }
+
+        fun connect(value: Boolean) {
+            connected = value
+            listener?.invoke()
+        }
+    }
+
+    private fun with(outputs: FakeOutputs, info: EditorInfo = password()) = ImeHarness(info) {
+        headset = { outputs.connected }
+        newOutputs = { outputs }
+    }
+
+    private val hint = "Connect headphones to hear password keys spoken aloud."
+
+    @Test
+    fun `password labels follow the headphones`() {
+        RuntimeEnvironment.setQualifiers("en")
+        val outputs = FakeOutputs(connected = true)
+        val ime = with(outputs)
+        val events = recordEvents(ime)
+        val named = ime.view.frame!!.keys.indices.map { node(ime, it).contentDescription.toString() }
+        assertTrue("a" in named)
+        repeat(2) {
+            outputs.connect(false)
+            ime.view.frame!!.keys.forEachIndexed { i, placed ->
+                assertEquals(if (placed.key.type == Key.Type.CHARACTER) "Dot" else named[i], node(ime, i).contentDescription.toString())
+            }
+            events.clear()
+            ime.view.accessibilityNodeProvider.performAction(ime.index("a"), AccessibilityNodeInfo.ACTION_CLICK, null)
+            assertTrue(events.joinToString(), events.isNotEmpty() && events.all { it.startsWith("Dot") })
+            outputs.connect(true)
+            assertEquals(named, ime.view.frame!!.keys.indices.map { node(ime, it).contentDescription.toString() })
+        }
+    }
+
+    @Test
+    fun `an open popup is obscured too`() {
+        RuntimeEnvironment.setQualifiers("en")
+        val outputs = FakeOutputs(connected = true)
+        val ime = with(outputs)
+        shadowOf(ime.view.context.getSystemService(AccessibilityManager::class.java)).setTouchExplorationEnabled(true)
+        val events = recordEvents(ime)
+        longClick(ime, "e")
+        val named = items(ime)
+        assertTrue("$named", "é" in named)
+        val hover = { output: String ->
+            val (x, y) = ime.center(output)
+            val event = MotionEvent.obtain(0, 0, MotionEvent.ACTION_HOVER_MOVE, x, y, 0)
+            event.source = InputDevice.SOURCE_TOUCHSCREEN
+            ime.view.dispatchGenericMotionEvent(event)
+            event.recycle()
+        }
+        hover("g")
+        assertTrue(events.joinToString(), events.last().startsWith("g"))
+        events.clear()
+        outputs.connect(false)
+        assertEquals(named.map { "Dot" }, items(ime))
+        hover("h")
+        val spoken = events.filterNot { it.startsWith("null") }
+        assertTrue(spoken.joinToString(), spoken.isNotEmpty() && spoken.all { it.startsWith("Dot") })
+    }
+
+    @Test
+    fun `headphones hint is said once`() {
+        RuntimeEnvironment.setQualifiers("en")
+        for (connected in listOf(false, true)) {
+            val outputs = FakeOutputs(connected)
+            val ime = with(outputs)
+            assertEquals(if (connected) 0 else 1, ime.announcements.count { it == hint })
+            repeat(2) {
+                outputs.connect(true)
+                outputs.connect(false)
+            }
+            assertEquals("entered connected $connected", 1, ime.announcements.count { it == hint })
+        }
+    }
+
+    @Test
+    fun `outputs matter only in password fields`() {
+        RuntimeEnvironment.setQualifiers("en")
+        val outputs = FakeOutputs(connected = true)
+        val ime = with(outputs, ImeHarness.textField())
+        assertNull("listening in a text field", outputs.listener)
+        outputs.connect(false)
+        assertEquals("a", node(ime, ime.index("a")).contentDescription)
+        // Each way out of a password field stops listening.
+        val ways =
+            listOf<() -> Unit>(
+                { ime.newField(ImeHarness.textField()) },
+                { ime.service.onFinishInputView(false) },
+                { ime.service.onDestroy() }
+            )
+        for (leave in ways) {
+            outputs.connected = true
+            ime.newField(password())
+            assertTrue("listening in the password field", outputs.listener != null)
+            val late = outputs.listener
+            leave()
+            assertNull(outputs.listener)
+            ime.announcements.clear()
+            outputs.connected = false
+            late?.invoke()
+            assertEquals(emptyList<String>(), ime.announcements)
+        }
+    }
+
+    @Test
+    fun `the system tells about outputs until stopped`() {
+        val audio = RuntimeEnvironment.getApplication().getSystemService(AudioManager::class.java)
+        val outputs = AndroidAudioOutputs(audio)
+        var changes = 0
+        outputs.start { changes++ }
+        shadowOf(Looper.getMainLooper()).idle()
+        val before = changes
+        val headphones = AudioDeviceInfoBuilder.newBuilder().setType(AudioDeviceInfo.TYPE_WIRED_HEADPHONES).build()
+        shadowOf(audio).addOutputDevice(headphones, true)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(before + 1, changes)
+        shadowOf(audio).removeOutputDevice(headphones, true)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(before + 2, changes)
+        outputs.stop()
+        shadowOf(audio).addOutputDevice(headphones, true)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(before + 2, changes)
     }
 }
