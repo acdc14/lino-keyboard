@@ -13,6 +13,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import io.github.acdc14.lino.R
+import io.github.acdc14.lino.a11y.Nodes
 import io.github.acdc14.lino.ime.ImeFrame
 import io.github.acdc14.lino.ime.ImeHarness
 import io.github.acdc14.lino.layout.Key
@@ -599,6 +600,7 @@ class EmojiPanelTest {
             val slot = ime.frame.strip.slot(1).let { it.centerX() to ime.frame.strip.top + it.centerY() }
             ime.openEmoji()
             assertEquals(name, View.GONE, ime.frame.strip.visibility)
+            assertEquals(name, emptyList<String>(), Nodes(ime.frame.strip).labels)
             ime.tapIn(ime.frame, slot.first, slot.second)
             assertEquals(name, "canci", ime.text)
             val under = tabs(ime.frame.panel).first { it.bounds.contains(slot.first, 1f) }
