@@ -26,7 +26,7 @@ import kotlin.math.abs
 
 /**
  * Emoji search right above the letters (emoji/R3): a 40 dp query bar with ABC to leave, then one 48 dp row of
- * results that scrolls sideways, best first, or "No emoji found". With the number row on it takes the strip's and the
+ * results that scrolls sideways, best first, or why there are none. With the number row on it takes the strip's and the
  * number row's place, so the keyboard keeps its height. The query lives only here: the letters
  * type into it, never into the host field, and it is never stored or logged.
  */
@@ -72,17 +72,28 @@ class EmojiSearchBar(context: Context) : View(context) {
 
     private var scroll = 0f
 
-    /** Shows [query] and its [results]: the row scrolls back to the best match. */
-    fun show(query: String, results: List<String>) {
+    /** Whether the emoji to search are there (emoji/R3). */
+    enum class Source { LOADING, READY, FAILED }
+
+    private var source = Source.READY
+
+    /** Shows [query] and its [results] in [source]: the row scrolls back to the best match. */
+    fun show(query: String, results: List<String>, source: Source) {
         this.query = query
         this.results = results
+        this.source = source
         scroll = 0f
         invalidate()
         accessibility.contentChanged()
     }
 
-    /** The empty state shows: a query without results. */
-    val showsNoResults: Boolean get() = query.isNotBlank() && results.isEmpty()
+    /** What the row says instead of results: the emoji failed to load, or none matches. Nothing while they load. */
+    val message: String?
+        get() = when {
+            source == Source.FAILED -> resources.getString(R.string.EMOJI_LOAD_FAILED)
+            source == Source.READY && query.isNotBlank() && results.isEmpty() -> resources.getString(R.string.EMOJI_NO_RESULTS)
+            else -> null
+        }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), (bar + row).toInt())
@@ -115,9 +126,7 @@ class EmojiSearchBar(context: Context) : View(context) {
         out += A11yTarget(letters, resources.getString(R.string.KEY_LETTERS), click = onLetters)
         val box = RectF(letters.right, 0f, end, bar)
         out += A11yTarget(box, query.ifEmpty { resources.getString(R.string.EMOJI_SEARCH) }) {}
-        if (showsNoResults) {
-            out += A11yTarget(RectF(insets.left, bar, end, bar + row), resources.getString(R.string.EMOJI_NO_RESULTS)) {}
-        }
+        message?.let { out += A11yTarget(RectF(insets.left, bar, end, bar + row), it) {} }
         // A result cut by the margin is a node only where it shows (typing/R17).
         resultCells().forEach { (emoji, bounds) ->
             bounds.intersect(insets.left, bounds.top, end, bounds.bottom)
@@ -178,8 +187,8 @@ class EmojiSearchBar(context: Context) : View(context) {
             drawRect(caret, rect.top + padding * 2, caret + this@EmojiSearchBar.density * CARET, rect.bottom - padding * 2, p.indicator)
         }
         rect.set(insets.left, bar, end, bar + row)
-        if (showsNoResults) {
-            painter.label(canvas, rect, resources.getString(R.string.EMOJI_NO_RESULTS), p.secondarySmall)
+        message?.let {
+            painter.label(canvas, rect, it, p.secondarySmall)
             return
         }
         canvas.withClip(rect) {

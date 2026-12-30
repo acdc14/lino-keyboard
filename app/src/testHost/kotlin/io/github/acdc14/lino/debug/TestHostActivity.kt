@@ -5,6 +5,7 @@ import android.app.Activity
 import android.content.Context
 import android.os.Build
 import android.os.Bundle
+import android.text.InputFilter
 import android.text.InputType
 import android.view.View
 import android.view.Window
@@ -27,7 +28,7 @@ import io.github.acdc14.lino.R
  * leaves the field unfocused and the keyboard hidden until the field is tapped, as a user would (typing/R14);
  * the field's content description then holds its on-screen center, `x,y`. `--ez untyped true` makes the text field
  * give no input type, as terminals do (field-layouts/R1); `--ez no_suggestions true` makes it ask for no
- * suggestions (suggestions/R14). No title bar, and the fields
+ * suggestions (suggestions/R14); `--ei max_length N` limits its text (suggestions/R7). No title bar, and the fields
  * start below the status bar: drawn edge to edge (target SDK 35+), a title bar would cover the first field.
  */
 class TestHostActivity : Activity() {
@@ -75,6 +76,7 @@ class TestHostActivity : Activity() {
         setContentView(column)
         findViewById<EditText>(R.id.field_text).apply {
             ACTIONS[intent.getStringExtra(EXTRA_ACTION)]?.let { imeOptions = it }
+            intent.getIntExtra(EXTRA_MAX_LENGTH, 0).takeIf { it > 0 }?.let { filters = arrayOf(InputFilter.LengthFilter(it)) }
             setOnEditorActionListener { _, action, _ ->
                 lastAction.text = action.toString()
                 true
@@ -122,6 +124,7 @@ class TestHostActivity : Activity() {
         const val EXTRA_ACTION = "ime_action"
         const val EXTRA_UNTYPED = "untyped"
         const val EXTRA_NO_SUGGESTIONS = "no_suggestions"
+        const val EXTRA_MAX_LENGTH = "max_length"
         const val EXTRA_NO_AUTO_SHOW = "no_auto_show"
         val ACTIONS =
             mapOf(

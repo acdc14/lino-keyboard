@@ -366,4 +366,33 @@ class RecentsTest {
             }
         }
     }
+
+    @Test
+    fun `clear leaves nothing in the backup`() {
+        val ime = seeded("😀", "🐱")
+        val file = File(ime.service.filesDir, AppPrefs.FILE)
+        val files = listOf(file, File(file.path + ".bak"))
+        fun onDisk(from: File) = EmojiRecents({ PrefsStore.read(from)!![EmojiRecents.KEY] }, {}).items
+        for (kept in files) assertEquals(kept.name, listOf("😀", "🐱"), onDisk(kept))
+        ime.holdClear()
+        for (kept in files) assertFalse(kept.name, listOf("😀", "🐱").any { it in kept.readText() })
+        ime.service.recents.undo()
+        for (kept in files) assertEquals(kept.name, listOf("😀", "🐱"), onDisk(kept))
+        ime.service.recents.clear()
+        // The process ends with the panel open: whichever file is read, they stay cleared.
+        for (kept in files) assertEquals(kept.name, emptyList<String>(), onDisk(kept))
+        assertTrue(ImeHarness().service.recents.items.isEmpty())
+    }
+
+    @Test
+    fun `every bundled emoji can be a recent`() {
+        val all = EmojiCatalog.load(DirLayoutSource(File("src/main/assets/emoji")), listOf("en")) { true }.emoji.map { it.text }
+        assertTrue("ℹ️" in all)
+        for (emoji in all) {
+            stored = null
+            recents().add(emoji)
+            assertEquals(emoji, listOf(emoji), recents().items)
+        }
+        for (other in listOf("abc", "12", "x")) assertEquals(other, emptyList<String>(), EmojiRecents({ other }, {}).items)
+    }
 }
