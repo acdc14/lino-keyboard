@@ -1,14 +1,23 @@
 package io.github.acdc14.lino.suggest
 
+import android.inputmethodservice.InputMethodService
 import android.text.InputType
+import android.view.KeyEvent
 import android.view.inputmethod.EditorInfo
+import io.github.acdc14.lino.clipboard.ClipboardPanelView
+import io.github.acdc14.lino.clipboard.ClipboardRig
+import io.github.acdc14.lino.emoji.EmojiPanelView
+import io.github.acdc14.lino.ime.ImeFrame
 import io.github.acdc14.lino.ime.ImeHarness
 import io.github.acdc14.lino.layout.Key
+import io.github.acdc14.lino.learning.FakeLearnedWords
+import io.github.acdc14.lino.settings.SettingsRepository
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.util.ReflectionHelpers
 
 @RunWith(RobolectricTestRunner::class)
 class CurrentWordTest {
@@ -185,5 +194,105 @@ class CurrentWordTest {
             assertEquals("restarting $restarting", "hola casas", ime.text)
             assertEquals("casas", ime.service.word.word)
         }
+    }
+
+    private fun ImeHarness.back() {
+        // Back only counts while the keyboard is on screen.
+        ReflectionHelpers.setField(InputMethodService::class.java, service, "mDecorViewVisible", true)
+        service.onKeyDown(KeyEvent.KEYCODE_BACK, KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BACK))
+    }
+
+    @Test
+    fun `a panel keeps the word`() {
+        val trips =
+            mapOf<String, (ClipboardRig) -> Unit>(
+                "emoji panel, ABC" to {
+                    it.ime.openEmoji()
+                    it.ime.tapPanel(EmojiPanelView.Kind.LETTERS)
+                },
+                "emoji panel, back" to {
+                    it.ime.openEmoji()
+                    it.ime.back()
+                },
+                "emoji search" to {
+                    it.ime.openEmoji()
+                    it.ime.tapPanel(EmojiPanelView.Kind.SEARCH)
+                    it.ime.type("g")
+                    it.ime.frame.search.onLetters()
+                },
+                "clipboard panel, ABC" to {
+                    it.openPanel()
+                    it.tap(ClipboardPanelView.Kind.LETTERS)
+                }
+            )
+        for ((name, trip) in trips) {
+            val rig = ClipboardRig(info = field())
+            val ime = rig.ime
+            rig.copy("gato")
+            ime.type("ho")
+            ime.idle()
+            val strip = ime.frame.strip.slots.toList()
+            trip(rig)
+            ime.idle()
+            assertEquals(name, ImeFrame.Mode.LETTERS, ime.frame.mode)
+            assertEquals(name, "ho", ime.service.word.word)
+            assertEquals(name, "ho", ime.input.composing)
+            assertEquals(name, strip, ime.frame.strip.slots)
+            ime.type("la")
+            assertEquals(name, "hola", ime.text)
+            assertEquals(name, "hola", ime.service.word.word)
+        }
+    }
+
+    @Test
+    fun `a field opened at a word takes it`() {
+        for (position in listOf(7, -1)) {
+            val ime = SuggestFixtures.harness(field())
+            ime.type("casa")
+            ime.service.onFinishInputView(false)
+            ime.input.open("uno hol", 7)
+            val info = field(start = position)
+            ime.service.onStartInput(info, false)
+            ime.service.onStartInputView(info, false)
+            assertEquals("position $position", if (position < 0) "" else "hol", ime.service.word.word)
+            // Without a position the word waits for the first report.
+            if (position < 0) ime.selectionChanged(7)
+            assertEquals("hol", ime.input.composing)
+            ime.type("a")
+            assertEquals("uno hola", ime.text)
+            assertEquals("hola", ime.service.word.word)
+        }
+    }
+
+    @Test
+    fun `inserted content isn't taken as typed`() {
+        val learned = FakeLearnedWords(language = "en")
+        val rig =
+            ClipboardRig(info = field(), language = "en") {
+                learnedStore = { learned }
+                prefs.putString(SettingsRepository.KEY_AUTOCORRECT, "true")
+                prefs.putString(SettingsRepository.KEY_LEARNING, "automatic")
+            }
+        val ime = rig.ime
+        ime.type("ho")
+        ime.openEmoji()
+        ime.tapEmoji(ime.frame.panel.targets().first { it.kind == EmojiPanelView.Kind.CELL }.emoji)
+        ime.tapPanel(EmojiPanelView.Kind.LETTERS)
+        assertEquals("", ime.service.word.word)
+        assertNull(ime.input.composing)
+        // The insert after a typed word, then on its own.
+        rig.copy("teh")
+        for (before in listOf("hola", "")) {
+            ime.clear()
+            ime.type(before)
+            rig.openPanel()
+            rig.tap(ClipboardPanelView.Kind.ITEM)
+            ime.idle()
+            ime.tap(Key.Type.SPACE)
+            // The next action learns what was kept.
+            ime.type("x")
+            assertEquals(before + "teh x", ime.text)
+        }
+        assertEquals(emptyList<String>(), learned.rows.map { it.word })
     }
 }

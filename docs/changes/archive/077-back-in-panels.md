@@ -45,6 +45,20 @@ security ✗ no input, data or permission; nothing logged · ui ✓ system back;
 - testing: Verify scenario → `tools/e2e.sh` (API 36) and `tools/e2e.sh --benchmark` (the minified build, API 36 and 29). By hand on both, in the three: the Back key and, with gesture navigation, the edge swipe, over the app and over the keyboard, completed and cancelled (cancelled → the panel stays). On API 36 also in an app without predictive back, and Back with the letters, compared with the parent commit.
 
 ## Plan
+1. First, on the API 36 emulator: `EmojiE2ETest` "backLeavesThePanelAndTheSearch" and `ClipboardE2ETest` "backLeavesThePanel", without and with the callback.
+2. `PanelBack` (new): takes Back from the system once while something is open; `WindowBack` is the keyboard window's dispatcher, on Android 13 and later.
+3. `LinoInputMethodService.setMode` says when something is open; a new view and `onDestroy` say it isn't. The callback calls `leavePanel`, and does nothing with the letters already there.
+- Tests: emoji/R2 AC7 and clipboard/R3 AC11 on the emulator; AC8 to AC11 in the new `PanelBackTest`.
+- Risks: the system calls its own callback first (step 1 tells; the fallback goes to the owner); a registration left behind (AC9).
 
 ## Result
 - Approved: in session, 2026-12-29
+- Spec recheck: 2026-12-29 · still right
+- Build, step 1: on API 36 the system calls `PRIORITY_OVERLAY` first: Back reaches the keyboard with the key and with the gesture. The fallback isn't needed
+- Regression: on API 36, with the parent's service, `EmojiE2ETest` "backLeavesThePanelAndTheSearch" and `ClipboardE2ETest` "backLeavesThePanel" fail after Back, 2 of 2 each: the letters aren't there. With the change they pass, 5 of 5 each. On API 29 both builds pass, as expected: the key arrives there
+- Verify: API 36, "te", then the panel, the search and the clipboard panel. The parent hides the keyboard with the key and with the edge swipe over the app, 6 of 6; the change goes back to the letters, 6 of 6, and the next Back hides it. A cancelled swipe keeps the panel. With the letters, both builds do the same
+- Verify, an app without predictive back (target SDK 24) on API 36, panel open: the key goes to the letters on both builds; the swipe hides the keyboard on the parent and goes to the letters with the change; the next Back hides it
+- Verify, API 29, edge swipe over the app: letters from the search, 3 of 3 on both builds, and from the panel; cancelled → the panel stays. The clipboard panel only with the key (its E2E). Twice the emulator gave the swipe to the app as a touch, and once, right after an instrumentation run, the keyboard didn't open for 40 s; neither came back, and on API 29 the change registers nothing
+- Found in Verify: on this emulator an edge swipe that starts over the keyboard isn't a Back, on either build and with the letters too. So it's the system's, and "over the keyboard" couldn't be checked
+- Review: ui CONCERNS · every way out gives Back back to the system, one Back is one step; not checked: Back with TalkBack on, and API 33 to 35 (no emulator image)
+- Review: testing FAIL → fixed → PASS · broke AC9 (nothing released when the service ends or a view is created again): its test fails. AC10's test didn't see a late Back hiding the keyboard; now it does, and fails with the two breaks that got through
