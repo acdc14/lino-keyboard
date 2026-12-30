@@ -296,4 +296,24 @@ class GlideGestureTest {
         ime.idle()
         assertEquals("hola", ime.text)
     }
+
+    @Test
+    fun `a restart keeps the word being looked for`() {
+        val ime = glideHarness()
+        ime.slide("hola")
+        ime.tap("s")
+        ime.restart()
+        assertEquals("", ime.text)
+        ime.idle()
+        assertEquals("holas", ime.text)
+
+        // After a word, and with the wait's limit still running.
+        ime.clear()
+        ime.type("de")
+        ime.deliver()
+        ime.slide("hola")
+        ime.restart()
+        ime.idle()
+        assertEquals("de hola", ime.text)
+    }
 }

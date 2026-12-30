@@ -44,8 +44,18 @@ security ✓ the field's policy can change in a restart · ui ✗ no new screen 
 - testing: Verify scenario → the E2E suite (emoji search is a critical flow), with `tools/e2e.sh` or the label `e2e`.
 
 ## Plan
+- `LinoInputMethodService`: a restart goes back to the letters only when the new policy doesn't allow what is open (`allows`), and the glide being looked for, with the keys waiting for it, is dropped only for another field or where glide isn't allowed. The policy is read before deciding.
+- The strip's emoji slot follows the field, not what shows when the field starts: a restart with a panel open would leave it off.
+- Tests: the ones the ACs name, plus `PanelBackTest`; `ImeHarness.restart`.
+- Risks: something of the old field kept in a field that became a password (AC4).
 
 - Pending from 077: a panel kept in a restart must keep Back too (the callback stays registered once, one Back → letters; `PanelBackTest`)
 
 ## Result
 - Approved: in session, 2026-12-28
+- Spec recheck: 2026-12-30, still right against `field-layouts`, `emoji`, `clipboard`, `glide` and `suggestions` with 063 and 077 in; nothing approved changes
+- Security review: 2026-12-30, the diff read by hand following the checklist of `/security-review` (the skill only sees the diff of its own folder): no findings. The restarted field's policy is read before anything is kept; nothing new is stored or logged
+- Review security: 2026-12-30, CONCERNS, nothing of the old field reaches a password · known limit, as the Assumptions take Android's flag: an app that hosts several fields in one view may report a move between them as a restart, and a glide still being looked for (up to 500 ms) is then written in the new field, only where glide is allowed · restart into a numeric password had no test (added)
+- Without the fix (063's code): AC1, AC2, AC3, AC6 and the kept Back fail; AC4 and AC5 pass, as nothing was kept
+- Verify: the unit tests of the touched areas pass with the change; `tools/e2e.sh` runs in CI (label `e2e`)
+- Review testing: 2026-12-30, PASS · a restart that drops the pending glide (AC3) → "a restart keeps the word being looked for" fails; a restart as a password that keeps it (AC4) → "a restart as password closes the panel" fails

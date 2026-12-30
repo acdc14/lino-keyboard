@@ -196,6 +196,21 @@ class PanelBackTest {
     /** The system's own handling of Back waits for the key's release. */
     private val KeyEvent.tracked get() = flags and FLAG_START_TRACKING != 0
 
+    @Test
+    fun `a restart keeps back`() {
+        for ((name, open) in panels) {
+            val back = FakeBack()
+            val rig = rig(back)
+            rig.ime.type("ho")
+            open(rig)
+            rig.ime.restart(field())
+            assertEquals("$name, taken once", 1, back.times)
+            checkNotNull(back.taken) { name }()
+            assertLetters(name, rig.ime)
+            assertEquals(name, null, back.taken)
+        }
+    }
+
     private companion object {
         /** `KeyEvent.FLAG_START_TRACKING`, hidden in the SDK. */
         const val FLAG_START_TRACKING = 0x40000000
