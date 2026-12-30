@@ -23,3 +23,4 @@
 - glide-emoji-polish: glided words in all-caps fields, space after punctuation, emoji names for a language enabled after they load, a second finger in the panels (from the 2026-12 audit)
 - tests-docs-cleanup: performance criteria tested on unused classes, `onDraw` allocations, outdated texts, repeated ids in typing/R10, dead code (from the 2026-12 audit)
 - split-ime-service: `LinoInputMethodService` in smaller parts, after 016 and 063 (from the 2026-12 audit)
+- back-in-panels-leftovers: check Back in the panels with TalkBack on, on Android 13 to 15, and with an edge swipe that starts over the keyboard on a real phone (077), before the next release

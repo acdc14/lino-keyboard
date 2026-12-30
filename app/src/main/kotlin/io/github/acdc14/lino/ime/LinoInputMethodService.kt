@@ -135,6 +135,12 @@ class LinoInputMethodService : InputMethodService() {
     /** A private audio output (headset, headphones, hearing aid) is connected: password keys may be spoken (typing/R10). */
     internal var headset: () -> Boolean = ::privateAudioOutput
 
+    /** The system's Back (emoji/R2); null before Android 13, where it comes as a key. Tests fake it. */
+    internal var backSource: () -> BackSource? = {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) WindowBack { window?.onBackInvokedDispatcher } else null
+    }
+    private val panelBack = PanelBack({ backSource() }, ::onPanelBack)
+
     private val accessibilityManager by lazy { getSystemService(AccessibilityManager::class.java) }
     private val touchExplorationListener = AccessibilityManager.TouchExplorationStateChangeListener { updateGestures() }
     internal val prefs by lazy { AppPrefs.of(this) }
@@ -308,6 +314,7 @@ class LinoInputMethodService : InputMethodService() {
 
     override fun onDestroy() {
         dropGlide()
+        panelBack.open = false
         glide.release()
         accessibilityManager?.removeTouchExplorationStateChangeListener(touchExplorationListener)
         StyleSession.stopListening(temporaryStyle)
@@ -389,6 +396,8 @@ class LinoInputMethodService : InputMethodService() {
         }
         frame = f
         keyboard = f.keyboard
+        // A new view starts on the letters.
+        panelBack.open = false
     }
 
     override fun onFinishInputView(finishingInput: Boolean) {
@@ -889,6 +898,11 @@ class LinoInputMethodService : InputMethodService() {
         updateSearch()
     }
 
+    /** The system's Back with a panel or the search open; it may come late, with the letters already there. */
+    private fun onPanelBack() {
+        if (frame?.mode != ImeFrame.Mode.LETTERS) leavePanel()
+    }
+
     /** From a panel or the emoji search back to the letters, where the word at the cursor goes on (suggestions/R7). */
     private fun leavePanel() {
         showLetters()
@@ -914,6 +928,7 @@ class LinoInputMethodService : InputMethodService() {
         val f = frame ?: return
         val was = f.mode
         f.mode = mode
+        panelBack.open = mode != ImeFrame.Mode.LETTERS
         if ((was == ImeFrame.Mode.SEARCH) == (mode == ImeFrame.Mode.SEARCH)) return
         // Leaving search shows the letters, as leaving the panel does.
         f.keyboard.layer = Layer.LETTERS

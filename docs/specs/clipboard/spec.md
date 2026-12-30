@@ -21,7 +21,7 @@
   - List: one row per item, newest first, up to 2 lines with an ellipsis and line breaks shown as spaces, at least 48 dp tall, with a delete button of 48 × 48 dp; it scrolls. Tapping a row inserts the whole text at the cursor, replacing any selection, exactly as copied, and goes back to the letters. The word being typed is ended first; the inserted text isn't autocorrected or learned.
   - Bar: ABC, "Clear" and delete backward, as in the emoji panel. Deleting an item or clearing shows "Undo" in the place of "Clear" until the next change or the panel closes. Undo never brings back an expired item.
   - Empty: "Texts you copy appear here for an hour".
-  - It closes with ABC, back, a change of field or when the keyboard hides. (059)
+  - It closes with ABC, back, a change of field or when the keyboard hides. (059, 077)
   - AC1 "hola |" and an item "uno\ndos" → "hola uno\ndos|", letters shown · test: app/src/test/kotlin/io/github/acdc14/lino/clipboard/ClipboardPanelTest.kt "tap inserts the whole text"
   - AC2 Current word "hol" with a pending correction, insert "x" → "holx", nothing corrected or learned · test: app/src/test/kotlin/io/github/acdc14/lino/clipboard/ClipboardPanelTest.kt "insert ends the word as typed"
   - AC3 Delete one, Undo → back in its place; Clear, Undo → all back; Clear, close, open → empty, no Undo; expired meanwhile → not back · test: app/src/test/kotlin/io/github/acdc14/lino/clipboard/ClipboardPanelTest.kt "delete and clear can be undone"
@@ -30,3 +30,4 @@
   - AC6 TalkBack: each row reads its text, its button "Delete <text>"; the panel's name, deletes and undo are announced · test: app/src/test/kotlin/io/github/acdc14/lino/a11y/KeyboardAccessibilityTest.kt "clipboard panel nodes"
   - AC7 E2E: setting on, copy two texts in the test host, open the panel, tap the second → inserted; focus the password field → no Clipboard item in the menu · test: app/src/androidTest/kotlin/io/github/acdc14/lino/e2e/ClipboardE2ETest.kt "insertsAnEarlierCopy"
   - AC8 Captures at 360 dp, light and dark, en and es: full list with short, long and multi-line items, empty, after a delete, comma menu; one-handed in one theme → nothing clipped · manual: `.evidence/059/`
+  - AC11 E2E, API 36: "ho", clipboard panel with one copy, Back → letters shown, field "ho"; Back again → keyboard hidden · test: app/src/androidTest/kotlin/io/github/acdc14/lino/e2e/ClipboardE2ETest.kt "backLeavesThePanel"

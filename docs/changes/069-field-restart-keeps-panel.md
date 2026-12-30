@@ -45,5 +45,7 @@ security ✓ the field's policy can change in a restart · ui ✗ no new screen 
 
 ## Plan
 
+- Pending from 077: a panel kept in a restart must keep Back too (the callback stays registered once, one Back → letters; `PanelBackTest`)
+
 ## Result
 - Approved: in session, 2026-12-28
