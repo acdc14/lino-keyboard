@@ -240,6 +240,12 @@ private fun MainSections(
         { onChange(settings.copy(offensiveWords = it)) },
         summary = stringResource(R.string.SETTINGS_OFFENSIVE_WORDS_HINT)
     )
+    SwitchListItem(
+        stringResource(R.string.SETTINGS_ALWAYS_SUGGESTIONS),
+        settings.alwaysSuggestions,
+        { onChange(settings.copy(alwaysSuggestions = it)) },
+        summary = stringResource(R.string.SETTINGS_ALWAYS_SUGGESTIONS_HINT)
+    )
     SwitchListItem(stringResource(R.string.SETTINGS_DOUBLE_SPACE), settings.doubleSpace, { onChange(settings.copy(doubleSpace = it)) })
     SwitchListItem(
         stringResource(R.string.SETTINGS_BACK_TO_LETTERS),

@@ -108,4 +108,37 @@ class FieldPolicyTest {
         assertTrue(ime.text.endsWith("🐱"))
         assertEquals(before, ime.service.recents.items)
     }
+
+    @Test
+    fun `no-suggestions flag with every kind`() {
+        val flag = InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+        // Each kind with the flag and the setting off, and whether the setting changes it.
+        val rows =
+            listOf(
+                Triple(text, "TEXT lpeu", true),
+                Triple(text or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS, "EMAIL eu", true),
+                Triple(text or InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS, "EMAIL eu", true),
+                Triple(text or InputType.TYPE_TEXT_VARIATION_URI, "URL eu", true),
+                Triple(text or InputType.TYPE_TEXT_VARIATION_PASSWORD, "PASSWORD ", false),
+                Triple(text or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD, "PASSWORD ", false),
+                Triple(text or InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD, "PASSWORD ", false),
+                Triple(number or InputType.TYPE_NUMBER_VARIATION_PASSWORD, "NUMERIC_PASSWORD ", false),
+                Triple(number, "NUMBER lu", false),
+                Triple(InputType.TYPE_CLASS_PHONE, "PHONE lu", false),
+                Triple(InputType.TYPE_CLASS_DATETIME, "DATETIME lu", false)
+            )
+        for ((type, off, changes) in rows) {
+            for (options in listOf(0, EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING)) {
+                val name = "$off $options"
+                assertEquals(name, if (options == 0) off else off.replace("l", ""), summary(type or flag, options))
+                val before = FieldPolicy.from(type or flag, options)
+                val on = FieldPolicy.from(type or flag, options, alwaysSuggestions = true)
+                val unflagged = FieldPolicy.from(type, options)
+                assertEquals(name, if (changes) unflagged.copy(insisted = true) else before, on)
+                if (changes) assertFalse(name, on.learnsWords)
+                assertEquals("$name without the flag", unflagged, FieldPolicy.from(type, options, alwaysSuggestions = true))
+            }
+        }
+        assertEquals(FieldPolicy.from(InputType.TYPE_NULL, 0), FieldPolicy.from(InputType.TYPE_NULL, 0, alwaysSuggestions = true))
+    }
 }

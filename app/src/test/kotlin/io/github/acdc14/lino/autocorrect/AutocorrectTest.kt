@@ -333,4 +333,22 @@ class AutocorrectTest {
         assertEquals("zorblat x", learning.text)
         assertEquals(listOf("zorblat"), learned.rows.map { it.word })
     }
+
+    @Test
+    fun `flagged fields follow the setting`() {
+        val info = EditorInfo().apply { inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS }
+        val ime = harness("en", info = info) { prefs.putString(SettingsRepository.KEY_ALWAYS_SUGGESTIONS, "true") }
+        ime.word("teh")
+        assertEquals("the ", ime.text)
+        ime.tap(Key.Type.DELETE)
+        assertEquals("teh ", ime.text)
+        ime.input.set("5")
+        ime.selectionChanged()
+        ime.word("teh")
+        assertEquals("5teh ", ime.text)
+        ime.input.set("")
+        ime.setting(SettingsRepository.KEY_AUTOCORRECT, "false", info)
+        ime.word("teh")
+        assertEquals("teh ", ime.text)
+    }
 }

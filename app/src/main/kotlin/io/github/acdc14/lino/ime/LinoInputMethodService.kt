@@ -441,7 +441,8 @@ class LinoInputMethodService : InputMethodService() {
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
         dropGlide(sameField = restarting)
-        field = FieldInfo.from(info)
+        val saved = settings.load()
+        field = FieldInfo.from(info, saved.alwaysSuggestions)
         // Shown again in the same editor, its initial selection is old; the reports kept coming meanwhile.
         val again = info != null && info === cursorInfo
         started = true
@@ -468,7 +469,7 @@ class LinoInputMethodService : InputMethodService() {
         testField = info?.privateImeOptions == StyleSession.FIELD_MARKER && callerUid() == Process.myUid()
         // Listens only while the test field is shown: the session keeps no keyboard alive otherwise.
         if (testField) StyleSession.listen(temporaryStyle) else StyleSession.stopListening(temporaryStyle)
-        val user = styled(settings.load()).also { current = it }
+        val user = styled(saved).also { current = it }
         if (user.languages != languages.enabled) activeLanguage = buildLanguages(user.languages)
         if (user.clipboardHistory) startCapture()
         useDictionary(languages.current)
@@ -1313,7 +1314,7 @@ class LinoInputMethodService : InputMethodService() {
         toLearn =
             typed.takeIf {
                 !fragment && it.isNotEmpty() && it !in insertedWords && current?.learning == LearningMode.AUTOMATIC &&
-                    field.policy.learning && composes()
+                    field.policy.learnsWords && composes()
             }
     }
 
@@ -1467,7 +1468,7 @@ class LinoInputMethodService : InputMethodService() {
     }
 
     private fun canAdd(typed: String): Boolean =
-        current?.learning?.usesWords == true && field.policy.learning && composes() && !isFragment(editor()) &&
+        current?.learning?.usesWords == true && field.policy.learnsWords && composes() && !isFragment(editor()) &&
             suggestions.addable(typed)
 
     /** Adds the current word to the learned words by hand (learning/R6); TalkBack hears it. */

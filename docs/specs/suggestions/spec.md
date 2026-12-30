@@ -148,3 +148,28 @@
   - AC11 Tap inside a word, lookups and picks → no captured log line contains it · test: app/src/test/kotlin/io/github/acdc14/lino/ime/PrivacyTest.kt "a tapped word is never logged"
   - AC12 E2E: type "wrold cat" in the test host, tap inside "wrold", tap "world" → "world cat" · test: app/src/androidTest/kotlin/io/github/acdc14/lino/e2e/SuggestionsE2ETest.kt "tappedWordIsReplaced"
   - AC13 Captures at 360 dp, light and dark, es and en: cursor inside a misspelled word, before and after the pick · manual: `.evidence/068/`
+- R14 Always show suggestions: a setting in the Typing section, right after "Suggest offensive words", off by default. Off: every field as before this change. On: a text, email or URL field with `TYPE_TEXT_FLAG_NO_SUGGESTIONS` is treated as the same field without the flag, except that no word is learned there (learning/R3). (078)
+  - Text: strip, completions, corrections (R12), emoji (R8), the tapped word (R13), autocorrect and glide typing, these two if their settings are on. Email and URL: strip, completions and emoji, without corrections, autocorrect or glide, as without the flag.
+  - Never, whatever the setting: passwords of every kind, with or without the flag, `TYPE_NULL`, and number, phone and date pads.
+  - Words already learned are offered there if learning is Manual or Automatic, as in any field with suggestions.
+  - `IME_FLAG_NO_PERSONALIZED_LEARNING`, the emoji recents and the clipboard history work as with the setting off.
+  - A change applies the next time the keyboard is shown or the app restarts the field (settings/R4), without restarting the keyboard. The field's text doesn't change.
+  - Stored as `always_suggestions`, "true" or "false"; missing or invalid → off. An update never turns it on.
+  - AC1 Off, text field with the flag → no strip, no composing text, "teh" + space → "teh ", no glide · test: app/src/test/kotlin/io/github/acdc14/lino/suggest/AlwaysSuggestionsTest.kt "off changes nothing"
+  - AC2 On, text field with the flag → strip from the first frame, blank; "cancio" → "canción" offered, tap → "canción "; "hoka" → "hola" offered; "gato" → its emoji · test: app/src/test/kotlin/io/github/acdc14/lino/suggest/AlwaysSuggestionsTest.kt "a flagged field gets suggestions"
+  - AC3 On, URL and email fields with the flag, autocorrect and glide on → same slots as without the flag; "teh" + space unchanged; a stroke writes nothing · test: app/src/test/kotlin/io/github/acdc14/lino/suggest/AlwaysSuggestionsTest.kt "flagged addresses get completions only"
+  - AC4 On, the flag added to each password variation (text, visible, web, number), and to number, phone and date fields → no strip, no text read for a word, no composing text, no lookup; the same with `TYPE_NULL` · test: app/src/test/kotlin/io/github/acdc14/lino/field/PasswordFieldTest.kt "always suggestions never reaches private fields"
+  - AC5 On, en, text field with the flag: autocorrect on, "teh" + space → "the ", delete → "teh "; "5teh" + space → unchanged (070); autocorrect off → "teh " · test: app/src/test/kotlin/io/github/acdc14/lino/autocorrect/AutocorrectTest.kt "flagged fields follow the setting"
+  - AC6 On, text field with the flag: glide on, stroke "hola" → "hola"; glide off → nothing · test: app/src/test/kotlin/io/github/acdc14/lino/glide/GlideGestureTest.kt "flagged fields follow the setting"
+  - AC7 Keyboard open in a field with the flag and "ho" typed; setting turned on in the store → nothing changes until the keyboard is shown again or the field restarts, then strip for "ho", and "la" → "hola"; turned off the same way → no strip, no composing text, "hola" still there, "s" → "holas" · test: app/src/test/kotlin/io/github/acdc14/lino/ime/SettingsApplyTest.kt "always suggestions applies on show and restart"
+  - AC8 On: from a field with the flag to a password field, then to a number one → no strip in either; back → strip; a restart that turns the flagged field into a password one → no strip, no text read · test: app/src/test/kotlin/io/github/acdc14/lino/suggest/StripVisibilityTest.kt "always suggestions follows the field"
+  - AC9 Empty store → off; "true" → on; "garbage" → off, other settings kept · test: app/src/test/kotlin/io/github/acdc14/lino/settings/SettingsRepositoryTest.kt "always suggestions off by default"
+  - AC10 Row between "Suggest offensive words" and "Double space types a period" with its hint, off; tap → stored; texts in en and es · test: app/src/test/kotlin/io/github/acdc14/lino/settings/SettingsScreenTest.kt "always suggestions switch"; app/src/test/kotlin/io/github/acdc14/lino/i18n/StringsTest.kt "every key exists in every language"
+  - AC11 On, type, pick and correct in a field with the flag → no captured log line contains the words · test: app/src/test/kotlin/io/github/acdc14/lino/ime/PrivacyTest.kt "words in flagged fields are never logged"
+  - AC12 E2E, es, the host's text field with the flag: off → "cancio" typed, no suggestion; on, keyboard shown again → tap "canción" → "canción "; password field → no strip · test: app/src/androidTest/kotlin/io/github/acdc14/lino/e2e/SuggestionsE2ETest.kt "alwaysSuggestionsInAFlaggedField"
+  - AC13 Captures at 360 dp, en and es, light and dark: the row off and on, whole hint, nothing clipped; the field with the flag with the setting off and on · manual: `.evidence/078/`
+
+| Text | en | es |
+|---|---|---|
+| Row | Always show suggestions | Sugerencias siempre |
+| Hint | Also in fields where the app turns them off, with autocorrect if it’s on. Nothing you type there is learned. Never in passwords. | También en los campos donde la app las desactiva, con autocorrección si está activada. Lo que escribes ahí no se aprende. Nunca en contraseñas. |

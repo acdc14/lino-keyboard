@@ -7,7 +7,7 @@
 - R2 Setup card: Lino not enabled → "Enable Lino Keyboard" opens the system input method settings; enabled but not current → "Choose Lino Keyboard" opens the system picker; enabled and current → card hidden. Re-evaluated on resume. (008)
 - AC1 Each of the three states → matching card or none · test: app/src/test/kotlin/io/github/acdc14/lino/settings/SetupCardTest.kt "setup card follows ime state"
 
-- R3 Preferences (one versioned store, languages/R4; unknown or invalid value → that key's default) (008, 024, 035, 039, 040, 047, 048, 054, 055, 059, 061, 066):
+- R3 Preferences (one versioned store, languages/R4; unknown or invalid value → that key's default) (008, 024, 035, 039, 040, 047, 048, 054, 055, 059, 061, 066, 078):
 
 | Setting | Values | Default |
 |---|---|---|
@@ -30,6 +30,7 @@
 | Side margins | none 0, small 4, medium 8, large 12 dp per side (theme/R1) | none |
 | Long-press delay | short, normal, long (editing/R2) | normal |
 | Suggest offensive words | on, off | off |
+| Always show suggestions | on, off (suggestions/R14) | off |
 | Clipboard history | on, off | off |
 
 Linen texture is stored as `linen_texture`; its row sits on the style screen right after Palette, with a hint: en "A subtle weave behind the keys. The colors stay the same without it." · es "Una trama sutil detrás de las teclas. Sin ella, los colores no cambian."
@@ -80,7 +81,7 @@ A change writes only the setting the user changed, over what the store has then.
 - AC27 The same store changes with the screen in front, so it isn't refreshed; tap Auto-capitalization → only that key is written, both stay off · test: app/src/test/kotlin/io/github/acdc14/lino/settings/StaleSettingsTest.kt "a change writes only its setting"
 - AC28 Each setting changed alone from an old snapshot, with every other key different in the store → only its key changes · test: app/src/test/kotlin/io/github/acdc14/lino/settings/SettingsRepositoryTest.kt "each change writes one key"
 
-- R4 The keyboard applies the settings the next time it is shown, and in the style screen's test field the temporary style, at once (settings/R12): theme, palette and linen texture, languages (cycle order and active fallback), sound and vibration overrides (on plays even if the system setting is off; intensity = tick, click, heavy click effects), popup, auto-caps, double space, number row (a digits row above the letters and the symbols), row pitch, side margins (portrait only, typing/R17), long-press delay, first on long-press, offensive words, back to letters, key hints; row pitch follows the height setting in portrait and is 48 dp in landscape whatever the setting. Clipboard history applies at the next show when turned on, and at once when turned off (clipboard/R2). (008, 024, 035, 037, 039, 040, 047, 048, 050, 054, 055, 059)
+- R4 The keyboard applies the settings the next time it is shown, and in the style screen's test field the temporary style, at once (settings/R12): theme, palette and linen texture, languages (cycle order and active fallback), sound and vibration overrides (on plays even if the system setting is off; intensity = tick, click, heavy click effects), popup, auto-caps, double space, number row (a digits row above the letters and the symbols), row pitch, side margins (portrait only, typing/R17), long-press delay, first on long-press, offensive words, always show suggestions, back to letters, key hints; row pitch follows the height setting in portrait and is 48 dp in landscape whatever the setting. Clipboard history applies at the next show when turned on, and at once when turned off (clipboard/R2). (008, 024, 035, 037, 039, 040, 047, 048, 050, 054, 055, 059, 078)
 - AC1 Each setting changed, key hints included → the keyboard's state at next show reflects it · test: app/src/test/kotlin/io/github/acdc14/lino/ime/SettingsApplyTest.kt "keyboard applies settings on show"
 - AC2 Vibration on with system haptics off → vibrates with the chosen effect; sound off with system sounds on → silent · test: app/src/test/kotlin/io/github/acdc14/lino/ime/FeedbackTest.kt "overrides beat system settings"
 - AC3 E2E: set dark theme and palette on the style screen and Save, restart the IME process → keyboard drawn with them · test: app/src/androidTest/kotlin/io/github/acdc14/lino/e2e/SettingsE2ETest.kt "settings and theme persist after restart"
