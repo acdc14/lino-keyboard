@@ -3,6 +3,7 @@ package io.github.acdc14.lino.a11y
 import android.graphics.Rect
 import android.view.InputDevice
 import android.view.MotionEvent
+import android.view.View
 import android.view.accessibility.AccessibilityManager
 import android.view.accessibility.AccessibilityNodeInfo
 import io.github.acdc14.lino.emoji.EmojiGroup
@@ -247,6 +248,46 @@ class EmojiAccessibilityTest {
         stays.load()
         stays.hover(MotionEvent.ACTION_HOVER_EXIT, search)
         assertEquals(ImeFrame.Mode.SEARCH, stays.ime.frame.mode)
+    }
+
+    @Test
+    fun `tabs in the strip's row are read first`() {
+        val on = Held("🐱")
+        val ime = on.ime
+        val panel = on.panel
+        val nodes = on.nodes
+        assertEquals(View.GONE, ime.frame.strip.visibility)
+        assertEquals(listOf("Recent"), panel.targets().filter { it.kind == EmojiPanelView.Kind.TAB }.map(panel::describe))
+        on.load()
+        val kinds = panel.targets().map { it.kind }
+        val reading = listOf(EmojiPanelView.Kind.TAB, EmojiPanelView.Kind.CELL)
+        assertEquals(kinds.sortedBy { k -> reading.indexOf(k).let { if (it < 0) reading.size else it } }, kinds)
+        assertEquals(9, kinds.count { it == EmojiPanelView.Kind.TAB })
+        assertEquals(panel.targets().map(panel::describe), nodes.labels)
+
+        on.explore()
+        for ((i, group) in EmojiGroup.entries.withIndex()) {
+            val tab = nodes.ids[i]
+            val at = nodes.bounds(tab)
+            assertEquals(0, at.top)
+            assertEquals((40 * panel.resources.displayMetrics.density).toInt(), at.bottom)
+            for (activate in listOf<() -> Unit>(
+                { assertTrue(nodes.click(tab)) },
+                {
+                    // Through the frame, as a finger finds it.
+                    for (action in listOf(MotionEvent.ACTION_HOVER_ENTER, MotionEvent.ACTION_HOVER_EXIT)) {
+                        val event = MotionEvent.obtain(0L, 0L, action, at.exactCenterX(), panel.top + at.exactCenterY(), 0)
+                        event.source = InputDevice.SOURCE_TOUCHSCREEN
+                        ime.frame.dispatchGenericMotionEvent(event)
+                        event.recycle()
+                    }
+                }
+            )) {
+                panel.showTab(if (group == EmojiGroup.RECENTS) EmojiGroup.OBJECTS else EmojiGroup.RECENTS)
+                activate()
+                assertEquals(group, panel.selectedTab)
+            }
+        }
     }
 
     @Test

@@ -2,6 +2,7 @@ package io.github.acdc14.lino.emoji
 
 import android.graphics.RectF
 import android.text.InputType
+import android.view.View
 import android.view.inputmethod.EditorInfo
 import io.github.acdc14.lino.ime.ImeHarness
 import io.github.acdc14.lino.ime.LinoInputMethodService
@@ -25,6 +26,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
@@ -394,5 +396,48 @@ class RecentsTest {
             assertEquals(emoji, listOf(emoji), recents().items)
         }
         for (other in listOf("abc", "12", "x")) assertEquals(other, emptyList<String>(), EmojiRecents({ other }, {}).items)
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-xxhdpi")
+    fun `recents are seen whole`() {
+        val thirty = thirtyOne.take(30)
+        val places =
+            mapOf<String, ImeHarness.() -> Unit>(
+                "no margin" to {},
+                "large margin" to { setting(SettingsRepository.KEY_SIDE_MARGIN, "large") },
+                "one-handed" to { oneHanded(DockSide.RIGHT) }
+            )
+
+        fun check(where: String, ime: ImeHarness, shown: Int) {
+            val cells = recentsCells(ime)
+            val density = ime.frame.resources.displayMetrics.density
+            assertEquals(where, thirty.take(shown), cells.map { it.emoji })
+            assertEquals(where, 0f, ime.frame.panel.scroll, 0f)
+            // A row under the tabs or the bar would be cut: only the part in view takes taps.
+            for (cell in cells) assertEquals(where, 48 * density, cell.bounds.height(), 0.5f)
+        }
+        for (height in listOf("normal", "low")) {
+            for ((name, place) in places) {
+                val ime = seeded(*thirty.toTypedArray()) { prefs.putString(SettingsRepository.KEY_HEIGHT, height) }
+                // The prefs file is shared: the place before stays otherwise.
+                ime.setting(SettingsRepository.KEY_SIDE_MARGIN, "none")
+                ime.oneHanded(null)
+                place(ime)
+                ime.openEmoji()
+                check("$height, $name", ime, if (name == "no margin") 21 else 18)
+            }
+        }
+        RuntimeEnvironment.setQualifiers("w640dp-h360dp-land-xxhdpi")
+        val ime = seeded(*thirty.toTypedArray())
+        ime.oneHanded(null)
+        ime.openEmoji()
+        ime.frame.measure(
+            View.MeasureSpec.makeMeasureSpec((640 * ime.frame.resources.displayMetrics.density).toInt(), View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+        )
+        ime.frame.layout(0, 0, ime.frame.measuredWidth, ime.frame.measuredHeight)
+        ime.frame.panel.showTab(EmojiGroup.RECENTS)
+        check("landscape", ime, 30)
     }
 }

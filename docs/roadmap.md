@@ -2,7 +2,7 @@
 
 | # | Change | Depends on | Size | Status |
 |---|---|---|---|---|
-| 079 | Emoji tabs in the strip's place | 063, 069, 070, 072, 078 | M | building |
+| 079 | Emoji tabs in the strip's place | 063, 069, 070, 072, 078 | M | verify |
 | 016 | Performance pass | 003–014, 015 | M | approved |
 
 ## Ideas

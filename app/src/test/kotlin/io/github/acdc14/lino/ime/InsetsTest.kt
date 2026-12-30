@@ -19,6 +19,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
@@ -307,5 +308,41 @@ class InsetsTest {
         for (margin in listOf("small", "large")) check(margin) { setting(SettingsRepository.KEY_SIDE_MARGIN, margin) }
         for (side in DockSide.entries) check("$side") { oneHanded(side) }
         check("number row") { setting(SettingsRepository.KEY_NUMBER_ROW, "true") }
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-xxhdpi")
+    fun `emoji tabs take the strip's place`() {
+        // The room between the tabs and the bar, by height setting.
+        val grids = mapOf("low" to 152f, "normal" to 176f, "high" to 200f)
+        for (landscape in listOf(false, true)) {
+            RuntimeEnvironment.setQualifiers(if (landscape) "+land" else "+port")
+            for ((height, grid) in grids) {
+                for (numberRow in listOf(false, true)) {
+                    val where = "$height, number row $numberRow, landscape $landscape"
+                    val ime = SuggestFixtures.harness { prefs.putString(SettingsRepository.KEY_HEIGHT, height) }
+                    ime.setting(SettingsRepository.KEY_NUMBER_ROW, numberRow.toString())
+                    fun sizes() = listOf(ime.frame.height, ime.visible(), ime.frame.height - ime.frame.keysTop)
+                    val letters = sizes()
+                    val top = ime.frame.contentTop
+                    ime.openEmoji()
+                    assertEquals(where, letters, sizes())
+                    val panel = ime.frame.panel
+                    val density = panel.resources.displayMetrics.density
+                    assertEquals(where, top, panel.top)
+                    for (tab in panel.targets().filter { it.kind == EmojiPanelView.Kind.TAB }) {
+                        assertEquals(where, 0f, tab.bounds.top, 0f)
+                        assertEquals(where, 40 * density, tab.bounds.height(), 0f)
+                    }
+                    assertEquals(where, 40 * density, panel.gridTop, 0f)
+                    val expected = (if (landscape) grids.getValue("low") else grid) + if (numberRow) 44 else 0
+                    assertEquals(where, expected, panel.gridHeight / density, 1f)
+                    ime.tapPanel(EmojiPanelView.Kind.LETTERS)
+                    ime.idle()
+                    assertEquals(where, letters, sizes())
+                    assertEquals(where, top, ime.frame.strip.top)
+                }
+            }
+        }
     }
 }

@@ -17,7 +17,8 @@ import io.github.acdc14.lino.theme.SideMargin
 
 /**
  * The input view: the keyboard, with the emoji or clipboard panel in the keys' place at their height, or the
- * search bar right above the keys, where the strip and the number row go (emoji/R2, R3). The suggestion strip sits right above the keys
+ * search bar right above the keys, where the strip and the number row go (emoji/R2, R3); the emoji panel takes the
+ * strip's place too, for its tabs (emoji/R10). The suggestion strip sits right above the keys
  * wherever the field allows suggestions, blank when it has nothing to offer, so the height never
  * changes while typing (suggestions/R11); the top row's press popups draw over it.
  * [contentTop] is where touches start: above it, taps reach the app (typing/R8).
@@ -54,7 +55,7 @@ class ImeFrame(context: Context) : ViewGroup(context) {
             requestLayout()
         }
 
-    /** The field allows suggestions: the strip shows, except while searching emoji. */
+    /** The field allows suggestions: the strip shows, except in the emoji panel and while searching emoji. */
     var suggestions: Boolean = false
         set(value) {
             if (field == value) return
@@ -100,7 +101,7 @@ class ImeFrame(context: Context) : ViewGroup(context) {
         clipboard.visibility = if (mode == Mode.CLIPBOARD) VISIBLE else GONE
         panel.visibility = if (mode == Mode.PANEL) VISIBLE else GONE
         search.visibility = if (mode == Mode.SEARCH) VISIBLE else GONE
-        strip.visibility = if (suggestions && mode != Mode.SEARCH) VISIBLE else GONE
+        strip.visibility = if (suggestions && (mode == Mode.LETTERS || mode == Mode.CLIPBOARD)) VISIBLE else GONE
     }
 
     /** What shows right above the keys and takes the finger that went down there with another one on the keys. */
@@ -135,7 +136,8 @@ class ImeFrame(context: Context) : ViewGroup(context) {
         target.dispatchTouchEvent(event)
     }
 
-    private val stripHeight: Int get() = if (strip.isVisible) strip.measuredHeight else 0
+    /** The strip's row, which the emoji panel's tabs take while it is open; none in fields without suggestions. */
+    private val stripHeight: Int get() = if (suggestions) strip.measuredHeight else 0
 
     /** The top of the touchable area, in px from this view's top. */
     var contentTop = 0
@@ -153,12 +155,13 @@ class ImeFrame(context: Context) : ViewGroup(context) {
         keyboard.measure(exactWidth, MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
         val popups = keyboard.keyboardTop
         val keys = keyboard.measuredHeight - popups
+        strip.measure(exactWidth, MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
         panel.bottomInset = keyboard.navigationInset
-        panel.measure(exactWidth, MeasureSpec.makeMeasureSpec(keys, MeasureSpec.EXACTLY))
+        panel.tabsInStrip = suggestions
+        panel.measure(exactWidth, MeasureSpec.makeMeasureSpec(stripHeight + keys, MeasureSpec.EXACTLY))
         clipboard.bottomInset = keyboard.navigationInset
         clipboard.measure(exactWidth, MeasureSpec.makeMeasureSpec(keys, MeasureSpec.EXACTLY))
         search.measure(exactWidth, MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
-        strip.measure(exactWidth, MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
         val above = if (mode == Mode.SEARCH) maxOf(popups, search.measuredHeight) else maxOf(popups, stripHeight)
         setMeasuredDimension(width, above + keys)
     }
@@ -168,10 +171,10 @@ class ImeFrame(context: Context) : ViewGroup(context) {
         val height = b - t
         val keysTop = height - (keyboard.measuredHeight - keyboard.keyboardTop)
         keyboard.layout(0, keysTop - keyboard.keyboardTop, width, height)
-        panel.layout(0, keysTop, width, height)
+        panel.layout(0, keysTop - stripHeight, width, height)
         clipboard.layout(0, keysTop, width, height)
         search.layout(0, keysTop - search.measuredHeight, width, keysTop)
-        strip.layout(0, keysTop - stripHeight, width, keysTop)
+        strip.layout(0, if (strip.isVisible) keysTop - stripHeight else keysTop, width, keysTop)
         layOutSideStrip(width, keysTop, height - keyboard.navigationInset)
         contentTop = when (mode) {
             Mode.LETTERS, Mode.PANEL, Mode.CLIPBOARD -> keysTop - stripHeight

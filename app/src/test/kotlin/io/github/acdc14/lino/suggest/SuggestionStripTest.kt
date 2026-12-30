@@ -7,6 +7,7 @@ import android.text.InputType
 import android.view.MotionEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
+import io.github.acdc14.lino.ime.ImeFrame
 import io.github.acdc14.lino.ime.ImeHarness
 import io.github.acdc14.lino.ime.LongPressDelay
 import io.github.acdc14.lino.layout.Key
@@ -654,5 +655,33 @@ class SuggestionStripTest {
         ime.finger(MotionEvent.ACTION_UP, 1, slot)
         ime.finger(MotionEvent.ACTION_UP, 0, a)
         assertEquals("canciones ", ime.text)
+    }
+
+    @Test
+    fun `opening the panel ends a press on the strip`() {
+        val store = FakeLearnedWords(language = "en")
+        // A suggestion, and a typed word that a long press would add.
+        for ((where, ime, slot) in listOf(
+            Triple("suggestion", SuggestFixtures.harness().apply { typeAndWait("canci") }, 1),
+            Triple("addable word", manual(store, "en").apply { typeAndWait("linu") }, 0)
+        )) {
+            val text = ime.text
+            if (slot == 0) assertEquals(AddState.ADDABLE, ime.frame.strip.addState)
+            val at = ime.slotInFrame(slot)
+            ime.finger(MotionEvent.ACTION_DOWN, 0, at)
+            val emoji = ime.typeInFrame(Key.Type.EMOJI)
+            ime.finger(MotionEvent.ACTION_DOWN, 1, emoji)
+            ime.finger(MotionEvent.ACTION_UP, 1, emoji)
+            assertEquals(where, ImeFrame.Mode.PANEL, ime.frame.mode)
+            ime.idle()
+            val tab = ime.frame.panel.selectedTab
+            ime.advance(LongPressDelay.LONG.ms * 2)
+            ime.finger(MotionEvent.ACTION_UP, 0, at)
+            ime.idle()
+            assertEquals(where, text, ime.text)
+            assertTrue(where, store.rows.isEmpty())
+            assertEquals(where, ImeFrame.Mode.PANEL, ime.frame.mode)
+            assertEquals(where, tab, ime.frame.panel.selectedTab)
+        }
     }
 }

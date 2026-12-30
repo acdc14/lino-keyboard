@@ -2,6 +2,7 @@ package io.github.acdc14.lino.emoji
 
 import android.content.Context
 import android.graphics.Canvas
+import android.graphics.Paint
 import android.graphics.RectF
 import androidx.core.graphics.withClip
 import io.github.acdc14.lino.R
@@ -10,11 +11,12 @@ import io.github.acdc14.lino.panel.PanelView
 import io.github.acdc14.lino.theme.Icon
 import io.github.acdc14.lino.theme.PaintSet
 import io.github.acdc14.lino.theme.Spacing
+import io.github.acdc14.lino.theme.Strip
 import io.github.acdc14.lino.theme.Touch
 import kotlin.math.floor
 
 /**
- * The emoji panel (emoji/R2), in the keys' place and at their height: category tabs, a grid that
+ * The emoji panel (emoji/R2), in the keys' place and, with [tabsInStrip], the strip's too: category tabs, a grid that
  * scrolls through every group and draws only its visible rows, and a bar with ABC, search, delete
  * and, on the recents tab, clear or undo (emoji/R4). Shows the recents while the catalog loads (emoji/R6).
  */
@@ -25,7 +27,16 @@ class EmojiPanelView(context: Context) : PanelView(context) {
     /** Names cells for TalkBack in this language, English when it has none (emoji/R5). */
     var uiLanguage: String = EmojiCatalog.FALLBACK
 
-    private val tabHeight = Touch.MIN_TARGET * density
+    /** The field shows the suggestion strip: the tabs take its row, as tall as it is (emoji/R10). A press under way ends. */
+    var tabsInStrip: Boolean = false
+        set(value) {
+            if (field == value) return
+            field = value
+            dropPress()
+            rebuild()
+        }
+
+    private val tabHeight get() = (if (tabsInStrip) Strip.HEIGHT else Touch.MIN_TARGET) * density
     private val cellHeight = Touch.MIN_TARGET * density
     private val cellMinWidth = CELL_MIN_WIDTH * density
     private val separatorBand = Spacing.S * density
@@ -157,7 +168,17 @@ class EmojiPanelView(context: Context) : PanelView(context) {
         return out
     }
 
-    private class Chrome(val key: List<Any?>, val paints: PaintSet?, val tabs: List<Target>, val bar: List<Target>)
+    private class Chrome(
+        val key: List<Any?>,
+        val paints: PaintSet?,
+        val tabs: List<Target>,
+        val bar: List<Target>,
+        val tabPaint: Paint?,
+        val selectedTabPaint: Paint?
+    )
+
+    /** The paint of a tab's icon, for tests. */
+    internal fun tabPaint(selected: Boolean): Paint? = chrome().let { if (selected) it.selectedTabPaint else it.tabPaint }
 
     private var chromeCache: Chrome? = null
 
@@ -173,6 +194,7 @@ class EmojiPanelView(context: Context) : PanelView(context) {
             cached.key[4] == insets &&
             cached.key[5] == canUndo &&
             cached.key[6] == clearHint &&
+            cached.key[7] == tabsInStrip &&
             cached.paints === paints
         ) {
             return cached
@@ -192,8 +214,14 @@ class EmojiPanelView(context: Context) : PanelView(context) {
         bar += Target(Kind.SEARCH, search)
         if (showsClear) bar += Target(Kind.CLEAR, clearBounds(search.right))
         bar += Target(Kind.DELETE, deleteBounds())
-        val key = listOf(width, gridBottom, showsClear, groupStart, insets, canUndo, clearHint)
-        return Chrome(key, paints, tabs, bar).also { chromeCache = it }
+        val key = listOf(width, gridBottom, showsClear, groupStart, insets, canUndo, clearHint, tabsInStrip)
+        return Chrome(key, paints, tabs, bar, fitted(paints?.tabUnselected), fitted(paints?.keyLabel)).also { chromeCache = it }
+    }
+
+    /** Only the lower tabs need it: inside the panel the icons keep their size (emoji/R10). */
+    private fun fitted(paint: Paint?): Paint? {
+        if (paint == null || !tabsInStrip) return paint
+        return painter.tabPaint(paint, TAB_ICONS.values, tabHeight)
     }
 
     private inline fun visibleRows(each: (row: Int, top: Float) -> Unit) {
@@ -256,8 +284,11 @@ class EmojiPanelView(context: Context) : PanelView(context) {
         val down = pressed as Target?
         val selected = selectedTab
         val chrome = chrome()
-        for (t in chrome.tabs) drawChrome(canvas, t, selected, down?.kind, p)
-        for (t in chrome.bar) drawChrome(canvas, t, selected, down?.kind, p)
+        for (t in chrome.tabs) {
+            val paint = checkNotNull(if (t.group == selected) chrome.selectedTabPaint else chrome.tabPaint)
+            painter.panelTab(canvas, t.bounds, TAB_ICONS.getValue(t.group!!), t.group == selected, p, paint)
+        }
+        for (t in chrome.bar) drawBar(canvas, t, down?.kind, p)
         var drawn = 0
         canvas.withClip(0f, gridTop, width.toFloat(), gridBottom) {
             if (separatorBounds(separator)) canvas.drawRect(separator, p.stripDivider)
@@ -278,10 +309,9 @@ class EmojiPanelView(context: Context) : PanelView(context) {
         drawnRows = drawn
     }
 
-    private fun drawChrome(canvas: Canvas, t: Target, selected: EmojiGroup?, down: Kind?, p: PaintSet) {
+    private fun drawBar(canvas: Canvas, t: Target, down: Kind?, p: PaintSet) {
         when (t.kind) {
-            Kind.TAB -> painter.panelTab(canvas, t.bounds, TAB_ICONS.getValue(t.group!!), t.group == selected, p)
-            Kind.CELL -> Unit
+            Kind.TAB, Kind.CELL -> Unit
             Kind.LETTERS -> drawLetters(canvas, t, down == t.kind, p)
             Kind.SEARCH, Kind.DELETE -> drawBarIcon(canvas, t, BAR_ICONS.getValue(t.kind), down == t.kind, p)
             Kind.CLEAR -> drawClear(canvas, t, down == t.kind, p)

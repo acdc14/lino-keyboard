@@ -9,6 +9,7 @@ import io.github.acdc14.lino.emoji.EmojiRecents
 import io.github.acdc14.lino.ime.LinoInputMethodService
 import io.github.acdc14.lino.prefs.AppPrefs
 import io.github.acdc14.lino.settings.SettingsRepository
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -130,6 +131,40 @@ class EmojiE2ETest {
         keyboard.waitHidden()
     }
 
+    /** The tabs where the strip was, tapped for real, with the app's room untouched (079: emoji/R10 AC12). */
+    @Test
+    fun tabsInTheStripsPlace() {
+        device.executeShellCommand("ime disable $LINO_ID")
+        AppPrefs.of(context).putString(LinoInputMethodService.KEY_ENABLED, "es")
+        keyboard.open()
+        keyboard.type("ho")
+        val area = hostArea()
+        val food = context.getString(R.string.EMOJI_TAB_FOOD_DRINK)
+        val apple = name(APPLE)
+        keyboard.tap(context.getString(R.string.KEY_EMOJI))
+        keyboard.waitKey(food, shown = true, KeyboardDriver.FIRST_LOAD_MS)
+        assertEquals("panel open", area, hostArea())
+        // The tabs go right under the app.
+        assertEquals(area.bottom, keyboard.key(food).top)
+        keyboard.tap(food)
+        keyboard.waitKey(apple, shown = true)
+        assertEquals("on a tab", area, hostArea())
+        device.pressBack()
+        keyboard.waitKey("q", shown = true)
+        keyboard.type("la")
+        keyboard.waitText("field_text", "hola")
+        assertEquals("letters again", area, hostArea())
+
+        keyboard.tap(context.getString(R.string.KEY_EMOJI))
+        keyboard.tap(food)
+        keyboard.tap(apple)
+        keyboard.waitText("field_text", "hola$APPLE")
+        assertEquals("emoji typed", area, hostArea())
+    }
+
+    /** The app's room over the keyboard. */
+    private fun hostArea() = device.findObject(By.res(KeyboardDriver.PACKAGE, "tap_target")).visibleBounds
+
     private fun topmost(label: String) = device.findObjects(By.pkg(KeyboardDriver.PACKAGE).desc(label))
         .map { it.visibleBounds }
         .minBy { it.top }
@@ -148,5 +183,6 @@ class EmojiE2ETest {
         const val GRINNING = "😀"
         const val CAT = "🐱"
         const val TREE = "🌳"
+        const val APPLE = "🍎"
     }
 }

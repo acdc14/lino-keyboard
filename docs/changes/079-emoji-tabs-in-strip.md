@@ -85,6 +85,14 @@ security ✗ no new input or data; which fields get the strip doesn't change · 
 - testing: Verify scenario → `tools/e2e.sh`; emulator: tabs, search and back, and TalkBack over the row, in a text field and in a no-suggestions one.
 
 ## Plan
+- `EmojiPanelView.tabsInStrip`: tabs 40 dp tall instead of 48; the rest of the panel follows from `gridTop`. The panel stays one view, so weave, touches, nodes and scroll have no seam.
+- `ImeFrame`: the panel starts at the strip's top wherever the field shows it (`suggestions`), and the strip goes while the panel is open. The row's height comes from the strip measured, shown or not: the frame's height and `contentTop` don't change.
+- `KeyboardPainter.tabPaint`: a smaller icon only if one of the nine would be cut or reach the underline; worked out with the tabs' layout, never while drawing.
+- `SuggestionStripView.setVisibility`: hidden, it lets go of a press and its long press.
+- Docs: design-system, decisions (Exceptions), `guide.html` and its image.
+- Tests: the ones the ACs name; "strip stays above the panel" becomes suggestions/R11 AC6. Captures: `EmojiTabsCaptureE2ETest`, on the parent commit too.
+- Risks: a field that gains or loses the strip with the panel open (AC11); 48 dp fields must stay as they were (AC3).
 
 ## Result
 - Approved: in session, 2026-12-30
+- Spec recheck: 2026-12-30, still right with 069, 070, 072, 078 and 080 in. AC8 reads the nodes by the ids of emoji/R11 (080), which came after: nothing approved changes

@@ -296,6 +296,14 @@ class SuggestionStripView(context: Context) : View(context) {
         return true
     }
 
+    /** Another finger opened the emoji panel or its search in this place: the one here takes nothing (emoji/R10). */
+    override fun setVisibility(visibility: Int) {
+        super.setVisibility(visibility)
+        if (visibility == VISIBLE) return
+        pressed = NONE
+        timer.removeCallbacks(longPress)
+    }
+
     override fun getAccessibilityNodeProvider(): AccessibilityNodeProvider = accessibility
 
     override fun dispatchHoverEvent(event: MotionEvent): Boolean = accessibility.onHover(event) || super.dispatchHoverEvent(event)

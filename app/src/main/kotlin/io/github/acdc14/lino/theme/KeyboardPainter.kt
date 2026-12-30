@@ -169,9 +169,34 @@ class KeyboardPainter(private val density: Float) {
         label(canvas, bounds, emoji, p.emojiGlyph)
     }
 
-    fun panelTab(canvas: Canvas, bounds: RectF, icon: String, selected: Boolean, p: PaintSet) {
-        label(canvas, bounds, icon, if (selected) p.keyLabel else p.tabUnselected)
+    /** A category tab; [paint] draws its icon, by default at the size of a tab as tall as a target ([tabPaint]). */
+    fun panelTab(
+        canvas: Canvas,
+        bounds: RectF,
+        icon: String,
+        selected: Boolean,
+        p: PaintSet,
+        paint: Paint = if (selected) p.keyLabel else p.tabUnselected
+    ) {
+        label(canvas, bounds, icon, paint)
         if (selected) indicator(canvas, bounds, p)
+    }
+
+    /** [paint], or a smaller one if any of [icons] would be cut in a tab [height] px tall or reach its underline (emoji/R10). */
+    fun tabPaint(paint: Paint, icons: Collection<String>, height: Float): Paint {
+        val above = height / 2
+        // A line's height of air over the underline.
+        val below = height / 2 - indicatorHeight * 3
+        val baseline = -(paint.ascent() + paint.descent()) / 2
+        var scale = 1f
+        for (icon in icons) {
+            paint.getTextBounds(icon, 0, icon.length, iconRect)
+            val top = -(baseline + iconRect.top)
+            val bottom = baseline + iconRect.bottom
+            if (top > above) scale = minOf(scale, above / top)
+            if (bottom > below) scale = minOf(scale, below / bottom)
+        }
+        return if (scale == 1f) paint else Paint(paint).apply { textSize *= scale }
     }
 
     private fun indicator(canvas: Canvas, bounds: RectF, p: PaintSet) {
