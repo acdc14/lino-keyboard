@@ -459,7 +459,12 @@ private fun NoticesPage(notices: () -> Notices, licenseText: (License) -> String
             items(loaded.components, key = { it.id }) { component ->
                 ListItem(
                     headlineContent = { Text(component.id) },
-                    supportingContent = { Text(loaded.licenses.getValue(component.license).name) }
+                    supportingContent = {
+                        Column {
+                            component.attribution.forEach { Text(it) }
+                            Text(loaded.licenses.getValue(component.license).name)
+                        }
+                    }
                 )
             }
             items(loaded.licenses.values.toList(), key = { it.id }) { license ->

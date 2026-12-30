@@ -13,6 +13,7 @@ import io.github.acdc14.lino.R
 import io.github.acdc14.lino.emoji.A11yTarget
 import io.github.acdc14.lino.emoji.TargetAccessibility
 import io.github.acdc14.lino.ime.LongPressDelay
+import io.github.acdc14.lino.ime.OneFinger
 import io.github.acdc14.lino.theme.Icon
 import io.github.acdc14.lino.theme.KeyIcons
 import io.github.acdc14.lino.theme.KeyboardPainter
@@ -72,6 +73,10 @@ class SuggestionStripView(context: Context) : View(context) {
         private set
     private val accessibility = TargetAccessibility(this) { targets() }
     private var pressed = NONE
+    private val finger = OneFinger()
+
+    /** What lifting on the pressed slot does: what it showed when the finger went down (suggestions/R5). */
+    private var picks: () -> Unit = {}
 
     var theme: LinoTheme? = null
         set(value) {
@@ -135,12 +140,15 @@ class SuggestionStripView(context: Context) : View(context) {
         val mark = if (correction != null && next[CENTER] == correction && state != AddState.ADDED) CENTER else NONE
         val offered = emoji.takeIf { emojiSlot }
         if (next == slots && mark == highlighted && state == addState && offered == this.emoji) return
+        val word = slots[TYPED]
+        val icon = centerIcon
         slots = next
         highlighted = mark
         addState = state
         this.emoji = offered
-        pressed = NONE
-        timer.removeCallbacks(longPress)
+        // New suggestions for the word under way keep the finger's pick; the add icon is for the exact word it showed.
+        if (!Words.sameWriting(word, slots[TYPED]) || (pressed == CENTER && icon != null && word != slots[TYPED])) pressed = NONE
+        if (pressed != TYPED || word != slots[TYPED]) timer.removeCallbacks(longPress)
         invalidate()
         accessibility.contentChanged()
     }
@@ -194,11 +202,20 @@ class SuggestionStripView(context: Context) : View(context) {
 
     private fun slotAt(x: Float, y: Float): Int = indices.firstOrNull { active(it) && slot(it).contains(x, y) } ?: NONE
 
-    private fun tap(i: Int) = when {
-        i == EMOJI -> emoji?.let(onEmoji) ?: Unit
-        i != CENTER || centerIcon == null -> onPick(slots[i])
-        centerIcon == Icon.WORD_ADDED -> onRemove()
-        else -> onAdd()
+    private fun tap(i: Int) = action(i)()
+
+    /** What tapping slot [i] does, with what it shows now. */
+    private fun action(i: Int): () -> Unit {
+        if (i == EMOJI) {
+            val shown = emoji ?: return {}
+            return { onEmoji(shown) }
+        }
+        val word = slots[i]
+        return when (centerIcon.takeIf { i == CENTER }) {
+            null -> ({ onPick(word) })
+            Icon.WORD_ADDED -> onRemove
+            else -> onAdd
+        }
     }
 
     private fun targets(): List<A11yTarget> = indices.filter(::active).map { i ->
@@ -251,20 +268,23 @@ class SuggestionStripView(context: Context) : View(context) {
     // Slots are virtual accessibility nodes (TargetAccessibility); taps are not view clicks.
     @Suppress("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
-        when (event.actionMasked) {
+        when (finger.action(event) { insets.contains(it, width.toFloat()) }) {
             MotionEvent.ACTION_DOWN -> {
-                pressed = slotAt(event.x, event.y)
-                if (pressed != NONE) onPress()
+                pressed = slotAt(finger.x, finger.y)
+                if (pressed != NONE) {
+                    picks = action(pressed)
+                    onPress()
+                }
                 if (pressed == TYPED) timer.postDelayed(longPress, longPressDelay)
             }
 
-            MotionEvent.ACTION_MOVE -> if (pressed == TYPED && slotAt(event.x, event.y) != TYPED) timer.removeCallbacks(longPress)
+            MotionEvent.ACTION_MOVE -> if (pressed == TYPED && !slot(TYPED).contains(finger.x, finger.y)) timer.removeCallbacks(longPress)
 
             MotionEvent.ACTION_UP -> {
                 timer.removeCallbacks(longPress)
-                val hit = pressed.takeIf { it != NONE && it == slotAt(event.x, event.y) }
+                val hit = pressed != NONE && slot(pressed).contains(finger.x, finger.y)
                 pressed = NONE
-                hit?.let(::tap)
+                if (hit) picks()
             }
 
             MotionEvent.ACTION_CANCEL -> {

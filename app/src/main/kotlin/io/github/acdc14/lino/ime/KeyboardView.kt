@@ -94,6 +94,9 @@ class KeyboardView(context: Context) : View(context) {
     /** The letters were placed anew while [glides] is on: what recognizes strokes can get ready. */
     var onGlideKeys: (GlideKeys) -> Unit = {}
 
+    /** Another finger's touches above the keys, as a gesture of its own in this view's coordinates: the frame gives them to what shows there. */
+    internal var onAbove: (MotionEvent) -> Unit = {}
+
     /** Hold time before a key's alternatives open (editing/R2). */
     var longPressDelay: Long = LongPressDelay.NORMAL.ms
 
@@ -119,6 +122,10 @@ class KeyboardView(context: Context) : View(context) {
     }
     private var longPressIndex = NONE
     private var longPressPointer = NONE
+
+    /** Where [longPressPointer] is: the popup's slide starts there (editing/R2). */
+    private var longPressX = 0f
+    private var longPressY = 0f
     private var paints: PaintSet? = null
 
     /** The background texture; null without it (theme/R8). */
@@ -131,8 +138,12 @@ class KeyboardView(context: Context) : View(context) {
     /** Room under the keys for the navigation bar, in px; the emoji panel keeps the same. */
     internal val navigationInset: Int get() = bottomInset
 
-    /** Pointers that went down in a side margin, by id bit: ignored until they lift (typing/R17). */
+    /** Pointers that went down in a side margin or above the keys, by id bit: the keys ignore them until they lift (typing/R17). */
     private var marginPointers = 0
+
+    /** The one of them whose touches go to [onAbove], and when it went down. */
+    private var abovePointer = NONE
+    private var aboveSince = 0L
     private var swipePointer = NONE
     private var swipeX = 0f
     private var swipeY = 0f
@@ -178,6 +189,11 @@ class KeyboardView(context: Context) : View(context) {
 
     /** Character keys are labeled with a neutral word, not their character (typing/R10, password fields). */
     var obscureKeys = false
+        set(value) {
+            if (field == value) return
+            field = value
+            accessibility.contentChanged()
+        }
 
     /** The page shown (editing/R1). */
     var layer: Layer = Layer.LETTERS
@@ -300,22 +316,25 @@ class KeyboardView(context: Context) : View(context) {
     /** Opens [index]'s alternatives or shortcuts without a touch (accessibility long click); false if it has none. */
     internal fun openAlternatives(index: Int): Boolean {
         val placed = frame?.keys?.getOrNull(index) ?: return false
-        if (!openPopup(index, placed.key, placed.plate, placed.hit)) return false
+        if (!openPopup(index, placed.key, placed.plate, placed.hit, placed.plate.centerX(), placed.plate.centerY())) return false
         invalidate()
         return true
     }
 
-    /** Opens [key]'s popup: its alternatives, else the shortcuts offered now; false when there is neither. */
-    private fun openPopup(index: Int, key: Key, plate: RectF, hit: RectF): Boolean {
+    /** Opens [key]'s popup for a finger at ([x], [y]): its alternatives, else the shortcuts offered now; false when there is neither. */
+    private fun openPopup(index: Int, key: Key, plate: RectF, hit: RectF, x: Float, y: Float): Boolean {
         if (key.longPress.isNotEmpty()) {
-            longPress.open(index, cased(key.longPress), plate, hit, width.toFloat(), insets = insets)
+            longPress.open(index, cased(key.longPress), plate, hit, width.toFloat(), x, y, insets = insets)
             return true
         }
         val shortcuts = shortcuts(key)
         if (shortcuts.isEmpty()) return false
-        longPress.open(index, shortcuts.map(::shortcutLabel), plate, hit, width.toFloat(), shortcuts = shortcuts, insets = insets)
+        longPress.open(index, shortcuts.map(::shortcutLabel), plate, hit, width.toFloat(), x, y, shortcuts, insets)
         return true
     }
+
+    /** Whether an open popup is drawn at ([x], [y]). */
+    internal fun popupAt(x: Float, y: Float): Boolean = longPress.isOpen && longPress.bounds.contains(x, y)
 
     private fun shortcuts(key: Key): List<Shortcut> = if (key.shortcuts.isEmpty()) emptyList() else availableShortcuts(key.shortcuts)
 
@@ -658,7 +677,11 @@ class KeyboardView(context: Context) : View(context) {
         val f = frame ?: return false
         // A gesture that starts above the keys belongs to the suggestion strip under this view (suggestions/R5).
         if (event.actionMasked == MotionEvent.ACTION_DOWN && event.y < keyboardTop) return false
-        if (event.actionMasked == MotionEvent.ACTION_DOWN) marginPointers = 0
+        if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+            marginPointers = 0
+            abovePointer = NONE
+        }
+        followAbove(event)
         if (ignoresMargin(event, f)) return true
         val changed =
             when (event.actionMasked) {
@@ -681,7 +704,7 @@ class KeyboardView(context: Context) : View(context) {
                         tracker.down(event.getPointerId(i), index)
                     }
                     if (shown != null && index >= 0) {
-                        pressed(index, event.getPointerId(i), shown)
+                        pressed(index, event.getPointerId(i), shown, event.getX(i), event.getY(i))
                         if (glides && layer == Layer.LETTERS && GlideKeys.isLetter(shown.keys[index].key)) {
                             // The edge keys' touch areas are wider.
                             val width = shown.keys[index].plate.width() + KeyGeometry.GAP * density
@@ -702,6 +725,10 @@ class KeyboardView(context: Context) : View(context) {
                     for (i in 0 until event.pointerCount) {
                         val id = event.getPointerId(i)
                         if (isMarginPointer(id)) continue
+                        if (id == longPressPointer && !longPress.isOpen) {
+                            longPressX = event.getX(i)
+                            longPressY = event.getY(i)
+                        }
                         if (longPress.isOpen && id == longPressPointer) {
                             val before = longPress.selected
                             longPress.move(event.getX(i), event.getY(i))
@@ -765,7 +792,8 @@ class KeyboardView(context: Context) : View(context) {
         val id = event.getPointerId(i)
         return when (event.actionMasked) {
             MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
-                val ignored = f.insets != SideInsets.NONE && f.inMargin(event.getX(i)) && id < Int.SIZE_BITS
+                val margin = f.insets != SideInsets.NONE && f.inMargin(event.getX(i))
+                val ignored = (margin || event.getY(i) < keyboardTop) && id < Int.SIZE_BITS
                 if (ignored) marginPointers = marginPointers or (1 shl id)
                 ignored
             }
@@ -777,6 +805,57 @@ class KeyboardView(context: Context) : View(context) {
             }
 
             else -> false
+        }
+    }
+
+    /**
+     * Another finger touches above the keys: the held ones commit first, as on another key (typing/R4), and what shows
+     * there gets its gesture (suggestions/R5). A stroke, a swipe or a repeat under way, or a popup drawn there, only ends.
+     */
+    private fun followAbove(event: MotionEvent) {
+        val i = event.actionIndex
+        when (event.actionMasked) {
+            MotionEvent.ACTION_POINTER_DOWN -> {
+                if (event.getY(i) >= keyboardTop) return
+                val x = event.getX(i)
+                val margin = !insets.contains(x, width.toFloat())
+                if (margin) return
+                val ends = glide.gliding || swiping || repeated || popupAt(x, event.getY(i))
+                if (!ends && abovePointer == NONE) {
+                    abovePointer = event.getPointerId(i)
+                    aboveSince = event.eventTime
+                    // Before the held keys: they may change what shows under this finger.
+                    sendAbove(event, i, MotionEvent.ACTION_DOWN)
+                }
+                fingerBeside()
+            }
+
+            MotionEvent.ACTION_MOVE -> {
+                val above = if (abovePointer == NONE) NONE else event.findPointerIndex(abovePointer)
+                if (above != NONE) sendAbove(event, above, MotionEvent.ACTION_MOVE)
+            }
+
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> {
+                if (abovePointer == NONE || event.getPointerId(i) != abovePointer) return
+                abovePointer = NONE
+                sendAbove(event, i, MotionEvent.ACTION_UP)
+            }
+
+            MotionEvent.ACTION_CANCEL -> {
+                if (abovePointer == NONE) return
+                abovePointer = NONE
+                sendAbove(event, i, MotionEvent.ACTION_CANCEL)
+            }
+        }
+    }
+
+    private fun sendAbove(event: MotionEvent, i: Int, action: Int) {
+        val own = MotionEvent.obtain(aboveSince, event.eventTime, action, event.getX(i), event.getY(i), event.metaState)
+        own.source = event.source
+        try {
+            onAbove(own)
+        } finally {
+            own.recycle()
         }
     }
 
@@ -814,7 +893,7 @@ class KeyboardView(context: Context) : View(context) {
 
     private fun isMarginPointer(id: Int) = id < Int.SIZE_BITS && marginPointers and (1 shl id) != 0
 
-    private fun pressed(index: Int, pointer: Int, f: KeyboardFrame) {
+    private fun pressed(index: Int, pointer: Int, f: KeyboardFrame, x: Float, y: Float) {
         val key = f.keys[index].key
         onPress(key)
         if (key.type == Key.Type.DELETE) {
@@ -826,6 +905,8 @@ class KeyboardView(context: Context) : View(context) {
             repeatHandler.removeCallbacks(longPressTimer)
             longPressIndex = index
             longPressPointer = pointer
+            longPressX = x
+            longPressY = y
             repeatHandler.postDelayed(longPressTimer, longPressDelay)
         }
     }
@@ -836,7 +917,7 @@ class KeyboardView(context: Context) : View(context) {
         val index = longPressIndex
         if (index == NONE || !tracker.isPressed(index)) return
         val placed = f.keys[index]
-        if (openPopup(index, placed.key, placed.plate, placed.hit)) {
+        if (openPopup(index, placed.key, placed.plate, placed.hit, longPressX, longPressY)) {
             // From here on, sliding selects in the popup (editing/R2).
             glide.cancel()
             invalidate()
@@ -978,7 +1059,7 @@ class KeyboardView(context: Context) : View(context) {
         closeLongPress()
     }
 
-    /** A finger went down on a button beside the keys: as on another key, the held ones commit and gestures end (typing/R4, R19). */
+    /** A finger went down beside or above the keys: as on another key, the held ones commit and gestures end (typing/R4, R19). */
     internal fun fingerBeside() {
         if (longPress.isOpen) tracker.drop(longPressPointer)
         closeLongPress()

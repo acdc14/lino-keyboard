@@ -23,8 +23,8 @@
 
 ## Controls
 - No `INTERNET` permission: nothing can leave the device, even a compromised dependency.
-- Only normal permissions: `VIBRATE` (008, the vibration "on" setting); no runtime permissions.
-- The settings screen is the only exported activity (launcher and system keyboard settings); it takes no input from intents.
+- Only normal permissions: `VIBRATE` (008, the vibration "on" setting) and androidx's own, private to the app, for its receivers; no runtime permissions.
+- Exported, exactly: the settings screen (launcher and system keyboard settings; it takes no input from intents), the keyboard service (only the system can bind it) and the profile installer's receiver from androidx (needs `DUMP`). These and the permissions are a list, `tools/release/allowed-manifest.txt`, compared in the check and with each release APK (074).
 - Style screen test field (054): the unsaved style is kept in memory only and applied only to a field carrying the screen's marker whose owner is Lino's own uid, as the system reports it (`currentInputBinding.uid`), while the screen is in front; the field turns off learning, recents and extract UI, its text isn't saved with the activity's state, and the settings shortcut does nothing there.
 - Typed text is never persisted or logged; only learned words, opt-in, and the learned words the user deleted.
 - A glide's stroke is typed text (061): in memory until its word is looked for, then erased; never logged, stored or used to adjust the recognizer. Glide is off in password, email and URL fields.
@@ -38,7 +38,7 @@
 - Words inserted from the panel are neither learned nor autocorrected while the field stays open: they are told apart by hash, in memory. Limit: an inserted word the user goes back to and edits after typing another, or one found in the field when it is opened again, counts as typed, so with learning on Automatic it can be learned.
 - App data excluded from system and device-transfer backups.
 - Release builds minified (R8), not debuggable, no debug tooling.
-- Signing: keystore and passwords outside the repo, the keystore with an offline backup; `.env` only has the path of the signing file; Gradle runs in a container without the key or its passwords, and a second one only signs and checks, after making sure the build left the repo unchanged (`tools/release.sh`). Limit: Gradle can write to the repo folder, `.git` included, so a build dependency attacking this script on purpose could hide the change; dependencies are locked. Each release publishes the SHA-256 of the APK and of the certificate.
+- Signing: keystore and passwords outside the repo, the keystore with an offline backup; `.env` only has the path of the signing file; Gradle runs in a container without the key or its passwords, and a second one only signs and checks, after making sure the build left the repo unchanged (`tools/release.sh`). Limit: Gradle can write to the repo folder, `.git` included, so a build dependency attacking this script on purpose could hide the change; dependencies are locked and verified by checksum, except against code that already ran in a build and changed Gradle's settings in the cache volume. Each release publishes the SHA-256 of the APK and of the certificate; `tools/release.sh` stops if the certificate isn't the one pinned in `tools/release/certificate.sha256` (074).
 
 ## Personal data
 

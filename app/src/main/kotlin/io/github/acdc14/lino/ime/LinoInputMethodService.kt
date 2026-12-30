@@ -135,6 +135,13 @@ class LinoInputMethodService : InputMethodService() {
     /** A private audio output (headset, headphones, hearing aid) is connected: password keys may be spoken (typing/R10). */
     internal var headset: () -> Boolean = ::privateAudioOutput
 
+    /** Listened to only while a password field is open; tests fake it. */
+    internal val outputs: AudioOutputs by lazy { newOutputs() }
+    internal var newOutputs: () -> AudioOutputs = { AndroidAudioOutputs(getSystemService(AudioManager::class.java)) }
+
+    /** The headphones hint was announced in this password field (typing/R10). */
+    private var hinted = false
+
     /** The system's Back (emoji/R2); null before Android 13, where it comes as a key. Tests fake it. */
     internal var backSource: () -> BackSource? = {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) WindowBack { window?.onBackInvokedDispatcher } else null
@@ -316,8 +323,10 @@ class LinoInputMethodService : InputMethodService() {
     }
 
     override fun onDestroy() {
+        started = false
         dropGlide()
         panelBack.open = false
+        outputs.stop()
         glide.release()
         accessibilityManager?.removeTouchExplorationStateChangeListener(touchExplorationListener)
         StyleSession.stopListening(temporaryStyle)
@@ -406,6 +415,7 @@ class LinoInputMethodService : InputMethodService() {
     override fun onFinishInputView(finishingInput: Boolean) {
         super.onFinishInputView(finishingInput)
         started = false
+        outputs.stop()
         dropGlide()
         testField = false
         StyleSession.stopListening(temporaryStyle)
@@ -476,8 +486,23 @@ class LinoInputMethodService : InputMethodService() {
         resumeWord()
         updateAutoCaps()
         keyboard?.shift = shift.state
-        // Once per password field while its keys are obscured (typing/R10).
-        if (!restarting && keyboard?.obscureKeys == true) announce(getString(R.string.A11Y_PASSWORD_HEADPHONES))
+        if (!restarting) hinted = false
+        hintHeadphones()
+        if (field.policy.password) outputs.start(::onOutputs) else outputs.stop()
+    }
+
+    /** An output came or went with a password field open: its labels follow at once (typing/R10). */
+    private fun onOutputs() {
+        if (!started || !field.policy.password) return
+        keyboard?.obscureKeys = obscured()
+        hintHeadphones()
+    }
+
+    /** Once per password field, the first time its keys are obscured (typing/R10). */
+    private fun hintHeadphones() {
+        if (hinted || keyboard?.obscureKeys != true) return
+        hinted = true
+        announce(getString(R.string.A11Y_PASSWORD_HEADPHONES))
     }
 
     /** [saved], or in the style screen's test field the temporary style over it (settings/R12). */
@@ -1334,8 +1359,8 @@ class LinoInputMethodService : InputMethodService() {
     private fun pickInside(ic: InputConnection, text: String) {
         val after = ic.getTextAfterCursor(Words.LOOKBEHIND, 0)
         val now = wordAround(ic, after) ?: return
-        val shown = frame?.strip?.slots?.first()
-        if (now.text != shown || now.text != inside?.text || !ic.getSelectedText(0).isNullOrEmpty()) return
+        val shown = frame?.strip?.slots?.first().orEmpty()
+        if (!Words.sameWriting(shown, now.text) || now.text != inside?.text || !ic.getSelectedText(0).isNullOrEmpty()) return
         lastSpace = NEVER
         undo = null
         learnPending()

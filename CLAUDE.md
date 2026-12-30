@@ -16,7 +16,7 @@ Managed files (the check fails if edited): listed in `.setout/setout.lock`. Usag
 - Run: `docker compose run --rm app <cmd>`
   - test: `./gradlew testDebugUnitTest testReleaseUnitTest` · lint: `./gradlew lint` and `ktlint "**/*.kt" "**/*.kts" "!**/build/**"` · build: `./gradlew assembleDebug`
   - E2E: `tools/e2e.sh` from the host (builds the APKs, boots the emulator service; needs `/dev/kvm`)
-  - New or updated dependency: `./gradlew :app:dependencies buildEnvironment assembleDebug assembleDebugAndroidTest testDebugUnitTest testReleaseUnitTest lint --write-locks`, then commit the lockfiles.
+  - New or updated dependency: `./gradlew :app:dependencies buildEnvironment assembleDebug assembleDebugAndroidTest testDebugUnitTest testReleaseUnitTest lint --write-locks --write-verification-metadata sha256`, then the same with `-Plino.testBuildType=benchmark assembleRelease assembleBenchmark assembleBenchmarkAndroidTest`; commit the lockfiles and `gradle/verification-metadata.xml`. At a maintenance review, delete that file first, so old entries go, and run it on an empty cache volume (with a warm one Gradle leaves files out). A changed checksum for a version that didn't change is an alarm, not an update.
 
 ## Project-specific conventions
 - No `INTERNET` permission, ever: the manifest test enforces it. Nothing typed is stored or logged; only opt-in learned words are persisted. Clipboard history, opt-in, is kept in memory only.

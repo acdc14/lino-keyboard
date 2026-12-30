@@ -36,6 +36,19 @@ security ✓ supply chain · ui ✗ · data ✗ · performance ✗ build only ·
 - testing: Verify scenario → the check from empty volumes, then AC6.
 
 ## Plan
+1. `gradle/verification-metadata.xml`, written by Gradle from an empty volume with every build the project makes (check, E2E, benchmark, release).
+2. `tools/test/dependency-verification-test.sh`, run by `tools/check.sh`: the file stays strict, and nothing turns verification off.
+3. The dependency command in `CLAUDE.md` and Controls in `docs/security.md`.
+- Tests: AC4 `tools/check.sh`; AC5 the new script; AC6 by hand.
+- Risks: an artifact only some build downloads would stop that build: the message names it, and the command in `CLAUDE.md` adds it.
 
 ## Result
 - Approved: in session, 2026-12-28
+- Spec recheck: 2026-12-30 · still right
+- Sample: 14 files against what the repositories publish: 13 match (6 by SHA-256, 7 by SHA-1 of the same download), 1 couldn't be compared, as it has another name in the repository
+- Verify: AC4, the whole check from an empty volume with verification on → passes · AC6, one digit of kotlin-stdlib's checksum changed → `assembleDebug` stops: "One artifact failed verification: kotlin-stdlib-2.2.0.jar (org.jetbrains.kotlin:kotlin-stdlib:2.2.0)"; put back afterwards
+- Security review: 2026-12-30 · the whole diff, following the checklist of `/security-review` by hand (the skill only sees the diff of its own folder) · no findings
+- security CONCERNS → fixed: the guard also notices `disableDependencyVerification()`, values in any case, the short options and builds that write checksums; the command in `CLAUDE.md` says that a changed checksum of an unchanged version is an alarm; the cache volume's limit is in `docs/security.md`
+- ops CONCERNS → fixed: the command asks for an empty volume when the file is written again. Rollback also removes the guard's line from `tools/check.sh`
+- testing PASS · AC5: metadata check turned off, one checksum deleted, and two of the script's own checks disabled → "verification stays strict" fails each time
+- Outside the scope: `tools/docker/e2e-device.sh` read a pass as a failure now and then (seen in this PR, 78 tests OK); the same fix is in 068
