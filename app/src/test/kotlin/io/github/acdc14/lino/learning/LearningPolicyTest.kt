@@ -13,6 +13,7 @@ import io.github.acdc14.lino.settings.SettingsRepository
 import io.github.acdc14.lino.suggest.AddState
 import io.github.acdc14.lino.suggest.SuggestFixtures
 import io.github.acdc14.lino.suggest.SuggestFixtures.holdStripSlot
+import io.github.acdc14.lino.suggest.SuggestFixtures.tapStripSlot
 import io.github.acdc14.lino.suggest.SuggestionStripView
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -64,6 +65,51 @@ class LearningPolicyTest {
         val off = harness(kept, mode = LearningMode.OFF)
         assertEquals(listOf("zor", "", ""), off.typed("zor"))
         assertEquals(5, kept.count("zorblat"))
+    }
+
+    @Test
+    fun `a fragment is never learned`() {
+        for (before in listOf("5", "@", "#", "_", "/", "\\", "-")) {
+            val store = FakeLearnedWords()
+            val ime = harness(store)
+            repeat(3) {
+                ime.input.set(before)
+                ime.selectionChanged()
+                ime.commit("zorblat")
+            }
+            assertEquals(before, emptyList<String>(), store.rows.map { it.word })
+            // Neither half of a hyphenated word, whichever ends first.
+            repeat(3) {
+                ime.input.set("zorblat-krimt")
+                ime.selectionChanged()
+                ime.tap(Key.Type.SPACE)
+                ime.type("x")
+                ime.tap(Key.Type.DELETE)
+                ime.input.set("zorblat-krimt", "zorblat".length)
+                ime.selectionChanged()
+                ime.idle()
+                ime.tapStripSlot(0)
+                ime.type("x")
+                ime.tap(Key.Type.DELETE)
+                // Cut by a space right before the hyphen.
+                ime.input.set("zorblat-krimt", "zorblat".length)
+                ime.selectionChanged()
+                ime.tap(Key.Type.SPACE)
+                ime.type("x")
+                ime.tap(Key.Type.DELETE)
+            }
+            assertEquals("hyphenated", emptyList<String>(), store.rows.map { it.word })
+            repeat(3) {
+                ime.input.set("${before}abcd", 3, 5)
+                ime.selectionChanged(3, 5)
+                ime.commit("zorblat")
+            }
+            assertEquals("over the selected end", emptyList<String>(), store.rows.map { it.word })
+            ime.input.set("")
+            ime.selectionChanged()
+            ime.commit("zorblat")
+            assertEquals(1, store.count("zorblat"))
+        }
     }
 
     @Test
@@ -354,5 +400,34 @@ class LearningPolicyTest {
         assertFalse(manual.service.suggestions.addable("abc123"))
         assertFalse(manual.service.suggestions.addable("q".repeat(LearningPolicy.MAX_LETTERS + 1)))
         assertTrue(manual.service.suggestions.addable("blorf"))
+    }
+
+    @Test
+    fun `flagged fields never teach words`() {
+        val flagged = EditorInfo().apply { inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS }
+        fun open(store: FakeLearnedWords, mode: LearningMode): ImeHarness {
+            val ime = harness(store, mode, flagged)
+            ime.setting(SettingsRepository.KEY_ALWAYS_SUGGESTIONS, "true", flagged)
+            return ime
+        }
+        val once = LearnedWord("blorf", "es", 1, System.currentTimeMillis())
+        for (mode in listOf(LearningMode.AUTOMATIC, LearningMode.MANUAL)) {
+            val store = FakeLearnedWords("krimt" to 3)
+            store.rows += once
+            val before = store.rows.toList()
+            val ime = open(store, mode)
+            repeat(5) { ime.commit("zorblat") }
+            ime.commit("blorf")
+            ime.typed("zorblat")
+            assertEquals("$mode", AddState.NONE, ime.frame.strip.addState)
+            ime.holdStripSlot(0)
+            ime.idle()
+            ime.tapStripSlot(0)
+            ime.type("x")
+            ime.tap(Key.Type.DELETE)
+            assertEquals("$mode", before, store.rows)
+            assertTrue("$mode", "krimt" in ime.typed("kri"))
+        }
+        assertFalse("krimt" in open(FakeLearnedWords("krimt" to 3), LearningMode.OFF).typed("kri"))
     }
 }

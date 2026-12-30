@@ -298,6 +298,9 @@ class LinoInputMethodService : InputMethodService() {
     /** The glide just written, whole word and space, goes with the next delete (glide/R4). */
     private var undoGlide: Glided? = null
 
+    /** The word the cursor is inside of, shown in the strip; in memory only, while the cursor is there (suggestions/R13). */
+    private var inside: Words.Around? = null
+
     internal var field = FieldInfo.DEFAULT
         private set
 
@@ -438,7 +441,8 @@ class LinoInputMethodService : InputMethodService() {
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
         dropGlide(sameField = restarting)
-        field = FieldInfo.from(info)
+        val saved = settings.load()
+        field = FieldInfo.from(info, saved.alwaysSuggestions)
         // Shown again in the same editor, its initial selection is old; the reports kept coming meanwhile.
         val again = info != null && info === cursorInfo
         started = true
@@ -465,7 +469,7 @@ class LinoInputMethodService : InputMethodService() {
         testField = info?.privateImeOptions == StyleSession.FIELD_MARKER && callerUid() == Process.myUid()
         // Listens only while the test field is shown: the session keeps no keyboard alive otherwise.
         if (testField) StyleSession.listen(temporaryStyle) else StyleSession.stopListening(temporaryStyle)
-        val user = styled(settings.load()).also { current = it }
+        val user = styled(saved).also { current = it }
         if (user.languages != languages.enabled) activeLanguage = buildLanguages(user.languages)
         if (user.clipboardHistory) startCapture()
         useDictionary(languages.current)
@@ -588,6 +592,7 @@ class LinoInputMethodService : InputMethodService() {
         }
         if (ic != null && composes()) word.selectionChanged(ic, newSelStart, newSelEnd, candidatesStart, candidatesEnd)
         justTyped?.let { if (newSelStart != newSelEnd || ic?.getTextBeforeCursor(it.length + 1, 0)?.toString() != "$it ") dropJustTyped() }
+        lookInside(ic)
         updateAutoCaps()
         if (kind == ExpectedCursor.Report.MOVED && glideWait.waiting) {
             // The word was drawn for where the cursor was; what came after it goes where it is now.
@@ -676,6 +681,8 @@ class LinoInputMethodService : InputMethodService() {
             Key.Type.SPACER, Key.Type.CURRENCY -> Unit
         }
         if (!space) lastSpace = NEVER
+        // A delete can join two words.
+        if (inside != null || (key.type == Key.Type.DELETE && word.word.isEmpty())) lookInside(ic)
         if (key.type != Key.Type.SHIFT && key.type != Key.Type.LAYER) updateAutoCaps()
     }
 
@@ -957,6 +964,7 @@ class LinoInputMethodService : InputMethodService() {
         val f = frame ?: return
         val was = f.mode
         f.mode = mode
+        leaveInside()
         panelBack.open = mode != ImeFrame.Mode.LETTERS
         if ((was == ImeFrame.Mode.SEARCH) == (mode == ImeFrame.Mode.SEARCH)) return
         // Leaving search shows the letters, as leaving the panel does.
@@ -1133,7 +1141,9 @@ class LinoInputMethodService : InputMethodService() {
         useDictionary(language)
         keyboard?.keyboardLayout = fieldLayout(language)
         // Queued after the new dictionary's load on the same thread.
+        val tapped = inside != null
         onWordChanged(word.word)
+        if (tapped) lookInside(editor())
         updateGestures()
         announce(languageName(layout))
     }
@@ -1233,12 +1243,16 @@ class LinoInputMethodService : InputMethodService() {
         learnPending()
         type(editor(), text)
         returnToLetters { typed(text) }
+        if (inside != null) lookInside(editor())
         updateAutoCaps()
     }
 
     private fun type(ic: InputConnection?, text: String) {
-        if (word.word.isEmpty() && Words.extends("", text)) insertedWords.wordStarted()
-        val commit = { if (ic != null && !(composes() && word.type(ic, text))) ic.commitText(text, 1) }
+        // Inside a word nothing starts a word of its own, over a selected part of it either (suggestions/R13).
+        if (ic != null && composes() && cursor.start != cursor.end) inside = wordAround(ic, ic.getTextAfterCursor(Words.LOOKBEHIND, 0))
+        val starts = inside == null
+        if (starts && word.word.isEmpty() && Words.extends("", text)) insertedWords.wordStarted()
+        val commit = { if (ic != null && !(starts && composes() && word.type(ic, text))) ic.commitText(text, 1) }
         val corrected = if (Words.isSeparator(text)) separate(ic, commit) else commit().let { null }
         undo = corrected?.copy(separator = text)
         if (shift.afterCharacter()) keyboard?.shift = shift.state
@@ -1247,7 +1261,7 @@ class LinoInputMethodService : InputMethodService() {
     /** Whether the current word may be corrected now (autocorrect/R1, R3, R4). */
     private fun corrects(typed: String): Boolean =
         current?.autocorrect == true && field.policy.autocorrect && composes() && typed.lowercase() !in rejected &&
-            typed !in insertedWords && typed != glided?.word
+            typed !in insertedWords && typed != glided?.word && !word.fragment
 
     /**
      * A separator ends the word: it becomes its pending correction, if the lookup found one for
@@ -1267,9 +1281,10 @@ class LinoInputMethodService : InputMethodService() {
         ic?.beginBatchEdit()
         try {
             val typed = word.word
+            val fragment = isFragment(ic)
             return autocorrect(ic).also {
                 // A corrected word was not the user's: only words kept as typed are learned (learning/R2).
-                if (it == null) learnLater(typed)
+                if (it == null) learnLater(typed, fragment)
                 separator()
             }
         } finally {
@@ -1290,12 +1305,16 @@ class LinoInputMethodService : InputMethodService() {
         return true
     }
 
-    /** Keeps [typed] to learn at the next action, where the user and the field allow it (learning/R1, R3). */
-    private fun learnLater(typed: String) {
+    /** Whether the current word is a fragment for learning, where a hyphen right after it counts too (learning/R2). */
+    private fun isFragment(ic: InputConnection?): Boolean =
+        word.fragment || (word.word.isNotEmpty() && ic?.getTextAfterCursor(1, 0)?.firstOrNull() == Words.HYPHEN)
+
+    /** Keeps [typed] to learn at the next action, where the user and the field allow it (learning/R1, R3); a [fragment] never is. */
+    private fun learnLater(typed: String, fragment: Boolean) {
         toLearn =
             typed.takeIf {
-                it.isNotEmpty() && it !in insertedWords && current?.learning == LearningMode.AUTOMATIC && field.policy.learning &&
-                    composes()
+                !fragment && it.isNotEmpty() && it !in insertedWords && current?.learning == LearningMode.AUTOMATIC &&
+                    field.policy.learnsWords && composes()
             }
     }
 
@@ -1310,12 +1329,61 @@ class LinoInputMethodService : InputMethodService() {
     /** The word at the cursor is the current one again, where words are tracked and the position is known (suggestions/R7). */
     private fun resumeWord() {
         val position = cursor.position ?: return
-        if (composes()) editor()?.let { word.resume(it, position) }
+        if (!composes()) return
+        val ic = editor() ?: return
+        word.resume(ic, position)
+        lookInside(ic)
+    }
+
+    /**
+     * With the cursor inside a word, the strip shows the whole word (suggestions/R13). It isn't the current word:
+     * nothing composes, and only a pick changes the field.
+     */
+    private fun lookInside(ic: InputConnection?) {
+        val reads = ic != null && composes() && word.word.isEmpty() && cursor.start == cursor.end
+        val found = if (reads) wordAround(ic, ic.getTextAfterCursor(Words.LOOKBEHIND, 0)) else null
+        if (found == null) return leaveInside()
+        val shown = inside?.text == found.text
+        inside = found
+        if (shown) return
+        suggestions.lookup(found.text, correct = false, withEmoji = false, neighbours()) {
+            if (inside?.text == found.text) frame?.strip?.show(found.text, it.completions, corrections = it.corrections)
+        }
+    }
+
+    private fun wordAround(ic: InputConnection, after: CharSequence?): Words.Around? =
+        Words.around(ic.getTextBeforeCursor(Words.LOOKBEHIND, 0), after)
+
+    private fun leaveInside() {
+        if (inside == null) return
+        inside = null
+        if (word.word.isEmpty()) frame?.strip?.show("", emptyList())
+    }
+
+    /** A strip slot was tapped with the cursor inside a word: the whole word is replaced, if it is still there (suggestions/R13). */
+    private fun pickInside(ic: InputConnection, text: String) {
+        val after = ic.getTextAfterCursor(Words.LOOKBEHIND, 0)
+        val now = wordAround(ic, after) ?: return
+        val shown = frame?.strip?.slots?.first()
+        if (now.text != shown || now.text != inside?.text || !ic.getSelectedText(0).isNullOrEmpty()) return
+        lastSpace = NEVER
+        undo = null
+        learnPending()
+        ic.beginBatchEdit()
+        ic.deleteSurroundingText(now.before, now.after)
+        ic.commitText(text, 1)
+        Editing.spaceAfterPick(ic, after?.drop(now.after))
+        ic.endBatchEdit()
+        leaveInside()
+        updateAutoCaps()
     }
 
     /** The strip follows the current word; an empty word clears it at once and drops pending lookups. */
     private fun onWordChanged(current: String) {
         val strip = frame?.strip
+        // The word the cursor was inside of isn't offered in the place of this one.
+        if (inside != null && current.isNotEmpty()) strip?.show("", emptyList())
+        inside = null
         pending = null
         if (current != added) added = null
         if (current != glided?.word) {
@@ -1400,7 +1468,8 @@ class LinoInputMethodService : InputMethodService() {
     }
 
     private fun canAdd(typed: String): Boolean =
-        current?.learning?.usesWords == true && field.policy.learning && composes() && suggestions.addable(typed)
+        current?.learning?.usesWords == true && field.policy.learnsWords && composes() && !isFragment(editor()) &&
+            suggestions.addable(typed)
 
     /** Adds the current word to the learned words by hand (learning/R6); TalkBack hears it. */
     private fun addWord() {
@@ -1425,14 +1494,16 @@ class LinoInputMethodService : InputMethodService() {
     /** A strip slot was tapped: its word and a space replace the current word (suggestions/R5). */
     private fun pickSuggestion(text: String) {
         val ic = editor() ?: return
+        if (inside != null) return pickInside(ic, text)
         lastSpace = NEVER
         undo = null
         justTyped = null
         learnPending()
         // The typed word's own slot commits it as typed; any other slot replaces it (learning/R2).
         val typed = word.word
+        val fragment = isFragment(ic)
         word.replace(ic, text)
-        if (text == typed) learnLater(typed)
+        if (text == typed) learnLater(typed, fragment)
         updateAutoCaps()
     }
 

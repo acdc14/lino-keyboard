@@ -34,8 +34,14 @@ class CurrentWordTest {
         ime.idle()
         assertEquals("casa", ime.input.composing)
         assertEquals("casa", ime.frame.strip.slots[0])
-        // Inside a word, after a space, or with a selection: no word.
-        for ((start, end) in listOf(2 to 2, 7 to 7, 0 to 6)) {
+        // Inside a word there is no current word: the strip shows the whole one (suggestions/R13).
+        ime.selectionChanged(2)
+        ime.idle()
+        assertEquals("", ime.service.word.word)
+        assertNull(ime.input.composing)
+        assertEquals(listOf("cancio", "canción", "canciones"), ime.frame.strip.slots)
+        // After a space, or with a selection: no word.
+        for ((start, end) in listOf(7 to 7, 0 to 6)) {
             ime.selectionChanged(start, end)
             ime.idle()
             assertEquals("", ime.service.word.word)

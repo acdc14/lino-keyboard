@@ -2,10 +2,12 @@ package io.github.acdc14.lino.field
 
 import android.text.InputType
 import android.view.MotionEvent
+import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnectionWrapper
 import io.github.acdc14.lino.emoji.EmojiPanelView
 import io.github.acdc14.lino.ime.ImeHarness
+import io.github.acdc14.lino.settings.SettingsRepository
 import io.github.acdc14.lino.suggest.SuggestFixtures
 import io.github.acdc14.lino.suggest.Words
 import java.util.concurrent.Executor
@@ -100,11 +102,12 @@ class PasswordFieldTest {
     }
 
     /** Opens a field of [type] with [content], the cursor at its end, and with [panel] goes to the emoji panel and back; the loader's tasks since. */
-    private fun tracked(type: Int, content: String, panel: Boolean = false): Int {
+    private fun tracked(type: Int, content: String, panel: Boolean = false, always: Boolean = false): Int {
         var tasks = 0
         var reads = 0
         var regions = 0
         val ime = SuggestFixtures.harness {
+            prefs.putString(SettingsRepository.KEY_ALWAYS_SUGGESTIONS, "$always")
             suggestionLoader = Executor {
                 tasks++
                 it.run()
@@ -145,5 +148,78 @@ class PasswordFieldTest {
             assertEquals("", ime.service.word.word)
         }
         return tasks
+    }
+
+    @Test
+    fun `a tap inside reads no private text`() {
+        val text = InputType.TYPE_CLASS_TEXT
+        val private =
+            listOf(
+                text or InputType.TYPE_TEXT_VARIATION_PASSWORD,
+                InputType.TYPE_CLASS_NUMBER,
+                text or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            )
+        for (type in private) assertEquals("type $type", 0 to listOf("", "", ""), tappedInside(type, "cancoin"))
+        for (variation in listOf(InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS, InputType.TYPE_TEXT_VARIATION_URI)) {
+            val completions = tappedInside(text or variation, "canc").second
+            assertEquals("completions", listOf("canc", "canciones"), listOf(completions[0], completions[2]))
+            assertEquals("no corrections", listOf("cancoin", "", ""), tappedInside(text or variation, "cancoin").second)
+        }
+        assertEquals("canción", tappedInside(text, "cancoin").second[1])
+    }
+
+    /** Taps inside [content] in a field of [type]: how often text was read for a word, and what the strip shows. */
+    private fun tappedInside(type: Int, content: String): Pair<Int, List<String>> {
+        var reads = 0
+        val info = EditorInfo().apply {
+            inputType = type
+            initialSelStart = 0
+            initialSelEnd = 0
+        }
+        val ime = SuggestFixtures.harness(info)
+        val watched = object : InputConnectionWrapper(ime.input, false) {
+            override fun getTextBeforeCursor(n: Int, flags: Int): CharSequence? {
+                if (n >= Words.LOOKBEHIND) reads++
+                return super.getTextBeforeCursor(n, flags)
+            }
+
+            override fun getTextAfterCursor(n: Int, flags: Int): CharSequence? {
+                if (n >= Words.LOOKBEHIND) reads++
+                return super.getTextAfterCursor(n, flags)
+            }
+        }
+        ime.service.connection = { watched }
+        ime.appSets(content)
+        ime.deliver()
+        ime.tapField(2)
+        ime.deliver()
+        ime.idle()
+        return reads to ime.frame.strip.slots
+    }
+
+    @Test
+    fun `always suggestions never reaches private fields`() {
+        val text = InputType.TYPE_CLASS_TEXT
+        val number = InputType.TYPE_CLASS_NUMBER
+        val private =
+            listOf(
+                text or InputType.TYPE_TEXT_VARIATION_PASSWORD,
+                text or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD,
+                text or InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD,
+                number or InputType.TYPE_NUMBER_VARIATION_PASSWORD,
+                number,
+                InputType.TYPE_CLASS_PHONE,
+                InputType.TYPE_CLASS_DATETIME
+            ).map { it or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS } + InputType.TYPE_NULL
+        for (type in private) {
+            val info = EditorInfo().apply { inputType = type }
+            val ime = SuggestFixtures.harness(info) { prefs.putString(SettingsRepository.KEY_ALWAYS_SUGGESTIONS, "true") }
+            assertFalse("$type", ime.service.field.policy.suggestions)
+            assertEquals("$type", View.GONE, ime.frame.strip.visibility)
+            assertEquals("$type", tracked(type, "", always = true), tracked(type, "secreto", always = true))
+        }
+        // The same steps do find a word in a plain field with the flag.
+        val flagged = text or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+        assertFalse(tracked(flagged, "", always = true) == tracked(flagged, "secreto", always = true))
     }
 }

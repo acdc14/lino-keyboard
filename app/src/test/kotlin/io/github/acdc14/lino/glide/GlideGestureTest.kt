@@ -296,4 +296,17 @@ class GlideGestureTest {
         ime.idle()
         assertEquals("hola", ime.text)
     }
+
+    @Test
+    fun `flagged fields follow the setting`() {
+        for (on in listOf(true, false)) {
+            val ime =
+                glideHarness(field(InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS)) {
+                    prefs.putString(SettingsRepository.KEY_ALWAYS_SUGGESTIONS, "true")
+                    prefs.putString(SettingsRepository.KEY_GLIDE_TYPING, "$on")
+                }
+            ime.glide("hola")
+            assertEquals(if (on) "hola" else "", ime.text)
+        }
+    }
 }

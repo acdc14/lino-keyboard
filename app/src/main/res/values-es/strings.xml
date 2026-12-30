@@ -96,6 +96,8 @@
     <string name="SETTINGS_AUTOCORRECT">Autocorrección</string>
     <string name="SETTINGS_OFFENSIVE_WORDS">Sugerir palabras ofensivas</string>
     <string name="SETTINGS_OFFENSIVE_WORDS_HINT">Aparecen en la barra de sugerencias. El autocorrector nunca las usa.</string>
+    <string name="SETTINGS_ALWAYS_SUGGESTIONS">Sugerencias siempre</string>
+    <string name="SETTINGS_ALWAYS_SUGGESTIONS_HINT">También en los campos donde la app las desactiva, con autocorrección si está activada. Lo que escribes ahí no se aprende. Nunca en contraseñas.</string>
     <string name="SETTINGS_DOUBLE_SPACE">Doble espacio escribe un punto</string>
     <string name="SETTINGS_BACK_TO_LETTERS">Volver a las letras tras un símbolo</string>
     <string name="SETTINGS_BACK_TO_LETTERS_HINT">¿, ¡ y \' vuelven al momento; los demás símbolos, al escribir un espacio.</string>

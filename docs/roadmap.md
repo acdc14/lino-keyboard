@@ -2,9 +2,7 @@
 
 | # | Change | Depends on | Size | Status |
 |---|---|---|---|---|
-| 068 | Suggestions for a tapped word | 064, 067 | M | approved |
 | 069 | A field restart keeps the panel | 063, 064, 065, 067 | M | approved |
-| 070 | Typing privacy | 064, 067, 068 | M | approved |
 | 072 | Touches near the strip and the period | 065, 068 | M | approved |
 | 073 | Dictionary attribution in the app | 008, 015 | S | approved |
 | 076 | Small audit fixes | 006, 009, 064, 067, 068 | M | approved |
@@ -24,3 +22,4 @@
 - back-in-panels-leftovers: check Back in the panels with TalkBack on, on Android 13 to 15, and with an edge swipe that starts over the keyboard on a real phone (077), before the next release
 - keyboard-app-language: check whether the keyboard's own texts and TalkBack labels follow the app language chosen in the system (seen in the system's language on Android 16, 063); settings/R5 only covers the settings screens
 - headphones-leftovers: check with TalkBack and a real headset that password keys go neutral when it is unplugged (071), before the next release
+- fragment-after-letters: autocorrect/R2 could also say a fragment starts "right after other letters", as the code already does; for the owner to add or not (from 070)

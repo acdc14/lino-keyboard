@@ -220,4 +220,45 @@ class PrivacyTest {
         val logs = ShadowLog.getLogs().joinToString("\n") { "${it.tag}: ${it.msg} ${it.throwable}" }
         assertFalse(logs, "zorb" in logs || "blor" in logs)
     }
+
+    @Test
+    fun `a tapped word is never logged`() {
+        val ime = SuggestFixtures.harness()
+        ShadowLog.clear()
+        ime.appSets("mira cancio secreto")
+        ime.deliver()
+        for (position in listOf(14, 7)) {
+            ime.tapField(position)
+            ime.deliver()
+            ime.idle()
+        }
+        ime.frame.strip.onPick("canción")
+        assertEquals("mira canción secreto", ime.text)
+        val logs = ShadowLog.getLogs().joinToString("\n") { "${it.tag}: ${it.msg} ${it.throwable}" }
+        assertFalse(logs, listOf("canci", "secreto").any { it in logs })
+    }
+
+    @Test
+    fun `words in flagged fields are never logged`() {
+        val info = EditorInfo().apply { inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS }
+        val ime =
+            SuggestFixtures.harness(info) {
+                prefs.putString(SettingsRepository.KEY_ALWAYS_SUGGESTIONS, "true")
+                prefs.putString(SettingsRepository.KEY_AUTOCORRECT, "true")
+                prefs.putString(SettingsRepository.KEY_LEARNING, "automatic")
+            }
+        ShadowLog.clear()
+        ime.type("canciller")
+        ime.idle()
+        ime.frame.strip.onPick("canciller")
+        ime.type("hoka")
+        ime.idle()
+        ime.tap(Key.Type.SPACE)
+        ime.type("zorblat")
+        ime.idle()
+        ime.tap(Key.Type.SPACE)
+        assertEquals("canciller hola zorblat ", ime.text)
+        val logs = ShadowLog.getLogs().joinToString("\n") { "${it.tag}: ${it.msg} ${it.throwable}" }.lowercase()
+        assertFalse(logs, listOf("cancil", "hoka", "hola", "zorb").any { it in logs })
+    }
 }

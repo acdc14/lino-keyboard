@@ -4,6 +4,7 @@ import android.text.InputType
 import android.view.MotionEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputConnectionWrapper
 import io.github.acdc14.lino.ime.ImeFrame
 import io.github.acdc14.lino.ime.ImeHarness
 import io.github.acdc14.lino.settings.SettingsRepository
@@ -139,5 +140,40 @@ class StripVisibilityTest {
         pending.toList().forEach(Runnable::run)
         ime.idle()
         assertEquals("canción", ime.frame.strip.slots[1])
+    }
+
+    @Test
+    fun `always suggestions follows the field`() {
+        val text = InputType.TYPE_CLASS_TEXT
+        val flagged = text or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+        val password = text or InputType.TYPE_TEXT_VARIATION_PASSWORD
+        val ime = SuggestFixtures.harness(field(flagged)) { prefs.putString(SettingsRepository.KEY_ALWAYS_SUGGESTIONS, "true") }
+        assertBlankStrip(ime)
+        for (type in listOf(password, InputType.TYPE_CLASS_NUMBER)) {
+            ime.newField(field(type))
+            assertTrue("$type", !ime.shown)
+        }
+        ime.newField(field(flagged))
+        assertBlankStrip(ime)
+
+        ime.input.set("secreto")
+        var reads = 0
+        ime.service.connection = {
+            object : InputConnectionWrapper(ime.input, false) {
+                override fun getTextBeforeCursor(n: Int, flags: Int): CharSequence? {
+                    if (n >= Words.LOOKBEHIND) reads++
+                    return super.getTextBeforeCursor(n, flags)
+                }
+            }
+        }
+        val info = field(password).apply {
+            initialSelStart = "secreto".length
+            initialSelEnd = "secreto".length
+        }
+        ime.service.onStartInput(info, true)
+        ime.service.onStartInputView(info, true)
+        ime.idle()
+        assertTrue(!ime.shown)
+        assertEquals("text read for a word", 0, reads)
     }
 }
