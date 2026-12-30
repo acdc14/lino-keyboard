@@ -401,4 +401,33 @@ class LearningPolicyTest {
         assertFalse(manual.service.suggestions.addable("q".repeat(LearningPolicy.MAX_LETTERS + 1)))
         assertTrue(manual.service.suggestions.addable("blorf"))
     }
+
+    @Test
+    fun `flagged fields never teach words`() {
+        val flagged = EditorInfo().apply { inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS }
+        fun open(store: FakeLearnedWords, mode: LearningMode): ImeHarness {
+            val ime = harness(store, mode, flagged)
+            ime.setting(SettingsRepository.KEY_ALWAYS_SUGGESTIONS, "true", flagged)
+            return ime
+        }
+        val once = LearnedWord("blorf", "es", 1, System.currentTimeMillis())
+        for (mode in listOf(LearningMode.AUTOMATIC, LearningMode.MANUAL)) {
+            val store = FakeLearnedWords("krimt" to 3)
+            store.rows += once
+            val before = store.rows.toList()
+            val ime = open(store, mode)
+            repeat(5) { ime.commit("zorblat") }
+            ime.commit("blorf")
+            ime.typed("zorblat")
+            assertEquals("$mode", AddState.NONE, ime.frame.strip.addState)
+            ime.holdStripSlot(0)
+            ime.idle()
+            ime.tapStripSlot(0)
+            ime.type("x")
+            ime.tap(Key.Type.DELETE)
+            assertEquals("$mode", before, store.rows)
+            assertTrue("$mode", "krimt" in ime.typed("kri"))
+        }
+        assertFalse("krimt" in open(FakeLearnedWords("krimt" to 3), LearningMode.OFF).typed("kri"))
+    }
 }

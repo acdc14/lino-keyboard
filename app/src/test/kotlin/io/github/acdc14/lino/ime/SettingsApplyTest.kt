@@ -1,7 +1,10 @@
 package io.github.acdc14.lino.ime
 
 import android.graphics.RectF
+import android.text.InputType
 import android.view.MotionEvent
+import android.view.View
+import android.view.inputmethod.EditorInfo
 import io.github.acdc14.lino.layout.Key
 import io.github.acdc14.lino.layout.Layer
 import io.github.acdc14.lino.layout.LongPressFirst
@@ -13,6 +16,7 @@ import io.github.acdc14.lino.theme.ShiftState
 import io.github.acdc14.lino.theme.SideMargin
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -168,5 +172,41 @@ class SettingsApplyTest {
         assertEquals(SideMargin.NONE, ime.frame.sideMargin)
         assertEquals(0f, ime.view.frame!!.insets.left)
         assertEquals(none, ime.view.frame!!.keys.map { RectF(it.hit) to RectF(it.plate) })
+    }
+
+    @Test
+    fun `always suggestions applies on show and restart`() {
+        fun info(at: Int) = EditorInfo().apply {
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            initialSelStart = at
+            initialSelEnd = at
+        }
+        for (restart in listOf(false, true)) {
+            val ime = SuggestFixtures.harness(info(0)) { prefs.putString(SettingsRepository.KEY_ALWAYS_SUGGESTIONS, "false") }
+            val strip = ime.frame.strip
+            fun turn(on: Boolean) {
+                ime.service.prefs.putString(SettingsRepository.KEY_ALWAYS_SUGGESTIONS, "$on")
+                ime.idle()
+                assertEquals("not live", if (on) View.GONE else View.VISIBLE, strip.visibility)
+                val now = info(ime.text.length)
+                ime.service.onStartInput(now, restart)
+                ime.service.onStartInputView(now, restart)
+                ImeHarness.layOut(ime.frame)
+                ime.idle()
+            }
+            ime.type("ho")
+            turn(on = true)
+            assertEquals(View.VISIBLE, strip.visibility)
+            assertEquals("ho", strip.slots[0])
+            assertTrue("hola" in strip.slots)
+            ime.type("la")
+            assertEquals("hola", ime.text)
+            turn(on = false)
+            assertEquals(View.GONE, strip.visibility)
+            assertNull(ime.input.composing)
+            assertEquals("hola", ime.text)
+            ime.type("s")
+            assertEquals("holas", ime.text)
+        }
     }
 }

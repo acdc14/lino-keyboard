@@ -58,6 +58,7 @@
 | 2026-12-25 | Everyday chat words the AOSP lists rank as rare or lack get one fixed frequency, 119, from a reviewed list at build time (`raise-<language>.txt`, at most 200 per language) (062) | The source is old web text: "hola" was rare and "dime" missing; 119 stays under autocorrect's minimum for two edits (owner) | Another frequency source (none found for Latin American Spanish that is permissive and better at chat words); a level per word; changing thresholds |
 | 2026-12-25 | Vulgar words the source leaves unflagged get the offensive flag from a reviewed list (`flag-<language>.txt`); offensive words are written only in the dictionary lists, never in specs, tests, commits or PRs (062) | They were always suggested, against the setting that is off by default; the repo is public (owner) | A change of its own; naming them in the spec |
 | 2026-12-28 | Fields without an input type (`TYPE_NULL`, as in terminals) get no suggestions, corrections or learning; other unknown types stay plain text (070, owner) | Terminals show commands and sometimes secrets | Text policy for all unknown types (terminal input could be learned) |
+| 2026-12-29 | Setting "Always show suggestions", off by default: lifts the no-suggestions flag in text, email and URL fields; no word is learned there (078, owner) | Common apps set the flag on normal fields; it may also mark something sensitive, so it is the user's choice and nothing is kept | Ignoring the flag for everyone; a choice per app |
 
 ## Exceptions
 

@@ -26,7 +26,8 @@ import io.github.acdc14.lino.R
  * `tap_target` (the rest of the screen) counts taps that reach the app. `--ez no_auto_show true`
  * leaves the field unfocused and the keyboard hidden until the field is tapped, as a user would (typing/R14);
  * the field's content description then holds its on-screen center, `x,y`. `--ez untyped true` makes the text field
- * give no input type, as terminals do (field-layouts/R1). No title bar, and the fields
+ * give no input type, as terminals do (field-layouts/R1); `--ez no_suggestions true` makes it ask for no
+ * suggestions (suggestions/R14). No title bar, and the fields
  * start below the status bar: drawn edge to edge (target SDK 35+), a title bar would cover the first field.
  */
 class TestHostActivity : Activity() {
@@ -54,7 +55,8 @@ class TestHostActivity : Activity() {
             column.addView(
                 HostField(this, untyped = fieldId == R.id.field_text && intent.getBooleanExtra(EXTRA_UNTYPED, false)).apply {
                     id = fieldId
-                    inputType = type
+                    val declined = fieldId == R.id.field_text && intent.getBooleanExtra(EXTRA_NO_SUGGESTIONS, false)
+                    inputType = if (declined) type or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS else type
                     importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
                 }
             )
@@ -119,6 +121,7 @@ class TestHostActivity : Activity() {
     companion object {
         const val EXTRA_ACTION = "ime_action"
         const val EXTRA_UNTYPED = "untyped"
+        const val EXTRA_NO_SUGGESTIONS = "no_suggestions"
         const val EXTRA_NO_AUTO_SHOW = "no_auto_show"
         val ACTIONS =
             mapOf(

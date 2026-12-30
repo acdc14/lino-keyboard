@@ -96,6 +96,8 @@
     <string name="SETTINGS_AUTOCORRECT">Autocorrect</string>
     <string name="SETTINGS_OFFENSIVE_WORDS">Suggest offensive words</string>
     <string name="SETTINGS_OFFENSIVE_WORDS_HINT">They appear in the suggestion bar. Autocorrect never uses them.</string>
+    <string name="SETTINGS_ALWAYS_SUGGESTIONS">Always show suggestions</string>
+    <string name="SETTINGS_ALWAYS_SUGGESTIONS_HINT">Also in fields where the app turns them off, with autocorrect if it’s on. Nothing you type there is learned. Never in passwords.</string>
     <string name="SETTINGS_DOUBLE_SPACE">Double space types a period</string>
     <string name="SETTINGS_BACK_TO_LETTERS">Return to letters after a symbol</string>
     <string name="SETTINGS_BACK_TO_LETTERS_HINT">¿, ¡ and \' return at once; other symbols, when you type a space.</string>

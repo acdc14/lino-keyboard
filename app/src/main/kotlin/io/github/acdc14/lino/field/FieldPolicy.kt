@@ -21,8 +21,13 @@ data class FieldPolicy(
     val emojiKey: Boolean = true,
     val keyPopup: Boolean = true,
     /** Number pad key (field-layouts/R2): `-` when signed. */
-    val signed: Boolean = false
+    val signed: Boolean = false,
+    /** Suggestions show only because the user asks for them everywhere: the app asked for none (suggestions/R14). */
+    val insisted: Boolean = false
 ) {
+    /** Words may be learned, counted or added here (learning/R3): never where the app asked for no suggestions. */
+    val learnsWords: Boolean get() = learning && !insisted
+
     /** Autocorrect may change words here (autocorrect/R4): where suggestions show, but never in addresses. */
     val autocorrect: Boolean get() = suggestions && kind != LayoutKind.EMAIL && kind != LayoutKind.URL
 
@@ -55,11 +60,12 @@ data class FieldPolicy(
         fun keepsCopies(inputType: Int, imeOptions: Int): Boolean =
             imeOptions and EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING == 0 && !from(inputType, imeOptions).password
 
-        fun from(inputType: Int, imeOptions: Int): FieldPolicy {
+        /** [alwaysSuggestions] lifts the no-suggestions flag of text, email and URL fields, and nothing else (suggestions/R14). */
+        fun from(inputType: Int, imeOptions: Int, alwaysSuggestions: Boolean = false): FieldPolicy {
             if (inputType == InputType.TYPE_NULL) return UNTYPED
             val noLearning = imeOptions and EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING != 0
             return when (inputType and InputType.TYPE_MASK_CLASS) {
-                InputType.TYPE_CLASS_TEXT -> text(inputType, noLearning)
+                InputType.TYPE_CLASS_TEXT -> text(inputType, noLearning, alwaysSuggestions)
                 InputType.TYPE_CLASS_NUMBER -> number(inputType, noLearning)
                 InputType.TYPE_CLASS_PHONE -> pad(LayoutKind.PHONE, !noLearning)
                 InputType.TYPE_CLASS_DATETIME -> pad(LayoutKind.DATETIME, !noLearning)
@@ -67,17 +73,20 @@ data class FieldPolicy(
             }
         }
 
-        private fun text(inputType: Int, noLearning: Boolean): FieldPolicy {
+        private fun text(inputType: Int, noLearning: Boolean, alwaysSuggestions: Boolean): FieldPolicy {
             val kind = TEXT_KINDS[inputType and InputType.TYPE_MASK_VARIATION] ?: LayoutKind.TEXT
             val plain = kind == LayoutKind.TEXT
+            val password = kind == LayoutKind.PASSWORD
+            val declined = inputType and InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS != 0
             return FieldPolicy(
                 kind = kind,
                 capsMode = if (plain) inputType and CAPS_FLAGS else 0,
                 doubleSpacePeriod = plain,
-                suggestions = kind != LayoutKind.PASSWORD && inputType and InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS == 0,
+                suggestions = !password && (!declined || alwaysSuggestions),
                 learning = plain && !noLearning,
-                emojiKey = kind != LayoutKind.PASSWORD,
-                keyPopup = kind != LayoutKind.PASSWORD
+                emojiKey = !password,
+                keyPopup = !password,
+                insisted = !password && declined && alwaysSuggestions
             )
         }
 

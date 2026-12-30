@@ -1,5 +1,6 @@
 package io.github.acdc14.lino.e2e
 
+import android.graphics.Rect
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -36,17 +37,51 @@ class SuggestionsE2ETest {
         keyboard.tap(context.getString(R.string.SUGGESTION_LABEL, "canción"))
         keyboard.waitText("field_text", "canción ")
 
+        assertNoStripInThePasswordField(c)
+    }
+
+    /** Moves to the password field and types with the key at [key]: the keys keep their place, their names don't (typing/R10). */
+    private fun assertNoStripInThePasswordField(key: Rect) {
         device.findObject(By.res(KeyboardDriver.PACKAGE, "field_password")).click()
         val focused = device.wait(
             Until.findObject(By.res(KeyboardDriver.PACKAGE, "field_password").focused(true)),
             KeyboardDriver.TIMEOUT_MS
         )
         assertNotNull("password field not focused", focused)
-        // Password keys are read as a neutral word (typing/R10): tap where "c" was; the keys keep their place.
-        device.click(c.centerX(), c.centerY())
+        device.click(key.centerX(), key.centerY())
         device.waitForIdle()
-        val anySuggestion = Pattern.compile(Pattern.quote(context.getString(R.string.SUGGESTION_LABEL, "")) + ".*")
-        assertFalse("strip shown in a password field", device.hasObject(By.pkg(KeyboardDriver.PACKAGE).desc(anySuggestion)))
+        assertFalse("strip shown in a password field", hasSuggestions())
+    }
+
+    private fun hasSuggestions(): Boolean {
+        val any = Pattern.compile(Pattern.quote(context.getString(R.string.SUGGESTION_LABEL, "")) + ".*")
+        return device.hasObject(By.pkg(KeyboardDriver.PACKAGE).desc(any))
+    }
+
+    @Test
+    fun alwaysSuggestionsInAFlaggedField() {
+        val suggestion = context.getString(R.string.SUGGESTION_LABEL, "canción")
+        device.executeShellCommand("ime disable $LINO_ID")
+        AppPrefs.of(context).putString(LinoInputMethodService.KEY_ENABLED, "es")
+        AppPrefs.of(context).putString(SettingsRepository.KEY_ALWAYS_SUGGESTIONS, "false")
+        keyboard.open(noSuggestions = true)
+        keyboard.type("cancio")
+        keyboard.waitText("field_text", "cancio")
+        device.waitForIdle()
+        assertFalse("suggestions with the setting off", hasSuggestions())
+
+        device.executeShellCommand("ime disable $LINO_ID")
+        AppPrefs.of(context).putString(SettingsRepository.KEY_ALWAYS_SUGGESTIONS, "true")
+        try {
+            keyboard.open(noSuggestions = true)
+            val c = keyboard.key("c")
+            keyboard.type("cancio")
+            keyboard.tap(suggestion)
+            keyboard.waitText("field_text", "canción ")
+            assertNoStripInThePasswordField(c)
+        } finally {
+            AppPrefs.of(context).putString(SettingsRepository.KEY_ALWAYS_SUGGESTIONS, "false")
+        }
     }
 
     @Test

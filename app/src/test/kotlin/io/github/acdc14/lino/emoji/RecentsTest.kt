@@ -10,6 +10,7 @@ import io.github.acdc14.lino.layout.Key
 import io.github.acdc14.lino.layout.LayoutSource
 import io.github.acdc14.lino.prefs.AppPrefs
 import io.github.acdc14.lino.prefs.PrefsStore
+import io.github.acdc14.lino.settings.SettingsRepository
 import io.github.acdc14.lino.suggest.SuggestFixtures
 import io.github.acdc14.lino.suggest.SuggestFixtures.tapStripSlot
 import io.github.acdc14.lino.suggest.SuggestionStripView
@@ -268,5 +269,34 @@ class RecentsTest {
         assertEquals(listOf("😀"), ime.frame.panel.recents)
         reopen(ime)
         assertEquals(listOf(found, "😀"), ime.frame.panel.recents)
+    }
+
+    @Test
+    fun `flagged fields keep the recents rule`() {
+        fun info(options: Int) = EditorInfo().apply {
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            imeOptions = options
+        }
+        for (options in listOf(0, EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING)) {
+            for (always in listOf(false, true)) {
+                val ime = SuggestFixtures.harness(info(options)) {
+                    prefs.putString(SettingsRepository.KEY_ALWAYS_SUGGESTIONS, "$always")
+                }
+                ime.service.recents.clear()
+                ime.service.recents.settle()
+                ime.openEmoji()
+                ime.tapEmoji("🐱")
+                ime.tapPanel(EmojiPanelView.Kind.LETTERS)
+                var expected = if (options == 0) listOf("🐱") else emptyList()
+                assertEquals("panel, $options, $always", expected, ime.service.recents.items)
+                if (!always) continue
+                ime.clear()
+                ime.type("pizza")
+                ime.idle()
+                ime.tapStripSlot(SuggestionStripView.EMOJI)
+                if (options == 0) expected = listOf("🍕") + expected
+                assertEquals("strip, $options", expected, ime.service.recents.items)
+            }
+        }
     }
 }

@@ -16,9 +16,9 @@ import org.junit.Assert.assertTrue
 
 /** Drives the real keyboard through its accessibility nodes (typing/R10): one node per key, by label. */
 class KeyboardDriver(private val device: UiDevice, private val context: Context) {
-    fun open(action: String? = null, untyped: Boolean = false) {
+    fun open(action: String? = null, untyped: Boolean = false, noSuggestions: Boolean = false) {
         selectLino(device)
-        openTestHost(InstrumentationRegistry.getInstrumentation(), action, untyped)
+        openTestHost(InstrumentationRegistry.getInstrumentation(), action, untyped, noSuggestions)
         assertNotNull("text field not shown", device.wait(Until.findObject(By.res(PACKAGE, "field_text")), TIMEOUT_MS))
         assertNotNull("keyboard not shown", device.wait(Until.findObject(By.res(PACKAGE, "keyboard")), TIMEOUT_MS))
         device.waitForIdle()

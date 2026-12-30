@@ -58,6 +58,20 @@ class SettingsScreenTest {
     }
 
     @Test
+    fun `always suggestions switch`() {
+        val hint =
+            "Also in fields where the app turns them off, with autocorrect if it’s on. Nothing you type there is learned. Never in passwords."
+        val row = hasText("Always show suggestions") and hasText(hint)
+        rule.onNode(row).performScrollTo().assertIsOff()
+        val above = rule.onNodeWithText("Suggest offensive words").getUnclippedBoundsInRoot()
+        val below = rule.onNodeWithText("Double space types a period").getUnclippedBoundsInRoot()
+        val own = rule.onNode(row).getUnclippedBoundsInRoot()
+        assertTrue(own.top >= above.bottom && own.bottom <= below.top)
+        rule.onNode(row).performClick().assertIsOn()
+        assertEquals("true", AppPrefs.of(rule.activity).string(SettingsRepository.KEY_ALWAYS_SUGGESTIONS))
+    }
+
+    @Test
     fun `clipboard history switch`() =
         assertClipboardSwitch("Clipboard history", "Hold the comma to insert texts you copied", "Learned words")
 

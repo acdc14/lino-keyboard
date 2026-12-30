@@ -86,7 +86,21 @@ security ✓ reads text the app asked not to get suggestions for · ui ✓ one s
 - A row for `decisions.md` goes with this change: the setting, why it's off and why nothing is learned.
 
 ## Plan
+- `FieldPolicy.from(…, alwaysSuggestions)`: lifts the flag for text, email and URL kinds only, after the kind is known; `insisted` marks those fields and `learnsWords` leaves them out of learning, while `learning` keeps ruling the emoji recents.
+- `LinoInputMethodService.onStartInputView`: loads the settings before the policy; the learning checks use `learnsWords`.
+- `alwaysSuggestions` in `Settings`, `SettingsRepository` and `SettingsScreen`, with its texts.
+- Test host: `--ez no_suggestions true`. Tests: the ones the ACs name; captures in `AlwaysSuggestionsCaptureE2ETest`.
+- Risks: a private field reached by the setting (AC4, field-layouts AC5); a flagged field teaching words by any path (learning AC3). 069 also computes the policy in `onStartInput`: whichever merges second passes it the setting.
 
 ## Result
 - Approved: in session, 2026-12-29
 - Check before Build: 2026-12-29, by the owner · the emoji key is there in the three fields, so it's the flag, not a visible password; whether one of them is a URL field is still unread
+- Spec recheck: 2026-12-30, still right against the living specs it touches with 068 and 070 in; nothing approved changes
+- Verify: 2026-12-30, emulator API 36 · in a field that asks for no suggestions: off, "cancio" gets no strip; on, tapping "canción" writes "canción "; a password field has no strip either way (`SuggestionsE2ETest`, whole, and the new test 3 of 3); no crashes. The rest of `tools/e2e.sh` runs in CI (label `e2e`). Not tried in Edge, Instagram or Google: they aren't on the emulator
+- Captures (AC13): 16, en and es, light and dark at 360 dp, in `.evidence/078/captures/`, ready to review:
+  - `field-*-off`, `field-*-on`: the field that asks for no suggestions, without the strip and with it (in `field-en-off` the "f" key is still pressed)
+  - `settings-*`: the new row off and on, with its whole hint
+- Security review: 2026-12-30, the diff read by hand following the checklist of `/security-review` (the skill only sees the diff of its own folder): no findings. Every way to learn, count or add a word goes through `learnsWords`; the kind of field rules passwords out before the flag is looked at
+- Review security: 2026-12-30, CONCERNS, nothing blocking · `docs/security.md` said "fields" where only text fields read the flag (fixed) · known limit, as before this change: an app that restarts the field without the flag can have the word under the cursor learned
+- Review ui: 2026-12-30, PASS · the row, its order, texts, TalkBack node and captures in en and es; the design system needs no change
+- Review testing: 2026-12-30, PASS · passwords no longer ruled out (suggestions/R14 AC4) → "always suggestions never reaches private fields" and the rest of `PasswordFieldTest` fail; words in flagged fields allowed to be learned (learning AC3) → "flagged fields never teach words" fails

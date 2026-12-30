@@ -31,6 +31,8 @@ data class Settings(
     val autoCaps: Boolean = true,
     val autocorrect: Boolean = false,
     val offensiveWords: Boolean = false,
+    /** Also where the app asks for none (suggestions/R14). */
+    val alwaysSuggestions: Boolean = false,
     val doubleSpace: Boolean = true,
     val backToLetters: Boolean = true,
     val numberRow: Boolean = false,
