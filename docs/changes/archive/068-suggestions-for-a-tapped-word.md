@@ -80,3 +80,4 @@ security ✓ more field text read · ui ✓ · data ✗ · performance ✗ one l
 - Review: security CONCERNS · no leak: text read only where suggestions are allowed, in memory only, never logged · two gaps, both fixed with a test that fails without the fix: the strip of the word left could be tapped into the next one until its lookup came; typing over a selected part of a word still corrected and learned the fragment
 - Review: ui PASS · same strip, slots and labels; captures in both themes and languages match the spec
 - Review: testing PASS · broke AC2 ("a pick replaces the whole word") and AC6 ("a stale pick changes nothing"), each caught by its test; the device setting the E2E changes is restored
+- Out of scope, fixed here: this PR's first E2E run in CI passed its 80 tests and was reported as failed; `e2e-device.sh` looked for "OK" through a pipe that `grep -q` closes early (`pipefail`)

@@ -65,7 +65,8 @@ instrument() {
     return 1
   }
   echo "$out" | grep -E "INSTRUMENTATION_STATUS: (class|test)=|INSTRUMENTATION_STATUS_CODE|OK \(|FAILURES|Tests run" || true
-  if ! echo "$out" | grep -q "^OK ("; then
+  # Here-string: with pipefail, grep -q closing a pipe early would turn a pass into a failure.
+  if ! grep -q "^OK (" <<<"$out"; then
     echo "$out" | grep -E -A8 '^[0-9]+\) |shortMsg=' >&2 || true # each failure and where it comes from
     adb shell dumpsys window | grep "mCurrentFocus=" >&2 || true
     adb logcat -d -b crash | tail -40 >&2
