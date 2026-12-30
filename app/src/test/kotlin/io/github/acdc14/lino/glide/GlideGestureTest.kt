@@ -299,6 +299,38 @@ class GlideGestureTest {
     }
 
     @Test
+    fun `a restart keeps the word being looked for`() {
+        val ime = glideHarness()
+        ime.slide("hola")
+        ime.tap("s")
+        ime.restart()
+        assertEquals("", ime.text)
+        ime.idle()
+        assertEquals("holas", ime.text)
+
+        // After a word, and with the wait's limit still running.
+        ime.clear()
+        ime.type("de")
+        ime.deliver()
+        ime.slide("hola")
+        ime.restart()
+        ime.idle()
+        assertEquals("de hola", ime.text)
+    }
+
+    @Test
+    fun `a restarted flagged field follows the setting`() {
+        for (on in listOf(true, false)) {
+            val flagged = { field(InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS) }
+            val ime = glideHarness { prefs.putString(SettingsRepository.KEY_ALWAYS_SUGGESTIONS, "$on") }
+            ime.slide("hola")
+            ime.restart(flagged())
+            ime.idle()
+            assertEquals(if (on) "hola" else "", ime.text)
+        }
+    }
+
+    @Test
     fun `flagged fields follow the setting`() {
         for (on in listOf(true, false)) {
             val ime =

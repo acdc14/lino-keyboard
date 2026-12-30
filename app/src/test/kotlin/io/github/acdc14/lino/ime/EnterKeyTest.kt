@@ -3,6 +3,7 @@ package io.github.acdc14.lino.ime
 import android.text.InputType
 import android.view.inputmethod.EditorInfo
 import io.github.acdc14.lino.R
+import io.github.acdc14.lino.emoji.EmojiPanelView
 import io.github.acdc14.lino.layout.Key
 import io.github.acdc14.lino.theme.EnterIcon
 import org.junit.Assert.assertEquals
@@ -67,5 +68,17 @@ class EnterKeyTest {
             assertEquals("\n", ime.text)
             assertTrue(ime.input.actions.isEmpty())
         }
+    }
+
+    @Test
+    fun `a restart updates enter behind the panel`() {
+        val ime = ImeHarness(field(EditorInfo.IME_ACTION_NEXT))
+        ime.openEmoji()
+        ime.restart(field(EditorInfo.IME_ACTION_SEND))
+        assertEquals(ImeFrame.Mode.PANEL, ime.frame.mode)
+        ime.tapPanel(EmojiPanelView.Kind.LETTERS)
+        assertEquals("Send", enterLabel(ime))
+        ime.tap(Key.Type.ENTER)
+        assertEquals(listOf(EditorInfo.IME_ACTION_SEND), ime.input.actions)
     }
 }

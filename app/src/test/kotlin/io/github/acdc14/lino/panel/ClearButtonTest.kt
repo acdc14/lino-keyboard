@@ -6,9 +6,11 @@ import android.graphics.RectF
 import android.view.MotionEvent
 import android.view.View
 import io.github.acdc14.lino.R
+import io.github.acdc14.lino.clipboard.ClipboardPanelView
 import io.github.acdc14.lino.clipboard.ClipboardRig
 import io.github.acdc14.lino.emoji.EmojiGroup
 import io.github.acdc14.lino.emoji.EmojiPanelView
+import io.github.acdc14.lino.ime.ImeFrame
 import io.github.acdc14.lino.ime.ImeHarness
 import io.github.acdc14.lino.ime.LongPressDelay
 import io.github.acdc14.lino.ime.OneHandedMode
@@ -279,6 +281,34 @@ class ClearButtonTest {
         panel.ime.holdIn(view, (button.right + delete.left) / 2, button.centerY(), HELD)
         assertEquals("$where: the gap", before, panel.listed)
         assertEquals("$where: the gap", hint, view.clearHint)
+    }
+
+    @Test
+    fun `a restart keeps undo and the hold`() {
+        each { name, panel ->
+            panel.touch(MotionEvent.ACTION_DOWN)
+            panel.ime.advance(LongPressDelay.NORMAL.ms - 1)
+            panel.ime.restart()
+            assertEquals(name, 2, panel.listed)
+            panel.ime.advance(1)
+            assertEquals("$name, the hold goes on", 0, panel.listed)
+            panel.touch(MotionEvent.ACTION_UP)
+            panel.ime.restart()
+            assertTrue("$name, undo offered", panel.view.canUndo)
+            panel.tap()
+            assertEquals("$name, undone", 2, panel.listed)
+        }
+        val rig = ClipboardRig()
+        rig.history.erase()
+        rig.copy("uno", "dos")
+        rig.openPanel()
+        rig.tap(ClipboardPanelView.Kind.REMOVE, "uno")
+        assertEquals(listOf("dos"), rig.texts)
+        rig.ime.restart()
+        assertEquals(ImeFrame.Mode.CLIPBOARD, rig.ime.frame.mode)
+        assertEquals(listOf("dos"), rig.ime.frame.clipboard.items.map { it.text })
+        rig.ime.frame.clipboard.onUndo()
+        assertEquals(listOf("dos", "uno"), rig.texts)
     }
 
     private companion object {

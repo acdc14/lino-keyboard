@@ -303,6 +303,15 @@ class ImeHarness(
         layOut(frame)
     }
 
+    /** The app restarts the field that has the focus, now described by [info] (field-layouts/R8). */
+    fun restart(info: EditorInfo = textField()) {
+        info.initialSelStart = input.selStart
+        info.initialSelEnd = input.selEnd
+        service.onStartInput(info, true)
+        service.onStartInputView(info, true)
+        layOut(frame)
+    }
+
     /** The user taps in the field at [position]: the composing region stays, as in a TextView. Its report waits. */
     fun tapField(position: Int) {
         input.setSelection(position, position)
