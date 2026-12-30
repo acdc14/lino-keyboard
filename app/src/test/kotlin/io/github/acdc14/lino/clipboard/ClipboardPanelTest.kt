@@ -3,10 +3,13 @@ package io.github.acdc14.lino.clipboard
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.inputmethodservice.InputMethodService
+import android.os.SystemClock
 import android.view.KeyEvent
+import android.view.MotionEvent
 import io.github.acdc14.lino.clipboard.ClipboardPanelView.Kind
 import io.github.acdc14.lino.ime.ImeFrame
 import io.github.acdc14.lino.ime.ImeHarness
+import io.github.acdc14.lino.ime.LongPressDelay
 import io.github.acdc14.lino.layout.Key
 import io.github.acdc14.lino.learning.FakeLearnedWords
 import io.github.acdc14.lino.settings.SettingsRepository
@@ -150,13 +153,13 @@ class ClipboardPanelTest {
         rig.tap(Kind.CLEAR)
         assertEquals(listOf("c", "b", "a"), rig.listed)
         assertFalse(rig.panel.canUndo)
-        rig.tap(Kind.CLEAR)
+        rig.holdClear()
         assertEquals(emptyList<String>(), rig.listed)
         rig.tap(Kind.CLEAR)
         assertEquals(listOf("c", "b", "a"), rig.listed)
 
         // Closing the panel ends the undo.
-        rig.tap(Kind.CLEAR)
+        rig.holdClear()
         rig.tap(Kind.LETTERS)
         assertFalse(rig.history.canUndo)
         rig.openPanel()
@@ -168,13 +171,62 @@ class ClipboardPanelTest {
         assertEquals(listOf("d"), rig.listed)
         rig.ime.advance(ClipboardHistory.LIFETIME_MS / 2)
         rig.copy("e")
-        rig.tap(Kind.CLEAR)
+        rig.holdClear()
         rig.ime.advance(ClipboardHistory.LIFETIME_MS / 2)
         rig.tap(Kind.CLEAR)
         assertEquals(listOf("e"), rig.listed)
         rig.ime.advance(ClipboardHistory.LIFETIME_MS / 2)
         assertEquals(emptyList<String>(), rig.listed)
         assertFalse(rig.has(Kind.CLEAR))
+    }
+
+    @Test
+    fun `one tap clears nothing`() {
+        val rig = ClipboardRig()
+        rig.copy("a", "b")
+        rig.openPanel()
+        rig.tap(Kind.CLEAR)
+        assertEquals(listOf("b", "a"), rig.listed)
+        assertEquals(listOf("b", "a"), rig.texts)
+        assertTrue(rig.panel.clearHint)
+        // The second of two quick taps on Undo falls on Clear.
+        rig.tap(Kind.REMOVE, "b")
+        assertFalse(rig.panel.clearHint)
+        rig.tap(Kind.CLEAR)
+        rig.tap(Kind.CLEAR)
+        assertEquals(listOf("b", "a"), rig.listed)
+        assertEquals(listOf("b", "a"), rig.texts)
+    }
+
+    @Test
+    fun `a change during the hold cancels the clear`() {
+        fun holding(rig: ClipboardRig, change: () -> Unit) {
+            val button = rig.target(Kind.CLEAR).bounds
+            rig.ime.touch(MotionEvent.ACTION_DOWN, 0, button.centerX(), button.centerY(), rig.panel)
+            rig.ime.advance(LongPressDelay.NORMAL.ms / 2)
+            change()
+            rig.ime.advance(LongPressDelay.NORMAL.ms)
+            rig.ime.touch(MotionEvent.ACTION_UP, 0, button.centerX(), button.centerY(), rig.panel)
+            assertFalse(rig.panel.clearHint)
+        }
+        val copied = ClipboardRig()
+        copied.copy("a")
+        copied.openPanel()
+        holding(copied) { copied.clips.copy("b") }
+        assertEquals(listOf("b", "a"), copied.listed)
+        assertEquals(listOf("b", "a"), copied.texts)
+
+        val expired = ClipboardRig()
+        expired.copy("a")
+        expired.ime.advance(ClipboardHistory.LIFETIME_MS / 2)
+        expired.copy("b")
+        expired.openPanel()
+        val left = expired.history.items.last().at + ClipboardHistory.LIFETIME_MS - SystemClock.elapsedRealtime()
+        expired.ime.advance(left - 1)
+        assertEquals(listOf("b", "a"), expired.listed)
+        holding(expired) {}
+        assertEquals(listOf("b"), expired.listed)
+        assertEquals(listOf("b"), expired.texts)
     }
 
     @Test
@@ -188,6 +240,18 @@ class ClipboardPanelTest {
         rig.ime.service.onStartInputView(ImeHarness.textField(), true)
         assertFalse(rig.history.canUndo)
         assertEquals(listOf("b"), rig.texts)
+    }
+
+    @Test
+    fun `a destroyed keyboard ends the undo`() {
+        val rig = ClipboardRig()
+        rig.copy("a", "b")
+        rig.openPanel()
+        rig.holdClear()
+        assertTrue(rig.history.canUndo)
+        rig.ime.service.onDestroy()
+        assertFalse(rig.history.canUndo)
+        assertEquals(emptyList<String>(), rig.texts)
     }
 
     @Test

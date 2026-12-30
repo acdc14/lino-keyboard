@@ -98,7 +98,10 @@
   .clip svg, .popup.menu svg { width: 24px; height: 24px; fill: currentColor; }
   .clip { color: var(--text); }
   .clips { height: 168px; }
-  .clipbar { height: 48px; align-items: center; justify-content: space-between; color: var(--text); }
+  .clipbar { height: 48px; align-items: center; color: var(--text); }
+  .clear { height: 40px; padding: 0 8px; border-radius: 7px; margin-right: auto; display: flex; align-items: center; font-size: 16px; white-space: nowrap; }
+  .clear.pressed { background: var(--pressed); }
+  .clear.held { font-size: 14px; }
   .clipbar .key { width: 64px; height: 40px; flex: none; }
   .popup.menu { position: relative; width: 48px; height: 48px; }
   .popup.menu .on { width: 44px; height: 44px; border-radius: 8px; background: var(--accent); color: var(--onaccent); display: flex; align-items: center; justify-content: center; }
@@ -505,12 +508,14 @@ const sideButtons = (pressed) => `<span class="${pressed ? "pressed" : ""}">${ic
 const oneHanded = (c, dark) => `<div class="kb${weave(c, dark)}" style="${vars(c)};background-color:var(--bg);padding:6px 0 4px">
   <div class="onehand"><div class="side"></div><div class="docked">${strip(["hol", "hola", "hoy"])}</div></div>
   <div class="onehand"><div class="side">${sideButtons(false)}</div><div class="docked">${letters(true)}</div></div></div>`;
+// The clear button of the emoji and clipboard panels, after the button before it (emoji/R9).
+const clearButton = (text, state = "") => `<span class="clear ${state}">${text}</span>`;
 // The copied texts in the keys' place, over the emoji panel's bar (clipboard/R3).
 const clipRow = (text, pressed) => `<div class="clip"><span class="${pressed ? "pressed" : ""}">${text}</span><b>${icon(CLIP_ICONS.remove)}</b></div>`;
 const clipboard = (c, dark) => `<div class="kb${weave(c, dark)}" style="${vars(c)};background-color:var(--bg);padding:0">
   <div style="height:40px"></div><div class="clips">${["Calle Mayor 12, 3.º B", "https://example.com/a/very/long/address/that/goes/on/and/on/until/it/no/longer/fits/in/two/lines/of/it",
     "Primera línea Segunda línea y un texto que sigue hasta cortar Tercera línea que ya no cabe"].map((t) => clipRow(t)).join("")}</div>
-  <div class="krow clipbar"><div class="key fn">ABC</div><span>Clear</span><div class="key fn">⌫</div></div></div>`;
+  <div class="krow clipbar"><div class="key fn">ABC</div>${clearButton("Clear")}<div class="key fn">⌫</div></div></div>`;
 // The line a finger draws across h, o, l, a, over the keys (glide/R5).
 const trail = `<svg style="position:absolute;inset:0;width:100%;height:100%;overflow:visible" fill="none" stroke="var(--accent)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M198,127L306,73L306,127L18,127"/></svg>`;
 const keyboard = (c, dark, opts = {}) => `<div class="kb${weave(c, dark, opts.weave !== false)}" style="${vars(c)};background-color:var(--bg)">
@@ -536,6 +541,7 @@ function components() {
       <div class="${weave(c, dark)}" style="background-color:var(--bg);border-radius:8px;width:360px">${strip(["hol", "hola", "hoy"])}</div>
       <div class="row${weave(c, dark)} side" style="background-color:var(--bg);border-radius:8px;width:120px;flex:none;flex-direction:row;padding:8px">${sideButtons(true)}</div>
       <div class="${weave(c, dark)}" style="background-color:var(--bg);border-radius:8px;width:360px">${clipRow("Calle Mayor 12, 3.º B")}${clipRow("Nos vemos el martes", true)}</div>
+      <div class="row${weave(c, dark)} clipbar" style="background-color:var(--bg);border-radius:8px;width:360px">${clearButton("Clear")}${clearButton("Clear", "pressed")}${clearButton("Hold to clear", "held")}${clearButton("Undo")}</div>
       <div class="row${weave(c, dark)}" style="background-color:var(--bg);padding:8px;border-radius:8px;width:200px"><div class="popup menu${dark ? " dark" : ""}">
         <span class="on">${icon(CLIP_ICONS.paste)}</span></div></div>
       <div class="app" style="width:360px">

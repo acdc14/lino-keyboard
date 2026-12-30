@@ -473,6 +473,8 @@ class LinoInputMethodService : InputMethodService() {
         suggestions.setLearning(user.learning)
         suggestions.offensiveWords = user.offensiveWords
         frame?.strip?.longPressDelay = user.longPressDelay.ms
+        frame?.panel?.longPressDelay = user.longPressDelay.ms
+        frame?.clipboard?.longPressDelay = user.longPressDelay.ms
         applyFeedback(user)
         shownRegion = region()
         updateGestures()
@@ -912,6 +914,8 @@ class LinoInputMethodService : InputMethodService() {
         capture.stop()
         prefs.stopListening(clipboardSetting)
         history.onChange = {}
+        // The history outlives the service; what was deleted leaves the memory with the panel.
+        history.settle()
         if (frame?.mode == ImeFrame.Mode.CLIPBOARD) leavePanel()
     }
 
@@ -1014,6 +1018,7 @@ class LinoInputMethodService : InputMethodService() {
         if (frame?.mode == ImeFrame.Mode.LETTERS) {
             syncRecents()
         } else {
+            panel.listChanged()
             panel.hasRecents = true
             panel.canUndo = recents.canUndo
         }

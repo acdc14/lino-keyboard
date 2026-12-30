@@ -64,6 +64,18 @@ security ✓ recent emoji and copied texts: clearing them, an accepted risk rewo
 - E2E? → none new: the critical flows don't change; the hold runs on the emulator for the captures.
 
 ## Plan
+1. `panel/ClearButton.kt`: text, lines and size. `panel/PanelView.kt`: the hold (a handler, as in the strip), the hint, and what cancels them (`listChanged`, hiding or detaching the view, leaving the button). Both panels use it; the service passes the long-press delay.
+2. `EmojiRecents`: Undo outlives new emoji and puts them first. `EmojiPanelView`: 3 rows.
+3. Strings; tests that clear with a tap hold instead; `ClearButtonCaptureE2ETest`; `docs/security.md`, `docs/design-system.md` and the visual guide.
+- Tests: `ClearButtonTest` (AC1–AC4), `RecentsTest`, `ClipboardPanelTest`, both accessibility tests; AC7 on the emulator.
+- Risks: a hold that ends after its panel is gone would clear unseen: hiding or detaching the view drops it. The hint in the narrowest bar: measured with real fonts at both scales.
 
 ## Result
 - Approved: in session, 2026-12-27
+- Spec recheck: 2026-12-30 · against 064–068, 071 and 077 · still right
+- Tests: the tests of panel, emoji, clipboard, accessibility, strings and emoji suggestions pass
+- Verify: emulator, API 36 · AC7, 96 captures of both panels (en and es, light and dark, font scale 1.0 and 2.0, one-handed, Large margin) → nothing clipped, the hint in two lines only where one doesn't fit, always apart from delete; ready to review in `.evidence/063/captures/` · E2E "ClipboardE2ETest" and "EmojiE2ETest" pass · taken before the fix of the destroyed keyboard, which changes nothing on screen
+- Security review: 2026-12-30 · the whole diff, following the checklist of `/security-review` by hand (the skill only sees the diff of its own folder) · one finding, from the security reviewer (below): nothing new is stored, logged or announced; Undo for copied texts lasts as before; a hold ends when its list, view or panel changes
+- security CONCERNS → fixed: a keyboard destroyed with the clipboard panel open kept what was deleted in memory until its hour (already so since 059); it now goes with the panel, as `docs/security.md` says, with its test in `ClipboardPanelTest`. The accepted risk has its approval date. An explored Undo that turns into Clear before the finger lifts was there before and can be undone: roadmap, accessibility-pass
+- ui PASS · place, size, pressed fill, hint and Undo in the captures, texts in en and es, TalkBack labels, tokens, design system and guide
+- testing PASS · a tap that clears at once (emoji/R4 AC14, clipboard/R3 AC9) → "one tap clears nothing" fails in both, and three of `ClearButtonTest`; leaving the button without dropping the press (emoji/R9 AC2) → "leaving the button cancels the clear" fails

@@ -718,6 +718,17 @@ class KeyboardAccessibilityTest {
     }
 
     @Test
+    fun `clear clipboard without holding`() {
+        val rig = ClipboardRig(language = "en")
+        val manager = rig.ime.service.getSystemService(AccessibilityManager::class.java)
+        shadowOf(manager).setEnabled(true)
+        shadowOf(manager).setTouchExplorationEnabled(true)
+        rig.copy("uno", "dos")
+        rig.openPanel()
+        clearsWithoutHolding(rig.ime, rig.ime.frame.clipboard, "Clear clipboard history") { rig.texts }
+    }
+
+    @Test
     fun `a field change drops the explored key`() {
         val ime = ImeHarness(languages = listOf("es"))
         val manager = ime.service.getSystemService(AccessibilityManager::class.java)

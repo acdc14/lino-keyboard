@@ -48,13 +48,13 @@ Privacy baseline: GDPR.
 |---|---|---|---|
 | Learned words (opt-in): word, language, use count, last use | Better suggestions | Entered by typing (Automatic) or by hand from the strip (Manual and Automatic); only the user, on the device (Room database, no backup); export only to a file the user picks | Until the user deletes them (in settings) or uninstalls; words used once are deleted after 30 days without use (daily, off the main thread, no words logged); turning learning off keeps them until deleted |
 | Deleted words: word, language | So a deleted word isn't learned again | Entered by deleting a learned word; only the user, on the device (same Room database, no backup); never exported or suggested | Until the user adds the word by hand, deletes all learned words, clears the app's data or uninstalls |
-| Recent emoji (last 30) | Emoji panel recents tab (009); not recorded in incognito or password fields; emoji searches are never stored | Only the user, on the device (prefs store, no backup) | Rolling, last 30; clearable in the panel |
-| Copied texts (opt-in) | Insert an earlier copy (059) | Only the user, in the memory of the app's process; never stored, logged, exported or backed up | 1 hour from the copy, last 20; deletable in the panel; erased when turned off or the process ends |
+| Recent emoji (last 30) | Emoji panel recents tab (009); not recorded in incognito or password fields; emoji searches are never stored | Only the user, on the device (prefs store, no backup) | Rolling, last 30; clearable in the panel; cleared ones stay in memory for Undo until the panel closes |
+| Copied texts (opt-in) | Insert an earlier copy (059) | Only the user, in the memory of the app's process; never stored, logged, exported or backed up | 1 hour from the copy, last 20; deletable in the panel; deleted ones stay in memory for Undo until the next change, their hour or the panel closing; erased when turned off or the process ends |
 | Settings | Preferences | Only the user, on the device | Until uninstall |
 
 ## Accepted risks
 
-- Recent emoji have no export: 30 visible emoji, clearable in the panel (009; spec approved by the owner, 2026-12-10).
+- Recent emoji have no export: at most 30 emoji, the newest 3 rows visible in the panel, all cleared there by holding Clear (009; spec approved by the owner, 2026-12-10; reworded in 063, approved 2026-12-27).
 - Digits in password fields: with the number row off, the long-press popup of the top row shows the held key's digit, as it already showed accents; the corner hints show them too. Shoulder surfing can see which key is held (047; owner, 2026-12-20).
 - Password keys are spoken while a private audio output (headset, headphones, hearing aid) is connected: their labels then reach every accessibility service, not only TalkBack. A connected output counts even if audio is routed elsewhere, and Bluetooth A2DP also covers speakers and car audio (as in AOSP) (019; owner decision, 2026-12-10).
 - Clipboard history can keep a secret for up to an hour when the app it was copied from doesn't mark it as sensitive: Lino can't tell it apart. It is off by default, and the setting's hint and the privacy notice say it. The texts can also be read from memory on a rooted phone while they last (059; owner, 2026-12-24).
