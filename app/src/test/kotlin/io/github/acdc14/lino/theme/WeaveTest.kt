@@ -85,8 +85,8 @@ class WeaveTest {
                     val where = "$palette ${if (dark) "dark" else "light"} $view"
                     // What changed is now the plain color, or moved within the weave's tint: the anti-aliased edges
                     // of plates and texts, drawn over the weave before. Plates, texts and the band stay.
-                    // Only the wrong ones are listed: a list of every changed pixel runs out of memory.
-                    val wrong = a.indices.filter { a[it] != b[it] && b[it] != plain && !near(a[it], b[it]) }
+                    val changed = a.indices.filter { a[it] != b[it] }
+                    val wrong = changed.filter { b[it] != plain && !near(a[it], b[it]) }
                     assertTrue(
                         "$where: ${wrong.size} changed pixels neither plain nor an edge, e.g. " +
                             wrong.take(SAMPLES).joinToString {

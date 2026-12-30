@@ -84,6 +84,7 @@ android {
             isIncludeAndroidResources = true
             all {
                 it.maxParallelForks = (Runtime.getRuntime().availableProcessors() / 2).coerceAtLeast(1)
+                it.maxHeapSize = "1g" // The default 512 MB fills up with every test in one or two processes, as in CI.
                 it.inputs.file(rootProject.file("tools/release/allowed-manifest.txt")) // read by ManifestTest
                 it.systemProperty("robolectric.offline", "true")
                 it.systemProperty("robolectric.dependency.dir", robolectricJars.get().asFile.absolutePath)
