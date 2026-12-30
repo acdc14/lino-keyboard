@@ -589,13 +589,13 @@ class KeyboardAccessibilityTest {
         val rect = Rect()
 
         fun check(where: String, view: View, count: Int? = null) {
-            val provider = view.accessibilityNodeProvider
-            val children = provider.createAccessibilityNodeInfo(-1)!!.childCount
-            count?.let { assertEquals(where, it, children) }
-            assertTrue(where, children > 0)
+            val nodes = Nodes(view)
+            val children = nodes.ids
+            count?.let { assertEquals(where, it, children.size) }
+            assertTrue(where, children.isNotEmpty())
             val location = IntArray(2).also(view::getLocationOnScreen)
-            for (i in 0 until children) {
-                provider.createAccessibilityNodeInfo(i)!!.getBoundsInScreen(rect)
+            for (i in children) {
+                nodes.find(i)!!.getBoundsInScreen(rect)
                 rect.offset(-location[0], -location[1])
                 assertTrue("$where $i $rect", rect.left >= m - 1f && rect.right <= width - m + 1f)
             }
@@ -630,12 +630,12 @@ class KeyboardAccessibilityTest {
             val rect = Rect()
 
             fun check(where: String, view: View) {
-                val provider = view.accessibilityNodeProvider
-                val children = provider.createAccessibilityNodeInfo(-1)!!.childCount
-                assertTrue(where, children > 0)
+                val nodes = Nodes(view)
+                val children = nodes.ids
+                assertTrue(where, children.isNotEmpty())
                 val location = IntArray(2).also(view::getLocationOnScreen)
-                for (i in 0 until children) {
-                    provider.createAccessibilityNodeInfo(i)!!.getBoundsInScreen(rect)
+                for (i in children) {
+                    nodes.find(i)!!.getBoundsInScreen(rect)
                     rect.offset(-location[0], -location[1])
                     assertTrue("$where $i $rect", rect.left >= insets.left - 1f && rect.right <= view.width - insets.right + 1f)
                 }
@@ -693,13 +693,9 @@ class KeyboardAccessibilityTest {
             rig.copy("uno\nmás", "dos")
             rig.openPanel()
             assertEquals(name, ime.announcements.last())
-            val nodes = ime.frame.clipboard.accessibilityNodeProvider
-            fun labels() = List(nodes.createAccessibilityNodeInfo(-1)!!.childCount) {
-                nodes.createAccessibilityNodeInfo(it)!!.contentDescription.toString()
-            }
-
-            fun click(label: String) =
-                assertTrue(label, nodes.performAction(labels().indexOf(label), AccessibilityNodeInfo.ACTION_CLICK, null))
+            val nodes = Nodes(ime.frame.clipboard)
+            fun labels() = nodes.labels
+            fun click(label: String) = assertTrue(label, nodes.click(nodes.one(label)))
             assertEquals(listOf("dos", deleteDos, "uno más"), labels().take(3))
             click(deleteDos)
             assertEquals(deleted, ime.announcements.last())
@@ -715,6 +711,17 @@ class KeyboardAccessibilityTest {
             click("uno más")
             assertEquals("uno\nmás", ime.text)
         }
+    }
+
+    @Test
+    fun `clear clipboard without holding`() {
+        val rig = ClipboardRig(language = "en")
+        val manager = rig.ime.service.getSystemService(AccessibilityManager::class.java)
+        shadowOf(manager).setEnabled(true)
+        shadowOf(manager).setTouchExplorationEnabled(true)
+        rig.copy("uno", "dos")
+        rig.openPanel()
+        clearsWithoutHolding(rig.ime, rig.ime.frame.clipboard, "Clear clipboard history") { rig.texts }
     }
 
     @Test
@@ -881,5 +888,59 @@ class KeyboardAccessibilityTest {
         shadowOf(audio).addOutputDevice(headphones, true)
         shadowOf(Looper.getMainLooper()).idle()
         assertEquals(before + 2, changes)
+    }
+
+    @Test
+    fun `suggestions are found by touch`() {
+        RuntimeEnvironment.setQualifiers("en")
+        fun ImeHarness.explore(vararg points: Pair<Float, Float>, lift: Boolean = true) {
+            val actions = listOf(MotionEvent.ACTION_HOVER_ENTER) + List(points.size - 1) { MotionEvent.ACTION_HOVER_MOVE }
+            val steps = points.zip(actions) + if (lift) listOf(points.last() to MotionEvent.ACTION_HOVER_EXIT) else emptyList()
+            for ((at, action) in steps) {
+                val event = MotionEvent.obtain(0L, 0L, action, at.first, at.second, 0)
+                event.source = InputDevice.SOURCE_TOUCHSCREEN
+                frame.dispatchGenericMotionEvent(event)
+                event.recycle()
+            }
+        }
+
+        fun exploring(ime: ImeHarness) {
+            shadowOf(ime.view.context.getSystemService(AccessibilityManager::class.java)).setTouchExplorationEnabled(true)
+        }
+        val ime = SuggestFixtures.harness()
+        exploring(ime)
+        val events = recordEvents(ime)
+        ime.type("cancio")
+        ime.idle()
+        val slots = (0 until 3).map { i -> ime.frame.strip.slot(i).let { it.centerX() to ime.frame.strip.top + it.centerY() } }
+        val q = ime.centerInFrame("q")
+        for ((slot, word) in slots.zip(listOf("cancio", "canción", "canciones"))) {
+            events.clear()
+            // From the keys to the strip and back: each one's node is read.
+            ime.explore(q, slot, q, lift = false)
+            val read = events.filterNot { it.startsWith("null") }.map { it.substringBefore(' ') }
+            assertTrue(events.joinToString(), events.any { "Suggestion: $word" in it })
+            // Entered, left and entered again.
+            assertEquals("$read", 3, read.count { it == "q" })
+            ime.explore(q, 0f to ime.frame.height + 1f)
+        }
+        assertEquals("cancio", ime.text)
+        ime.explore(q, slots[1])
+        assertEquals("canción ", ime.text)
+        assertTrue(ime.frame.strip.accessibilityNodeProvider.performAction(0, AccessibilityNodeInfo.ACTION_CLICK, null).not())
+
+        val searching = ImeHarness(languages = listOf("en")).apply {
+            openEmoji()
+            tapPanel(EmojiPanelView.Kind.SEARCH)
+            type("cat")
+        }
+        exploring(searching)
+        val heard = recordEvents(searching)
+        val search = searching.frame.search
+        val (emoji, cell) = search.resultCells().first()
+        val result = cell.centerX() to search.top + cell.centerY()
+        searching.explore(searching.centerInFrame("q"), search.width / 2f to search.top + 1f, result)
+        assertTrue(heard.joinToString(), heard.any { it.startsWith("cat") })
+        assertEquals(emoji, searching.text)
     }
 }

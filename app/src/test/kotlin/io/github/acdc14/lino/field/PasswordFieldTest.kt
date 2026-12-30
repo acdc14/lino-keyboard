@@ -2,10 +2,17 @@ package io.github.acdc14.lino.field
 
 import android.text.InputType
 import android.view.MotionEvent
+import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnectionWrapper
+import io.github.acdc14.lino.clipboard.ClipboardRig
 import io.github.acdc14.lino.emoji.EmojiPanelView
+import io.github.acdc14.lino.glide.GlideWait
+import io.github.acdc14.lino.glide.glideHarness
+import io.github.acdc14.lino.glide.slide
+import io.github.acdc14.lino.ime.ImeFrame
 import io.github.acdc14.lino.ime.ImeHarness
+import io.github.acdc14.lino.settings.SettingsRepository
 import io.github.acdc14.lino.suggest.SuggestFixtures
 import io.github.acdc14.lino.suggest.Words
 import java.util.concurrent.Executor
@@ -100,11 +107,12 @@ class PasswordFieldTest {
     }
 
     /** Opens a field of [type] with [content], the cursor at its end, and with [panel] goes to the emoji panel and back; the loader's tasks since. */
-    private fun tracked(type: Int, content: String, panel: Boolean = false): Int {
+    private fun tracked(type: Int, content: String, panel: Boolean = false, always: Boolean = false): Int {
         var tasks = 0
         var reads = 0
         var regions = 0
         val ime = SuggestFixtures.harness {
+            prefs.putString(SettingsRepository.KEY_ALWAYS_SUGGESTIONS, "$always")
             suggestionLoader = Executor {
                 tasks++
                 it.run()
@@ -145,6 +153,37 @@ class PasswordFieldTest {
             assertEquals("", ime.service.word.word)
         }
         return tasks
+    }
+
+    @Test
+    fun `a restart as password closes the panel`() {
+        val password = { EditorInfo().apply { inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD } }
+        val pin = EditorInfo().apply { inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD }
+        for (search in listOf(false, true)) {
+            for ((info, key) in listOf(password() to "a", pin to "1")) {
+                val ime = ImeHarness()
+                ime.openEmoji()
+                if (search) ime.tapPanel(EmojiPanelView.Kind.SEARCH)
+                ime.restart(info)
+                assertEquals("search $search", ImeFrame.Mode.LETTERS, ime.frame.mode)
+                ime.type(key)
+                assertEquals(key, ime.text)
+            }
+        }
+        val rig = ClipboardRig()
+        rig.copy("uno")
+        rig.openPanel()
+        rig.ime.restart(password())
+        assertEquals(ImeFrame.Mode.LETTERS, rig.ime.frame.mode)
+        assertEquals(emptyList<String>(), rig.ime.frame.clipboard.items.map { it.text })
+
+        val glide = glideHarness()
+        glide.slide("hola")
+        glide.tap("s")
+        glide.restart(password())
+        glide.idle()
+        glide.advance(GlideWait.MAX_WAIT_MS)
+        assertEquals("", glide.text)
     }
 
     @Test
@@ -192,5 +231,31 @@ class PasswordFieldTest {
         ime.deliver()
         ime.idle()
         return reads to ime.frame.strip.slots
+    }
+
+    @Test
+    fun `always suggestions never reaches private fields`() {
+        val text = InputType.TYPE_CLASS_TEXT
+        val number = InputType.TYPE_CLASS_NUMBER
+        val private =
+            listOf(
+                text or InputType.TYPE_TEXT_VARIATION_PASSWORD,
+                text or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD,
+                text or InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD,
+                number or InputType.TYPE_NUMBER_VARIATION_PASSWORD,
+                number,
+                InputType.TYPE_CLASS_PHONE,
+                InputType.TYPE_CLASS_DATETIME
+            ).map { it or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS } + InputType.TYPE_NULL
+        for (type in private) {
+            val info = EditorInfo().apply { inputType = type }
+            val ime = SuggestFixtures.harness(info) { prefs.putString(SettingsRepository.KEY_ALWAYS_SUGGESTIONS, "true") }
+            assertFalse("$type", ime.service.field.policy.suggestions)
+            assertEquals("$type", View.GONE, ime.frame.strip.visibility)
+            assertEquals("$type", tracked(type, "", always = true), tracked(type, "secreto", always = true))
+        }
+        // The same steps do find a word in a plain field with the flag.
+        val flagged = text or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+        assertFalse(tracked(flagged, "", always = true) == tracked(flagged, "secreto", always = true))
     }
 }

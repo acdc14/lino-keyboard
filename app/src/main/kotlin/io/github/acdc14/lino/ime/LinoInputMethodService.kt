@@ -12,6 +12,7 @@ import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.os.Build
 import android.os.Handler
+import android.os.LocaleList
 import android.os.Looper
 import android.os.Process
 import android.os.SystemClock
@@ -41,6 +42,7 @@ import io.github.acdc14.lino.emoji.EmojiCatalog
 import io.github.acdc14.lino.emoji.EmojiMatcher
 import io.github.acdc14.lino.emoji.EmojiRecents
 import io.github.acdc14.lino.emoji.EmojiSearch
+import io.github.acdc14.lino.emoji.EmojiSearchBar
 import io.github.acdc14.lino.field.FieldPolicy
 import io.github.acdc14.lino.gestures.AddressParts
 import io.github.acdc14.lino.gestures.Gestures
@@ -151,7 +153,12 @@ class LinoInputMethodService : InputMethodService() {
     private val accessibilityManager by lazy { getSystemService(AccessibilityManager::class.java) }
     private val touchExplorationListener = AccessibilityManager.TouchExplorationStateChangeListener { updateGestures() }
     internal val prefs by lazy { AppPrefs.of(this) }
-    internal val settings by lazy { AndroidSettings.repository(this, layouts, palettes) }
+
+    /** The phone's languages (languages/R1). Tests give their own. */
+    internal var phoneLocales: () -> LocaleList? = { AndroidSettings.phoneLocales(this) }
+
+    internal val settings by lazy { AndroidSettings.repository(this, layouts, palettes) { phoneLocales() } }
+
     private val oneHanded by lazy { OneHandedMode(prefs::string, prefs::putString) }
 
     /** The system clipboard (clipboard/R1); tests fake it. */
@@ -280,6 +287,7 @@ class LinoInputMethodService : InputMethodService() {
 
     /** Words inserted from the clipboard panel in this field: never learned or corrected (clipboard/R3). */
     private val insertedWords = InsertedWords()
+    private val settleWord = Runnable { editor()?.let(word::settle) }
 
     /** Finds the word a stroke draws, with the suggestions' dictionary (glide/R1, R2). */
     private val glide by lazy { GlideEngine({ suggestions.glideWords() }, glideLoader, { mainHandler.post(it) }) }
@@ -312,9 +320,10 @@ class LinoInputMethodService : InputMethodService() {
     /** Called with the keyboard hidden too: the field with the focus decides whether its copies are kept (clipboard/R1). */
     override fun onStartInput(attribute: EditorInfo?, restarting: Boolean) {
         super.onStartInput(attribute, restarting)
-        dropGlide(sameField = restarting)
+        val saved = settings.load()
+        dropGlide(sameField = restarting && FieldInfo.from(attribute, saved.alwaysSuggestions).policy.glide)
         focusLog.focus(attribute == null || FieldPolicy.keepsCopies(attribute.inputType, attribute.imeOptions))
-        if (settings.load().clipboardHistory) startCapture()
+        if (saved.clipboardHistory) startCapture()
     }
 
     override fun onFinishInput() {
@@ -440,8 +449,9 @@ class LinoInputMethodService : InputMethodService() {
 
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
-        dropGlide(sameField = restarting)
-        field = FieldInfo.from(info)
+        val saved = settings.load()
+        field = FieldInfo.from(info, saved.alwaysSuggestions)
+        dropGlide(sameField = restarting && field.policy.glide)
         // Shown again in the same editor, its initial selection is old; the reports kept coming meanwhile.
         val again = info != null && info === cursorInfo
         started = true
@@ -459,16 +469,17 @@ class LinoInputMethodService : InputMethodService() {
         if (!restarting) {
             rejected.clear()
             insertedWords.clear()
+            word.newField()
             emojiFailed = false
         }
-        showLetters()
+        if (!restarting || !allows(frame?.mode)) showLetters()
         if (!restarting) shift.reset()
         lastSpace = NEVER
         // The field's own words are untrusted: only the uid the system reports proves it is Lino's (settings/R12).
         testField = info?.privateImeOptions == StyleSession.FIELD_MARKER && callerUid() == Process.myUid()
         // Listens only while the test field is shown: the session keeps no keyboard alive otherwise.
         if (testField) StyleSession.listen(temporaryStyle) else StyleSession.stopListening(temporaryStyle)
-        val user = styled(settings.load()).also { current = it }
+        val user = styled(saved).also { current = it }
         if (user.languages != languages.enabled) activeLanguage = buildLanguages(user.languages)
         if (user.clipboardHistory) startCapture()
         useDictionary(languages.current)
@@ -476,12 +487,15 @@ class LinoInputMethodService : InputMethodService() {
         suggestions.setLearning(user.learning)
         suggestions.offensiveWords = user.offensiveWords
         frame?.strip?.longPressDelay = user.longPressDelay.ms
+        frame?.panel?.longPressDelay = user.longPressDelay.ms
+        frame?.clipboard?.longPressDelay = user.longPressDelay.ms
         applyFeedback(user)
         shownRegion = region()
         updateGestures()
         applyLook(user, restarting)
         frame?.suggestions = field.policy.suggestions
-        frame?.strip?.emojiSlot = emojiSuggestions()
+        // Whatever shows now: a restart may keep a panel open over the strip.
+        frame?.strip?.emojiSlot = field.policy.suggestions && field.policy.emojiKey
         resumeWord()
         updateAutoCaps()
         keyboard?.shift = shift.state
@@ -583,6 +597,8 @@ class LinoInputMethodService : InputMethodService() {
         if (!started) return
         if (kind == ExpectedCursor.Report.LATE) {
             if (ic == null || word.isIn(ic)) return
+            // A word the field cut short stays marked when it is taken again below (suggestions/R7).
+            word.settle(ic)
             // The app changed the text under the word: not our step, whatever its position.
             cursor.follow(report)
             word.finish(ic)
@@ -651,6 +667,7 @@ class LinoInputMethodService : InputMethodService() {
 
             Key.Type.DELETE -> {
                 if (ic != null) {
+                    word.settle(ic)
                     val whole = (undone != null && undoCorrection(ic, undone)) || (undoneGlide != null && removeGlided(ic, undoneGlide))
                     if (!whole && !word.delete(ic)) Editing.deleteBackward(ic)
                 }
@@ -709,12 +726,14 @@ class LinoInputMethodService : InputMethodService() {
 
     /**
      * The field is changing: a word still looked for isn't for the next one (glide/R2), nor is one
-     * being drawn, unless it is the [sameField] started again.
+     * being drawn, unless it is the [sameField] started again, where both go on (field-layouts/R8).
      */
     private fun dropGlide(sameField: Boolean = false) {
-        if (!sameField) keyboard?.cancelGlide()
-        glide.cancel()
-        glideWait.clear()
+        if (!sameField) {
+            keyboard?.cancelGlide()
+            glide.cancel()
+            glideWait.clear()
+        }
         glided = null
         undoGlide = null
     }
@@ -755,6 +774,7 @@ class LinoInputMethodService : InputMethodService() {
         insertedWords.wordStarted()
         word.write(ic, written.word)
         ic.endBatchEdit()
+        settleSoon()
         if (shift.afterCharacter()) keyboard?.shift = shift.state
         updateAutoCaps()
     }
@@ -918,6 +938,8 @@ class LinoInputMethodService : InputMethodService() {
         capture.stop()
         prefs.stopListening(clipboardSetting)
         history.onChange = {}
+        // The history outlives the service; what was deleted leaves the memory with the panel.
+        history.settle()
         if (frame?.mode == ImeFrame.Mode.CLIPBOARD) leavePanel()
     }
 
@@ -938,6 +960,13 @@ class LinoInputMethodService : InputMethodService() {
     private fun leavePanel() {
         showLetters()
         resumeWord()
+    }
+
+    /** Whether the field, started again by the app, still allows the panel or the search in [mode] (field-layouts/R8). */
+    private fun allows(mode: ImeFrame.Mode?): Boolean = when (mode) {
+        ImeFrame.Mode.PANEL, ImeFrame.Mode.SEARCH -> field.policy.emojiKey
+        ImeFrame.Mode.CLIPBOARD -> Shortcut.CLIPBOARD in offeredShortcuts(listOf(Shortcut.CLIPBOARD))
+        ImeFrame.Mode.LETTERS, null -> false
     }
 
     /** Back to the letters; a cleared recents list can no longer be undone (emoji/R4). */
@@ -993,7 +1022,13 @@ class LinoInputMethodService : InputMethodService() {
     private fun updateSearch() {
         val search = emojiSearch
         val results = if (search == null || query.isBlank()) emptyList() else search.search(query, languages.current)
-        frame?.search?.show(query, results)
+        val source =
+            when {
+                search != null -> EmojiSearchBar.Source.READY
+                emojiFailed -> EmojiSearchBar.Source.FAILED
+                else -> EmojiSearchBar.Source.LOADING
+            }
+        frame?.search?.show(query, results, source)
     }
 
     private fun String.dropLastGrapheme(): String {
@@ -1021,6 +1056,7 @@ class LinoInputMethodService : InputMethodService() {
         if (frame?.mode == ImeFrame.Mode.LETTERS) {
             syncRecents()
         } else {
+            panel.listChanged()
             panel.hasRecents = true
             panel.canUndo = recents.canUndo
         }
@@ -1055,10 +1091,11 @@ class LinoInputMethodService : InputMethodService() {
         }
     }
 
-    /** Nothing stored or shown changes: the panel stays as while loading (emoji/R6). */
+    /** Nothing stored changes, and the panel stays as while loading (emoji/R6); the search says it (emoji/R3). */
     private fun onEmojiFailed() {
         emojiLoading = false
         emojiFailed = true
+        if (frame?.mode == ImeFrame.Mode.SEARCH) updateSearch()
     }
 
     private fun onEmojiLoaded(catalog: EmojiCatalog, search: EmojiSearch, matcher: EmojiMatcher) {
@@ -1106,7 +1143,7 @@ class LinoInputMethodService : InputMethodService() {
     /** The enabled languages from settings, or as stored when [enabled] is null (languages/R1). */
     private fun buildLanguages(enabled: List<String>?): ActiveLanguage {
         val list = enabled ?: settings.load().languages
-        return ActiveLanguage(list, AndroidSettings.deviceLanguage(this), prefs.string(KEY_LANGUAGE)) {
+        return ActiveLanguage(list, AndroidSettings.deviceLanguage(this, phoneLocales()), prefs.string(KEY_LANGUAGE)) {
             prefs.putString(KEY_LANGUAGE, it)
         }.also { it.addListener(::onLanguageChanged) }
     }
@@ -1248,14 +1285,21 @@ class LinoInputMethodService : InputMethodService() {
         if (starts && word.word.isEmpty() && Words.extends("", text)) insertedWords.wordStarted()
         val commit = { if (ic != null && !(starts && composes() && word.type(ic, text))) ic.commitText(text, 1) }
         val corrected = if (Words.isSeparator(text)) separate(ic, commit) else commit().let { null }
+        settleSoon()
         undo = corrected?.copy(separator = text)
         if (shift.afterCharacter()) keyboard?.shift = shift.state
+    }
+
+    /** Asks the field for the word it took once typing pauses, unless it reports it before: the key never waits (suggestions/R7). */
+    private fun settleSoon() {
+        mainHandler.removeCallbacks(settleWord)
+        if (!word.settled) mainHandler.postDelayed(settleWord, SETTLE_MS)
     }
 
     /** Whether the current word may be corrected now (autocorrect/R1, R3, R4). */
     private fun corrects(typed: String): Boolean =
         current?.autocorrect == true && field.policy.autocorrect && composes() && typed.lowercase() !in rejected &&
-            typed !in insertedWords && typed != glided?.word
+            typed !in insertedWords && typed != glided?.word && !word.isCut(typed) && !word.fragment
 
     /**
      * A separator ends the word: it becomes its pending correction, if the lookup found one for
@@ -1272,12 +1316,14 @@ class LinoInputMethodService : InputMethodService() {
 
     /** Corrects the word and types its [separator] in one batch edit, so both show in the same frame. */
     private inline fun separate(ic: InputConnection?, separator: () -> Unit): Correction? {
+        ic?.let(word::settle)
         ic?.beginBatchEdit()
         try {
             val typed = word.word
+            val fragment = isFragment(ic)
             return autocorrect(ic).also {
                 // A corrected word was not the user's: only words kept as typed are learned (learning/R2).
-                if (it == null) learnLater(typed)
+                if (it == null) learnLater(typed, fragment)
                 separator()
             }
         } finally {
@@ -1298,12 +1344,16 @@ class LinoInputMethodService : InputMethodService() {
         return true
     }
 
-    /** Keeps [typed] to learn at the next action, where the user and the field allow it (learning/R1, R3). */
-    private fun learnLater(typed: String) {
+    /** Whether the current word is a fragment for learning, where a hyphen right after it counts too (learning/R2). */
+    private fun isFragment(ic: InputConnection?): Boolean =
+        word.fragment || (word.word.isNotEmpty() && ic?.getTextAfterCursor(1, 0)?.firstOrNull() == Words.HYPHEN)
+
+    /** Keeps [typed] to learn at the next action, where the user and the field allow it (learning/R1, R3); a [fragment] never is. */
+    private fun learnLater(typed: String, fragment: Boolean) {
         toLearn =
             typed.takeIf {
-                it.isNotEmpty() && it !in insertedWords && current?.learning == LearningMode.AUTOMATIC && field.policy.learning &&
-                    composes()
+                !fragment && it.isNotEmpty() && it !in insertedWords && !word.isCut(it) && current?.learning == LearningMode.AUTOMATIC &&
+                    field.policy.learnsWords && composes()
             }
     }
 
@@ -1353,8 +1403,8 @@ class LinoInputMethodService : InputMethodService() {
     private fun pickInside(ic: InputConnection, text: String) {
         val after = ic.getTextAfterCursor(Words.LOOKBEHIND, 0)
         val now = wordAround(ic, after) ?: return
-        val shown = frame?.strip?.slots?.first()
-        if (now.text != shown || now.text != inside?.text || !ic.getSelectedText(0).isNullOrEmpty()) return
+        val shown = frame?.strip?.slots?.first().orEmpty()
+        if (!Words.sameWriting(shown, now.text) || now.text != inside?.text || !ic.getSelectedText(0).isNullOrEmpty()) return
         lastSpace = NEVER
         undo = null
         learnPending()
@@ -1434,6 +1484,7 @@ class LinoInputMethodService : InputMethodService() {
         undo = null
         val ended = justTyped?.plus(WORD_SEPARATOR)
         justTyped = null
+        word.settle(ic)
         ic.beginBatchEdit()
         // Only that very text is deleted: the app may have changed the field meanwhile.
         if (word.word.isEmpty() && ended != null && ic.getTextBeforeCursor(ended.length, 0)?.toString() == ended) {
@@ -1457,10 +1508,12 @@ class LinoInputMethodService : InputMethodService() {
     }
 
     private fun canAdd(typed: String): Boolean =
-        current?.learning?.usesWords == true && field.policy.learning && composes() && suggestions.addable(typed)
+        current?.learning?.usesWords == true && field.policy.learnsWords && composes() && !isFragment(editor()) &&
+            !word.isCut(typed) && suggestions.addable(typed)
 
     /** Adds the current word to the learned words by hand (learning/R6); TalkBack hears it. */
     private fun addWord() {
+        editor()?.let(word::settle)
         val typed = word.word
         if (!canAdd(typed)) return
         suggestions.add(typed)
@@ -1487,10 +1540,12 @@ class LinoInputMethodService : InputMethodService() {
         undo = null
         justTyped = null
         learnPending()
+        word.settle(ic)
         // The typed word's own slot commits it as typed; any other slot replaces it (learning/R2).
         val typed = word.word
+        val fragment = isFragment(ic)
         word.replace(ic, text)
-        if (text == typed) learnLater(typed)
+        if (text == typed) learnLater(typed, fragment)
         updateAutoCaps()
     }
 
@@ -1565,6 +1620,9 @@ class LinoInputMethodService : InputMethodService() {
 
         /** Follows an emoji inserted from the strip (suggestions/R8). */
         const val WORD_SEPARATOR = " "
+
+        /** After the last letter, before asking the field for the word it took; most fields report it sooner. */
+        const val SETTLE_MS = 100L
         private const val TAG = "LinoSuggest"
         private const val CURRENCY_TABLE = "currency.json"
 

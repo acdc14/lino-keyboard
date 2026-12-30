@@ -1,8 +1,10 @@
 package io.github.acdc14.lino.settings
 
+import android.app.LocaleManager
 import android.content.ComponentName
 import android.content.Context
 import android.os.Build
+import android.os.LocaleList
 import android.provider.Settings as SystemSettings
 import android.view.inputmethod.InputMethodManager
 import io.github.acdc14.lino.ime.namedString
@@ -17,12 +19,26 @@ import io.github.acdc14.lino.theme.ThemeResolver
 
 /** Android edges of the settings, shared by the keyboard and the settings screen. */
 object AndroidSettings {
-    fun deviceLanguage(context: Context): String = context.resources.configuration.locales[0].language
+    /** The phone's languages, not the one chosen for Lino in the system's per-app setting, which API 33 brought: null before. */
+    fun phoneLocales(context: Context): LocaleList? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        context.getSystemService(LocaleManager::class.java)?.systemLocales?.takeUnless { it.isEmpty }
+    } else {
+        null
+    }
 
-    fun repository(context: Context, layouts: LayoutRepository, palettes: PaletteCatalog) = SettingsRepository(
+    /** The phone's first language (languages/R1), from [phone] or else the resources. */
+    fun deviceLanguage(context: Context, phone: LocaleList? = phoneLocales(context)): String =
+        (phone ?: context.resources.configuration.locales)[0].language
+
+    fun repository(
+        context: Context,
+        layouts: LayoutRepository,
+        palettes: PaletteCatalog,
+        phone: () -> LocaleList? = { phoneLocales(context) }
+    ) = SettingsRepository(
         AppPrefs.of(context),
         layouts.languages.filter { layouts.find(it) != null },
-        deviceLanguage(context),
+        { deviceLanguage(context, phone()) },
         layouts.fallback.language
     ) { it in paletteIds(palettes) }
 

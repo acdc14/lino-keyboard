@@ -12,15 +12,17 @@ class SettingsRepository(
     private val prefs: PrefsStore,
     /** Languages with a layout. */
     private val available: List<String>,
-    private val deviceLanguage: String,
+    /** Asked at each load: the phone may change it while the process lives (languages/R1). */
+    private val deviceLanguage: () -> String,
     private val fallbackLanguage: String,
     /** Whether a palette id can be shown (dynamic only on API 31+). */
     private val paletteAvailable: (String) -> Boolean
 ) {
     fun load(): Settings {
-        val defaults = Settings(languages = ActiveLanguage.enabled(null, deviceLanguage, fallbackLanguage) { it in available })
+        val device = deviceLanguage()
+        val defaults = Settings(languages = ActiveLanguage.enabled(null, device, fallbackLanguage) { it in available })
         return Settings(
-            languages = ActiveLanguage.enabled(prefs.string(KEY_LANGUAGES), deviceLanguage, fallbackLanguage) { it in available },
+            languages = ActiveLanguage.enabled(prefs.string(KEY_LANGUAGES), device, fallbackLanguage) { it in available },
             theme = enum(KEY_THEME, defaults.theme),
             palette = prefs.string(KEY_PALETTE)?.takeIf(paletteAvailable) ?: defaults.palette,
             sound = enum(KEY_SOUND, defaults.sound),
@@ -32,6 +34,7 @@ class SettingsRepository(
             autoCaps = bool(KEY_AUTO_CAPS, defaults.autoCaps),
             autocorrect = bool(KEY_AUTOCORRECT, defaults.autocorrect),
             offensiveWords = bool(KEY_OFFENSIVE_WORDS, defaults.offensiveWords),
+            alwaysSuggestions = bool(KEY_ALWAYS_SUGGESTIONS, defaults.alwaysSuggestions),
             doubleSpace = bool(KEY_DOUBLE_SPACE, defaults.doubleSpace),
             backToLetters = bool(KEY_BACK_TO_LETTERS, defaults.backToLetters),
             numberRow = bool(KEY_NUMBER_ROW, defaults.numberRow),
@@ -70,6 +73,7 @@ class SettingsRepository(
         put(KEY_AUTO_CAPS, current.autoCaps, settings.autoCaps)
         put(KEY_AUTOCORRECT, current.autocorrect, settings.autocorrect)
         put(KEY_OFFENSIVE_WORDS, current.offensiveWords, settings.offensiveWords)
+        put(KEY_ALWAYS_SUGGESTIONS, current.alwaysSuggestions, settings.alwaysSuggestions)
         put(KEY_DOUBLE_SPACE, current.doubleSpace, settings.doubleSpace)
         put(KEY_BACK_TO_LETTERS, current.backToLetters, settings.backToLetters)
         put(KEY_NUMBER_ROW, current.numberRow, settings.numberRow)
@@ -121,6 +125,7 @@ class SettingsRepository(
         const val KEY_AUTO_CAPS = "auto_capitalization"
         const val KEY_AUTOCORRECT = "autocorrect"
         const val KEY_OFFENSIVE_WORDS = "offensive_words"
+        const val KEY_ALWAYS_SUGGESTIONS = "always_suggestions"
         const val KEY_DOUBLE_SPACE = "double_space_period"
         const val KEY_BACK_TO_LETTERS = "back_to_letters"
         const val KEY_NUMBER_ROW = "number_row"

@@ -257,7 +257,7 @@ class ImeHarness(
     fun chooseHeld(output: String, i: Int = 0): List<String> {
         val bottom = view.frame!!.keys.last { it.key.output == output }.plate
         touch(MotionEvent.ACTION_DOWN, 0, bottom.centerX(), bottom.centerY())
-        advance(LongPressDelay.NORMAL.ms)
+        advance(view.longPressDelay)
         val items = view.longPress.items.toList()
         var x = bottom.centerX()
         var y = bottom.centerY()
@@ -300,6 +300,15 @@ class ImeHarness(
         input.open("", info.initialSelStart.coerceAtLeast(0))
         service.onStartInput(info, false)
         service.onStartInputView(info, false)
+        layOut(frame)
+    }
+
+    /** The app restarts the field that has the focus, now described by [info] (field-layouts/R8). */
+    fun restart(info: EditorInfo = textField()) {
+        info.initialSelStart = input.selStart
+        info.initialSelEnd = input.selEnd
+        service.onStartInput(info, true)
+        service.onStartInputView(info, true)
         layOut(frame)
     }
 
@@ -368,6 +377,12 @@ class ImeHarness(
     internal fun tapPanel(kind: EmojiPanelView.Kind, group: EmojiGroup? = null) {
         val t = frame.panel.targets().first { it.kind == kind && (group == null || it.group == group) }
         tapIn(frame.panel, t.bounds.centerX(), t.bounds.centerY())
+    }
+
+    /** Holds the emoji panel's clear button until it clears (emoji/R9). */
+    fun holdClear() {
+        val t = frame.panel.targets().first { it.kind == EmojiPanelView.Kind.CLEAR }
+        holdIn(frame.panel, t.bounds.centerX(), t.bounds.centerY(), LongPressDelay.NORMAL.ms)
     }
 
     /** Runs the main looper's delayed work for [ms] (long-press and repeat timers). */

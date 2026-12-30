@@ -42,6 +42,7 @@ class EmojiPanelView(context: Context) : PanelView(context) {
         set(value) {
             if (field == value) return
             field = value
+            listChanged()
             rebuild()
         }
 
@@ -50,6 +51,7 @@ class EmojiPanelView(context: Context) : PanelView(context) {
         set(value) {
             if (field == value) return
             field = value
+            listChanged()
             invalidate()
             accessibility.contentChanged()
         }
@@ -108,10 +110,7 @@ class EmojiPanelView(context: Context) : PanelView(context) {
         if (recents.isEmpty()) {
             out += Row(EmojiGroup.RECENTS, emptyList())
         } else {
-            recents.chunked(columns).forEach {
-                out +=
-                    Row(EmojiGroup.RECENTS, it)
-            }
+            recents.take(columns * RECENTS_ROWS).chunked(columns).forEach { out += Row(EmojiGroup.RECENTS, it) }
         }
         separatorRow = if (catalog != null) out.size else -1
         catalog?.groups?.forEach { (group, emoji) ->
@@ -134,7 +133,11 @@ class EmojiPanelView(context: Context) : PanelView(context) {
     internal enum class Kind { TAB, CELL, LETTERS, SEARCH, CLEAR, DELETE }
 
     internal class Target(val kind: Kind, bounds: RectF, val emoji: String = "", val group: EmojiGroup? = null) :
-        PanelTarget(bounds, scrolls = kind == Kind.CELL)
+        PanelTarget(bounds, scrolls = kind == Kind.CELL, clears = kind == Kind.CLEAR) {
+        override val key: Any get() = if (kind == Kind.TAB || kind == Kind.CELL) Triple(kind, group, emoji) else kind
+    }
+
+    override val offersClear get() = selectedTab == EmojiGroup.RECENTS && (recents.isNotEmpty() || hasRecents || canUndo)
 
     override fun targets(): List<Target> {
         val chrome = chrome()
@@ -154,20 +157,23 @@ class EmojiPanelView(context: Context) : PanelView(context) {
         return out
     }
 
-    private class Chrome(val key: List<Any?>, val tabs: List<Target>, val bar: List<Target>)
+    private class Chrome(val key: List<Any?>, val paints: PaintSet?, val tabs: List<Target>, val bar: List<Target>)
 
     private var chromeCache: Chrome? = null
 
     /** Tabs and bar buttons, rebuilt only when their layout changes: onDraw allocates nothing for them. */
     private fun chrome(): Chrome {
-        val showsClear = selectedTab == EmojiGroup.RECENTS && (recents.isNotEmpty() || hasRecents || canUndo)
+        val showsClear = offersClear
         val cached = chromeCache
         if (cached != null &&
             cached.key[0] == width &&
             cached.key[1] == gridBottom &&
             cached.key[2] == showsClear &&
             cached.key[3] === groupStart &&
-            cached.key[4] == insets
+            cached.key[4] == insets &&
+            cached.key[5] == canUndo &&
+            cached.key[6] == clearHint &&
+            cached.paints === paints
         ) {
             return cached
         }
@@ -181,13 +187,13 @@ class EmojiPanelView(context: Context) : PanelView(context) {
         }
         val bar = ArrayList<Target>()
         val letters = lettersBounds()
-        val delete = deleteBounds()
         val search = RectF(letters.right, letters.top, letters.right + barHeight, letters.bottom)
         bar += Target(Kind.LETTERS, letters)
         bar += Target(Kind.SEARCH, search)
-        if (showsClear) bar += Target(Kind.CLEAR, RectF(search.right, search.top, delete.left, search.bottom))
-        bar += Target(Kind.DELETE, delete)
-        return Chrome(listOf(width, gridBottom, showsClear, groupStart, insets), tabs, bar).also { chromeCache = it }
+        if (showsClear) bar += Target(Kind.CLEAR, clearBounds(search.right))
+        bar += Target(Kind.DELETE, deleteBounds())
+        val key = listOf(width, gridBottom, showsClear, groupStart, insets, canUndo, clearHint)
+        return Chrome(key, paints, tabs, bar).also { chromeCache = it }
     }
 
     private inline fun visibleRows(each: (row: Int, top: Float) -> Unit) {
@@ -278,12 +284,15 @@ class EmojiPanelView(context: Context) : PanelView(context) {
             Kind.CELL -> Unit
             Kind.LETTERS -> drawLetters(canvas, t, down == t.kind, p)
             Kind.SEARCH, Kind.DELETE -> drawBarIcon(canvas, t, BAR_ICONS.getValue(t.kind), down == t.kind, p)
-            Kind.CLEAR -> drawClear(canvas, t, p)
+            Kind.CLEAR -> drawClear(canvas, t, down == t.kind, p)
         }
     }
 
     internal companion object {
         const val CELL_MIN_WIDTH = 48f
+
+        /** The recents take at most these rows, the rest are only kept (emoji/R4). */
+        const val RECENTS_ROWS = 3
 
         /** The bar buttons drawn as icons of the set (theme/R12). */
         val BAR_ICONS = mapOf(Kind.SEARCH to Icon.EMOJI_SEARCH, Kind.DELETE to Icon.DELETE)

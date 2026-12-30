@@ -4,9 +4,11 @@ import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.RectF
 import android.text.InputType
+import android.view.MotionEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import io.github.acdc14.lino.ime.ImeHarness
+import io.github.acdc14.lino.ime.LongPressDelay
 import io.github.acdc14.lino.layout.Key
 import io.github.acdc14.lino.learning.FakeLearnedWords
 import io.github.acdc14.lino.learning.LearningMode
@@ -223,6 +225,33 @@ class SuggestionStripTest {
         ime.tap(Key.Type.DELETE)
         ime.idle()
         assertTrue("linu" in ime.frame.strip.slots)
+    }
+
+    @Test
+    fun `a fragment can't be added`() {
+        for (before in listOf("#", "5")) {
+            val store = FakeLearnedWords()
+            val ime = manual(store)
+            ime.input.set(before)
+            ime.selectionChanged()
+            ime.typeAndWait("zorblat")
+            assertNull(before, ime.frame.strip.centerIcon)
+            assertEquals(before, AddState.NONE, ime.frame.strip.addState)
+            ime.holdStripSlot(0)
+            ime.idle()
+            assertTrue(before, store.rows.isEmpty())
+        }
+        // The first half of a hyphenated word.
+        val store = FakeLearnedWords()
+        val ime = manual(store)
+        ime.input.set("zorblat-krimt", "zorblat".length)
+        ime.selectionChanged()
+        ime.idle()
+        assertEquals("zorblat", ime.frame.strip.slots.first())
+        assertNull(ime.frame.strip.centerIcon)
+        ime.holdStripSlot(0)
+        ime.idle()
+        assertTrue(store.rows.isEmpty())
     }
 
     @Test
@@ -471,5 +500,159 @@ class SuggestionStripTest {
             assertEquals(after, ime.text)
             assertEquals("the cursor of \"$before\"", if (before == "teh, cat") 3 else 4, ime.input.selStart)
         }
+    }
+
+    private fun ImeHarness.slotInFrame(i: Int): Pair<Float, Float> =
+        frame.strip.slot(i).let { frame.strip.left + it.centerX() to frame.strip.top + it.centerY() }
+
+    /** The center of the first key of [type], in the frame. */
+    private fun ImeHarness.typeInFrame(type: Key.Type) =
+        view.frame!!.keys[index(type)].plate.let { it.centerX() to it.centerY() + view.top }
+
+    private fun ImeHarness.finger(action: Int, pointer: Int, at: Pair<Float, Float>) = touchFrame(action, pointer, at.first, at.second)
+
+    @Test
+    fun `a finger in the margin doesn't block the strip`() {
+        val ime = SuggestFixtures.harness()
+        ime.setting(SettingsRepository.KEY_SIDE_MARGIN, "large")
+        val right = ime.frame.width - 1f
+        val keys = ime.frame.keysTop + ime.view.frame!!.keys.first().plate.height()
+        val strip = ime.frame.strip.top + 1f
+        for (margin in listOf(1f to keys, right to keys, 1f to strip, right to strip)) {
+            ime.clear()
+            ime.typeAndWait("cancio")
+            ime.finger(MotionEvent.ACTION_DOWN, 0, margin)
+            val slot = ime.slotInFrame(1)
+            ime.finger(MotionEvent.ACTION_DOWN, 1, slot)
+            ime.finger(MotionEvent.ACTION_UP, 1, slot)
+            assertEquals("$margin", "canción ", ime.text)
+            ime.finger(MotionEvent.ACTION_UP, 0, margin)
+            ime.idle()
+            assertEquals("$margin", "canción ", ime.text)
+        }
+    }
+
+    @Test
+    fun `a held key gives way to the strip`() {
+        val ime = SuggestFixtures.harness()
+        val slot = ime.slotInFrame(1)
+        ime.typeAndWait("canci")
+        assertEquals("canción", ime.frame.strip.slots[1])
+        // Whichever finger lifts first, and whether or not the new suggestions are there by then.
+        for ((keyFirst, wait) in listOf(true to true, true to false, false to true, false to false)) {
+            ime.clear()
+            ime.typeAndWait("canci")
+            val o = ime.centerInFrame("o")
+            ime.finger(MotionEvent.ACTION_DOWN, 0, o)
+            ime.finger(MotionEvent.ACTION_DOWN, 1, slot)
+            assertEquals("the key first", "cancio", ime.text)
+            if (wait) ime.idle()
+            if (keyFirst) ime.finger(MotionEvent.ACTION_UP, 0, o)
+            ime.finger(MotionEvent.ACTION_UP, 1, slot)
+            if (!keyFirst) ime.finger(MotionEvent.ACTION_UP, 0, o)
+            ime.idle()
+            assertEquals("canción ", ime.text)
+        }
+        for (type in listOf(Key.Type.SHIFT, Key.Type.LAYER)) {
+            val other = SuggestFixtures.harness()
+            other.typeAndWait("canci")
+            val at = other.typeInFrame(type)
+            other.finger(MotionEvent.ACTION_DOWN, 0, at)
+            other.finger(MotionEvent.ACTION_DOWN, 1, slot)
+            other.finger(MotionEvent.ACTION_UP, 1, slot)
+            other.finger(MotionEvent.ACTION_UP, 0, at)
+            assertEquals("$type", "canción ", other.text)
+        }
+        // A held space ends the word: there is nothing left for the suggestion to replace.
+        ime.clear()
+        ime.typeAndWait("canci")
+        val space = ime.typeInFrame(Key.Type.SPACE)
+        ime.finger(MotionEvent.ACTION_DOWN, 0, space)
+        ime.finger(MotionEvent.ACTION_DOWN, 1, slot)
+        ime.finger(MotionEvent.ACTION_UP, 1, slot)
+        ime.finger(MotionEvent.ACTION_UP, 0, space)
+        assertEquals("canci ", ime.text)
+    }
+
+    @Test
+    fun `new suggestions don't drop the tap`() {
+        val ime = SuggestFixtures.harness()
+        ime.typeAndWait("canci")
+        val slot = ime.slotInFrame(2)
+        val shown = ime.frame.strip.slots[2]
+        ime.type("o")
+        ime.finger(MotionEvent.ACTION_DOWN, 0, slot)
+        ime.idle()
+        ime.finger(MotionEvent.ACTION_UP, 0, slot)
+        assertEquals("$shown ", ime.text)
+
+        // Another word came under the finger: nothing is taken.
+        ime.clear()
+        ime.typeAndWait("canci")
+        ime.finger(MotionEvent.ACTION_DOWN, 0, slot)
+        ime.appSets("hol")
+        ime.deliver()
+        ime.idle()
+        ime.finger(MotionEvent.ACTION_UP, 0, slot)
+        assertEquals("hol", ime.text)
+    }
+
+    @Test
+    fun `a held key gives way inside a word`() {
+        val ime = SuggestFixtures.harness()
+        ime.input.set("cancón", "canc".length)
+        ime.selectionChanged()
+        ime.idle()
+        val slot = ime.slotInFrame(1)
+        val shown = ime.frame.strip.slots[1]
+        assertEquals("canción", shown)
+        val i = ime.centerInFrame("i")
+        ime.finger(MotionEvent.ACTION_DOWN, 0, i)
+        ime.finger(MotionEvent.ACTION_DOWN, 1, slot)
+        ime.finger(MotionEvent.ACTION_UP, 1, slot)
+        ime.finger(MotionEvent.ACTION_UP, 0, i)
+        assertEquals("canción ", ime.text)
+    }
+
+    @Test
+    fun `a third finger doesn't take the strip's`() {
+        val ime = SuggestFixtures.harness()
+        ime.typeAndWait("canci")
+        val slot = ime.slotInFrame(1)
+        val shift = ime.typeInFrame(Key.Type.SHIFT)
+        ime.finger(MotionEvent.ACTION_DOWN, 0, slot)
+        ime.finger(MotionEvent.ACTION_DOWN, 1, shift)
+        ime.finger(MotionEvent.ACTION_DOWN, 2, ime.slotInFrame(0))
+        ime.finger(MotionEvent.ACTION_UP, 2, ime.slotInFrame(0))
+        assertEquals("canci", ime.text)
+        ime.finger(MotionEvent.ACTION_UP, 0, slot)
+        assertEquals("canción ", ime.text)
+        ime.finger(MotionEvent.ACTION_UP, 1, shift)
+    }
+
+    @Test
+    fun `a cancelled gesture takes nothing`() {
+        val ime = SuggestFixtures.harness()
+        ime.typeAndWait("canci")
+        ime.finger(MotionEvent.ACTION_DOWN, 0, ime.typeInFrame(Key.Type.SHIFT))
+        ime.finger(MotionEvent.ACTION_DOWN, 1, ime.slotInFrame(1))
+        ime.finger(MotionEvent.ACTION_CANCEL, 1, ime.slotInFrame(1))
+        assertEquals("canci", ime.text)
+    }
+
+    @Test
+    fun `an open popup closes and the strip takes the tap`() {
+        val ime = SuggestFixtures.harness()
+        ime.typeAndWait("canci")
+        val a = ime.centerInFrame("a")
+        ime.finger(MotionEvent.ACTION_DOWN, 0, a)
+        ime.advance(LongPressDelay.LONG.ms)
+        assertTrue(ime.view.longPress.isOpen)
+        val slot = ime.slotInFrame(2)
+        ime.finger(MotionEvent.ACTION_DOWN, 1, slot)
+        assertFalse(ime.view.longPress.isOpen)
+        ime.finger(MotionEvent.ACTION_UP, 1, slot)
+        ime.finger(MotionEvent.ACTION_UP, 0, a)
+        assertEquals("canciones ", ime.text)
     }
 }

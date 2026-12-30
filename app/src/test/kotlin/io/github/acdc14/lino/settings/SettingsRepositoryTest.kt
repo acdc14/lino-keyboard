@@ -26,7 +26,7 @@ class SettingsRepositoryTest {
     private val prefs by lazy { PrefsStore(File(dir.root, "prefs.json"), Executor(Runnable::run)) }
 
     private fun repository(device: String = "es", palettes: Set<String> = setOf("lino", "graphite")) =
-        SettingsRepository(prefs, listOf("en", "es"), device, "en") { it in palettes }
+        SettingsRepository(prefs, listOf("en", "es"), { device }, "en") { it in palettes }
 
     @Test
     fun defaults() {
@@ -61,6 +61,17 @@ class SettingsRepositoryTest {
     }
 
     @Test
+    fun `always suggestions off by default`() {
+        assertEquals(false, repository().load().alwaysSuggestions)
+        prefs.putString(SettingsRepository.KEY_ALWAYS_SUGGESTIONS, "true")
+        assertEquals(true, repository().load().alwaysSuggestions)
+        prefs.putString(SettingsRepository.KEY_ALWAYS_SUGGESTIONS, "garbage")
+        prefs.putString(SettingsRepository.KEY_AUTOCORRECT, "true")
+        assertEquals(false, repository().load().alwaysSuggestions)
+        assertEquals(true, repository().load().autocorrect)
+    }
+
+    @Test
     fun `offensive words off by default`() {
         assertEquals(false, repository().load().offensiveWords)
         prefs.putString(SettingsRepository.KEY_OFFENSIVE_WORDS, "true")
@@ -82,7 +93,7 @@ class SettingsRepositoryTest {
         assertEquals(true, repository().load().autocorrect)
         // Stored by a version without the setting: on.
         val old = File(dir.root, "old.json").apply { writeText("""{"version": 2, "values": {"autocorrect": "true"}}""") }
-        val updated = SettingsRepository(PrefsStore(old, Executor(Runnable::run)), listOf("en", "es"), "es", "en") { true }
+        val updated = SettingsRepository(PrefsStore(old, Executor(Runnable::run)), listOf("en", "es"), { "es" }, "en") { true }
         assertEquals(true, updated.load().glideTyping)
     }
 
@@ -97,7 +108,7 @@ class SettingsRepositoryTest {
         assertEquals(true, repository().load().autocorrect)
         // Stored by a version without the setting: still off.
         val old = File(dir.root, "old.json").apply { writeText("""{"version": 2, "values": {"autocorrect": "true"}}""") }
-        val updated = SettingsRepository(PrefsStore(old, Executor(Runnable::run)), listOf("en", "es"), "es", "en") { true }
+        val updated = SettingsRepository(PrefsStore(old, Executor(Runnable::run)), listOf("en", "es"), { "es" }, "en") { true }
         assertEquals(false, updated.load().clipboardHistory)
     }
 
@@ -218,6 +229,7 @@ class SettingsRepositoryTest {
         { it.copy(autoCaps = false) },
         { it.copy(autocorrect = true) },
         { it.copy(offensiveWords = true) },
+        { it.copy(alwaysSuggestions = true) },
         { it.copy(doubleSpace = false) },
         { it.copy(backToLetters = false) },
         { it.copy(numberRow = true) },

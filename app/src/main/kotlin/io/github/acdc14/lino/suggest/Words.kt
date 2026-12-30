@@ -14,6 +14,20 @@ object Words {
     fun extends(word: String, text: String): Boolean =
         text.isNotEmpty() && text.all(::isWordChar) && (word.isNotEmpty() || text.first() !in APOSTROPHES)
 
+    /** Right before the letters, these make them a piece of something else: a code, a tag, an address, a hyphenated word. */
+    private const val JOINERS = "@#_/\\-"
+    const val HYPHEN = '-'
+
+    /** Enough text before a word for [startsFragment]: quotes may come between. */
+    const val FRAGMENT_LOOKBEHIND = 8
+
+    /**
+     * Whether letters that start a word right after [before] are a fragment, not a word (autocorrect/R2, learning/R2).
+     * Right after other letters, as when a selected end is replaced, they are the rest of something too.
+     */
+    fun startsFragment(before: CharSequence?): Boolean =
+        before?.trimEnd(*APOSTROPHES)?.lastOrNull()?.let { it.isDigit() || it in JOINERS || isWordChar(it) } == true
+
     /**
      * The word that ends at the cursor: the word characters at the end of [before], not starting
      * with an apostrophe. Empty when the cursor sits inside a word ([after] starts with a word
@@ -63,6 +77,12 @@ object Words {
         val reserved = corrections.reserved && correction == null && fixes.isNotEmpty()
         val shown = if (reserved) others.take(1) + fixes else others + fixes
         return listOf(typed, shown.getOrElse(0) { "" }, shown.getOrElse(1) { "" })
+    }
+
+    /** Whether [a] and [b] are one word at two moments of its writing: letters added or deleted at a single place. */
+    fun sameWriting(a: String, b: String): Boolean {
+        val shorter = minOf(a.length, b.length)
+        return shorter > 0 && a.commonPrefixWith(b).length + a.commonSuffixWith(b).length >= shorter
     }
 
     /** Chars that end a word and may trigger autocorrect after it (autocorrect/R2), besides space and Enter. */

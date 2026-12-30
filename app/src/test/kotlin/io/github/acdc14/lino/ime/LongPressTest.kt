@@ -1,5 +1,6 @@
 package io.github.acdc14.lino.ime
 
+import android.graphics.RectF
 import android.view.MotionEvent
 import android.view.ViewConfiguration
 import io.github.acdc14.lino.emoji.EmojiPanelView
@@ -357,6 +358,56 @@ class LongPressTest {
             ime.touch(MotionEvent.ACTION_CANCEL, 0, x, y)
         }
         assertTrue(ime.view.frame!!.keys.last { it.key.output == "," }.key.shortcuts.isNotEmpty())
+    }
+
+    /** The corners of [plate] and its center. */
+    private fun starts(plate: RectF) = listOf(plate.left + 1f, plate.right - 1f)
+        .flatMap { x -> listOf(plate.top + 1f, plate.bottom - 1f).map { x to it } } + (plate.centerX() to plate.centerY())
+
+    @Test
+    fun `lifting in place takes the preselected one`() {
+        val slop = ViewConfiguration.get(ImeHarness().view.context).scaledTouchSlop.toFloat()
+        for (language in listOf("es", "en")) {
+            for (layer in Layer.entries) {
+                val ime = ImeHarness(languages = listOf(language))
+                ime.view.layer = layer
+                val keys = ime.view.frame!!.keys.filter { it.key.longPress.isNotEmpty() }
+                assertTrue("$language $layer", keys.isNotEmpty())
+                for (placed in keys) {
+                    for ((x, y) in starts(placed.plate)) {
+                        for (jitter in listOf(0f, slop)) {
+                            ime.clear()
+                            ime.view.layer = layer
+                            ime.touch(MotionEvent.ACTION_DOWN, 0, x, y)
+                            ime.advance(delay)
+                            // Towards the inside of the key: it stays on it.
+                            val to = x + if (x < placed.plate.centerX()) jitter else -jitter
+                            if (jitter > 0f) ime.touch(MotionEvent.ACTION_MOVE, 0, to, y)
+                            ime.touch(MotionEvent.ACTION_UP, 0, to, y)
+                            assertEquals("$language $layer ${placed.key.output} at $x, $y", placed.key.longPress.first(), ime.text)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `sliding selects from any start`() {
+        val ime = ImeHarness()
+        val plate = ime.view.frame!!.keys.last { it.key.output == "." }.plate
+        for ((x, y) in starts(plate)) {
+            for (i in ime.view.frame!!.keys.last { it.key.output == "." }.key.longPress.indices) {
+                ime.clear()
+                ime.touch(MotionEvent.ACTION_DOWN, 0, x, y)
+                ime.advance(delay)
+                val item = ime.view.longPress.items[i]
+                val cell = ime.view.longPress.cell(i).let { it.centerX() to it.centerY() }
+                ime.touch(MotionEvent.ACTION_MOVE, 0, cell.first, cell.second)
+                ime.touch(MotionEvent.ACTION_UP, 0, cell.first, cell.second)
+                assertEquals("from $x, $y", item, ime.text)
+            }
+        }
     }
 
     private companion object {

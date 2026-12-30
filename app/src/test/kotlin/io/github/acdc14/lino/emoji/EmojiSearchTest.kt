@@ -6,6 +6,8 @@ import android.graphics.RectF
 import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import io.github.acdc14.lino.R
+import io.github.acdc14.lino.a11y.Nodes
 import io.github.acdc14.lino.ime.ALTERNATIVE_ID
 import io.github.acdc14.lino.ime.ImeFrame
 import io.github.acdc14.lino.ime.ImeHarness
@@ -14,12 +16,15 @@ import io.github.acdc14.lino.ime.LongPressDelay
 import io.github.acdc14.lino.layout.DirLayoutSource
 import io.github.acdc14.lino.layout.Key
 import io.github.acdc14.lino.layout.Layer
+import io.github.acdc14.lino.layout.LayoutSource
 import io.github.acdc14.lino.settings.SettingsRepository
 import io.github.acdc14.lino.theme.DockSide
 import io.github.acdc14.lino.theme.KeyboardPainter
 import io.github.acdc14.lino.theme.ShiftState
 import java.io.File
+import java.util.concurrent.Executor
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -63,7 +68,7 @@ class EmojiSearchTest {
     fun `no results state`() {
         val ime = searching()
         ime.type("zzzz")
-        assertTrue(ime.frame.search.showsNoResults)
+        assertEquals(ime.service.getString(R.string.EMOJI_NO_RESULTS), ime.frame.search.message)
         assertTrue(ime.frame.search.results.isEmpty())
     }
 
@@ -348,7 +353,7 @@ class EmojiSearchTest {
         val letters = Rect()
         val plate = RectF()
         for (typed in listOf("", "ágjpyÑ")) {
-            typed.forEach { bar.show(bar.query + it, emptyList()) }
+            typed.forEach { bar.show(bar.query + it, emptyList(), EmojiSearchBar.Source.READY) }
             bar.ink(query, box, letters, plate)
             assertTrue("'$typed' $query in $box", query.top >= box.top && query.bottom <= box.bottom && query.left >= box.left)
             assertTrue("ABC $letters in $plate", plate.contains(RectF(letters)))
@@ -371,15 +376,123 @@ class EmojiSearchTest {
             assertEquals(304f * bar.resources.displayMetrics.density, right - left, 0.5f)
             assertEquals("$side", left, bar.resultCells().first().second.left, 0.5f)
             bar.resultCells().forEach { (_, cell) -> assertTrue("$side $cell", cell.right > left && cell.left < right) }
-            val provider = bar.accessibilityNodeProvider
+            val nodes = Nodes(bar)
             val origin = IntArray(2).also(bar::getLocationOnScreen)
             val bounds = Rect()
             // ABC, the query and every result, as they show.
-            for (i in 0 until provider.createAccessibilityNodeInfo(-1)!!.childCount) {
-                provider.createAccessibilityNodeInfo(i)!!.getBoundsInScreen(bounds)
+            for (i in nodes.ids) {
+                nodes.find(i)!!.getBoundsInScreen(bounds)
                 bounds.offset(-origin[0], -origin[1])
                 assertTrue("$side $i $bounds", bounds.left >= left - 1f && bounds.right <= right + 1f)
             }
+        }
+    }
+
+    /** What TalkBack finds in the results row: the nodes after ABC and the query. */
+    private fun spoken(ime: ImeHarness): List<String> = Nodes(ime.frame.search).labels.drop(2)
+
+    @Test
+    fun `loading is not an empty result`() {
+        val held = ArrayDeque<Runnable>()
+        val ime = ImeHarness(languages = listOf("es")) { emojiLoader = Executor { held += it } }
+        ime.openEmoji()
+        ime.tapPanel(EmojiPanelView.Kind.SEARCH)
+        ime.type("gato")
+        ime.idle()
+        assertNull(ime.frame.search.message)
+        assertEquals(emptyList<String>(), spoken(ime))
+        while (held.isNotEmpty()) held.removeFirst().run()
+        ime.idle()
+        assertTrue("🐱" in ime.frame.search.results)
+        assertNull(ime.frame.search.message)
+    }
+
+    @Test
+    @Config(qualifiers = "es")
+    fun `a failed load says so`() {
+        val failure = "No se pudieron cargar los emoji"
+        for (early in listOf(true, false)) {
+            val shipped = DirLayoutSource(File("src/main/assets/emoji"))
+            var broken = true
+            val held = ArrayDeque<Runnable>()
+            fun load(ime: ImeHarness) {
+                while (held.isNotEmpty()) held.removeFirst().run()
+                ime.idle()
+            }
+            val ime = ImeHarness(languages = listOf("es")) {
+                emojiLoader = Executor { held += it }
+                emojiSource = {
+                    object : LayoutSource by shipped {
+                        override fun read(name: String) = if (broken) null else shipped.read(name)
+                    }
+                }
+            }
+            ime.openEmoji()
+            if (early) load(ime)
+            ime.tapPanel(EmojiPanelView.Kind.SEARCH)
+            if (!early) {
+                assertNull(ime.frame.search.message)
+                load(ime)
+            }
+            assertEquals("without a query, $early", failure, ime.frame.search.message)
+            ime.type("gato")
+            assertEquals(failure, ime.frame.search.message)
+            assertEquals(listOf(failure), spoken(ime))
+
+            broken = false
+            ime.tapIn(ime.frame.search, 10f, 10f)
+            ime.openEmoji()
+            load(ime)
+            ime.tapPanel(EmojiPanelView.Kind.SEARCH)
+            assertNull(ime.frame.search.message)
+            ime.type("gato")
+            assertTrue("🐱" in ime.frame.search.results)
+            repeat("gato".length) { ime.tap(Key.Type.DELETE) }
+            ime.type("zzzz")
+            assertEquals("No se encontraron emoji", ime.frame.search.message)
+        }
+    }
+
+    @Test
+    fun `results take a second finger`() {
+        val ime = ImeHarness(languages = listOf("en")).apply {
+            openEmoji()
+            tapPanel(EmojiPanelView.Kind.SEARCH)
+        }
+        ime.type("ca")
+        val search = ime.frame.search
+        val (emoji, cell) = search.resultCells()[2]
+        val result = search.left + cell.centerX() to search.top + cell.centerY()
+        val t = ime.centerInFrame("t")
+        ime.touchFrame(MotionEvent.ACTION_DOWN, 0, t.first, t.second)
+        ime.touchFrame(MotionEvent.ACTION_DOWN, 1, result.first, result.second)
+        assertEquals("cat", search.query.lowercase())
+        ime.touchFrame(MotionEvent.ACTION_UP, 1, result.first, result.second)
+        ime.touchFrame(MotionEvent.ACTION_UP, 0, t.first, t.second)
+        assertEquals(emoji, ime.text)
+        assertEquals("cat", search.query.lowercase())
+
+        // The bar's ABC too, and with a finger resting in the margin.
+        ime.setting(SettingsRepository.KEY_SIDE_MARGIN, "large")
+        for (y in listOf(ime.frame.keysTop + 1f, 1f)) {
+            ime.clear()
+            ime.openEmoji()
+            ime.tapPanel(EmojiPanelView.Kind.SEARCH)
+            ime.type("cat")
+            val (first, at) = search.resultCells().first()
+            val spot = search.left + at.centerX() to search.top + at.centerY()
+            val rest = search.top + y
+            ime.touchFrame(MotionEvent.ACTION_DOWN, 0, 1f, rest)
+            ime.touchFrame(MotionEvent.ACTION_DOWN, 1, spot.first, spot.second)
+            ime.touchFrame(MotionEvent.ACTION_UP, 1, spot.first, spot.second)
+            assertEquals(first, ime.text)
+            val abc = search.insets.left + spot.second - search.top - at.top
+            ime.touchFrame(MotionEvent.ACTION_DOWN, 1, abc, search.top + 1f)
+            ime.touchFrame(MotionEvent.ACTION_UP, 1, abc, search.top + 1f)
+            ime.touchFrame(MotionEvent.ACTION_UP, 0, 1f, rest)
+            ime.idle()
+            assertEquals(ImeFrame.Mode.LETTERS, ime.frame.mode)
+            assertEquals(first, ime.text)
         }
     }
 }

@@ -41,7 +41,7 @@ object SuggestFixtures {
             Dictionary.BUDGET_BYTES
         )
 
-    private val dictionaries = mapOf("es" to es, "en" to en)
+    val dictionaries = mapOf("es" to es, "en" to en)
 
     /** [language]'s fixture dictionary, loaded. */
     fun dictionary(language: String): Dictionary =

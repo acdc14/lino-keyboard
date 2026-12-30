@@ -32,7 +32,7 @@ data class FieldInfo(val action: EnterAction, val policy: FieldPolicy = FieldPol
     companion object {
         val DEFAULT = FieldInfo(EnterAction.NONE)
 
-        fun from(info: EditorInfo?): FieldInfo {
+        fun from(info: EditorInfo?, alwaysSuggestions: Boolean = false): FieldInfo {
             if (info == null) return DEFAULT
             val multiLine =
                 info.inputType and InputType.TYPE_MASK_CLASS == InputType.TYPE_CLASS_TEXT &&
@@ -45,7 +45,7 @@ data class FieldInfo(val action: EnterAction, val policy: FieldPolicy = FieldPol
                 } else {
                     EnterAction.entries.firstOrNull { it != EnterAction.NONE && it.imeAction == masked } ?: EnterAction.NONE
                 }
-            return FieldInfo(action, FieldPolicy.from(info.inputType, info.imeOptions))
+            return FieldInfo(action, FieldPolicy.from(info.inputType, info.imeOptions, alwaysSuggestions))
         }
     }
 }
