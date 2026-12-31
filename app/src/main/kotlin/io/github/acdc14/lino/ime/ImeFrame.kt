@@ -98,7 +98,7 @@ class ImeFrame(context: Context) : ViewGroup(context) {
 
     /** Opening a panel ends the word, which empties the strip: what fades out is the strip as it is now (theme/R7). */
     fun keepStrip() {
-        if (motion.panelSwap <= 0L || width == 0 || !strip.isVisible) return
+        if (mode != Mode.LETTERS || motion.panelSwap <= 0L || width == 0 || !strip.isVisible) return
         leavingStrip = Picture().also {
             drawAt(it.beginRecording(width, height), strip)
             it.endRecording()

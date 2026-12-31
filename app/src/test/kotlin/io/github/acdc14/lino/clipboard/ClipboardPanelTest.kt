@@ -334,6 +334,10 @@ class ClipboardPanelTest {
                     locked = true
                     it.tap(Kind.ITEM)
                 },
+                "locked, by ABC" to {
+                    locked = true
+                    it.tap(Kind.LETTERS)
+                },
                 "turned off" to { it.ime.service.prefs.putString(SettingsRepository.KEY_CLIPBOARD_HISTORY, "false") },
                 "turned off in the middle" to {
                     it.tap(Kind.LETTERS)
@@ -342,6 +346,13 @@ class ClipboardPanelTest {
                 }
             )
         for ((name, close) in atOnce) assertFalse(name, leaving(close).ime.frame.swapping)
+
+        // Asked for again while it is open: no swap follows, so the strip isn't kept.
+        val open = ClipboardRig()
+        open.openPanel()
+        open.ime.frame.endFades()
+        open.ime.frame.keepStrip()
+        assertNull(ReflectionHelpers.getField(open.ime.frame, "leavingStrip"))
     }
 
     @Test

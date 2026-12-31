@@ -917,11 +917,7 @@ class LinoInputMethodService : InputMethodService() {
 
     /** A copied text goes to the field whole, over any selection; it is neither corrected nor learned (clipboard/R3). */
     private fun insertCopy(id: Long) {
-        if (keyguardLocked()) {
-            leavePanel()
-            frame?.endFades()
-            return
-        }
+        if (keyguardLocked()) return leavePanel()
         val text = history.text(id) ?: return syncClipboard()
         lastSpace = NEVER
         undo = null
@@ -977,6 +973,8 @@ class LinoInputMethodService : InputMethodService() {
     /** From a panel or the emoji search back to the letters, where the word at the cursor goes on (suggestions/R7). */
     private fun leavePanel() {
         showLetters()
+        // Copied texts don't stay for a fade over the lock screen (clipboard/R3).
+        if (keyguardLocked()) frame?.endFades()
         resumeWord()
     }
 
