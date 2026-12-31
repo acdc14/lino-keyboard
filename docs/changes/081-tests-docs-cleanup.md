@@ -1,8 +1,8 @@
 # 081 Tests and docs cleanup · typing, theme, settings, suggestions, project · M
 
 Goal: Every criterion the 2026-12 audit found weak has a test that fails when the code it names is broken, and specs, docs and unused code say what the app really does.
-Depends on: typing/R10, R11, R12 (003, 018, 071), theme/R5, R7, R8 (002, 055), settings/R1, R3, R4, R7 (008, 036), suggestions/R11, R12 (041, 044), editing/R6 (029), project/R7, R8 (017), release/R6 (015)
-Out of scope: allocations in `onDraw` (082); splitting the service (083 to 085); new motion; any change to how the keyboard looks or types; the other audit ideas in the roadmap; version bump and release.
+Depends on: typing/R10, R11, R12 (003, 018, 071), theme/R5, R8 (002, 055), settings/R1, R3, R4, R7 (008, 036), suggestions/R11, R12 (041, 044), editing/R6 (029), project/R7, R8 (017), release/R6 (015)
+Out of scope: allocations in `onDraw` (082); splitting the service (083 to 085); the motion theme/R7 promises (086); any change to how the keyboard looks or types; the other audit ideas in the roadmap; version bump and release.
 Verify: local (needs: KVM emulator)
 
 Gaps found in an audit of `main` and in 079, checked again after 080. None is a defect the user sees today.
@@ -20,9 +20,8 @@ Gaps found in an audit of `main` and in 079, checked again after 080. None is a 
 | 9 | editing/R6 AC7 names a test that doesn't exist; the case is inside another one |
 | 10 | suggestions/R11 AC9 (`stripKeepsTheKeyboardHeight`) measures the test host, which no longer shrinks with the keyboard: it can't fail |
 | 11 | settings/R7 AC1 (`settingsPassAccessibilityChecks`) failed at times in CI on the sound dialog's contrast (2.17). Suspected: the test doesn't wait for the dialog's options, and takes the picture and the nodes at different moments |
-| 12 | theme/R7 promises motion on popup exits and panel swaps that the code never had |
-| 13 | typing/R10 has two AC9 and two AC10 |
-| 14 | Outdated texts and unused code, listed below |
+| 12 | typing/R10 has two AC9 and two AC10 |
+| 13 | Outdated texts and unused code, listed below |
 
 ## Requirements
 
@@ -35,10 +34,6 @@ MODIFIED theme/R5: unchanged text; `PaintSetCache` goes.
 MODIFIED theme/R8: unchanged text; `WeaveCache` goes.
 - AC1 The same shows → each of the same views keeps its weave; another palette → a new one · test: app/src/test/kotlin/io/github/acdc14/lino/theme/WeaveTest.kt "weave generated once per theme"
 - AC2 to AC5 unchanged.
-
-MODIFIED theme/R7 Motion: popups, panel swaps and popup exits are instant; the glide trail fades with the short token (glide/R5); with system animations off (`ANIMATOR_DURATION_SCALE` 0) every transition is instant. [NEEDS CLARIFICATION: panel swaps and popup exits have always been instant, against theme/R7. (a) recommended: the spec says instant, as here, and the unused values go; (b) the spec stays and the animations become a change of their own, with this requirement left out of 081]
-- AC1 Animator scale 0 → resolved durations are 0 · test: app/src/test/kotlin/io/github/acdc14/lino/theme/MotionTest.kt "reduced motion disables transitions"
-- AC2 Key released, long-press popup closed, emoji panel opened and left → the very next frame drawn shows the final state, with no time advanced · test: app/src/test/kotlin/io/github/acdc14/lino/ime/PopupTest.kt "popups and panels change at once"
 
 MODIFIED typing/R10: unchanged text; its repeated ids are renumbered. AC1 to AC8, AC11 and AC12 unchanged, and AC9 and AC10 stay for the headset and the headphones hint.
 - AC13 (was the second AC9, 047) password field, alternatives of "e" and "q" · test: unchanged, "password field obscures alternatives"
@@ -73,18 +68,21 @@ MODIFIED editing/R6: AC7's test becomes app/src/test/kotlin/io/github/acdc14/lin
 MODIFIED project/R8: "Reviewed monthly with `tools/osv-scan.sh`" becomes "Reviewed monthly with `tools/test/osv-scan-test.sh`, which proves the scan still finds a known vulnerability, and then `tools/osv-scan.sh`". The rest unchanged, and `CLAUDE.md` names the script beside the check.
 - AC6 `tools/test/osv-scan-test.sh` run in this change → its four cases pass · test: tools/test/osv-scan-test.sh
 
-MODIFIED release/R6: unchanged text; the notice's paragraph on recent emoji changes. AC1 to AC3 unchanged; AC4 (the owner signs off the wording) is met by the answer here. [NEEDS CLARIFICATION: the notice says recent emoji are skipped "in password fields and private typing"; the code also skips email and web address fields and fields without a type, as in terminals. (a) recommended: en "Recent emoji: the last 30 you used, except in password, email or web address fields, in terminals and in private typing." · es "Emojis recientes: los últimos 30 que has usado, salvo en campos de contraseña, correo o dirección web, en terminales y en escritura privada."; (b) leave it: the app keeps less than the notice says]
+MODIFIED release/R6: unchanged text; the notice's paragraph on recent emoji names every field the code skips, in the app and in `PRIVACY.md` (owner's decision):
+  - en "Recent emoji: the last 30 you used, except in password, email or web address fields, in terminals and in private typing."
+  - es "Emojis recientes: los últimos 30 que has usado, salvo en campos de contraseña, correo o dirección web, en terminales y en escritura privada."
+- AC1 to AC3 unchanged.
+- AC4 Wording signed off by the owner → done for this paragraph, with the text above · manual: the owner's answer, in Result
 
 ### Texts and unused code
 - `docs/layouts.md`: the number pad shows `,` and `.` in every number field except numeric passwords (field-layouts/R2).
 - `docs/decisions.md`, utility gestures (2026-12-09): glide typing is no longer sent to Ideas nor "in v1" rejected; it shipped on by default (061). The replaced wording goes to `docs/decisions-archive.md`.
 - `docs/security.md`, data inventory: recent emoji, with the fields of release/R6.
-- `docs/design-system.md`, Patterns: as theme/R7.
-- Deleted: `PaintSetCache`, `WeaveCache`, `LayoutRepository.forLocale` (its tests use `find` and `fallback`), `easing()` in `ComposeTheme.kt`, `PaletteSwatch` (the gallery uses `Swatch`, as the settings do) and, with theme/R7 (a), `Motion.popupEnter`, `popupExit` and `panelSwap`.
-- Kept: the easings, the medium and long durations and `Spacing.XXL`, which are tokens of `design-system.md`.
+- Deleted: `PaintSetCache`, `WeaveCache`, `LayoutRepository.forLocale` (its tests use `find` and `fallback`), `easing()` in `ComposeTheme.kt` and `PaletteSwatch` (the gallery uses `Swatch`, as the settings do).
+- Kept: `Motion.popupEnter`, `popupExit` and `panelSwap`, which 086 puts to use; the easings, the medium and long durations and `Spacing.XXL`, which are tokens of `design-system.md`.
 
 ## Lenses
-security ✗ no data, permission or input changes; the notice only describes what the code already does · ui ✓ one sentence of the privacy notice, only with release/R6 (a) · data ✗ stored formats unchanged · performance ✗ the criteria are tested better, the code they cover stays · ops ✗ · testing ✓
+security ✗ no data, permission or input changes; the notice only describes what the code already does · ui ✓ one sentence of the privacy notice, the only visible change · data ✗ stored formats unchanged · performance ✗ the criteria are tested better, the code they cover stays · ops ✗ · testing ✓
 
 ## Assumptions
 - A requirement whose text doesn't change is still listed as MODIFIED when a criterion or its test does.
@@ -100,3 +98,4 @@ security ✗ no data, permission or input changes; the notice only describes wha
 ## Plan
 
 ## Result
+- Owner decision: theme/R7 keeps its motion, built in 086 and out of this change; the privacy notice names every field where recent emoji are skipped · in session, 2026-12-30

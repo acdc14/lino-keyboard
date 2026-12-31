@@ -2,7 +2,7 @@
 
 Goal: No view of the keyboard creates objects while it draws, and a test on the emulator proves it.
 Depends on: typing/R12 (003), glide/R5 (061), emoji/R2, R3, R10, R11 (009, 049, 079, 080), clipboard/R3 (059), suggestions/R5 (011), typing/R19 (058)
-Out of scope: frame times on a phone (016 measures them); allocations while touching, typing or laying out; the settings screens; any change to what is drawn; version bump and release.
+Out of scope: frame times on a phone (016 measures them); allocations while touching, typing or laying out; the settings screens; any change to what is drawn, the motion of 086 included; version bump and release.
 Verify: local (needs: KVM emulator)
 
 Gap, found in an audit of `main` and checked again after 080. typing/R12 says that `onDraw` allocates nothing, but its only check is Lint's `DrawAllocation`, which passes with all of this:

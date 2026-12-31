@@ -1,7 +1,7 @@
 # 083 Service split: feedback, headphones and gestures · project · S
 
 Goal: Sound and vibration, the headphones check of password fields and the cursor and delete gestures leave `LinoInputMethodService` for classes of their own, with no change in behavior.
-Depends on: 016, typing/R9, R10 (004, 071), settings/R4 (008), gestures/R1, R2, R4 (014, 046)
+Depends on: 016, 086, typing/R9, R10 (004, 071), settings/R4 (008), gestures/R1, R2, R4 (014, 046)
 Out of scope: the emoji and clipboard parts (084); the typing state (085); `KeyboardView` and `SettingsScreen`; the leftovers of the audit's architecture section; new features and fixes; version bump and release.
 Verify: local (needs: KVM emulator)
 
