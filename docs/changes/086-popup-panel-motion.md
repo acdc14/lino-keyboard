@@ -11,7 +11,7 @@ Gap (002): theme/R7 says that panel swaps and popup exits use the short token. B
 
 MODIFIED theme/R7 Motion: popups appear in the same frame with no enter animation (typing feedback). What leaves fades over what is already there, whole and in use from the first frame:
   - Popup exit: the key press popup and the long-press popup, shortcuts included, fade out in place, as they were on lift.
-  - Panel swap: from the letters to the emoji or clipboard panel and back, what leaves fades out over what comes, as it was when it left. [NEEDS CLARIFICATION: how a panel comes and goes. (a) recommended: a plain fade, as here, like the glide trail; nothing moves, so the keys are where they look from the first frame; (b) the panel also slides up a little from the bottom as it opens, and down as it leaves: livelier, but its buttons move while they already take taps]
+  - Panel swap: from the letters to the emoji or clipboard panel and back, what leaves fades out over what comes, as it was when it left. Nothing moves, so the keys are where they look from the first frame.
 
   Both last the short token with the exit easing, and follow the system's animation scale; at 0 everything is instant.
 
@@ -64,3 +64,4 @@ security ✓ copied texts and typed characters on screen a moment longer · ui �
 
 ## Result
 - Owner decision: theme/R7 stays and its motion is built · in session, 2026-12-30
+- Owner decision: panels come and go with a plain fade, no slide · in session, 2026-12-30
