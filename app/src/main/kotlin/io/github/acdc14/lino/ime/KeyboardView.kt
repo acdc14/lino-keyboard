@@ -126,7 +126,8 @@ class KeyboardView(context: Context) : View(context) {
     /** Where [longPressPointer] is: the popup's slide starts there (editing/R2). */
     private var longPressX = 0f
     private var longPressY = 0f
-    private var paints: PaintSet? = null
+    internal var paints: PaintSet? = null
+        private set
 
     /** The background texture; null without it (theme/R8). */
     internal var weave: Weave? = null

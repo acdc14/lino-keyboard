@@ -5,9 +5,14 @@ import android.text.InputType
 import android.view.MotionEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
+import io.github.acdc14.lino.gestures.drag
+import io.github.acdc14.lino.gestures.field
+import io.github.acdc14.lino.gestures.steps
+import io.github.acdc14.lino.gestures.words
+import io.github.acdc14.lino.glide.glide
+import io.github.acdc14.lino.glide.glideHarness
 import io.github.acdc14.lino.layout.Key
 import io.github.acdc14.lino.layout.Layer
-import io.github.acdc14.lino.layout.LongPressFirst
 import io.github.acdc14.lino.settings.Intensity
 import io.github.acdc14.lino.settings.SettingsRepository
 import io.github.acdc14.lino.suggest.SuggestFixtures
@@ -16,6 +21,7 @@ import io.github.acdc14.lino.theme.ShiftState
 import io.github.acdc14.lino.theme.SideMargin
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -66,7 +72,6 @@ class SettingsApplyTest {
         val one = view.frame!!.keys[ime.index("1")]
         val q = view.frame!!.keys[ime.index("q")]
         assertTrue(one.plate.bottom <= q.plate.top)
-        assertEquals(LongPressFirst.NUMBERS, ime.service.settings.load().longPressFirst)
         // Auto caps off: an empty sentence field starts lowercase.
         assertEquals(ShiftState.OFF, view.shift)
         // Double space off.
@@ -78,6 +83,55 @@ class SettingsApplyTest {
         ime.tapLabel("?123")
         ime.tap("'")
         assertEquals(Layer.SYMBOLS, view.layer)
+    }
+
+    @Test
+    fun `looks apply on show`() {
+        val ime = ImeHarness { prefs.putString(SettingsRepository.KEY_THEME, "light") }
+        val e = ime.index("e")
+        val edge = ime.view.frame!!.keys[ime.index("q")].plate.left
+        assertEquals("é", ime.view.shownHint(e))
+        assertNotNull(ime.view.weave)
+        ime.setting(SettingsRepository.KEY_LONG_PRESS_FIRST, "numbers")
+        assertEquals("3", ime.view.shownHint(e))
+        ime.chooseHeld("e")
+        assertEquals("3", ime.text)
+        ime.setting(SettingsRepository.KEY_HINTS, "false")
+        assertNull(ime.view.shownHint(e))
+        ime.setting(SettingsRepository.KEY_LINEN_TEXTURE, "false")
+        assertNull(ime.view.weave)
+        ime.setting(SettingsRepository.KEY_SIDE_MARGIN, "large")
+        val margin = SideMargin.LARGE.dp * ime.view.resources.displayMetrics.density
+        assertEquals(edge + margin, ime.view.frame!!.keys[ime.index("q")].plate.left, 1f)
+    }
+
+    @Test
+    fun `gestures apply on show`() {
+        // Each off and then on, by what the same slide does.
+        val glide = glideHarness { prefs.putString(SettingsRepository.KEY_GLIDE_TYPING, "false") }
+        glide.glide("hola")
+        assertEquals("", glide.text)
+        glide.setting(SettingsRepository.KEY_GLIDE_TYPING, "true")
+        glide.glide("hola")
+        assertEquals("hola", glide.text.trim())
+
+        val ime = ImeHarness(languages = listOf("es"))
+        ime.field("uno dos")
+        ime.drag(Key.Type.SPACE, -ime.steps(1), -ime.steps(2))
+        assertEquals("cursor gesture off", ime.text.length, ime.input.selStart)
+        ime.setting(SettingsRepository.KEY_CURSOR_GESTURE, "true")
+        ime.field("uno dos")
+        ime.drag(Key.Type.SPACE, -ime.steps(1), -ime.steps(2))
+        assertEquals("uno dos", ime.text)
+        assertEquals("cursor gesture on", "uno dos".length - 2, ime.input.selStart)
+
+        ime.field("uno dos")
+        ime.drag(Key.Type.DELETE, -ime.words(1))
+        assertTrue("delete gesture off: ${ime.text}", ime.text.startsWith("uno d"))
+        ime.setting(SettingsRepository.KEY_DELETE_GESTURE, "true")
+        ime.field("uno dos")
+        ime.drag(Key.Type.DELETE, -ime.words(1))
+        assertEquals("delete gesture on", "uno ", ime.text)
     }
 
     @Test

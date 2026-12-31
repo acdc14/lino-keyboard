@@ -1,11 +1,7 @@
 package io.github.acdc14.lino.e2e
 
-import android.os.Build
-import android.view.WindowInsets
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
-import androidx.test.runner.lifecycle.Stage
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import io.github.acdc14.lino.R
@@ -142,47 +138,27 @@ class EmojiE2ETest {
         AppPrefs.of(context).putString(LinoInputMethodService.KEY_ENABLED, "es")
         keyboard.open()
         keyboard.type("ho")
-        val top = keyboardTop()
+        val top = keyboard.top()
         val food = context.getString(R.string.EMOJI_TAB_FOOD_DRINK)
         val apple = name(APPLE)
         keyboard.tap(context.getString(R.string.KEY_EMOJI))
         keyboard.waitKey(food, shown = true, KeyboardDriver.FIRST_LOAD_MS)
-        assertEquals("panel open", top, keyboardTop())
+        assertEquals("panel open", top, keyboard.top())
         assertEquals("tabs right under the app", top, keyboard.key(food).top)
         keyboard.tap(food)
         keyboard.waitKey(apple, shown = true)
-        assertEquals("on a tab", top, keyboardTop())
+        assertEquals("on a tab", top, keyboard.top())
         device.pressBack()
         keyboard.waitKey("q", shown = true)
         keyboard.type("la")
         keyboard.waitText("field_text", "hola")
-        assertEquals("letters again", top, keyboardTop())
+        assertEquals("letters again", top, keyboard.top())
 
         keyboard.tap(context.getString(R.string.KEY_EMOJI))
         keyboard.tap(food)
         keyboard.tap(apple)
         keyboard.waitText("field_text", "hola$APPLE")
-        assertEquals("emoji typed", top, keyboardTop())
-    }
-
-    /** Where the app's room ends, as the system tells the app; its views don't show it: they go on under the keyboard. */
-    private fun keyboardTop(): Int {
-        device.waitForIdle()
-        var top = 0
-        instrumentation.runOnMainSync {
-            val host = ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED).single().window.decorView
-            val insets = host.rootWindowInsets
-            val keyboard =
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                    insets.getInsets(WindowInsets.Type.ime()).bottom
-                } else {
-                    @Suppress("DEPRECATION") // the API 29 way
-                    insets.systemWindowInsetBottom
-                }
-            top = host.height - keyboard
-        }
-        assertTrue("no keyboard: $top", top < device.displayHeight)
-        return top
+        assertEquals("emoji typed", top, keyboard.top())
     }
 
     private fun topmost(label: String) = device.findObjects(By.pkg(KeyboardDriver.PACKAGE).desc(label))

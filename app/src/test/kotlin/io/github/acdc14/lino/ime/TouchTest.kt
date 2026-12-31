@@ -8,16 +8,16 @@ import io.github.acdc14.lino.layout.DirLayoutSource
 import io.github.acdc14.lino.layout.Key
 import io.github.acdc14.lino.layout.Layer
 import io.github.acdc14.lino.layout.LayoutFixtures
-import io.github.acdc14.lino.layout.LayoutRepository
 import io.github.acdc14.lino.layout.LayoutSource
+import io.github.acdc14.lino.prefs.AppPrefs
 import io.github.acdc14.lino.settings.SettingsRepository
 import io.github.acdc14.lino.theme.ColorRole
 import io.github.acdc14.lino.theme.DockSide
 import io.github.acdc14.lino.theme.ThemeFixtures
-import java.util.Locale
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -95,52 +95,54 @@ class TouchTest {
 
     @Test
     fun `touch path never waits on background work`() {
-        val source = BlockingSource(DirLayoutSource(LayoutFixtures.ASSETS))
-        val repo = LayoutRepository(source)
-        val committed = StringBuilder()
-        val theme = ThemeFixtures.theme("lino", dark = false)
-        val view =
-            KeyboardView(RuntimeEnvironment.getApplication()).apply {
-                onKey = { committed.append(it.output) }
-                this.theme = theme
-                keyboardLayout = repo.forLocale(Locale.US)
-            }
-        ImeHarness.layOut(view)
-        source.block()
-        // Background work holding a worker thread for as long as the test runs.
+        // Every background job waits behind this one for as long as the test runs, those of the first show too.
         val worker = Executors.newSingleThreadExecutor()
         val release = CountDownLatch(1)
-        worker.execute { release.await(WAIT_S, TimeUnit.SECONDS) }
+        val gaveUp = AtomicBoolean()
+        worker.execute { gaveUp.set(!release.await(WAIT_S, TimeUnit.SECONDS)) }
+        val source = BlockingSource(DirLayoutSource(LayoutFixtures.ASSETS))
+        val direct = AppPrefs.writer
         try {
-            val i = view.frame!!.keys.indexOfFirst { it.key.output == "h" }
-            val plate = view.frame!!.keys[i].plate
-            val start = System.nanoTime()
-            dispatch(view, MotionEvent.ACTION_DOWN, plate.centerX(), plate.centerY())
+            val ime =
+                ImeHarness {
+                    layoutSource = { source }
+                    emojiLoader = worker
+                    suggestionLoader = worker
+                    glideLoader = worker
+                    AppPrefs.writer = worker
+                }
+            source.block()
+            ime.service.prefs.putString(SettingsRepository.KEY_SOUND, "off")
+            val theme = checkNotNull(ime.view.theme)
             // Pressed state drawn: a character key's press popup covers its plate (typing/R8).
-            val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
-            view.draw(Canvas(bitmap))
-            val px = bitmap.getPixel((plate.left + plate.width() * PROBE).toInt(), (plate.top + plate.height() * PROBE).toInt())
-            assertEquals(theme.colors[ColorRole.POPUP_SURFACE], px)
-            dispatch(view, MotionEvent.ACTION_UP, plate.centerX(), plate.centerY())
-            val elapsedMs = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start)
-            assertEquals("h", committed.toString())
+            ime.pressed(ime.index("h")) { assertEquals(theme.colors[ColorRole.POPUP_SURFACE], it) }
+            assertEquals("h", ime.text)
+            ime.pressed(ime.index(Key.Type.SPACE)) { assertEquals(theme.colors[ColorRole.KEY_PRESSED], it) }
+            assertEquals("h ", ime.text)
+            ime.pressed(ime.index(Key.Type.DELETE)) { assertEquals(theme.colors[ColorRole.FUNCTION_KEY_PRESSED], it) }
+            assertEquals("h", ime.text)
             assertEquals(0, source.blockedReads)
-            assertTrue("touch path took $elapsedMs ms", elapsedMs < WAIT_S * MS_PER_S / 2)
+            // Whoever waited for the worker got past it only when it gave up.
+            assertFalse("a touch waited for background work", gaveUp.get())
         } finally {
             release.countDown()
             worker.shutdownNow()
+            AppPrefs.writer = direct
         }
     }
 
-    private fun dispatch(view: KeyboardView, action: Int, x: Float, y: Float) {
-        val event = MotionEvent.obtain(0, 0, action, x, y, 0)
-        view.dispatchTouchEvent(event)
-        event.recycle()
+    /** Presses key [index], gives [check] a pixel of its plate as drawn, and lifts. */
+    private fun ImeHarness.pressed(index: Int, check: (Int) -> Unit) {
+        val plate = view.frame!!.keys[index].plate
+        touch(MotionEvent.ACTION_DOWN, 0, plate.centerX(), plate.centerY())
+        val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+        view.draw(Canvas(bitmap))
+        check(bitmap.getPixel((plate.left + plate.width() * PROBE).toInt(), (plate.top + plate.height() * PROBE).toInt()))
+        touch(MotionEvent.ACTION_UP, 0, plate.centerX(), plate.centerY())
     }
 
     private companion object {
         const val WAIT_S = 4L
-        const val MS_PER_S = 1000
         const val PROBE = 0.15f
     }
 

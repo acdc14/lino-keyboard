@@ -31,11 +31,11 @@ import io.github.acdc14.lino.theme.AndroidTheme
 import io.github.acdc14.lino.theme.AssetPaletteSource
 import io.github.acdc14.lino.theme.LinoComposeTheme
 import io.github.acdc14.lino.theme.PaletteRepository
-import io.github.acdc14.lino.theme.PaletteSwatch
 import io.github.acdc14.lino.theme.SectionHeader
 import io.github.acdc14.lino.theme.SingleChoiceDialog
 import io.github.acdc14.lino.theme.SingleChoiceList
 import io.github.acdc14.lino.theme.Spacing
+import io.github.acdc14.lino.theme.Swatch
 import io.github.acdc14.lino.theme.SwitchListItem
 import io.github.acdc14.lino.theme.ThemeChoice
 import io.github.acdc14.lino.theme.ThemeMode
@@ -132,7 +132,7 @@ class ThemeGalleryActivity : ComponentActivity() {
         Row(Modifier.padding(horizontal = Spacing.L.dp)) {
             palettes.all.forEach { palette ->
                 val colors = if (dark) palette.dark else palette.light
-                PaletteSwatch(colors, name(palette.id), palette.id == paletteId, onClick = { onPalette(palette.id) })
+                Swatch(colors, palette.id == paletteId, Modifier.padding(end = Spacing.S.dp))
             }
         }
         SectionHeader("Single-choice dialog content")

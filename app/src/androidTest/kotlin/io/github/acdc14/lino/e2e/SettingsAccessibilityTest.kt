@@ -1,5 +1,7 @@
 package io.github.acdc14.lino.e2e
 
+import android.graphics.Bitmap
+import android.os.Build
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -40,6 +42,7 @@ class SettingsAccessibilityTest {
         check("license")
         settings.closePage()
         settings.openPage(settings.string(R.string.ABOUT_PRIVACY_TEXT))
+        settings.waitText(settings.string(R.string.PRIVACY_SUMMARY))
         // Longer than the screen: what is behind the navigation bar at the top is in view at the end.
         check("privacy notice, top")
         device.swipe(device.displayWidth / 2, device.displayHeight * 3 / 4, device.displayWidth / 2, device.displayHeight / 4, SCROLL_STEPS)
@@ -48,6 +51,7 @@ class SettingsAccessibilityTest {
         settings.closePage()
         check("main, bottom")
         settings.tap(settings.string(R.string.SETTINGS_SOUND))
+        settings.waitText(settings.string(R.string.OVERRIDE_ON))
         check("sound dialog")
         device.pressBack()
         settings.openPage(settings.string(R.string.SETTINGS_LEARNED_WORDS))
@@ -129,16 +133,8 @@ class SettingsAccessibilityTest {
 
     /** [still]: the screen holds still; false once a text field has the focus, whose caret blinks. */
     private fun check(where: String, still: Boolean = true) {
-        val screen =
-            if (still) {
-                settings.settledScreen(instrumentation.uiAutomation)
-            } else {
-                device.waitForIdle()
-                checkNotNull(instrumentation.uiAutomation.takeScreenshot()) { "no screenshot: $where" }
-            }
+        val (screen, hierarchy) = if (still) settledPicture(where) else picture(where)
         Captures.save(context, "a11y-$where", screen)
-        val root = checkNotNull(instrumentation.uiAutomation.rootInActiveWindow) { "no window: $where" }
-        val hierarchy = AccessibilityHierarchyAndroid.newBuilder(root, context).build()
         // Text contrast is measured on the screen, and its warnings count too (settings/R7 AC1).
         val parameters = Parameters().apply { putScreenCapture(BitmapImage(screen)) }
         val checks = AccessibilityCheckPreset.getAccessibilityHierarchyChecksForPreset(AccessibilityCheckPreset.LATEST)
@@ -156,6 +152,27 @@ class SettingsAccessibilityTest {
             }
     }
 
+    /** The screen and its nodes, of the same moment: the picture is the same before and after the nodes are read. */
+    private fun settledPicture(where: String): Pair<Bitmap, AccessibilityHierarchyAndroid> {
+        repeat(PICTURES) {
+            val before = settings.settledScreen(instrumentation.uiAutomation)
+            val nodes = nodes(where)
+            if (settings.settledScreen(instrumentation.uiAutomation).sameAs(before)) return before to nodes
+        }
+        throw AssertionError("the screen kept changing: $where")
+    }
+
+    private fun picture(where: String): Pair<Bitmap, AccessibilityHierarchyAndroid> {
+        device.waitForIdle()
+        return checkNotNull(instrumentation.uiAutomation.takeScreenshot()) { "no screenshot: $where" } to nodes(where)
+    }
+
+    private fun nodes(where: String): AccessibilityHierarchyAndroid {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) instrumentation.uiAutomation.clearCache()
+        val root = checkNotNull(instrumentation.uiAutomation.rootInActiveWindow) { "no window: $where" }
+        return AccessibilityHierarchyAndroid.newBuilder(root, context).build()
+    }
+
     /** Text in a disabled row is dimmed on purpose; WCAG 1.4.3 exempts inactive components. */
     private fun inactive(element: ViewHierarchyElement?): Boolean =
         generateSequence(element) { it.parentView }.any { it.isEnabled == false }
@@ -169,5 +186,8 @@ class SettingsAccessibilityTest {
 
     private companion object {
         const val SCROLL_STEPS = 20
+
+        /** Tries at a picture that stays while the nodes are read. */
+        const val PICTURES = 3
     }
 }

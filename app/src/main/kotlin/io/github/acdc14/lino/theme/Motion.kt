@@ -2,7 +2,7 @@ package io.github.acdc14.lino.theme
 
 import kotlin.math.roundToLong
 
-/** Cubic-bezier control points, consumed as PathInterpolator (Canvas) or CubicBezierEasing (Compose). */
+/** Cubic-bezier control points. */
 data class Easing(val x1: Float, val y1: Float, val x2: Float, val y2: Float)
 
 object MotionTokens {
