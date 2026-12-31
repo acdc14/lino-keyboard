@@ -18,7 +18,7 @@ Learned words: only if you turn learning on (it is off by default). Each word is
 
 Deleted words: when you delete a learned word, Lino keeps that word and its language, only so typing doesn’t teach it again.
 
-Recent emoji: the last 30 you used, except in password fields and private typing.
+Recent emoji: the last 30 you used, except in password, email or web address fields, in terminals and in private typing.
 
 Clipboard history: only if you turn it on (it is off by default). Lino remembers the last 20 texts you copied in any app, for an hour, in memory only: they are never written to storage. It skips what you copy in password fields or private typing, and what an app marks as sensitive. An app may not mark a password you copy from it; Lino can’t tell then, and remembers it like any other text.
 
@@ -60,7 +60,7 @@ Palabras aprendidas: solo si activas el aprendizaje (viene desactivado). De cada
 
 Palabras borradas: cuando borras una palabra aprendida, Lino guarda esa palabra y su idioma, solo para no volver a aprenderla cuando la escribas.
 
-Emojis recientes: los últimos 30 que has usado, salvo en campos de contraseña y en escritura privada.
+Emojis recientes: los últimos 30 que has usado, salvo en campos de contraseña, correo o dirección web, en terminales y en escritura privada.
 
 Historial del portapapeles: solo si lo activas (viene desactivado). Lino recuerda durante una hora los últimos 20 textos que hayas copiado en cualquier app, solo en memoria: nunca se escriben en el almacenamiento. Se salta lo que copias en campos de contraseña o en escritura privada, y lo que una app marca como sensible. Puede que una app no marque una contraseña que copies de ella; en ese caso Lino no puede saberlo y la recuerda como cualquier otro texto.
 

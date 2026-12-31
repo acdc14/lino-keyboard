@@ -12,6 +12,7 @@ Managed files (the check fails if edited): listed in `.setout/setout.lock`. Usag
 - Merge: auto · method: squash (`process.md`, Merge)
 - Design (UI projects): `docs/design-system.md`; visual reference `docs/design/` (images from `guide.html`, `tools/design-export.sh`)
 - Check (pre-commit and CI), from the host: `.setout/run-check.sh` (runs `tools/check.sh` in the container)
+- Vulnerabilities, monthly, from the host: `tools/test/osv-scan-test.sh` (the scan still finds a known one), then `tools/osv-scan.sh`
 - Release: `docs/release.md` · order and rules: `.setout/method/rules/release.md`
 - Run: `docker compose run --rm app <cmd>`
   - test: `./gradlew testDebugUnitTest testReleaseUnitTest` · lint: `./gradlew lint` and `ktlint "**/*.kt" "**/*.kts" "!**/build/**"` · build: `./gradlew assembleDebug`

@@ -4,9 +4,11 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.drawable.Drawable
+import io.github.acdc14.lino.ime.ImeHarness
+import io.github.acdc14.lino.settings.SettingsRepository
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
@@ -20,21 +22,27 @@ import org.robolectric.annotation.GraphicsMode
 class PaintSetTest {
     @Test
     fun `paints rebuilt only on theme change`() {
-        var builds = 0
-        val cache =
-            PaintSetCache { t, d, f ->
-                builds++
-                PaintSet(t, d, f)
-            }
-        val lino = ThemeFixtures.theme(Palette.LINO_ID, dark = false)
-        val first = cache.get(lino, 2f, 1f)
-        val second = cache.get(ThemeFixtures.theme(Palette.LINO_ID, dark = false), 2f, 1f)
-        assertSame(first, second)
-        assertEquals(1, builds)
-
-        val dark = cache.get(ThemeFixtures.theme(Palette.LINO_ID, dark = true), 2f, 1f)
-        assertEquals(2, builds)
-        assertNotEquals(first.key.color, dark.key.color)
+        val ime = ImeHarness { prefs.putString(SettingsRepository.KEY_THEME, "light") }
+        fun shown() = with(ime.frame) {
+            mapOf(
+                "keyboard" to ime.view.paints,
+                "strip" to strip.paints,
+                "emoji panel" to panel.paints,
+                "clipboard panel" to clipboard.paints,
+                "search" to search.paints
+            )
+        }
+        val first = shown()
+        first.forEach { (view, paints) -> assertNotNull(view, paints) }
+        // Shown again, the theme is resolved again and is equal.
+        ime.setting(SettingsRepository.KEY_THEME, "light")
+        shown().forEach { (view, paints) -> assertSame(view, first[view], paints) }
+        ime.setting(SettingsRepository.KEY_PALETTE, "graphite")
+        shown().forEach { (view, paints) ->
+            assertNotNull(view, paints)
+            assertNotSame(view, first[view], paints)
+            assertEquals(view, "graphite", paints?.theme?.paletteId)
+        }
     }
 
     @Test

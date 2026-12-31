@@ -37,6 +37,9 @@ class SuggestionEngine(
     @Volatile
     private var latest = 0L
 
+    /** Tests count the searches for corrections (suggestions/R12). */
+    internal var onSearch: () -> Unit = {}
+
     @Volatile
     private var mode = LearningMode.OFF
 
@@ -242,7 +245,7 @@ class SuggestionEngine(
             }
             val corrections =
                 if (neighbours != null && loaded != null && id == latest) {
-                    SuggestedCorrections.find(loaded, word, completions, neighbours, known, offensive)
+                    SuggestedCorrections.find(loaded, word, completions, neighbours, known, offensive, onSearch)
                 } else {
                     SuggestedCorrections.Found.NONE
                 }

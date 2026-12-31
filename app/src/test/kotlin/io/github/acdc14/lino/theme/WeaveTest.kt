@@ -12,6 +12,8 @@ import java.security.MessageDigest
 import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -24,20 +26,25 @@ import org.robolectric.annotation.GraphicsMode
 class WeaveTest {
     @Test
     fun `weave generated once per theme`() {
-        var generated = 0
-        val cache =
-            WeaveCache { t, d ->
-                generated++
-                Weave(t, d)
-            }
-        val lino = ThemeFixtures.theme(Palette.LINO_ID, dark = false)
-        val a = cache.get(lino, 2f)
-        val b = cache.get(lino, 2f)
-        assertSame(a, b)
-        assertSame(a.paint, b.paint)
-        assertEquals(1, generated)
-        cache.get(ThemeFixtures.theme(Palette.LINO_ID, dark = true), 2f)
-        assertEquals(2, generated)
+        val ime = ImeHarness { prefs.putString(SettingsRepository.KEY_THEME, "light") }
+        fun shown() = with(ime.frame) {
+            mapOf(
+                "keyboard" to ime.view.weave,
+                "strip" to strip.weave,
+                "emoji panel" to panel.weave,
+                "clipboard panel" to clipboard.weave,
+                "search" to search.weave
+            )
+        }
+        val first = shown()
+        first.forEach { (view, weave) -> assertNotNull(view, weave) }
+        ime.setting(SettingsRepository.KEY_THEME, "light")
+        shown().forEach { (view, weave) -> assertSame(view, first[view], weave) }
+        ime.setting(SettingsRepository.KEY_PALETTE, "graphite")
+        shown().forEach { (view, weave) ->
+            assertNotNull(view, weave)
+            assertNotSame(view, first[view], weave)
+        }
     }
 
     /** The keyboard, the strip, the emoji panel and the emoji search bar, drawn with [palette] and the setting [weave]. */

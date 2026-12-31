@@ -7,6 +7,7 @@ import io.github.acdc14.lino.ime.ImeHarness
 import io.github.acdc14.lino.layout.KeyNeighbours
 import io.github.acdc14.lino.layout.LayoutFixtures
 import io.github.acdc14.lino.learning.FakeLearnedWords
+import io.github.acdc14.lino.learning.LearningMode
 import io.github.acdc14.lino.learning.LearningPolicy
 import java.io.File
 import java.util.concurrent.CountDownLatch
@@ -176,7 +177,10 @@ class SuggestionEngineTest {
     @Test
     fun `corrections never delay typing`() {
         val background = Queue()
-        val engine = engine(background)
+        val learned = FakeLearnedWords("hoka" to LearningPolicy.threshold(near = true))
+        val engine = SuggestionEngine({ sources[it] }, background, Runnable::run, store = learned)
+        var searches = 0
+        engine.onSearch = { searches++ }
         engine.setLanguage("es")
         background.runAll()
         val neighbours = KeyNeighbours.of(LayoutFixtures.ES)
@@ -185,18 +189,32 @@ class SuggestionEngineTest {
             results +=
                 it.corrections.words
         }
-        // Nothing runs on the caller; a lookup a newer key replaced delivers nothing.
+        // Nothing runs on the caller; a lookup a newer key replaced searches and delivers nothing.
         ask("hoka")
-        assertTrue(results.isEmpty())
         ask("cada")
+        assertTrue(results.isEmpty())
+        assertEquals(0, searches)
         background.runAll()
         assertEquals(1, results.size)
         assertTrue("casa" in results.single())
+        assertEquals("one for an unknown word of 4", 1, searches)
         // Two letters: no search.
         results.clear()
         ask("hl")
         background.runAll()
         assertEquals(listOf(emptyList<String>()), results)
+        assertEquals("none for two letters", 1, searches)
+        // A learned word: none once learning is on, one before.
+        ask("hoka")
+        background.runAll()
+        assertEquals("not learned yet", 2, searches)
+        engine.setLearning(LearningMode.AUTOMATIC)
+        background.runAll()
+        results.clear()
+        ask("hoka")
+        background.runAll()
+        assertEquals(listOf(emptyList<String>()), results)
+        assertEquals("none for a learned word", 2, searches)
     }
 
     @Test

@@ -14,6 +14,7 @@ Replaced decisions and exceptions, as they were. History: search it, never read 
 | 2026-12-09 | ~~Monitoring: Android vitals (OS-level, user-controlled) + local logs + GitHub Issues~~ (superseded 2026-12-15: no vitals without Play, 015) | Zero telemetry and no `INTERNET` rule out in-app reporting | Self-hosted error tool (needs network) |
 | 2026-12-09 | ~~`main` not protected on GitHub: the `pre-push` hook and the rule "never push to `main`" stand in for it; protect it when the repo goes public~~ (superseded 2026-12-18: public and protected) | Branch protection needs GitHub Pro on private repos | GitHub Pro |
 | 2026-12-09 | ~~License MIT; repo private until the owner makes it public~~ (superseded 2026-12-15: public with the first beta, 015) | Owner's choice | Proprietary |
+| 2026-12-09 | Utility gestures in v1, one toggle each: cursor on space on by default, delete words from delete off by default (like Gboard); ~~glide typing to Ideas~~ (superseded 2026-12-24: shipped, on by default, 061) | Cheap and useful; word deletion by swipe surprises new users; glide needs a recognizer and bigger dictionaries | Both on; one shared toggle; glide in v1; no gestures |
 | 2026-12-15 | ~~MIT with a `LICENSE` file~~ (superseded 2026-12-18: Apache-2.0); the author is credited as `acdc14` in About | Owner wants "modifiable with credit", which MIT's notice requires | Copyleft |
 
 ## Exceptions

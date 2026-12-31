@@ -54,18 +54,3 @@ class Weave(theme: LinoTheme, density: Float) {
         const val SEED = 14
     }
 }
-
-/** One [Weave] per resolved theme and density. */
-class WeaveCache(private val generate: (LinoTheme, Float) -> Weave = ::Weave) {
-    private var current: Weave? = null
-    private var key: Pair<LinoTheme, Float>? = null
-
-    fun get(theme: LinoTheme, density: Float): Weave {
-        val k = theme to density
-        current?.takeIf { key == k }?.let { return it }
-        return generate(theme, density).also {
-            current = it
-            key = k
-        }
-    }
-}

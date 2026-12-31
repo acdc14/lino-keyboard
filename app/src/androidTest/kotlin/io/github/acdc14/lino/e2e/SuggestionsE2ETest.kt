@@ -102,15 +102,14 @@ class SuggestionsE2ETest {
         device.executeShellCommand("ime disable $LINO_ID")
         AppPrefs.of(context).putString(LinoInputMethodService.KEY_ENABLED, "es")
         keyboard.open()
-        // The host resizes with the keyboard: its last view fills what the keyboard leaves.
-        val before = hostArea()
+        val before = place()
         keyboard.type("cancio")
         val suggestion = context.getString(R.string.SUGGESTION_LABEL, "canción")
         keyboard.waitKey(suggestion, shown = true)
-        assertEquals(before, hostArea())
+        assertEquals("with suggestions", before, place())
         keyboard.tap(suggestion)
         keyboard.waitText("field_text", "canción ")
-        assertEquals(before, hostArea())
+        assertEquals("after the tap", before, place())
     }
 
     @Test
@@ -136,7 +135,8 @@ class SuggestionsE2ETest {
         slot.click()
     }
 
-    private fun hostArea() = device.findObject(By.res(KeyboardDriver.PACKAGE, "tap_target")).visibleBounds
+    /** The keyboard's top edge, as the system gives it to the app, and where its keys are on screen. */
+    private fun place() = keyboard.top() to device.findObject(By.res(KeyboardDriver.PACKAGE, "keyboard")).visibleBounds
 
     @Test
     fun tappedWordIsReplaced() {

@@ -17,24 +17,26 @@ import io.github.acdc14.lino.theme.KeyKind
 import io.github.acdc14.lino.theme.KeyboardPainter
 import io.github.acdc14.lino.theme.LinoTheme
 import io.github.acdc14.lino.theme.PaintSet
-import io.github.acdc14.lino.theme.PaintSetCache
 import io.github.acdc14.lino.theme.RowPitch
 import io.github.acdc14.lino.theme.ShiftState
 import io.github.acdc14.lino.theme.SuggestionState
-import io.github.acdc14.lino.theme.WeaveCache
+import io.github.acdc14.lino.theme.Weave
 
 /** Debug only: every keyboard component and state, drawn with the theme's Canvas renderer. */
 class GalleryKeyboardView(context: Context) : View(context) {
     var theme: LinoTheme? = null
         set(value) {
+            if (field == value) return
             field = value
+            paints = value?.let { PaintSet(it, density, resources.configuration.fontScale) }
+            weave = value?.takeIf { it.hasWeave }?.let { Weave(it, density) }
             value?.let(icons::tint)
             invalidate()
         }
 
     private val density = resources.displayMetrics.density
-    private val paints = PaintSetCache()
-    private val weaves = WeaveCache()
+    private var paints: PaintSet? = null
+    private var weave: Weave? = null
     private val painter = KeyboardPainter(density)
     private val icons = KeyIcons(context)
     private val r = RectF()
@@ -56,10 +58,9 @@ class GalleryKeyboardView(context: Context) : View(context) {
     }
 
     override fun onDraw(canvas: Canvas) {
-        val t = theme ?: return
-        val p = paints.get(t, density, resources.configuration.fontScale)
+        val p = paints ?: return
         bounds.set(0f, 0f, width.toFloat(), height.toFloat())
-        painter.background(canvas, bounds, weaves.get(t, density).takeIf { t.hasWeave }, p)
+        painter.background(canvas, bounds, weave, p)
         val keyW = (width - gap) / KEYS_PER_ROW
 
         fun key(i: Int, top: Float) = r.set(gap / 2 + i * keyW + gap / 2, top, gap / 2 + (i + 1) * keyW - gap / 2, top + plate)
