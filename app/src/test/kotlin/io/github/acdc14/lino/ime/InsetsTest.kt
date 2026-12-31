@@ -1,5 +1,6 @@
 package io.github.acdc14.lino.ime
 
+import android.graphics.Canvas
 import android.graphics.Insets
 import android.graphics.RectF
 import android.text.InputType
@@ -14,6 +15,7 @@ import io.github.acdc14.lino.layout.Layer
 import io.github.acdc14.lino.settings.SettingsRepository
 import io.github.acdc14.lino.suggest.SuggestFixtures
 import io.github.acdc14.lino.theme.DockSide
+import io.github.acdc14.lino.theme.MotionTokens
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -174,6 +176,48 @@ class InsetsTest {
                 )
             )
         }
+    }
+
+    @Test
+    fun `a swap never moves the keyboard`() {
+        for (height in listOf("low", "normal", "high")) {
+            for (suggestions in listOf(true, false)) {
+                for (look in listOf("plain", "margin", "one-handed")) {
+                    val rigs = listOf(0f, 1f).map { swapRig(it, height, suggestions, look) }
+                    val opens = listOf<(ClipboardRig) -> Unit>({ it.ime.tap(Key.Type.EMOJI) }, { it.openPanel() })
+                    for ((panel, open) in opens.withIndex()) {
+                        for ((step, swap) in listOf(open, { rig -> rig.ime.frame.mode = ImeFrame.Mode.LETTERS }).withIndex()) {
+                            val (still, moving) = rigs.map { rig ->
+                                swap(rig)
+                                assertEquals(rig == rigs.last(), rig.ime.frame.swapping)
+                                List(FRAMES) {
+                                    ImeHarness.layOut(rig.ime.frame)
+                                    rig.ime.frame.draw(Canvas())
+                                    rig.ime.advance(MotionTokens.SHORT_MS / (FRAMES - 1))
+                                    rig.ime.frame.run { listOf(height, contentTop, keysTop) }
+                                }
+                            }
+                            assertEquals("$height, strip $suggestions, $look, panel $panel, step $step", still, moving)
+                        }
+                    }
+                    rigs.forEach { it.ime.service.onDestroy() }
+                }
+            }
+        }
+    }
+
+    private fun swapRig(scale: Float, height: String, suggestions: Boolean, look: String): ClipboardRig {
+        ImeHarness.animations(scale)
+        val flag = if (suggestions) 0 else InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+        val rig =
+            ClipboardRig(EditorInfo().apply { inputType = InputType.TYPE_CLASS_TEXT or flag }) {
+                prefs.putString(SettingsRepository.KEY_HEIGHT, height)
+                prefs.putString(SettingsRepository.KEY_SIDE_MARGIN, if (look == "margin") "large" else "none")
+                prefs.putString(OneHandedMode.KEY_ON, if (look == "one-handed") OneHandedMode.ON else OneHandedMode.OFF)
+            }
+        assertEquals("the strip", suggestions, rig.ime.frame.suggestions)
+        rig.copy("uno")
+        return rig
     }
 
     /** The visible height: from the touchable top to the bottom (the insets follow it). */
@@ -344,5 +388,10 @@ class InsetsTest {
                 }
             }
         }
+    }
+
+    private companion object {
+        /** Drawn along each swap, the first and the last ones included. */
+        const val FRAMES = 6
     }
 }

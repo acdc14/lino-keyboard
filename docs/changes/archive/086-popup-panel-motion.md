@@ -61,8 +61,29 @@ security ✓ copied texts and typed characters on screen a moment longer · ui �
 - testing: Verify scenario → `tools/e2e.sh` with the emulator's animations on, and the recording.
 
 ## Plan
+- `theme/FadeOut.kt`: the short token with the exit easing, its time from the first frame drawn; no object per frame.
+- Popup exit: `KeyboardView` keeps the one popup that leaves (`PopupExit`) and draws it again, whole, in a layer that fades. A lift copies two rectangles and a label, or swaps two long-press popups: nothing is created.
+- Panel swap: `ImeFrame` records what leaves once into a `Picture`, and `SwapFade`, a view over the panels that takes no touch and has no node, draws it fading. The picture is dropped when the fade ends; the clipboard view gives up its texts on the swap, as today.
+- Ends at once: `ImeFrame.endFades()` on any finger down, hide, new field, theme, size, side margin or docked side; new keys end them too. The service calls it when the device is locked or the history is turned off.
+- The animation scale is read on each show, not on a lift.
+- The service changes the page and empties the panel after the swap, so what fades is what was there. The strip, which empties when the word ends, is recorded before (`keepStrip`).
+- Tests: as in the ACs; the two new states of `DrawAllocationE2ETest`; recording on the emulator.
+- Risks: a panel's first frame plus the picture on a slow phone → 016 measures it; layers cost graphics memory for the short token.
+- Order: after 082 merges; popups, panels, tests, count, recording, docs.
 
 ## Result
 - Approved: in session, 2026-12-30
+- Spec recheck: 2026-12-31, right: nothing that merged since touches it; its count states go in the test 082 brings
 - Owner decision: theme/R7 stays and its motion is built · in session, 2026-12-30
 - Owner decision: panels come and go with a plain fade, no slide · in session, 2026-12-30
+- Found in the recording and fixed: the strip's words went at once when a panel opened, instead of leaving with the letters; "the strip's words leave with the letters" (`TransitionsTest`) fails without the fix
+- Deliberate breaks: 13, one or more per AC with a unit test. All caught but one at first (AC5: a popup leaving with another finger down); its case was added to "fast typing piles up nothing"
+- Tests only: the process-wide preferences and clipboard history kept every keyboard of finished tests alive, already on main, and the new tests filled the memory; `ImeHarness` now lets them go. Animations are off in it unless a test asks
+- Verify: emulator, API 36, 360 dp, animations at the normal scale, 2026-12-31. Recordings with Lino and Ink, light and dark, looked at frame by frame: every fade soft, no flash of the background, no jump, the letters typed from the first frame · `.evidence/086/`
+- Verify: `DrawAllocationE2ETest` finds 0 objects in the middle of the three fades (key popup, long-press popup, panel swap). A hundred draws inside one frame first made Android's own list of pending redraws grow; the test lets it empty between a round that isn't counted and the one that is
+- /security-review: no findings, 2026-12-31. What fades (`SwapFade`, `PopupExit`, the strip kept by `ImeFrame.keepStrip`) is in memory only and goes on hide, new field, lock, history off and detach; password fields never fade; no log, file, permission or IPC added
+- ui: PASS, 2026-12-31. Notes: "a shortcut is chosen" in the design system includes Settings, which is one; the strip shows the new letter a moment after the lift, as before, since it looks words up apart
+- security: CONCERNS, both fixed, 2026-12-31: with the device locked, closing the clipboard panel by ABC or back still faded the copied texts; the strip kept for a swap stayed in memory if the panel was already open. Each has its case in "the fade keeps no text"
+- performance: CONCERNS, 2026-12-31: no allocation or read on a lift, invalidations stop with the fade. The swap records the leaving view in the frame that draws the new one: its cost on a real phone is 016's to measure. The kept strip is the same one fixed above; the count draws in software and `ImeHarness` reaches private fields by name: accepted, tests only
+- testing: CONCERNS, 2026-12-31: AC4 and AC7 broken again another way and caught. Notes, accepted: `ImeHarness` reaches two private fields by name, and a rename fails loudly; keyboards of the same test share their files, so freeing the old ones never touches them
+- After the reviews: only the two security fixes changed code. The recording wasn't repeated: neither changes what it shows (device unlocked, panel opened once)

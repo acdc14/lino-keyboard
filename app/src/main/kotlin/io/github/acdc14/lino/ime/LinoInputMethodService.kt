@@ -435,6 +435,7 @@ class LinoInputMethodService : InputMethodService() {
         // The field loses the keyboard: its word stays as typed (suggestions/R7).
         word.finish(editor())
         showLetters()
+        frame?.endFades()
     }
 
     /** Back leaves the emoji panel or search, or the clipboard panel, first (emoji/R3, clipboard/R3). */
@@ -475,7 +476,11 @@ class LinoInputMethodService : InputMethodService() {
             word.newField()
             emojiFailed = false
         }
-        if (!restarting || !allows(frame?.mode)) showLetters()
+        if (!restarting || !allows(frame?.mode)) {
+            showLetters()
+            frame?.endFades()
+        }
+        frame?.motion = AndroidTheme.motion(this)
         if (!restarting) shift.reset()
         lastSpace = NEVER
         // The field's own words are untrusted: only the uid the system reports proves it is Lino's (settings/R12).
@@ -543,6 +548,7 @@ class LinoInputMethodService : InputMethodService() {
             if (!restarting || shown !== keyboardLayout) layer = Layer.LETTERS
             keyboardLayout = shown
             pressPopups = user.keyPopup && field.policy.keyPopup
+            popupsFade = !field.policy.password
             obscureKeys = obscured()
             emojiVisible = field.policy.emojiKey
             enterAction = field.action
@@ -876,6 +882,7 @@ class LinoInputMethodService : InputMethodService() {
     /** The emoji panel in the keys' place (emoji/R2); the catalog starts loading on the first open. */
     private fun openPanel() {
         val f = frame ?: return
+        f.keepStrip()
         dropJustTyped()
         word.finish(editor())
         emojiFailed = false
@@ -889,19 +896,21 @@ class LinoInputMethodService : InputMethodService() {
     /** The panel takes the keys' place; leaving it shows the letters, whatever page it was opened from (emoji/R2). */
     private fun showPanel() {
         val f = frame ?: return
-        f.keyboard.layer = Layer.LETTERS
         setMode(ImeFrame.Mode.PANEL)
+        // After the swap, which fades the page it was opened from.
+        f.keyboard.layer = Layer.LETTERS
     }
 
     /** The clipboard panel in the keys' place (clipboard/R3): the word being typed ends as typed. */
     private fun openClipboard() {
         val f = frame ?: return
+        f.keepStrip()
         dropJustTyped()
         undo = null
         word.finish(editor())
         syncClipboard()
-        f.keyboard.layer = Layer.LETTERS
         setMode(ImeFrame.Mode.CLIPBOARD)
+        f.keyboard.layer = Layer.LETTERS
         f.clipboard.reset()
         announce(getString(R.string.SHORTCUT_CLIPBOARD))
     }
@@ -944,6 +953,8 @@ class LinoInputMethodService : InputMethodService() {
         // The history outlives the service; what was deleted leaves the memory with the panel.
         history.settle()
         if (frame?.mode == ImeFrame.Mode.CLIPBOARD) leavePanel()
+        // It may hold copied texts.
+        frame?.endFades()
     }
 
     private fun openSearch() {
@@ -962,6 +973,8 @@ class LinoInputMethodService : InputMethodService() {
     /** From a panel or the emoji search back to the letters, where the word at the cursor goes on (suggestions/R7). */
     private fun leavePanel() {
         showLetters()
+        // Copied texts don't stay for a fade over the lock screen (clipboard/R3).
+        if (keyguardLocked()) frame?.endFades()
         resumeWord()
     }
 
@@ -975,12 +988,13 @@ class LinoInputMethodService : InputMethodService() {
     /** Back to the letters; a cleared recents list can no longer be undone (emoji/R4). */
     private fun showLetters() {
         recents.settle()
-        frame?.panel?.canUndo = false
-        if (frame?.mode == ImeFrame.Mode.CLIPBOARD) frame?.clipboard?.items = emptyList()
-        // Whatever the mode: a view recreated with the panel open starts on the letters.
-        if (capture.running) history.settle()
         query = ""
         setMode(ImeFrame.Mode.LETTERS)
+        // After the swap, which fades the panel as it was. The view keeps no copied text while it is closed.
+        frame?.panel?.canUndo = false
+        frame?.clipboard?.items = emptyList()
+        // Whatever the mode: a view recreated with the panel open starts on the letters.
+        if (capture.running) history.settle()
     }
 
     /**

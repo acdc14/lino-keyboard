@@ -30,6 +30,7 @@ import io.github.acdc14.lino.layout.Layer
 import io.github.acdc14.lino.layout.Layout
 import io.github.acdc14.lino.layout.Shortcut
 import io.github.acdc14.lino.theme.AndroidTheme
+import io.github.acdc14.lino.theme.FadeOut
 import io.github.acdc14.lino.theme.GestureStep
 import io.github.acdc14.lino.theme.Icon
 import io.github.acdc14.lino.theme.Icons
@@ -38,6 +39,7 @@ import io.github.acdc14.lino.theme.KeyIcons
 import io.github.acdc14.lino.theme.KeyKind
 import io.github.acdc14.lino.theme.KeyboardPainter
 import io.github.acdc14.lino.theme.LinoTheme
+import io.github.acdc14.lino.theme.Motion
 import io.github.acdc14.lino.theme.PaintSet
 import io.github.acdc14.lino.theme.RowPitch
 import io.github.acdc14.lino.theme.ShiftState
@@ -114,11 +116,15 @@ class KeyboardView(context: Context) : View(context) {
     private var repeated = false
     private val accessibility = KeyboardAccessibility(this)
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop.toFloat()
-    internal val longPress = LongPressPopup(density, touchSlop)
+    internal var longPress = LongPressPopup(density, touchSlop)
+        private set
     private val longPressTimer = Runnable(::openLongPress)
-    private val cellOf: (Int) -> RectF = longPress::cell
+
+    /** The long-press popup being drawn: the open one, or the one that leaves. */
+    private var drawn = longPress
+    private val cellOf: (Int) -> RectF = { drawn.cell(it) }
     private val popupIcon: (Int, Boolean) -> Drawable? = { i, selected ->
-        longPress.shortcuts.getOrNull(i)?.let { if (selected) icons.onAccent(Icons.shortcut(it)) else icons[Icons.shortcut(it)] }
+        drawn.shortcuts.getOrNull(i)?.let { if (selected) icons.onAccent(Icons.shortcut(it)) else icons[Icons.shortcut(it)] }
     }
     private var longPressIndex = NONE
     private var longPressPointer = NONE
@@ -164,6 +170,23 @@ class KeyboardView(context: Context) : View(context) {
     internal var trailFade: () -> Long = { AndroidTheme.motion(context).short }
     private var trailFadeMs = 0L
     private var glideKeys: GlideKeys? = null
+
+    /** The system's animation scale, read on each show by the service: a lift reads nothing (theme/R7). */
+    internal var motion = Motion(1f)
+
+    /** The popup that fades out after its key's lift. */
+    private val popupExit = PopupExit(LongPressPopup(density, touchSlop))
+    private val exitLayer = RectF()
+
+    /** Whether popups fade out; never in password fields, against shoulder-surfing. */
+    var popupsFade: Boolean = true
+        set(value) {
+            field = value
+            if (!value) endPopupExit()
+        }
+
+    /** The keys were placed anew. */
+    internal var onPlaced: () -> Unit = {}
 
     /** Whether the delete gesture selected a word already: until then the touch is still a tap (gestures/R2). */
     private var wordsSelected = false
@@ -239,6 +262,7 @@ class KeyboardView(context: Context) : View(context) {
         set(value) {
             if (field == value) return
             field = value
+            endPopupExit()
             paints = value?.let { PaintSet(it, density, resources.configuration.fontScale) }
             weave = value?.takeIf { it.hasWeave }?.let { Weave(it, density) }
             value?.let(icons::tint)
@@ -356,14 +380,36 @@ class KeyboardView(context: Context) : View(context) {
         if (shortcut != null) onShortcut(shortcut) else onAlternative(item)
     }
 
-    internal fun closeLongPress() {
+    /** Closes the long-press popup, if open; it [fades] out only on a lift (theme/R7). */
+    internal fun closeLongPress(fades: Boolean = false) {
         repeatHandler.removeCallbacks(longPressTimer)
         longPressIndex = NONE
         longPressPointer = NONE
         if (!longPress.isOpen) return
-        longPress.close()
+        if (fades && motion.popupExit > 0L) longPress = popupExit.longPress(longPress, motion.popupExit) else longPress.close()
         invalidate()
         accessibility.contentChanged()
+    }
+
+    /** What is left of a popup goes at once: the next frame shows the final state (theme/R7). */
+    internal fun endPopupExit() {
+        if (!popupExit.running) return
+        popupExit.end()
+        invalidate()
+    }
+
+    /** Whether a popup is fading out, for tests. */
+    internal val popupLeaving: Boolean get() = popupExit.running
+
+    /** Whether the popup of the finger that [event] lifts may fade out: no other one is on the keys. */
+    private fun fades(event: MotionEvent) = popupsFade && event.pointerCount - 1 == marginPointers.countOneBits()
+
+    /** The popup of [pointer]'s key, if it shows one, starts to leave: before the key commits, as it is now. */
+    private fun leavePopup(pointer: Int, f: KeyboardFrame) {
+        val index = tracker.keyOf(pointer)
+        if (index < 0 || motion.popupExit <= 0L || !isPopupShown(index)) return
+        val placed = f.keys[index]
+        popupExit.key(placed.plate, placed.hit, displayLabel(placed.key), motion.popupExit)
     }
 
     /** Alternatives follow the shift state, like the key's label. */
@@ -503,6 +549,7 @@ class KeyboardView(context: Context) : View(context) {
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) = place()
 
     private fun place() {
+        endPopupExit()
         val l = keyboardLayout
         frame =
             if (l != null && width > 0) {
@@ -524,6 +571,7 @@ class KeyboardView(context: Context) : View(context) {
         invalidate()
         glideKeys = null
         offerGlideKeys()
+        onPlaced()
     }
 
     /** The letters as placed now, read once per placing: another one would build the word index again. */
@@ -665,17 +713,44 @@ class KeyboardView(context: Context) : View(context) {
         for (i in keys.indices) {
             if (isPopupShown(i)) painter.pressPopup(canvas, keys[i].plate, keys[i].hit, displayLabel(keys[i].key), p)
         }
-        if (longPress.isOpen) {
-            painter.longPressPopup(canvas, longPress.bounds, longPress.items, longPress.selected, cellOf, p, popupIcon)
-        }
+        if (longPress.isOpen) drawLongPress(canvas, longPress, p)
+        if (popupExit.running) drawPopupExit(canvas, p)
         // A glide's trail goes under no popup (glide/R5).
         if (trail.draw(canvas, p.glideTrail, SystemClock.uptimeMillis())) postInvalidateOnAnimation()
+    }
+
+    private fun drawLongPress(canvas: Canvas, popup: LongPressPopup, p: PaintSet) {
+        drawn = popup
+        painter.longPressPopup(canvas, popup.bounds, popup.items, popup.selected, cellOf, p, popupIcon)
+    }
+
+    /** The popup that leaves, whole in a layer, so its parts never show through each other. */
+    private fun drawPopupExit(canvas: Canvas, p: PaintSet) {
+        val alpha = popupExit.alpha(SystemClock.uptimeMillis())
+        if (alpha == 0) return
+        val label = popupExit.label
+        if (label == null) {
+            exitLayer.set(popupExit.longPress.bounds)
+        } else {
+            painter.pressPopupBounds(popupExit.plate, popupExit.hit, width.toFloat(), exitLayer)
+        }
+        // Room for the shadow.
+        exitLayer.inset(-labelPadding, -labelPadding)
+        val restore = if (alpha < FadeOut.OPAQUE) canvas.saveLayerAlpha(exitLayer, alpha) else canvas.save()
+        if (label == null) {
+            drawLongPress(canvas, popupExit.longPress, p)
+        } else {
+            painter.pressPopup(canvas, popupExit.plate, popupExit.hit, label, p)
+        }
+        canvas.restoreToCount(restore)
+        postInvalidateOnAnimation()
     }
 
     // Keys are virtual accessibility nodes (KeyboardAccessibility); taps are not view clicks.
     @Suppress("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
         val f = frame ?: return false
+        if (event.actionMasked == MotionEvent.ACTION_DOWN || event.actionMasked == MotionEvent.ACTION_POINTER_DOWN) endPopupExit()
         // A gesture that starts above the keys belongs to the suggestion strip under this view (suggestions/R5).
         if (event.actionMasked == MotionEvent.ACTION_DOWN && event.y < keyboardTop) return false
         if (event.actionMasked == MotionEvent.ACTION_DOWN) {
@@ -755,14 +830,17 @@ class KeyboardView(context: Context) : View(context) {
                         tracker.drop(id)
                         val shortcuts = longPress.shortcuts
                         val items = longPress.items
-                        val item = longPress.lift(event.getX(i), event.getY(i))
-                        closeLongPress()
+                        longPress.move(event.getX(i), event.getY(i))
+                        val item = items.getOrNull(longPress.selected)
+                        // A shortcut opens something else or changes the keys: one motion at a time.
+                        closeLongPress(fades = fades(event) && (item == null || shortcuts.isEmpty()))
                         if (item != null) {
                             if (shortcuts.isEmpty()) onAlternative(item) else onShortcut(shortcuts[items.indexOf(item)])
                         }
                         true
                     } else {
                         if (glide.follows(id)) glide.cancel()
+                        if (fades(event)) leavePopup(id, f)
                         tracker.up(id)
                     }
                 }
@@ -1043,6 +1121,7 @@ class KeyboardView(context: Context) : View(context) {
         closeLongPress()
         endSwipe(cancel = true)
         cancelGlide()
+        endPopupExit()
         stopRepeat()
         tracker.cancel { !isCharacter(it) }
         if (!isCharacter(accessibility.hovered)) accessibility.dropHover()
@@ -1058,6 +1137,7 @@ class KeyboardView(context: Context) : View(context) {
         tracker.cancelAll()
         stopRepeat()
         closeLongPress()
+        endPopupExit()
     }
 
     /** A finger went down beside or above the keys: as on another key, the held ones commit and gestures end (typing/R4, R19). */

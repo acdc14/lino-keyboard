@@ -22,6 +22,7 @@ import io.github.acdc14.lino.ime.OneHandedMode
 import io.github.acdc14.lino.panel.PanelView
 import io.github.acdc14.lino.prefs.AppPrefs
 import io.github.acdc14.lino.settings.SettingsRepository
+import io.github.acdc14.lino.theme.Motion
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -115,6 +116,7 @@ class DrawAllocationE2ETest {
     fun drawingAllocatesNothing() {
         open()
         onMain(::letters)
+        fades()
         onMain(::strip)
         onMain(::search)
         keyboard.tap(text(R.string.KEY_EMOJI))
@@ -156,6 +158,54 @@ class DrawAllocationE2ETest {
         for (i in 1..MOVES) touch(view, MotionEvent.ACTION_MOVE, e.centerX() + (p.centerX() - e.centerX()) * i / MOVES, e.centerY())
         measure("glide", view)
         touch(view, MotionEvent.ACTION_CANCEL, p.centerX(), p.centerY())
+    }
+
+    /**
+     * What leaves, in the middle of its fade: slow enough to last all the draws (theme/R7). A fade asks for its next
+     * frame on each draw, and here a hundred of them wait in the system's list for one frame, never more than one in
+     * use: a first round, not counted, makes that list long enough, and the main thread empties it before the second.
+     */
+    private fun fades() {
+        val motion = onMain { frame().motion.also { frame().motion = Motion(SLOW) } }
+        try {
+            twice("key popup leaving", { it.keyboard }) { frame ->
+                val e = frame.key("e").plate
+                touch(frame.keyboard, MotionEvent.ACTION_DOWN, e.centerX(), e.centerY())
+                touch(frame.keyboard, MotionEvent.ACTION_UP, e.centerX(), e.centerY())
+            }
+            twice("alternatives leaving", { it.keyboard }) { frame ->
+                val e = frame.key("e")
+                touch(frame.keyboard, MotionEvent.ACTION_DOWN, e.plate.centerX(), e.plate.centerY())
+                assertTrue(frame.keyboard.openAlternatives(checkNotNull(frame.keyboard.frame).keys.indexOf(e)))
+                touch(frame.keyboard, MotionEvent.ACTION_UP, e.plate.centerX(), e.plate.centerY())
+            }
+            twice("panel swap", { it }) { frame ->
+                frame.mode = ImeFrame.Mode.LETTERS
+                frame.mode = ImeFrame.Mode.PANEL
+            }
+        } finally {
+            onMain {
+                frame().mode = ImeFrame.Mode.LETTERS
+                frame().endFades()
+                frame().motion = motion
+            }
+        }
+    }
+
+    private fun ImeFrame.key(output: String) = checkNotNull(keyboard.frame).keys.first { it.key.output == output }
+
+    private fun twice(state: String, view: (ImeFrame) -> View, leave: (ImeFrame) -> Unit) {
+        onMain {
+            leave(frame())
+            allocations(view(frame()))
+            frame().endFades()
+        }
+        instrumentation.waitForIdleSync()
+        onMain {
+            leave(frame())
+            measure(state, view(frame()))
+            assertTrue(state, frame().run { keyboard.popupLeaving || swapping })
+        }
     }
 
     private fun strip() {
@@ -227,6 +277,7 @@ class DrawAllocationE2ETest {
     private companion object {
         const val DRAWS = 100
         const val MOVES = 20
+        const val SLOW = 100f
         const val RESULTS = 20
         const val FIRST_EMOJI = 0x1F600
         const val CAT = "\uD83D\uDC31"

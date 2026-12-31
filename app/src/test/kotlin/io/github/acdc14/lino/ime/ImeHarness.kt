@@ -2,6 +2,7 @@ package io.github.acdc14.lino.ime
 
 import android.os.Looper
 import android.os.SystemClock
+import android.provider.Settings
 import android.text.InputType
 import android.text.TextUtils
 import android.view.KeyEvent
@@ -9,17 +10,21 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnectionWrapper
+import io.github.acdc14.lino.clipboard.ClipboardHistory
 import io.github.acdc14.lino.emoji.EmojiGroup
 import io.github.acdc14.lino.emoji.EmojiPanelView
 import io.github.acdc14.lino.language.ActiveLanguage
 import io.github.acdc14.lino.layout.Key
 import io.github.acdc14.lino.prefs.AppPrefs
+import io.github.acdc14.lino.prefs.PrefsStore
 import io.github.acdc14.lino.settings.SettingsRepository
 import io.github.acdc14.lino.theme.DockSide
 import java.time.Duration
 import java.util.concurrent.Executor
 import org.robolectric.Robolectric
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.util.ReflectionHelpers
 
 /** A text field with a cursor or selection and a composing region, as the app's side of the InputConnection. */
 class FakeField : InputConnectionWrapper(null, false) {
@@ -187,6 +192,13 @@ class ImeHarness(
         service.clock = { now }
         service.announce = { announcements += it }
         AppPrefs.writer = Executor(Runnable::run)
+        // The stores live as long as the process and tell their keyboards: those of finished tests would never be freed.
+        val stores: MutableMap<String, PrefsStore> = ReflectionHelpers.getField(AppPrefs, "stores")
+        stores.keys.removeAll { !it.startsWith(service.filesDir.path) }
+        val histories: MutableMap<PrefsStore, *> = ReflectionHelpers.getStaticField(ClipboardHistory::class.java, "histories")
+        histories.keys.retainAll(stores.values.toSet())
+        val scale = Settings.Global.getFloat(service.contentResolver, ANIMATIONS, 0f)
+        Settings.Global.putFloat(service.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, scale)
         languages?.let { service.prefs.putString(LinoInputMethodService.KEY_ENABLED, it.joinToString(ActiveLanguage.SEPARATOR)) }
         service.prefs.putString(SettingsRepository.KEY_CURSOR_GESTURE, cursorGesture.toString())
         service.showPicker = { pickerShown++ }
@@ -450,6 +462,13 @@ class ImeHarness(
     companion object {
         const val WIDTH_DP = 360
         val BOTH_LANGUAGES = listOf("es", "en")
+
+        private const val ANIMATIONS = "test_animations"
+
+        /** The system's animation scale for the keyboards made after this: off otherwise, as most tests look at the final state. */
+        fun animations(scale: Float) {
+            Settings.Global.putFloat(RuntimeEnvironment.getApplication().contentResolver, ANIMATIONS, scale)
+        }
 
         fun textField() = EditorInfo().apply { inputType = InputType.TYPE_CLASS_TEXT }
 

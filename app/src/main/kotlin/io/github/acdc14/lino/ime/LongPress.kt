@@ -126,14 +126,6 @@ class LongPressPopup(density: Float, private val touchSlop: Float) {
         selected = itemAt(x, y)
     }
 
-    /** The item a lift at ([x], [y]) commits, or null; closes the popup. */
-    fun lift(x: Float, y: Float): String? {
-        move(x, y)
-        val item = items.getOrNull(selected)
-        close()
-        return item
-    }
-
     fun close() {
         key = NONE
         items = emptyList()

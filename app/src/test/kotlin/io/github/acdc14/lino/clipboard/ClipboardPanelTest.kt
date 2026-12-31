@@ -13,6 +13,7 @@ import io.github.acdc14.lino.ime.LongPressDelay
 import io.github.acdc14.lino.layout.Key
 import io.github.acdc14.lino.learning.FakeLearnedWords
 import io.github.acdc14.lino.settings.SettingsRepository
+import io.github.acdc14.lino.theme.MotionTokens
 import java.time.Duration
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -292,6 +293,66 @@ class ClipboardPanelTest {
         assertEquals("delete keeps the panel", ImeFrame.Mode.CLIPBOARD, rig.ime.frame.mode)
         rig.tap(Kind.LETTERS)
         assertEquals(ImeFrame.Mode.LETTERS, rig.ime.frame.mode)
+    }
+
+    @Test
+    fun `the fade keeps no text`() {
+        ImeHarness.animations(1f)
+        var locked = false
+
+        /** The panel, open with a text, and what takes it away. */
+        fun leaving(close: (ClipboardRig) -> Unit): ClipboardRig {
+            locked = false
+            val rig = ClipboardRig { keyguardLocked = { locked } }
+            rig.copy("uno")
+            rig.openPanel()
+            rig.ime.frame.draw(Canvas())
+            rig.ime.advance(MotionTokens.SHORT_MS)
+            rig.ime.frame.draw(Canvas())
+            assertFalse("opened", rig.ime.frame.swapping)
+            close(rig)
+            assertEquals(ImeFrame.Mode.LETTERS, rig.ime.frame.mode)
+            assertTrue("the view", rig.panel.items.isEmpty())
+            return rig
+        }
+        val rig = leaving { it.tap(Kind.ITEM) }
+        rig.ime.frame.draw(Canvas())
+        assertTrue(rig.ime.frame.swapping)
+        rig.ime.advance(MotionTokens.SHORT_MS)
+        rig.ime.frame.draw(Canvas())
+        assertFalse("the fade ended", rig.ime.frame.swapping)
+
+        val atOnce =
+            listOf<Pair<String, (ClipboardRig) -> Unit>>(
+                "hidden" to { it.ime.service.onFinishInputView(false) },
+                "hidden in the middle" to {
+                    it.tap(Kind.LETTERS)
+                    assertTrue(it.ime.frame.swapping)
+                    it.ime.service.onFinishInputView(false)
+                },
+                "locked" to {
+                    locked = true
+                    it.tap(Kind.ITEM)
+                },
+                "locked, by ABC" to {
+                    locked = true
+                    it.tap(Kind.LETTERS)
+                },
+                "turned off" to { it.ime.service.prefs.putString(SettingsRepository.KEY_CLIPBOARD_HISTORY, "false") },
+                "turned off in the middle" to {
+                    it.tap(Kind.LETTERS)
+                    assertTrue(it.ime.frame.swapping)
+                    it.ime.service.prefs.putString(SettingsRepository.KEY_CLIPBOARD_HISTORY, "false")
+                }
+            )
+        for ((name, close) in atOnce) assertFalse(name, leaving(close).ime.frame.swapping)
+
+        // Asked for again while it is open: no swap follows, so the strip isn't kept.
+        val open = ClipboardRig()
+        open.openPanel()
+        open.ime.frame.endFades()
+        open.ime.frame.keepStrip()
+        assertNull(ReflectionHelpers.getField(open.ime.frame, "leavingStrip"))
     }
 
     @Test

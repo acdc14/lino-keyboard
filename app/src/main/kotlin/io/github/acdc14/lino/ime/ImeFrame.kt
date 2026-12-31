@@ -1,9 +1,12 @@
 package io.github.acdc14.lino.ime
 
 import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Picture
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import androidx.core.graphics.withTranslation
 import androidx.core.view.isVisible
 import io.github.acdc14.lino.clipboard.ClipboardPanelView
 import io.github.acdc14.lino.emoji.EmojiPanelView
@@ -11,6 +14,7 @@ import io.github.acdc14.lino.emoji.EmojiSearchBar
 import io.github.acdc14.lino.suggest.SuggestionStripView
 import io.github.acdc14.lino.theme.DockSide
 import io.github.acdc14.lino.theme.LinoTheme
+import io.github.acdc14.lino.theme.Motion
 import io.github.acdc14.lino.theme.OneHanded
 import io.github.acdc14.lino.theme.SideInsets
 import io.github.acdc14.lino.theme.SideMargin
@@ -33,6 +37,15 @@ class ImeFrame(context: Context) : ViewGroup(context) {
     val strip = SuggestionStripView(context)
     val sideStrip = SideStripView(context)
 
+    private val swap = SwapFade(context)
+
+    /** The system's animation scale, read on each show (theme/R7). */
+    internal var motion: Motion
+        get() = keyboard.motion
+        set(value) {
+            keyboard.motion = value
+        }
+
     init {
         // Under the keyboard: popups cover the strip and the search; touches above the keys fall through to them.
         addView(strip)
@@ -40,26 +53,74 @@ class ImeFrame(context: Context) : ViewGroup(context) {
         addView(keyboard)
         addView(panel)
         addView(clipboard)
+        addView(swap)
         // Over them all, but it only takes touches on its buttons (typing/R19).
         addView(sideStrip)
         sideStrip.visibility = GONE
         keyboard.onAbove = ::touchAbove
+        // Under a panel the keys may change: nobody sees them.
+        keyboard.onPlaced = { if (keyboard.isVisible) swap.end() }
         apply(Mode.LETTERS)
     }
 
     var mode: Mode = Mode.LETTERS
         set(value) {
             if (field == value) return
+            val fades = swapsPanel(field, value) && motion.panelSwap > 0L && width > 0
             field = value
+            val words = leavingStrip
+            // One motion at a time.
+            endFades()
+            val shown = if (fades) listOf(strip, keyboard, panel, clipboard).filter { it.isVisible } else emptyList()
             apply(value)
+            if (fades) {
+                swap.leave(width, height, motion.panelSwap) { canvas ->
+                    for (view in shown) {
+                        when {
+                            view === strip && words != null -> canvas.drawPicture(words)
+                            !view.isVisible -> drawAt(canvas, view)
+                        }
+                    }
+                }
+            }
             requestLayout()
         }
+
+    /** From the letters to a panel or back: the search stays instant. */
+    private fun swapsPanel(from: Mode, to: Mode) = (from == Mode.LETTERS && isPanel(to)) || (to == Mode.LETTERS && isPanel(from))
+
+    private fun isPanel(mode: Mode) = mode == Mode.PANEL || mode == Mode.CLIPBOARD
+
+    private fun drawAt(canvas: Canvas, view: View) = canvas.withTranslation(view.left.toFloat(), view.top.toFloat()) { view.draw(this) }
+
+    /** The strip as it was before the word ended, until the swap that follows. */
+    private var leavingStrip: Picture? = null
+
+    /** Opening a panel ends the word, which empties the strip: what fades out is the strip as it is now (theme/R7). */
+    fun keepStrip() {
+        if (mode != Mode.LETTERS || motion.panelSwap <= 0L || width == 0 || !strip.isVisible) return
+        leavingStrip = Picture().also {
+            drawAt(it.beginRecording(width, height), strip)
+            it.endRecording()
+        }
+    }
+
+    /** Whether a panel swap is fading. */
+    internal val swapping: Boolean get() = swap.running
+
+    /** Whatever is leaving is gone, and nothing of it is kept: the next frame shows the final state (theme/R7). */
+    fun endFades() {
+        leavingStrip = null
+        swap.end()
+        keyboard.endPopupExit()
+    }
 
     /** The field allows suggestions: the strip shows, except in the emoji panel and while searching emoji. */
     var suggestions: Boolean = false
         set(value) {
             if (field == value) return
             field = value
+            endFades()
             apply(mode)
             requestLayout()
         }
@@ -69,6 +130,7 @@ class ImeFrame(context: Context) : ViewGroup(context) {
         set(value) {
             if (field == value) return
             field = value
+            endFades()
             sideStrip.visibility = if (value == null) GONE else VISIBLE
             value?.let { sideStrip.dock = it }
             requestLayout()
@@ -82,12 +144,15 @@ class ImeFrame(context: Context) : ViewGroup(context) {
         set(value) {
             if (field == value) return
             field = value
+            endFades()
             requestLayout()
         }
 
     var theme: LinoTheme?
         get() = keyboard.theme
         set(value) {
+            if (value != shownTheme) endFades()
+            shownTheme = value
             keyboard.theme = value
             panel.theme = value
             clipboard.theme = value
@@ -95,6 +160,9 @@ class ImeFrame(context: Context) : ViewGroup(context) {
             strip.theme = value
             sideStrip.theme = value
         }
+
+    /** The service gives a new theme to the keyboard first: what the rest of the frame shows. */
+    private var shownTheme: LinoTheme? = null
 
     private fun apply(mode: Mode) {
         keyboard.visibility = if (mode == Mode.PANEL || mode == Mode.CLIPBOARD) INVISIBLE else VISIBLE
@@ -114,9 +182,12 @@ class ImeFrame(context: Context) : ViewGroup(context) {
         val id = event.getPointerId(event.actionIndex)
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
+                endFades()
                 val above = event.y < keysTop && keyboard.insets.contains(event.x, width.toFloat())
                 firstAbove = if (above) id else NONE
             }
+
+            MotionEvent.ACTION_POINTER_DOWN -> endFades()
 
             MotionEvent.ACTION_POINTER_UP -> if (id == firstAbove) firstAbove = NONE
         }
@@ -164,6 +235,14 @@ class ImeFrame(context: Context) : ViewGroup(context) {
         search.measure(exactWidth, MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
         val above = if (mode == Mode.SEARCH) maxOf(popups, search.measuredHeight) else maxOf(popups, stripHeight)
         setMeasuredDimension(width, above + keys)
+        swap.measure(exactWidth, MeasureSpec.makeMeasureSpec(measuredHeight, MeasureSpec.EXACTLY))
+    }
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) = endFades()
+
+    override fun onDetachedFromWindow() {
+        endFades()
+        super.onDetachedFromWindow()
     }
 
     override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
@@ -175,6 +254,7 @@ class ImeFrame(context: Context) : ViewGroup(context) {
         clipboard.layout(0, keysTop, width, height)
         search.layout(0, keysTop - search.measuredHeight, width, keysTop)
         strip.layout(0, if (strip.isVisible) keysTop - stripHeight else keysTop, width, keysTop)
+        swap.layout(0, 0, width, height)
         layOutSideStrip(width, keysTop, height - keyboard.navigationInset)
         contentTop = when (mode) {
             Mode.LETTERS, Mode.PANEL, Mode.CLIPBOARD -> keysTop - stripHeight
