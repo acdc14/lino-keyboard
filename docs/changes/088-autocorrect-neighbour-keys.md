@@ -2,12 +2,12 @@
 
 Goal: Autocorrect treats a letter next to the intended one as a likelier slip than a far one: it picks the better word, and holds back when the letter is far and the word not common.
 Depends on: 087 (autocorrect/R2 as it leaves it), autocorrect/R2, R3, R4 (012, 062, 070), suggestions/R12 (044)
-Out of scope: any stored data about how the user types; new dictionary data; what the strip offers and its order (suggestions/R12); accents (087); the uses a word near a common one needs to be learned (learning/R2); glide typing; version bump and release.
+Out of scope: where each tap fell; any stored data about how the user types; new dictionary data; what the strip offers and its order (suggestions/R12); accents (087); the uses a word near a common one needs to be learned (learning/R2); glide typing; version bump and release.
 Verify: local (needs: KVM emulator)
 
 Today autocorrect chooses by number of edits and then by frequency. The strip already gives 20 points to a letter changed for a neighbour, so for "casq" it puts "casa" first while autocorrect finds the choice unclear and does nothing.
 
-[NEEDS CLARIFICATION: how far does it go? (a) recommended: only which keys are neighbours; S, no new data anywhere · (b) also where each tap fell between the keys: it could tell apart two neighbours of the same key, but the position of every tap would travel with the current word through deletes, cursor moves and panels (M or L, and it overlaps 085). In memory only, never stored or logged; still, tap positions reveal what is typed, so the security lens would need them never collected in password fields, dropped with the word, and added to the threat model. It can come later as its own change on top of (a)]
+Only which keys are neighbours counts, not where each tap fell.
 
 ## Measured
 
@@ -26,7 +26,7 @@ A correct word the dictionary lacks, 400 per language, is changed less often: es
 ## Requirements
 
 ADDED autocorrect/R6 Neighbour keys: among the words with the fewest edits, autocorrect chooses by frequency plus 20 for each letter changed for one on a neighbour key, the same points and the same neighbours as the strip (suggestions/R12).
-- The chosen word must lead the next one by 10, points included. The minimum frequency is checked without them: 80 for one edit and 120 for two, except one letter changed for a far one, which needs 100. [NEEDS CLARIFICATION: should a far letter need a more common word? (a) recommended: yes, 100: names and words the dictionary lacks are changed less often (es 38 → 28 %), but fewer real far slips are corrected (es 85 → 68 %) · (b) no, 80 as today: far slips keep being corrected, and those unknown words keep being changed about as often; neighbours only decide between candidates]
+- The chosen word must lead the next one by 10, points included. The minimum frequency is checked without them: 80 for one edit and 120 for two, except one letter changed for a far one, which needs 100.
 - Fewer edits always come first: points never put a word with two edits before one with one.
 - Points only for a changed letter. A missing or extra letter and two swapped ones get none, and keep their minimum. With two edits, only when both words have the same length: each changed letter counts on its own.
 - Neighbours come from the layout data of the active language's letters page, so a new language needs no code. The number row, side margins and one-handed mode change nothing: distances are in key widths.
@@ -55,9 +55,10 @@ ADDED autocorrect/R6 Neighbour keys: among the words with the fewest edits, auto
 MODIFIED autocorrect/R2: "the best candidate" becomes "the best candidate (autocorrect/R6)", and "above the confidence threshold" becomes "above the minimum of autocorrect/R6". The rest unchanged.
 
 ## Lenses
-security ✗ with option (a): no new data, input, storage or log; (b) triggers it · ui ✗ nothing looks different, only which word is applied; marks and announcements as in autocorrect/R2 and R5 · data ✗ · performance ✓ runs in the lookup of every key · ops ✗ · testing ✓
+security ✗ no new data, input, storage or log · ui ✗ nothing looks different, only which word is applied; marks and announcements as in autocorrect/R2 and R5 · data ✗ · performance ✓ runs in the lookup of every key · ops ✗ · testing ✓
 
 ## Assumptions
+- Owner, 2026-12-31: key adjacency only; a far letter needs 100, accepting that fewer far slips are corrected.
 - 20 points → the strip's, one shared value; 30 gained 2 points on neighbour letters and lost 1–2 on missing ones.
 - 100 for a far letter → 110 and 120 lost 8–20 more points of real far slips to leave fewer unknown words changed.
 - performance: lookup under 10 ms (p95) on the phone → perf/R4 AC6, in 016, which comes after; if 016 is done first, its lookup measure is repeated here.

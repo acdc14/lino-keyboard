@@ -16,7 +16,7 @@ From the 2026-12 audit, checked again in the code:
 
 ## Requirements
 
-MODIFIED autocorrect/R2: a missing accent is still corrected when the typed form is unknown or at least 40 less frequent, except when the typed form is a known, unflagged word and the only difference is the accent of the last letter: then it is applied only from 80 more. Below that the strip offers the accented form in the center slot, with no mark, and the text stays as typed. The rest unchanged. [NEEDS CLARIFICATION: when is an accent offered instead of applied? (a) recommended: only on the last letter, as above; "numero", "titulo", "mas" and "jose" are still corrected, and "salio" or "sera" are only offered · (b) whenever the typed form is a fairly common known word (80 or more): simpler, but "numero", "titulo", "musica", "ultimo" and "mas" stop being corrected, and "aseguro" (74) still is]
+MODIFIED autocorrect/R2: a missing accent is still corrected when the typed form is unknown or at least 40 less frequent, except when the typed form is a known, unflagged word and the only difference is the accent of the last letter: then it is applied only from 80 more. Below that the strip offers the accented form in the center slot, with no mark, and the text stays as typed. The rest unchanged.
 - AC14 Real es asset, autocorrect on: "utilizo", "realizo", "firmo", "aseguro" + space → unchanged; before the space, "utilizó" and the others in the center slot, not marked; fails on the parent commit · test: app/src/test/kotlin/io/github/acdc14/lino/dictionary/BundledWordsTest.kt "a last accent is offered not applied"
 - AC15 Real es asset: "numero" → "número", "titulo" → "título", "mas" → "más", "anos" → "años", "cancion" → "canción", "jose" → "José" · test: app/src/test/kotlin/io/github/acdc14/lino/dictionary/BundledWordsTest.kt "other missing accents are still corrected"
 - AC16 Fixture pairs that differ in the last accent, 79 and 80 apart → offered, applied; a flagged typed form → as before; "Utilizo" and "UTILIZO" → "Utilizó" and "UTILIZÓ" offered · test: app/src/test/kotlin/io/github/acdc14/lino/autocorrect/AutocorrectTest.kt "last accent margin"
@@ -30,8 +30,7 @@ ADDED learning/R9 Case of a learned word. The stored form follows how the user w
 - Adding by hand (learning/R6) follows the same rules; its undo brings back the earlier form too.
 - Changing the form is one transaction: count kept plus the new use, one row per word and language whatever its case. Rows that differ only in case join into one with their uses added.
 - Words saved before this change stay as they are until their next use that shows a choice: which of their capitals were wanted can't be told.
-
-[NEEDS CLARIFICATION: does a later lowercase use take a capital away? (a) recommended: yes, the last choice wins; it also repairs words already saved with a wrong capital, but a name typed whole in lowercase loses its capital until typed with it again · (b) no, a capital typed mid-sentence stays; names are safe, but wrong capitals already saved stay until the word is deleted]
+- The last choice wins: a lowercase use takes a stored capital away, until the word is typed with it again.
 - AC1 Automatic, "Zorblat" three times, each at the start of a sentence → stored "zorblat", count 3; "zorb" offers "zorblat", "Zorb" offers "Zorblat"; the same with auto-capitalization off; fails on the parent commit · test: app/src/test/kotlin/io/github/acdc14/lino/learning/LearnedCaseTest.kt "a sentence start teaches no capital"
 - AC2 "Zorblat" at a sentence start, then "Zorblat" mid-sentence → "Zorblat", count 2; at a sentence start again → still "Zorblat", count 3 · test: app/src/test/kotlin/io/github/acdc14/lino/learning/LearnedCaseTest.kt "a capital inside a sentence is a name"
 - AC3 "Zorblat" stored with 4 uses before this change, "zorblat" typed → "zorblat", count 5, one row, suggested at once in lowercase · test: app/src/test/kotlin/io/github/acdc14/lino/learning/LearnedCaseTest.kt "a lowercase use lowers the form"
@@ -63,6 +62,7 @@ MODIFIED learning/R5: "list sorted A–Z" becomes "list sorted A–Z without reg
 security ✓ learned words are personal data · ui ✓ no new screen or look: what the strip marks, and the list's order · data ✓ rows change form, no word or use is lost · performance ✓ lookups stay in the background; the list stays paged · ops ✗ · testing ✓
 
 ## Assumptions
+- Owner, 2026-12-31: an accent is only offered when it is the last letter's; the last choice of case wins, also over a capital.
 - data: migration → none that rewrites words (learning/R9). If the order needs a stored key, the migration only adds it, and a test like learning/R4 AC4 shows that every word, count and date stays.
 - data: list → 50 per page, as today.
 - ui: captures → list with accented words, and the strip on "utilizo", at 360 dp, light and dark, es and en, in `.evidence/087/`.
