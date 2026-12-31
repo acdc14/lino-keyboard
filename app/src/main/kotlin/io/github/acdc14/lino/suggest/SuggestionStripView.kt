@@ -189,10 +189,8 @@ class SuggestionStripView(context: Context) : View(context) {
         return out
     }
 
-    // Cached ranges: read in onDraw and on every touch, so nothing is allocated there.
-    private val wordSlots = 0 until Words.SLOTS
-    private val allSlots = 0..EMOJI
-    private val indices get() = if (emojiSlot) allSlots else wordSlots
+    /** How many slots there are. Walked by number where it draws: a range's iterator is an object per frame. */
+    private val count get() = if (emojiSlot) EMOJI + 1 else Words.SLOTS
 
     private fun active(i: Int): Boolean = when (i) {
         EMOJI -> emoji != null
@@ -200,7 +198,7 @@ class SuggestionStripView(context: Context) : View(context) {
         else -> slots[i].isNotEmpty()
     }
 
-    private fun slotAt(x: Float, y: Float): Int = indices.firstOrNull { active(it) && slot(it).contains(x, y) } ?: NONE
+    private fun slotAt(x: Float, y: Float): Int = (0 until count).firstOrNull { active(it) && slot(it).contains(x, y) } ?: NONE
 
     private fun tap(i: Int) = action(i)()
 
@@ -218,7 +216,7 @@ class SuggestionStripView(context: Context) : View(context) {
         }
     }
 
-    private fun targets(): List<A11yTarget> = indices.filter(::active).map { i ->
+    internal fun targets(): List<A11yTarget> = (0 until count).filter(::active).map { i ->
         val typed = slots[TYPED]
         val label =
             when {
@@ -240,19 +238,20 @@ class SuggestionStripView(context: Context) : View(context) {
         val p = paints ?: return
         rect.set(0f, 0f, width.toFloat(), height.toFloat())
         painter.background(canvas, rect, weave, p)
-        if (indices.none { active(it) }) return
+        var any = false
+        for (i in 0 until count) any = any || active(i)
+        if (!any) return
         val icon = centerIcon
-        indices.forEach { i ->
+        for (i in 0 until count) {
             slot(i, bounds)
             if (i > 0) painter.stripDivider(canvas, bounds.left, bounds, p)
-            if (!active(i)) return@forEach
+            if (!active(i)) continue
             val state =
                 when (i) {
                     pressed -> SuggestionState.PRESSED
                     highlighted -> SuggestionState.HIGHLIGHTED
                     else -> SuggestionState.NORMAL
                 }
-            val word = if (i == EMOJI) "" else slots[i]
             if (i == EMOJI) {
                 painter.suggestion(canvas, bounds, "", state, p)
                 painter.emojiCell(canvas, bounds, emoji.orEmpty(), false, p)
@@ -260,10 +259,30 @@ class SuggestionStripView(context: Context) : View(context) {
                 painter.suggestion(canvas, bounds, "", state, p)
                 painter.icon(canvas, bounds, icons[icon])
             } else {
-                painter.suggestion(canvas, bounds, fit(word, bounds.width() - padding * 2, p.stripText), state, p)
+                painter.suggestion(canvas, bounds, fitted[i].text(slots[i], bounds.width() - padding * 2, p.stripText), state, p)
             }
         }
     }
+
+    /** What a slot draws of its word, cut again only when the word, its room or the paint is another one. */
+    private class Fitted {
+        private var word = ""
+        private var width = 0f
+        private var paint: Paint? = null
+        private var text = ""
+
+        fun text(word: String, width: Float, paint: Paint): String {
+            if (word != this.word || width != this.width || paint !== this.paint) {
+                this.word = word
+                this.width = width
+                this.paint = paint
+                text = fit(word, width, paint)
+            }
+            return text
+        }
+    }
+
+    private val fitted = Array(Words.SLOTS) { Fitted() }
 
     // Slots are virtual accessibility nodes (TargetAccessibility); taps are not view clicks.
     @Suppress("ClickableViewAccessibility")

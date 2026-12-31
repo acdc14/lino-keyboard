@@ -95,7 +95,11 @@ class SideStripView(context: Context) : View(context) {
 
     override fun onDraw(canvas: Canvas) {
         val p = paints ?: return
-        for (button in Button.entries) painter.sideButton(canvas, bounds(button, rect), icons[icon(button)], button == pressed, p)
+        // By index: an iterator is an object per frame.
+        for (i in Button.entries.indices) {
+            val button = Button.entries[i]
+            painter.sideButton(canvas, bounds(button, rect), icons[icon(button)], button == pressed, p)
+        }
     }
 
     // Buttons are virtual accessibility nodes (TargetAccessibility); taps are not view clicks.

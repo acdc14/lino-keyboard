@@ -112,22 +112,33 @@ class EmojiSearchBar(context: Context) : View(context) {
         }
 
     private val end get() = width - insets.right
-    private val letters get() = RectF(insets.left, 0f, insets.left + row * SIDE_KEY, bar)
+    private val lettersEnd get() = insets.left + row * SIDE_KEY
     private val maxScroll get() = (results.size * row - (end - insets.left)).coerceAtLeast(0f)
 
     /** The result cells on screen, between the side margins. */
-    internal fun resultCells(): List<Pair<String, RectF>> = results.mapIndexedNotNull { i, emoji ->
-        val left = insets.left + i * row - scroll
-        if (left + row <= insets.left || left >= end) null else emoji to RectF(left, bar, left + row, bar + row)
+    internal fun resultCells(): List<Pair<String, RectF>> {
+        val out = ArrayList<Pair<String, RectF>>()
+        eachResult { emoji, left -> out += emoji to RectF(left, bar, left + row, bar + row) }
+        return out
     }
+
+    /** The results on screen and where each starts. */
+    private inline fun eachResult(each: (String, Float) -> Unit) {
+        for (i in results.indices) {
+            val left = insets.left + i * row - scroll
+            if (left + row > insets.left && left < end) each(results[i], left)
+        }
+    }
+
+    private fun letters(out: RectF) = out.set(insets.left, 0f, lettersEnd, bar)
 
     /** The nodes that aren't results; a result's key is its emoji (emoji/R11). */
     private enum class Part { LETTERS, QUERY, MESSAGE }
 
-    private fun targets(): List<A11yTarget> {
+    internal fun targets(): List<A11yTarget> {
         val out = ArrayList<A11yTarget>()
-        out += A11yTarget(Part.LETTERS, letters, resources.getString(R.string.KEY_LETTERS), click = onLetters)
-        val box = RectF(letters.right, 0f, end, bar)
+        out += A11yTarget(Part.LETTERS, RectF().also(::letters), resources.getString(R.string.KEY_LETTERS), click = onLetters)
+        val box = RectF(lettersEnd, 0f, end, bar)
         out += A11yTarget(Part.QUERY, box, query.ifEmpty { resources.getString(R.string.EMOJI_SEARCH) }) {}
         message?.let { out += A11yTarget(Part.MESSAGE, RectF(insets.left, bar, end, bar + row), it) {} }
         // A result cut by the margin is a node only where it shows (typing/R17).
@@ -138,7 +149,7 @@ class EmojiSearchBar(context: Context) : View(context) {
         return out
     }
 
-    private fun box(out: RectF) = out.set(letters.right + padding, padding, end - padding, bar - padding)
+    private fun box(out: RectF) = out.set(lettersEnd + padding, padding, end - padding, bar - padding)
 
     private fun queryPaint(p: PaintSet): Paint = if (query.isEmpty()) p.secondarySmall else p.stripText
 
@@ -153,7 +164,7 @@ class EmojiSearchBar(context: Context) : View(context) {
         paint.getTextBounds(text, 0, text.length, query)
         // Drawn from [anchorFor], so the ink starts at the text start whatever the paint's alignment.
         query.offset((queryBox.left + textStart).toInt(), baseline(queryBox, paint).toInt())
-        lettersPlate.set(this.letters)
+        letters(lettersPlate)
         lettersPlate.inset(padding, padding)
         val label = p.keyLabelSmall
         label.getTextBounds(PanelView.LETTERS, 0, PanelView.LETTERS.length, letters)
@@ -173,7 +184,7 @@ class EmojiSearchBar(context: Context) : View(context) {
         val p = paints ?: return
         rect.set(0f, 0f, width.toFloat(), height.toFloat())
         painter.background(canvas, rect, weave, p)
-        rect.set(letters)
+        letters(rect)
         rect.inset(padding, padding)
         painter.keyPlate(canvas, rect, KeyKind.FUNCTION, pressedLetters, p)
         painter.label(canvas, rect, PanelView.LETTERS, p.keyLabelSmall)
@@ -195,7 +206,10 @@ class EmojiSearchBar(context: Context) : View(context) {
             return
         }
         canvas.withClip(rect) {
-            resultCells().forEach { (emoji, bounds) -> painter.emojiCell(this, bounds, emoji, emoji == pressed, p) }
+            eachResult { emoji, left ->
+                rect.set(left, bar, left + row, bar + row)
+                painter.emojiCell(this, rect, emoji, emoji == pressed, p)
+            }
         }
     }
 
@@ -210,6 +224,11 @@ class EmojiSearchBar(context: Context) : View(context) {
 
     private val finger = OneFinger()
 
+    private fun onLettersKey(): Boolean {
+        letters(rect)
+        return rect.contains(finger.x, finger.y)
+    }
+
     // Targets are virtual accessibility nodes (TargetAccessibility); taps are not view clicks.
     @Suppress("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
@@ -218,7 +237,7 @@ class EmojiSearchBar(context: Context) : View(context) {
                 downX = finger.x
                 lastX = finger.x
                 dragging = false
-                pressedLetters = letters.contains(finger.x, finger.y)
+                pressedLetters = onLettersKey()
                 val cell = resultCells().firstOrNull { it.second.contains(finger.x, finger.y) }
                 pressed = cell?.first
                 cell?.second?.let(pressedCell::set)
@@ -235,7 +254,7 @@ class EmojiSearchBar(context: Context) : View(context) {
             }
 
             MotionEvent.ACTION_UP -> {
-                val hitLetters = pressedLetters && letters.contains(finger.x, finger.y)
+                val hitLetters = pressedLetters && onLettersKey()
                 val result = pressed?.takeIf { pressedCell.contains(finger.x, finger.y) }
                 pressed = null
                 pressedLetters = false

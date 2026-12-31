@@ -143,6 +143,41 @@ abstract class PanelView(context: Context) : View(context) {
     /** What [target] does; the clear button's, from a tap, waits for a hold (emoji/R9). */
     internal abstract fun perform(target: PanelTarget)
 
+    /** The bar's buttons, laid out for what the panel shows now; the clear button only if it [showsClear]. */
+    internal abstract fun layOutBar(showsClear: Boolean): List<PanelTarget>
+
+    /** The bar's buttons and all they depend on. */
+    private class Bar(
+        val targets: List<PanelTarget>,
+        val width: Int,
+        val bottom: Float,
+        val insets: SideInsets,
+        val clear: Boolean,
+        val undo: Boolean,
+        val hint: Boolean,
+        val paints: PaintSet?
+    )
+
+    private var barCache: Bar? = null
+
+    /** The bar's buttons, new ones only when something they depend on changed: drawing allocates nothing (typing/R12). */
+    internal fun bar(): List<PanelTarget> {
+        val clear = offersClear
+        val now = barCache
+        if (now != null &&
+            now.width == width &&
+            now.bottom == gridBottom &&
+            now.insets == insets &&
+            now.clear == clear &&
+            now.undo == canUndo &&
+            now.hint == clearHint &&
+            now.paints === paints
+        ) {
+            return now.targets
+        }
+        return layOutBar(clear).also { barCache = Bar(it, width, gridBottom, insets, clear, canUndo, clearHint, paints) }
+    }
+
     private fun node(target: PanelTarget) = A11yTarget(target.key, target.bounds, describe(target)) { perform(target) }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) = rebuild()

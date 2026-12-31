@@ -35,6 +35,19 @@ security ✗ · ui ✗ nothing drawn changes (AC9) · data ✗ · performance �
 - testing: Verify scenario → `tools/e2e.sh`, plus the capture classes on both commits.
 
 ## Plan
+- `ClipboardHistory`: the list is replaced, never changed, so reading it makes no copy; the clock is a `LongSupplier`, which doesn't box.
+- `PanelView.bar()`: both panels lay out their bar buttons once and again only when something they depend on changes; `EmojiPanelView` does the same with its tabs. Drawing walks lists by index.
+- `EmojiSearchBar`: ABC's bounds and each result go to a rectangle the view owns; what TalkBack or a press holds is still a new one.
+- `SuggestionStripView`: what each slot draws of its word is kept until the word, its room or the paint changes.
+- `SideStripView`, `ClearButton`: by index.
+- Tests: `DrawAllocationE2ETest` (AC6, AC7), run on this branch and with the parent's code; "bounds given out never change" (AC8).
+- Risks: a kept button that goes stale → every value it depends on is compared, AC8 and AC9 cover it; the emulator's counter is not stable → Assumptions.
+- Order: code, unit tests, count on the emulator (parent and branch), captures of both, check.
 
 ## Result
 - Approved: in session, 2026-12-30
+- Spec recheck: 2026-12-31, against typing/R12, emoji/R2–R11, clipboard/R3 and suggestions/R5: still right. 081 touches three of the same views (their paints, not their drawing).
+- Count (AC6, AC7; API 36, 3 runs each, the same every time): this branch, 0 objects in 100 draws in every state; the parent's code fails with: strip 700, a word too long 700, search results 2200, no results 200, no query 400, emoji panel 1000 (scrolled 900), clipboard empty 1700, with 20 texts 9000 (scrolled 9200), side strip 100; letters, popups and glide 0 on both. The view that makes one object per draw counts 100. The platform's text layout allocates nothing here, so nothing is discounted
+- Captures (AC9; API 36): 276 before and 276 after, of the strip, both panels, their clear button, the search, one-handed mode and side margins, light and dark: the keyboard is equal pixel by pixel in all of them; only the test app's own cursor, underlines and counter differ. One pair (`two-en-light`) differed by up to 4 levels of 255 on every edge, unchanged keys included, and was equal when taken again. `.evidence/082/before/` and `.evidence/082/after/`
+- Some capture runs stopped because the emulator's own keyboard (`com.android.inputmethod.latin`) crashed and its error dialog covered the screen; with the dialog closed they pass
+- Verify: 2026-12-31, the count and the captures above

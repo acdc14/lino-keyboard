@@ -36,7 +36,8 @@ class ClipboardPanelView(context: Context) : PanelView(context) {
     /** The texts to list, newest first. */
     var items: List<Copy> = emptyList()
         set(value) {
-            if (field.map { it.id } == value.map { it.id }) return
+            // The history gives the same list until it changes.
+            if (field === value || field.map { it.id } == value.map { it.id }) return
             field = value
             // The row under the finger may be another one now.
             listChanged()
@@ -115,15 +116,20 @@ class ClipboardPanelView(context: Context) : PanelView(context) {
             if (text.intersect(0f, gridTop, width.toFloat(), gridBottom)) out += Target(Kind.ITEM, text, row.copy.id, row.text)
             if (remove.intersect(0f, gridTop, width.toFloat(), gridBottom)) out += Target(Kind.REMOVE, remove, row.copy.id, row.text)
         }
-        val letters = lettersBounds()
-        out += Target(Kind.LETTERS, letters)
-        if (offersClear) out += Target(Kind.CLEAR, clearBounds(letters.right))
-        out += Target(Kind.DELETE, deleteBounds())
+        for (target in bar()) out += target as Target
         return out
     }
 
+    override fun layOutBar(showsClear: Boolean): List<Target> {
+        val letters = Target(Kind.LETTERS, lettersBounds())
+        val clear = if (showsClear) Target(Kind.CLEAR, clearBounds(letters.bounds.right)) else null
+        return listOfNotNull(letters, clear, Target(Kind.DELETE, deleteBounds()))
+    }
+
     private inline fun eachVisible(each: (Row, Float) -> Unit) {
-        for (row in rows) {
+        // By index: an iterator is an object per frame.
+        for (i in rows.indices) {
+            val row = rows[i]
             val top = gridTop + row.top - scroll
             if (top < gridBottom && top + row.height > gridTop) each(row, top)
         }
@@ -162,7 +168,9 @@ class ClipboardPanelView(context: Context) : PanelView(context) {
         val p = paints ?: return
         drawBackground(canvas, p)
         val down = pressed as Target?
-        for (t in targets()) {
+        val bar = bar()
+        for (i in bar.indices) {
+            val t = bar[i] as Target
             when (t.kind) {
                 Kind.LETTERS -> drawLetters(canvas, t, down?.kind == t.kind, p)
                 Kind.DELETE -> drawBarIcon(canvas, t, Icon.DELETE, down?.kind == t.kind, p)
