@@ -51,6 +51,12 @@ class TouchTracker(private val onCommit: (Int) -> Unit) {
         return true
     }
 
+    /** The key [pointer] presses, or -1. */
+    fun keyOf(pointer: Int): Int {
+        val slot = pointers.indexOf(pointer)
+        return if (slot < 0) NONE else keys[slot]
+    }
+
     fun cancelAll(): Boolean = cancel { true }
 
     /** Releases, without committing them, the pressed keys that [matches] picks. */

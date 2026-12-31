@@ -1,5 +1,6 @@
 package io.github.acdc14.lino.a11y
 
+import android.graphics.Canvas
 import android.graphics.Rect
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
@@ -16,6 +17,7 @@ import android.view.accessibility.AccessibilityNodeInfo
 import android.view.inputmethod.EditorInfo
 import android.widget.FrameLayout
 import io.github.acdc14.lino.R
+import io.github.acdc14.lino.clipboard.ClipboardPanelView
 import io.github.acdc14.lino.clipboard.ClipboardRig
 import io.github.acdc14.lino.emoji.EmojiPanelView
 import io.github.acdc14.lino.ime.ALTERNATIVE_ID
@@ -93,6 +95,49 @@ class KeyboardAccessibilityTest {
         val provider = ime.view.accessibilityNodeProvider
         assertTrue(provider.performAction(ime.index("a"), AccessibilityNodeInfo.ACTION_CLICK, null))
         assertEquals("a", ime.text)
+    }
+
+    @Test
+    fun `a fade has no nodes`() {
+        /** The nodes of every view that shows and the events sent, after each popup and panel leaves. */
+        fun read(scale: Float): List<List<String>> {
+            ImeHarness.animations(scale)
+            val rig = ClipboardRig()
+            val ime = rig.ime
+            rig.copy("uno")
+            shadowOf(ime.service.getSystemService(AccessibilityManager::class.java)).setEnabled(true)
+            val events = mutableListOf<AccessibilityEvent>()
+            val parent =
+                object : FrameLayout(ime.service) {
+                    override fun requestSendAccessibilityEvent(child: View, event: AccessibilityEvent): Boolean {
+                        events += AccessibilityEvent.obtain(event)
+                        return true
+                    }
+                }
+            parent.addView(ime.frame)
+            val steps =
+                listOf<() -> Unit>(
+                    { ime.tap("q") },
+                    { ime.chooseHeld("e") },
+                    { ime.openEmoji() },
+                    { ime.tapPanel(EmojiPanelView.Kind.LETTERS) },
+                    { rig.openPanel() },
+                    { rig.tap(ClipboardPanelView.Kind.LETTERS) }
+                )
+            return steps.map { step ->
+                events.clear()
+                step()
+                ime.frame.draw(Canvas())
+                assertEquals(scale > 0f, ime.view.popupLeaving || ime.frame.swapping)
+                // Not isShown: the frame is in no window.
+                val shown = (0 until ime.frame.childCount).map(ime.frame::getChildAt).filter { it.visibility == View.VISIBLE }
+                val views = shown.filter { it.accessibilityNodeProvider != null }
+                views.flatMap { Nodes(it).labels } + events.map { "${it.eventType} ${it.contentChangeTypes} ${it.text}" }
+            }
+        }
+        val still = read(0f)
+        assertTrue(still.all { it.isNotEmpty() })
+        assertEquals(still, read(1f))
     }
 
     @Test
