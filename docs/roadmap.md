@@ -2,8 +2,8 @@
 
 | # | Change | Depends on | Size | Status |
 |---|---|---|---|---|
-| 087 | Autocorrect and learning polish | 012, 013, 043 | M | needs-approval |
-| 088 | Autocorrect favours neighbour keys | 087, 044 | S | needs-approval |
+| 087 | Autocorrect and learning polish | 012, 013, 043 | M | approved |
+| 088 | Autocorrect favours neighbour keys | 087, 044 | S | approved |
 | 016 | Performance pass | 003–014, 015 | M | approved |
 | 083 | Service split: feedback, headphones and gestures | 016, 086 | S | approved |
 | 084 | Service split: emoji and clipboard | 083 | M | approved |

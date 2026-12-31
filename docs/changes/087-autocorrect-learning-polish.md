@@ -76,3 +76,4 @@ security ✓ learned words are personal data · ui ✓ no new screen or look: wh
 ## Plan (the main session, at the start of Build)
 
 ## Result
+- Approved: in session, 2026-12-31
