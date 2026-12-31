@@ -53,9 +53,10 @@ internal class ClearButton(density: Float) {
         paint.textSize = size * textScale
         val height = paint.fontSpacing
         var top = bounds.centerY() - height * lines.size / 2
-        for (text in lines) {
+        // By index: an iterator is an object per frame.
+        for (i in lines.indices) {
             line.set(bounds.left, top, bounds.right, top + height)
-            painter.label(canvas, line, text, paint)
+            painter.label(canvas, line, lines[i], paint)
             top += height
         }
         paint.textSize = size

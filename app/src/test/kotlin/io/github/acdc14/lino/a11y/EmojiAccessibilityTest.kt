@@ -1,21 +1,29 @@
 package io.github.acdc14.lino.a11y
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Rect
+import android.graphics.RectF
 import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.View
 import android.view.accessibility.AccessibilityManager
 import android.view.accessibility.AccessibilityNodeInfo
+import io.github.acdc14.lino.clipboard.ClipboardHistory
+import io.github.acdc14.lino.clipboard.ClipboardRig
 import io.github.acdc14.lino.emoji.EmojiGroup
 import io.github.acdc14.lino.emoji.EmojiPanelView
+import io.github.acdc14.lino.emoji.EmojiSearchBar
 import io.github.acdc14.lino.ime.ImeFrame
 import io.github.acdc14.lino.ime.ImeHarness
 import io.github.acdc14.lino.ime.LinoInputMethodService
 import io.github.acdc14.lino.panel.PanelView
 import io.github.acdc14.lino.suggest.SuggestFixtures
+import io.github.acdc14.lino.theme.SideInsets
 import java.util.concurrent.Executor
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -288,6 +296,60 @@ class EmojiAccessibilityTest {
                 assertEquals(group, panel.selectedTab)
             }
         }
+    }
+
+    @Test
+    fun `bounds given out never change`() {
+        val rig = ClipboardRig(language = "en")
+        val ime = rig.ime
+        repeat(ClipboardHistory.MAX_ITEMS) { rig.copy("text $it") }
+        val canvas = Canvas(Bitmap.createBitmap(ime.frame.width, ime.frame.height, Bitmap.Config.ARGB_8888))
+
+        /** Draws [view], takes [given], and after each change and draw what was given is as it was. */
+        fun keep(view: View, given: () -> List<Pair<RectF, String>>, vararg changes: () -> Unit) {
+            view.draw(canvas)
+            val taken = given()
+            val copies = taken.map { (bounds, label) -> RectF(bounds) to label }
+            assertTrue("$view", taken.isNotEmpty())
+            for ((i, change) in changes.withIndex()) {
+                change()
+                view.draw(canvas)
+                assertNotEquals("$view: change $i moves nothing", copies, given().map { (bounds, label) -> RectF(bounds) to label })
+                assertEquals("$view: change $i", copies, taken)
+            }
+        }
+
+        fun buttons(view: PanelView) = { view.targets().map { it.bounds to view.describe(it) } }
+        rig.openPanel()
+        val clipboard = ime.frame.clipboard
+        keep(clipboard, buttons(clipboard), { clipboard.scroll += clipboard.barHeight }, { rig.history.clear() })
+        rig.history.undo()
+        ime.openEmoji()
+        val panel = ime.frame.panel
+        keep(
+            panel,
+            buttons(panel),
+            { panel.scroll += panel.barHeight },
+            { panel.showTab(EmojiGroup.FOOD_DRINK) },
+            { panel.canUndo = !panel.canUndo }
+        )
+        val strip = ime.frame.strip
+        strip.emojiSlot = true
+        strip.show("cat", listOf("cats", "catch"), emoji = "🐱")
+        keep(
+            strip,
+            { strip.targets().map { it.bounds to it.label } },
+            { strip.show("dog", listOf("dogs")) },
+            { strip.insets = SideInsets(40f, 40f) }
+        )
+        val search = ime.frame.search
+        search.show("cat", EmojiGroup.entries.map { EmojiPanelView.TAB_ICONS.getValue(it) }, EmojiSearchBar.Source.READY)
+        keep(
+            search,
+            { search.targets().map { it.bounds to it.label } },
+            { search.insets = SideInsets(40f, 40f) },
+            { search.show("dog", listOf("🐶"), EmojiSearchBar.Source.READY) }
+        )
     }
 
     @Test

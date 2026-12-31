@@ -10,6 +10,7 @@ import io.github.acdc14.lino.panel.PanelTarget
 import io.github.acdc14.lino.panel.PanelView
 import io.github.acdc14.lino.theme.Icon
 import io.github.acdc14.lino.theme.PaintSet
+import io.github.acdc14.lino.theme.SideInsets
 import io.github.acdc14.lino.theme.Spacing
 import io.github.acdc14.lino.theme.Strip
 import io.github.acdc14.lino.theme.Touch
@@ -151,8 +152,7 @@ class EmojiPanelView(context: Context) : PanelView(context) {
     override val offersClear get() = selectedTab == EmojiGroup.RECENTS && (recents.isNotEmpty() || hasRecents || canUndo)
 
     override fun targets(): List<Target> {
-        val chrome = chrome()
-        val out = ArrayList<Target>(chrome.tabs)
+        val out = ArrayList<Target>(tabs().targets)
         visibleRows { r, top ->
             rows[r].items.forEachIndexed { c, emoji ->
                 val left = insets.left + padding + c * cellWidth
@@ -164,58 +164,56 @@ class EmojiPanelView(context: Context) : PanelView(context) {
                 }
             }
         }
-        out += chrome.bar
+        for (target in bar()) out += target as Target
         return out
     }
 
-    private class Chrome(
-        val key: List<Any?>,
-        val paints: PaintSet?,
-        val tabs: List<Target>,
-        val bar: List<Target>,
-        val tabPaint: Paint?,
-        val selectedTabPaint: Paint?
+    /** The category tabs, their paints and all they depend on. */
+    private class Tabs(
+        val targets: List<Target>,
+        val paint: Paint?,
+        val selectedPaint: Paint?,
+        val width: Int,
+        val starts: IntArray,
+        val insets: SideInsets,
+        val inStrip: Boolean,
+        val paints: PaintSet?
     )
 
     /** The paint of a tab's icon, for tests. */
-    internal fun tabPaint(selected: Boolean): Paint? = chrome().let { if (selected) it.selectedTabPaint else it.tabPaint }
+    internal fun tabPaint(selected: Boolean): Paint? = tabs().let { if (selected) it.selectedPaint else it.paint }
 
-    private var chromeCache: Chrome? = null
+    private var tabsCache: Tabs? = null
 
-    /** Tabs and bar buttons, rebuilt only when their layout changes: onDraw allocates nothing for them. */
-    private fun chrome(): Chrome {
-        val showsClear = offersClear
-        val cached = chromeCache
-        if (cached != null &&
-            cached.key[0] == width &&
-            cached.key[1] == gridBottom &&
-            cached.key[2] == showsClear &&
-            cached.key[3] === groupStart &&
-            cached.key[4] == insets &&
-            cached.key[5] == canUndo &&
-            cached.key[6] == clearHint &&
-            cached.key[7] == tabsInStrip &&
-            cached.paints === paints
+    /** The tabs, new ones only when something they depend on changed: drawing allocates nothing (typing/R12). */
+    private fun tabs(): Tabs {
+        val now = tabsCache
+        if (now != null &&
+            now.width == width &&
+            now.starts === groupStart &&
+            now.insets == insets &&
+            now.inStrip == tabsInStrip &&
+            now.paints === paints
         ) {
-            return cached
+            return now
         }
-        val tabs = ArrayList<Target>()
+        val targets = ArrayList<Target>()
         val start = insets.left
         val tabWidth = inner / EmojiGroup.entries.size
         EmojiGroup.entries.forEachIndexed { i, g ->
             if (groupStart.getOrNull(g.ordinal)?.let { it >= 0 } == true) {
-                tabs += Target(Kind.TAB, RectF(start + i * tabWidth, 0f, start + (i + 1) * tabWidth, tabHeight), group = g)
+                targets += Target(Kind.TAB, RectF(start + i * tabWidth, 0f, start + (i + 1) * tabWidth, tabHeight), group = g)
             }
         }
-        val bar = ArrayList<Target>()
+        return Tabs(targets, fitted(paints?.tabUnselected), fitted(paints?.keyLabel), width, groupStart, insets, tabsInStrip, paints)
+            .also { tabsCache = it }
+    }
+
+    override fun layOutBar(showsClear: Boolean): List<Target> {
         val letters = lettersBounds()
         val search = RectF(letters.right, letters.top, letters.right + barHeight, letters.bottom)
-        bar += Target(Kind.LETTERS, letters)
-        bar += Target(Kind.SEARCH, search)
-        if (showsClear) bar += Target(Kind.CLEAR, clearBounds(search.right))
-        bar += Target(Kind.DELETE, deleteBounds())
-        val key = listOf(width, gridBottom, showsClear, groupStart, insets, canUndo, clearHint, tabsInStrip)
-        return Chrome(key, paints, tabs, bar, fitted(paints?.tabUnselected), fitted(paints?.keyLabel)).also { chromeCache = it }
+        val clear = if (showsClear) Target(Kind.CLEAR, clearBounds(search.right)) else null
+        return listOfNotNull(Target(Kind.LETTERS, letters), Target(Kind.SEARCH, search), clear, Target(Kind.DELETE, deleteBounds()))
     }
 
     /** Only the lower tabs need it: inside the panel the icons keep their size (emoji/R10). */
@@ -283,12 +281,15 @@ class EmojiPanelView(context: Context) : PanelView(context) {
         drawBackground(canvas, p)
         val down = pressed as Target?
         val selected = selectedTab
-        val chrome = chrome()
-        for (t in chrome.tabs) {
-            val paint = checkNotNull(if (t.group == selected) chrome.selectedTabPaint else chrome.tabPaint)
+        val tabs = tabs()
+        // Lists by index: an iterator is an object per frame.
+        for (i in tabs.targets.indices) {
+            val t = tabs.targets[i]
+            val paint = checkNotNull(if (t.group == selected) tabs.selectedPaint else tabs.paint)
             painter.panelTab(canvas, t.bounds, TAB_ICONS.getValue(t.group!!), t.group == selected, p, paint)
         }
-        for (t in chrome.bar) drawBar(canvas, t, down?.kind, p)
+        val bar = bar()
+        for (i in bar.indices) drawBar(canvas, bar[i] as Target, down?.kind, p)
         var drawn = 0
         canvas.withClip(0f, gridTop, width.toFloat(), gridBottom) {
             if (separatorBounds(separator)) canvas.drawRect(separator, p.stripDivider)
@@ -299,7 +300,8 @@ class EmojiPanelView(context: Context) : PanelView(context) {
                     rect.set(insets.left, top, this@EmojiPanelView.width - insets.right, top + cellHeight)
                     painter.label(canvas, rect, resources.getString(R.string.EMOJI_RECENTS_EMPTY), p.secondarySmall)
                 }
-                row.items.forEachIndexed { c, emoji ->
+                for (c in row.items.indices) {
+                    val emoji = row.items[c]
                     val left = insets.left + padding + c * cellWidth
                     rect.set(left, top, left + cellWidth, top + cellHeight)
                     painter.emojiCell(canvas, rect, emoji, down?.emoji == emoji && down.kind == Kind.CELL, p)

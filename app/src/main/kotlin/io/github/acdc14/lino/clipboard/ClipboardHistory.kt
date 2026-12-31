@@ -7,6 +7,7 @@ import android.os.SystemClock
 import io.github.acdc14.lino.prefs.AppPrefs
 import io.github.acdc14.lino.prefs.PrefsStore
 import io.github.acdc14.lino.settings.SettingsRepository
+import java.util.function.LongSupplier
 
 /** A copied text, copied [at] on the clock that never goes back. Not a data class: nothing prints its text. */
 class Copy(val id: Long, val text: String, val at: Long)
@@ -16,8 +17,9 @@ class Copy(val id: Long, val text: String, val at: Long)
  * copy, in memory only. [now] counts the time asleep and ignores the device's date; [later] runs a task after
  * some ms, so what expires leaves the memory without waiting for a read. Main thread only.
  */
-class ClipboardHistory(private val now: () -> Long, private val later: (Long, () -> Unit) -> Unit) {
-    private val kept = ArrayList<Copy>()
+class ClipboardHistory(private val now: LongSupplier, private val later: (Long, () -> Unit) -> Unit) {
+    /** Replaced, never changed: who has the list keeps it, and reading it makes no copy. */
+    private var kept: List<Copy> = emptyList()
 
     /** What the last delete or clear took, until the next change (clipboard/R3). */
     private var removed: List<Copy> = emptyList()
@@ -30,7 +32,7 @@ class ClipboardHistory(private val now: () -> Long, private val later: (Long, ()
     val items: List<Copy>
         get() {
             expire()
-            return kept.toList()
+            return kept
         }
 
     val canUndo: Boolean
@@ -46,9 +48,7 @@ class ClipboardHistory(private val now: () -> Long, private val later: (Long, ()
     fun add(text: String, at: Long) {
         if (expired(at)) return
         removed = emptyList()
-        kept.removeAll { it.text == text }
-        kept.add(0, Copy(nextId++, text, at))
-        while (kept.size > MAX_ITEMS) kept.removeAt(kept.lastIndex)
+        kept = (listOf(Copy(nextId++, text, at)) + kept.filter { it.text != text }).take(MAX_ITEMS)
         schedule()
         onChange()
     }
@@ -60,7 +60,7 @@ class ClipboardHistory(private val now: () -> Long, private val later: (Long, ()
     private fun remove(which: (Copy) -> Boolean) {
         val taken = items.filter(which)
         if (taken.isEmpty()) return
-        kept.removeAll(taken.toSet())
+        kept = kept.filterNot(which)
         removed = taken
         onChange()
     }
@@ -68,9 +68,8 @@ class ClipboardHistory(private val now: () -> Long, private val later: (Long, ()
     /** Puts back what the last delete or clear took, each in its place, except what expired meanwhile. */
     fun undo() {
         if (!canUndo) return
-        kept.addAll(removed)
         // Ids grow with each copy: newest first.
-        kept.sortByDescending { it.id }
+        kept = (kept + removed).sortedByDescending { it.id }
         removed = emptyList()
         onChange()
     }
@@ -85,18 +84,24 @@ class ClipboardHistory(private val now: () -> Long, private val later: (Long, ()
     /** Erases everything at once: the setting was turned off. */
     fun erase() {
         if (kept.isEmpty() && removed.isEmpty()) return
-        kept.clear()
+        kept = emptyList()
         removed = emptyList()
         onChange()
     }
 
-    private fun expired(at: Long) = now() - at >= LIFETIME_MS
+    private fun expired(at: Long) = now.asLong - at >= LIFETIME_MS
 
     private fun expire() {
-        val was = kept.size + removed.size
-        kept.removeAll { expired(it.at) }
+        // Read on every frame of the panel: nothing is created unless something expired.
+        if (!anyExpired(kept) && !anyExpired(removed)) return
+        kept = kept.filterNot { expired(it.at) }
         removed = removed.filterNot { expired(it.at) }
-        if (kept.size + removed.size != was) onChange()
+        onChange()
+    }
+
+    private fun anyExpired(copies: List<Copy>): Boolean {
+        for (i in copies.indices) if (expired(copies[i].at)) return true
+        return false
     }
 
     /**
@@ -107,7 +112,7 @@ class ClipboardHistory(private val now: () -> Long, private val later: (Long, ()
         if (scheduled) return
         val oldest = (kept + removed).minOfOrNull { it.at } ?: return
         scheduled = true
-        later((oldest + LIFETIME_MS - now()).coerceIn(1, CHECK_MS)) {
+        later((oldest + LIFETIME_MS - now.asLong).coerceIn(1, CHECK_MS)) {
             scheduled = false
             expire()
             schedule()
