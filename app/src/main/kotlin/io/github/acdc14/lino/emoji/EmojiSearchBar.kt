@@ -48,7 +48,8 @@ class EmojiSearchBar(context: Context) : View(context) {
     private val textStart = Spacing.M * density
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop.toFloat()
     private val rect = RectF()
-    private var paints: PaintSet? = null
+    internal var paints: PaintSet? = null
+        private set
 
     /** The background texture; null without it (theme/R8). */
     internal var weave: Weave? = null

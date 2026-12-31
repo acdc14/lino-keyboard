@@ -28,7 +28,7 @@ class EditorInfoTest {
             val policy = if (info?.inputType == InputType.TYPE_NULL) FieldPolicy.from(InputType.TYPE_NULL, 0) else FieldPolicy.DEFAULT
             assertEquals(FieldInfo(EnterAction.NONE, policy), ime.service.field)
             // The shown layout has its currency resolved (editing/R5); the letters are the device language's.
-            val expected = ime.service.layouts.forLocale(Locale.getDefault())
+            val expected = with(ime.service.layouts) { find(Locale.getDefault().language) ?: fallback }
             assertEquals(expected.language, ime.view.keyboardLayout!!.language)
             // Its rows, with the digits on long-press (editing/R8).
             assertEquals(FieldLayouts.withHeldDigits(expected, LongPressFirst.ACCENTS).rows, ime.view.keyboardLayout!!.rows)

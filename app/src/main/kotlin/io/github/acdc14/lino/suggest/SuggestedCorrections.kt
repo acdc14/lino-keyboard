@@ -58,18 +58,20 @@ object SuggestedCorrections {
     private val BEST_FIRST =
         compareByDescending<Scored> { it.score }.thenByDescending { it.frequency }.thenBy(Fold.ORDER) { it.word }.thenBy { it.word }
 
-    /** Corrections for [typed], whose completions are [completions] with their frequencies, best first. */
+    /** Corrections for [typed], whose completions are [completions] with their frequencies, best first; [search] runs once if the dictionary is searched. */
     fun find(
         dictionary: Dictionary,
         typed: String,
         completions: List<Pair<String, Int>>,
         neighbours: KeyNeighbours,
         learned: LearnedIndex = LearnedIndex.EMPTY,
-        offensive: Boolean = false
+        offensive: Boolean = false,
+        search: () -> Unit = {}
     ): Found {
         if (typed.length < MIN_LETTERS || !typed.all(Char::isLetter) || learned.isLearned(typed)) return Found.NONE
         val same = dictionary.exactRange(typed)
         if (!same.isEmpty() && typed.length == MIN_LETTERS) return Found.NONE
+        search()
         val key = Fold.word(typed)
         val offered = completions.mapTo(HashSet()) { Fold.word(it.first) }
         val minimum = if (same.isEmpty()) 0 else same.maxOf(dictionary::frequency) + KNOWN_WORD_LEAD

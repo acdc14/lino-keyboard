@@ -44,7 +44,7 @@ Validated on load: an invalid file is skipped and logged, and `en` is used; `en`
 
 The focused field picks what is shown (`field/FieldPolicy`): letters of the active language for text and passwords; for email and URL the same letters with the bottom row's `,` replaced by `@` or `/`, which keeps its shortcuts (a layout without that comma is shown unchanged); a pad for number, numeric password, datetime and phone fields.
 
-Pads are language-independent, in `app/src/main/assets/pads/<pad>.json`: `number`, `datetime`, `phone`. Same format as a layout, with `"pad": "<pad>"` instead of `language` and `name`, and the same row count as the letters (no height jump between fields). A 4 × 4 grid: digits in place, a right column for delete, symbols and Enter. On the number pad, `-` shows only in signed fields and `.` only in decimal ones; otherwise their slot is left empty.
+Pads are language-independent, in `app/src/main/assets/pads/<pad>.json`: `number`, `datetime`, `phone`. Same format as a layout, with `"pad": "<pad>"` instead of `language` and `name`, and the same row count as the letters (no height jump between fields). A 4 × 4 grid: digits in place, a right column for delete, symbols and Enter. On the number pad, `,` and `.` show in every number field except numeric passwords, and `-` only in signed ones; otherwise their slot is left empty.
 
 
 ## Number row (008)

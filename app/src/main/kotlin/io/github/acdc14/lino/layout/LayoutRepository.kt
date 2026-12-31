@@ -3,7 +3,6 @@ package io.github.acdc14.lino.layout
 import android.content.res.AssetManager
 import android.util.Log
 import java.io.IOException
-import java.util.Locale
 
 /** Where layout files come from: `assets/layouts/` in the app, a folder in tests. */
 interface LayoutSource {
@@ -52,9 +51,6 @@ class LayoutRepository(private val source: LayoutSource, private val log: (Strin
         if (language !in cache) cache[language] = load(language)
         return cache[language]
     }
-
-    /** The layout for [locale]'s language, or en. */
-    fun forLocale(locale: Locale): Layout = find(locale.language) ?: fallback
 
     private fun load(language: String): Layout? {
         val name = language + EXTENSION

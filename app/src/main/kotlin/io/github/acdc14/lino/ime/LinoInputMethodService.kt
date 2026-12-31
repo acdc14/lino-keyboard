@@ -94,7 +94,10 @@ import kotlin.math.abs
 /** The Lino input method: one [KeyboardView]; text goes out through the [InputConnection]. */
 class LinoInputMethodService : InputMethodService() {
     private val palettes by lazy { PaletteRepository(AssetPaletteSource(assets)) }
-    internal val layouts by lazy { LayoutRepository(AssetLayoutSource(assets)) }
+
+    /** Where the languages' layouts come from; tests count and block its reads (typing/R12). */
+    internal var layoutSource: () -> LayoutSource = { AssetLayoutSource(assets) }
+    internal val layouts by lazy { LayoutRepository(layoutSource()) }
     private val fieldLayouts by lazy { FieldLayouts(AssetLayoutSource(assets, FieldLayouts.DIR)) }
     private val currencies by lazy { Currencies(::readCurrencyTable) }
 

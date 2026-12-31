@@ -2,7 +2,8 @@
 # Inside the emulator container, right after a reboot with Lino selected and before any
 # instrumentation (which force-stops the keyboard's package).
 #   auto: the test host shows the keyboard at window focus (typing/R14 AC3); the first show draws the
-#         keys right above the nav bar and takes taps where they are drawn (018, typing/R11 AC4–AC5).
+#         keys right above the nav bar, the same as the second show pixel by pixel, and takes taps where
+#         they are drawn (018, 081, typing/R11 AC4–AC5).
 #   tap <lang>: the host leaves the field alone and the check taps it, as a user would (R14 AC1–AC2);
 #         a key only <lang>'s layout has proves which layout is shown.
 # Each show must come within SHOW_S; otherwise the check waits up to LATE_S and reports
@@ -18,12 +19,14 @@ LATE_S=60
 MODE=${1:-auto}
 LANG_CODE=${2:-en}
 TOLERANCE_PX=2
+DIFFERENT_PX=100 # of the whole keyboard, between the first show and the second
 ROWS=4
 SPACING_XS_DP=4
 ROW_PITCH_DP=54  # RowPitch.NORMAL (035)
 STRIP_DP=40      # the suggestion strip, blank at opening (041)
 SHOT=$(mktemp)
-trap 'rm -f "$SHOT"' EXIT
+FIRST=$(mktemp)
+trap 'rm -f "$SHOT" "$FIRST"' EXIT
 
 fail() {
   echo "first-show: $*" >&2
@@ -150,6 +153,16 @@ pixel() {
   od -An -tx1 -j $((16 + ($2 * W + $1) * 4)) -N3 "$SHOT" | tr -d ' '
 }
 
+# The keyboard's rows of screenshot [1], [3] of them from y=[2].
+keyboard_area() { tail -c +$((17 + $2 * W * 4)) "$1" | head -c $(($3 * W * 4)); }
+
+# Pixels that differ between the keyboard of the first show, drawn from [1], and that of the last screenshot, from [2].
+different_pixels() {
+  local rows=$((NAV - ($1 > $2 ? $1 : $2)))
+  cmp -l <(keyboard_area "$FIRST" "$1" "$rows") <(keyboard_area "$SHOT" "$2" "$rows") |
+    awk '{ p = int(($1 - 1) / 4); if (p != last || NR == 1) n++; last = p } END { print n + 0 }' || true
+}
+
 # Height of the bottom navigation bar inset (3-button navigation on the reference AVD).
 nav_height() {
   if [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = 29 ]; then
@@ -240,6 +253,7 @@ show
 settled_capture $((top - 60))
 drawn=$DRAWN
 check_drawn "first show"
+cp "$SHOT" "$FIRST"
 
 row=$(row_y $((ROWS - 1)) "$drawn")
 adb shell input tap "$(first_key_center "$row")" "$row"
@@ -249,4 +263,7 @@ show
 settled_capture $((top - 60))
 echo "== second show: keys drawn from $DRAWN"
 ((drawn - DRAWN <= TOLERANCE_PX && DRAWN - drawn <= TOLERANCE_PX)) || fail "first show drawn at y=$drawn, second at y=$DRAWN (R11 AC4)"
+different=$(different_pixels "$drawn" "$DRAWN")
+echo "== $different pixels differ between both shows"
+((different <= DIFFERENT_PX)) || fail "the first show's keyboard differs from the second's in $different pixels (R11 AC4)"
 echo "first-show ($MODE) OK"

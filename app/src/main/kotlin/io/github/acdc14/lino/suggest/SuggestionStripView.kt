@@ -66,7 +66,8 @@ class SuggestionStripView(context: Context) : View(context) {
     private val padding = Spacing.S * density
     private val rect = RectF()
     private val bounds = RectF()
-    private var paints: PaintSet? = null
+    internal var paints: PaintSet? = null
+        private set
 
     /** The background texture; null without it (theme/R8). */
     internal var weave: Weave? = null

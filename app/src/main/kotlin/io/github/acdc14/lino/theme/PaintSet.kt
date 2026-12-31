@@ -93,18 +93,3 @@ class PaintSet(val theme: LinoTheme, private val density: Float, private val fon
         const val OUTLINE_ALPHA = 115
     }
 }
-
-/** Keeps one [PaintSet]; rebuilds only when the theme (or density/scale) changes. */
-class PaintSetCache(private val build: (LinoTheme, Float, Float) -> PaintSet = ::PaintSet) {
-    private var current: PaintSet? = null
-    private var key: Triple<LinoTheme, Float, Float>? = null
-
-    fun get(theme: LinoTheme, density: Float, fontScale: Float): PaintSet {
-        val k = Triple(theme, density, fontScale)
-        current?.takeIf { key == k }?.let { return it }
-        return build(theme, density, fontScale).also {
-            current = it
-            key = k
-        }
-    }
-}

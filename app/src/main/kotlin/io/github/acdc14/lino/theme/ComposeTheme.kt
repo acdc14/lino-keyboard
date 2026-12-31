@@ -1,7 +1,6 @@
 package io.github.acdc14.lino.theme
 
 import android.os.Build
-import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
@@ -74,8 +73,6 @@ object ComposeTheme {
             large = RoundedCornerShape(Radius.CARD.dp),
             extraLarge = RoundedCornerShape(Radius.CARD.dp)
         )
-
-    fun easing(e: Easing) = CubicBezierEasing(e.x1, e.y1, e.x2, e.y2)
 }
 
 /** Settings theme. Dynamic uses Compose's dynamic schemes (decisions.md); everything else maps the tokens. */

@@ -11,6 +11,7 @@ import java.io.File
 import java.lang.reflect.Modifier
 import java.util.concurrent.Executor
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
@@ -259,5 +260,18 @@ class SettingsRepositoryTest {
             val expected = changes.filterIndexed { j, _ -> j != i }.fold(shown) { settings, other -> other(settings) }
             assertEquals("setting $i alone changes", expected, repository.load())
         }
+    }
+
+    @Test
+    fun `every setting survives a save and reload`() {
+        val defaults = repository().load()
+        val changed = changes.fold(defaults) { settings, change -> change(settings) }
+        for (field in Settings::class.java.declaredFields.filterNot { Modifier.isStatic(it.modifiers) }) {
+            field.isAccessible = true
+            assertNotEquals("${field.name} is left at its default", field.get(defaults), field.get(changed))
+        }
+        repository().save(changed)
+        val reopened = PrefsStore(File(dir.root, "prefs.json"), Executor(Runnable::run))
+        assertEquals(changed, SettingsRepository(reopened, listOf("en", "es"), { "es" }, "en") { true }.load())
     }
 }

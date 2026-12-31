@@ -38,7 +38,8 @@ class SideStripView(context: Context) : View(context) {
     private val target = Touch.MIN_TARGET * density
     private val gap = Spacing.S * density
     private val rect = RectF()
-    private var paints: PaintSet? = null
+    internal var paints: PaintSet? = null
+        private set
     private var pressed: Button? = null
     private val accessibility = TargetAccessibility(this) { targets() }
 

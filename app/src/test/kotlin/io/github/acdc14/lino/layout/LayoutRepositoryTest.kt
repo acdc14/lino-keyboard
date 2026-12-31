@@ -2,11 +2,9 @@ package io.github.acdc14.lino.layout
 
 import io.github.acdc14.lino.theme.RowPitch
 import java.io.File
-import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -31,7 +29,7 @@ class LayoutRepositoryTest {
     fun `new layout file is discovered`() {
         val repo = LayoutRepository(DirLayoutSource(folder("xx.json" to LayoutFixtures.FIXTURE.readText())))
         assertTrue("xx" in repo.languages)
-        val layout = repo.forLocale(Locale.forLanguageTag("xx"))
+        val layout = checkNotNull(repo.find("xx"))
         assertEquals("xx", layout.language)
         val y = layout.rows[0][1]
         assertEquals("Y!", y.label)
@@ -73,7 +71,7 @@ class LayoutRepositoryTest {
             val dir = folder("es.json" to text)
             val repo = LayoutRepository(DirLayoutSource(dir)) { skipped += it }
             assertNull(case, repo.find("es"))
-            assertEquals(case, "en", repo.forLocale(LayoutFixtures.LOCALE_ES).language)
+            assertEquals(case, "en", repo.fallback.language)
             assertTrue(case, skipped.single().startsWith("layout skipped: es.json"))
         }
     }
@@ -122,32 +120,12 @@ class LayoutRepositoryTest {
     }
 
     @Test
-    fun `layouts parsed once`() {
-        val source = DirLayoutSource(LayoutFixtures.ASSETS)
-        val repo = LayoutRepository(source)
-        repeat(5) {
-            repo.forLocale(LayoutFixtures.LOCALE_ES)
-            repo.forLocale(Locale.ENGLISH)
-        }
-        assertEquals(2, source.reads)
-        assertSame(repo.forLocale(LayoutFixtures.LOCALE_ES), repo.find("es"))
-    }
-
-    @Test
-    fun `device language picks the layout`() {
-        val repo = LayoutFixtures.shipped()
-        assertEquals("es", repo.forLocale(LayoutFixtures.LOCALE_ES).language)
-        assertEquals("en", repo.forLocale(Locale.US).language)
-        assertEquals("en", repo.forLocale(Locale.GERMANY).language)
-    }
-
-    @Test
     fun `missing en is a packaging error`() {
         val dir = tmp.newFolder("only-es")
         LayoutFixtures.ASSETS.resolve("es.json").copyTo(File(dir, "es.json"))
         val repo = LayoutRepository(DirLayoutSource(dir))
         assertNotNull(repo.find("es"))
-        val error = runCatching { repo.forLocale(Locale.US) }.exceptionOrNull()
+        val error = runCatching { repo.fallback }.exceptionOrNull()
         assertTrue(error is IllegalStateException)
     }
 

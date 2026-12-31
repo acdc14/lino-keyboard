@@ -27,8 +27,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.acdc14.lino.theme.Icon as LinoIcon
 
@@ -134,23 +132,9 @@ fun <T> SingleChoiceDialog(
 }
 
 /**
- * A palette swatch: keyboard background ring around the accent. Selected shows a check mark,
- * so selection never relies on color alone.
+ * A palette swatch: keyboard background ring around the accent. Selected shows a check mark, so selection never
+ * relies on color alone. The row around it carries the palette's name and the touch target.
  */
-@Composable
-fun PaletteSwatch(colors: ThemeColors, name: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Swatch(
-        colors,
-        selected,
-        modifier
-            .size(MIN_TOUCH)
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-            .semantics { contentDescription = name }
-            .padding((MIN_TOUCH - SWATCH) / 2)
-    )
-}
-
-/** The swatch drawing alone, for rows that carry the palette's name and the touch target themselves. */
 @Composable
 fun Swatch(colors: ThemeColors, selected: Boolean, modifier: Modifier = Modifier) {
     val ring = Color(colors[ColorRole.KEYBOARD_BACKGROUND])

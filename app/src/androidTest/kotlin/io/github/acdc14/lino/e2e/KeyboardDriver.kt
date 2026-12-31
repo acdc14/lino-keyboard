@@ -2,10 +2,14 @@ package io.github.acdc14.lino.e2e
 
 import android.content.Context
 import android.graphics.Rect
+import android.os.Build
 import android.os.SystemClock
 import android.view.InputDevice
 import android.view.MotionEvent
+import android.view.WindowInsets
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
+import androidx.test.runner.lifecycle.Stage
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
@@ -25,6 +29,26 @@ class KeyboardDriver(private val device: UiDevice, private val context: Context)
     }
 
     private fun pattern(label: String) = Pattern.compile(Pattern.quote(label), Pattern.CASE_INSENSITIVE or Pattern.UNICODE_CASE)
+
+    /** Where the app's room ends, as the system tells the app; its views don't show it: they go on under the keyboard. */
+    fun top(): Int {
+        device.waitForIdle()
+        var top = 0
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            val host = ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED).single().window.decorView
+            val insets = host.rootWindowInsets
+            val keyboard =
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    insets.getInsets(WindowInsets.Type.ime()).bottom
+                } else {
+                    @Suppress("DEPRECATION") // the API 29 way
+                    insets.systemWindowInsetBottom
+                }
+            top = host.height - keyboard
+        }
+        assertTrue("no keyboard: $top", top < device.displayHeight)
+        return top
+    }
 
     /** Screen bounds of the key read as [label] (letters in either case). */
     fun key(label: String): Rect {
