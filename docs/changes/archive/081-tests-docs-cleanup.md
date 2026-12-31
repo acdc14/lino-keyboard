@@ -113,3 +113,5 @@ security ✗ no data, permission or input changes; the notice only describes wha
 - Accessibility checks' intermittent failure: reproduced with the old test (contrast 2.17 read on a dialog still fading, 2 of 8 runs); the new test passed 27 of 27, 5 of them with animations at 10
 - Verify: 2026-12-31, `tools/e2e.sh` on API 36: 98 tests and both first-show checks pass; `tools/test/osv-scan-test.sh` passes. On a slow, just booted emulator the first show once came after 6 s (limit 5 s) in a check this change doesn't touch; it passed in the two runs that followed
 - Captures: the notice in both languages, light and dark: `.evidence/081/`
+- ui: PASS, 2026-12-31: the notice says what the code does, in both languages; the cleanup leaves the look unchanged
+- testing: PASS, 2026-12-31: AC13 (suggestions/R12) and AC29 (settings/R3) broken again another way, both caught
