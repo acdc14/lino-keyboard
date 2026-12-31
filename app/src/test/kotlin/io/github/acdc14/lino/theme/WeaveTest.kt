@@ -105,6 +105,40 @@ class WeaveTest {
     }
 
     @Test
+    fun `no seam under the emoji tabs`() {
+        for (dark in listOf(false, true)) {
+            for (weave in listOf(true, false)) {
+                val where = "dark $dark, weave $weave"
+                val ime =
+                    SuggestFixtures.harness {
+                        prefs.putString(SettingsRepository.KEY_THEME, if (dark) "dark" else "light")
+                        prefs.putString(SettingsRepository.KEY_PALETTE, Palette.LINO_ID)
+                        prefs.putString(SettingsRepository.KEY_LINEN_TEXTURE, weave.toString())
+                        // The margins show the background and nothing else, from the tabs to the bar.
+                        prefs.putString(SettingsRepository.KEY_SIDE_MARGIN, "large")
+                    }
+                ime.openEmoji()
+                val panel = ime.frame.panel
+                val shown = render(ime.frame)
+                val whole = Bitmap.createBitmap(panel.width, panel.height, Bitmap.Config.ARGB_8888)
+                val area = RectF(0f, 0f, panel.width.toFloat(), panel.height.toFloat())
+                if (weave) checkNotNull(panel.weave).draw(Canvas(whole), area) else whole.eraseColor(background(Palette.LINO_ID, dark))
+                val margin = panel.insets.left.toInt()
+                assertTrue(where, margin > 0)
+                val sides = (0 until margin) + (panel.width - margin until panel.width)
+                for (y in 0 until panel.height) {
+                    for (x in sides) assertEquals("$where ($x,$y)", whole.getPixel(x, y), shown.getPixel(x, panel.top + y))
+                }
+                // Where the tabs meet the grid, across the whole width.
+                val seam = panel.gridTop.toInt()
+                for (y in seam - 1..seam) {
+                    for (x in 0 until panel.width) assertEquals("$where ($x,$y)", whole.getPixel(x, y), shown.getPixel(x, panel.top + y))
+                }
+            }
+        }
+    }
+
+    @Test
     fun `weave on is unchanged`() {
         val tiles =
             ThemeFixtures.shippedRepository().all.map { it.id }.filter { it in EXISTING }.flatMap { palette ->

@@ -13,6 +13,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import io.github.acdc14.lino.R
+import io.github.acdc14.lino.a11y.Nodes
 import io.github.acdc14.lino.ime.ImeFrame
 import io.github.acdc14.lino.ime.ImeHarness
 import io.github.acdc14.lino.layout.Key
@@ -49,8 +50,8 @@ class EmojiPanelTest {
         val ime = ImeHarness()
         ime.openEmoji()
         assertEquals(ImeFrame.Mode.PANEL, ime.frame.mode)
-        // Same height as the keys it replaces.
-        assertEquals(ime.view.height - ime.view.keyboardTop, ime.frame.panel.height)
+        // The keys' place and the strip's (emoji/R10).
+        assertEquals(ime.view.height - ime.view.keyboardTop + ime.frame.keysTop - ime.frame.contentTop, ime.frame.panel.height)
         ime.tapEmoji("😀")
         assertEquals("😀", ime.text)
         assertEquals(ImeFrame.Mode.PANEL, ime.frame.mode)
@@ -239,20 +240,25 @@ class EmojiPanelTest {
     }
 
     @Test
-    fun `strip stays above the panel`() {
+    fun `tabs and search take the strip's place`() {
         val ime = SuggestFixtures.harness()
-        // Opened before anything is typed: the strip is there, blank.
+        val stripTop = ime.frame.strip.top
+        // Opened before anything is typed: the tabs go where the strip was.
         ime.openEmoji()
-        assertEquals(View.VISIBLE, ime.frame.strip.visibility)
-        assertEquals(listOf("", "", ""), ime.frame.strip.slots)
-        assertEquals(ime.frame.panel.top, ime.frame.strip.bottom)
-        assertEquals(ime.frame.strip.top, ime.frame.contentTop)
+        assertEquals(View.GONE, ime.frame.strip.visibility)
+        assertEquals(stripTop, ime.frame.panel.top)
+        assertEquals(ime.frame.panel.top, ime.frame.contentTop)
         // Search puts its bar in the strip's place.
         ime.tapPanel(EmojiPanelView.Kind.SEARCH)
         ime.idle()
         assertEquals(View.GONE, ime.frame.strip.visibility)
         assertEquals(View.VISIBLE, ime.frame.search.visibility)
         assertEquals(ime.frame.search.top, ime.frame.contentTop)
+        ime.frame.search.onLetters()
+        ime.idle()
+        assertEquals(View.VISIBLE, ime.frame.strip.visibility)
+        assertEquals(listOf("", "", ""), ime.frame.strip.slots)
+        assertEquals(ime.frame.strip.top, ime.frame.contentTop)
     }
 
     private fun cells(panel: EmojiPanelView) = panel.targets().filter { it.kind == EmojiPanelView.Kind.CELL }
@@ -522,6 +528,200 @@ class EmojiPanelTest {
             val row = cells(panel).filter { it.group == EmojiGroup.SMILEYS_PEOPLE }.groupBy { it.bounds.top }.values.first()
             assertEquals(6, row.size)
             for (cell in row) assertTrue(cell.bounds.width() >= 48 * density - 0.5f && cell.bounds.height() >= 48 * density - 0.5f)
+        }
+    }
+
+    private val noSuggestions = EditorInfo().apply { inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS }
+
+    private fun tabs(panel: EmojiPanelView) = panel.targets().filter { it.kind == EmojiPanelView.Kind.TAB }
+
+    /** The tabs are 40 dp tall [inStrip], or 48, from the panel's top, which is where touches start, and the grid goes from them to the bar. */
+    private fun assertTabs(where: String, ime: ImeHarness, inStrip: Boolean) {
+        val frame = ime.frame
+        val panel = frame.panel
+        val density = panel.resources.displayMetrics.density
+        val height = (if (inStrip) 40 else 48) * density
+        assertEquals(where, 9, tabs(panel).size)
+        for (tab in tabs(panel)) {
+            assertEquals(where, 0f, tab.bounds.top, 0f)
+            assertEquals(where, height, tab.bounds.bottom, 0f)
+        }
+        assertEquals(where, View.GONE, frame.strip.visibility)
+        assertEquals(where, panel.top, frame.contentTop)
+        assertEquals(where, if (inStrip) 40 * density else 0f, (frame.keysTop - panel.top).toFloat(), 1f)
+        assertEquals(where, frame.height, panel.bottom)
+        assertEquals(where, height, panel.gridTop, 0f)
+        assertEquals(where, panel.height - 48 * density, panel.gridBottom, 0f)
+        val bar = panel.targets().first { it.kind == EmojiPanelView.Kind.LETTERS }.bounds
+        assertEquals(where, panel.gridBottom, bar.top, 0f)
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-xxhdpi")
+    fun `tabs follow the strip`() {
+        val untyped = EditorInfo().apply { inputType = InputType.TYPE_NULL }
+        for ((name, info) in mapOf("no suggestions" to noSuggestions, "untyped" to untyped)) {
+            val ime = SuggestFixtures.harness(info)
+            val letters = ime.frame.height - ime.frame.contentTop
+            ime.openEmoji()
+            assertTabs(name, ime, inStrip = false)
+            // As before 079: the panel is as tall as the keys.
+            assertEquals(name, ime.view.height - ime.view.keyboardTop, ime.frame.panel.height)
+            assertEquals(name, letters, ime.frame.height - ime.frame.contentTop)
+        }
+        val ime = SuggestFixtures.harness(noSuggestions)
+        ime.setting(SettingsRepository.KEY_ALWAYS_SUGGESTIONS, "true", noSuggestions)
+        ime.openEmoji()
+        assertTabs("always suggestions", ime, inStrip = true)
+    }
+
+    @Test
+    fun `suggestions wait behind the panel`() {
+        val ways =
+            mapOf<String, (ImeHarness) -> Unit>(
+                "ABC" to { it.tapPanel(EmojiPanelView.Kind.LETTERS) },
+                "Back" to {
+                    // Back only counts while the keyboard is on screen.
+                    ReflectionHelpers.setField(InputMethodService::class.java, it.service, "mDecorViewVisible", true)
+                    it.service.onKeyDown(KeyEvent.KEYCODE_BACK, KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BACK))
+                    it.service.onKeyUp(KeyEvent.KEYCODE_BACK, KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_BACK))
+                }
+            )
+        for ((name, leave) in ways) {
+            // Where the cursor starts, as a real field says: the word is found again from it.
+            val info = ImeHarness.textField().apply {
+                initialSelStart = 0
+                initialSelEnd = 0
+            }
+            val ime = SuggestFixtures.harness(info)
+            ime.type("canci")
+            ime.idle()
+            assertEquals(name, "canción", ime.frame.strip.slots[1])
+            val slot = ime.frame.strip.slot(1).let { it.centerX() to ime.frame.strip.top + it.centerY() }
+            ime.openEmoji()
+            assertEquals(name, View.GONE, ime.frame.strip.visibility)
+            assertEquals(name, emptyList<String>(), Nodes(ime.frame.strip).labels)
+            ime.tapIn(ime.frame, slot.first, slot.second)
+            assertEquals(name, "canci", ime.text)
+            val under = tabs(ime.frame.panel).first { it.bounds.contains(slot.first, 1f) }
+            assertEquals(name, under.group, ime.frame.panel.selectedTab)
+            assertTrue(name, under.group != EmojiGroup.SMILEYS_PEOPLE)
+            leave(ime)
+            ime.idle()
+            assertEquals(name, ImeFrame.Mode.LETTERS, ime.frame.mode)
+            assertEquals(name, View.VISIBLE, ime.frame.strip.visibility)
+            assertEquals(name, "canción", ime.frame.strip.slots[1])
+            ime.type("o")
+            assertEquals(name, "cancio", ime.text)
+            assertEquals(name, "cancio", ime.service.word.word)
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-xxhdpi")
+    fun `tabs take taps in the strip's row`() {
+        val places =
+            mapOf<String, ImeHarness.() -> Unit>(
+                "plain" to {},
+                "large margin" to { setting(SettingsRepository.KEY_SIDE_MARGIN, "large") },
+                "left" to { oneHanded(DockSide.LEFT) },
+                "right" to { oneHanded(DockSide.RIGHT) }
+            )
+        for ((where, place) in places) {
+            val ime = SuggestFixtures.harness()
+            place(ime)
+            ime.openEmoji()
+            val frame = ime.frame
+            val panel = frame.panel
+            val density = panel.resources.displayMetrics.density
+            val top = panel.top.toFloat()
+            for (tab in tabs(panel).drop(1)) {
+                for (y in listOf(20f, 1f, 39f)) {
+                    panel.showTab(EmojiGroup.RECENTS)
+                    ime.tapIn(frame, tab.bounds.centerX(), top + y * density)
+                    assertEquals("$where $y", tab.group, panel.selectedTab)
+                }
+            }
+            // Above the row, the app takes the touch.
+            assertTrue(where, top - density < frame.contentTop)
+            assertEquals(where, panel.top, frame.contentTop)
+
+            panel.showTab(EmojiGroup.SMILEYS_PEOPLE)
+            val before = cells(panel).map { it.emoji to it.bounds.top }
+
+            fun gesture(x: Float, from: Float, to: Float) {
+                val now = SystemClock.uptimeMillis()
+                val steps =
+                    listOf(MotionEvent.ACTION_DOWN to from, MotionEvent.ACTION_MOVE to (from + to) / 2, MotionEvent.ACTION_MOVE to to) +
+                        (MotionEvent.ACTION_UP to to)
+                for ((action, y) in steps) {
+                    val event = MotionEvent.obtain(now, now, action, x, y, 0)
+                    assertTrue("$where: the touch is the keyboard's", frame.dispatchTouchEvent(event))
+                    event.recycle()
+                }
+            }
+            val y = top + 20 * density
+            val insets = panel.insets
+            val sides = listOf(insets.left / 2, panel.width - insets.right / 2).zip(listOf(insets.left, insets.right))
+            for ((x, room) in sides) if (room > 0f) gesture(x, y, y)
+            // A drag down from a tab scrolls nothing.
+            val food = tabs(panel).first { it.group == EmojiGroup.FOOD_DRINK }.bounds.centerX()
+            gesture(food, y, y + 100 * density)
+            assertEquals(where, before, cells(panel).map { it.emoji to it.bounds.top })
+            assertEquals(where, "", ime.text)
+            assertEquals(where, ImeFrame.Mode.PANEL, frame.mode)
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-xxhdpi")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `tab icons fit the strip's height`() {
+        for (fontScale in listOf(1f, 1.3f, 2f)) {
+            RuntimeEnvironment.setFontScale(fontScale)
+            val ime = SuggestFixtures.harness()
+            ime.openEmoji()
+            val panel = ime.frame.panel
+            val density = panel.resources.displayMetrics.density
+            assertEquals(9, tabs(panel).size)
+            for (tab in tabs(panel)) {
+                for (selected in listOf(false, true)) {
+                    val icon = EmojiPanelView.TAB_ICONS.getValue(tab.group!!)
+                    val paint = checkNotNull(panel.tabPaint(selected))
+                    val ink = Rect().also { paint.getTextBounds(icon, 0, icon.length, it) }
+                    assertFalse("no ink for $icon", ink.isEmpty)
+                    // Where KeyboardPainter.label draws it, and the underline, 2 dp tall and 2 dp over the tab's end.
+                    val baseline = tab.bounds.centerY() - (paint.ascent() + paint.descent()) / 2
+                    val where = "$icon at $fontScale, selected $selected: ${baseline + ink.top}..${baseline + ink.bottom}"
+                    assertTrue(where, baseline + ink.top >= tab.bounds.top)
+                    assertTrue(where, baseline + ink.bottom < tab.bounds.bottom - 4 * density)
+                }
+            }
+            // Only what doesn't fit shrinks, and inside the panel nothing does.
+            val normal = PaintSet(ThemeFixtures.theme("lino", dark = false), density, fontScale).keyLabel.textSize
+            if (fontScale == 1f) assertEquals(normal, panel.tabPaint(true)!!.textSize, 0.01f)
+            val inside = SuggestFixtures.harness(noSuggestions)
+            inside.openEmoji()
+            assertEquals(normal, inside.frame.panel.tabPaint(true)!!.textSize, 0.01f)
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-xxhdpi")
+    fun `a restart moves the tabs`() {
+        val ime = SuggestFixtures.harness()
+        ime.openEmoji()
+        ime.tapPanel(EmojiPanelView.Kind.TAB, EmojiGroup.ANIMALS_NATURE)
+        val first = cells(ime.frame.panel).first().emoji
+        for ((name, info, inStrip) in listOf(
+            Triple("without", noSuggestions, false),
+            Triple("with again", ImeHarness.textField(), true)
+        )) {
+            ime.restart(info)
+            assertEquals(name, ImeFrame.Mode.PANEL, ime.frame.mode)
+            assertTabs(name, ime, inStrip)
+            assertEquals(name, EmojiGroup.ANIMALS_NATURE, ime.frame.panel.selectedTab)
+            assertEquals(name, first, cells(ime.frame.panel).first().emoji)
         }
     }
 }

@@ -62,6 +62,11 @@
   .emoji { display: grid; grid-template-columns: repeat(7, 1fr); }
   .emoji span { height: 48px; display: flex; align-items: center; justify-content: center; font-size: 24px; }
   .tabs { display: grid; grid-template-columns: repeat(9, 1fr); height: 48px; align-items: center; text-align: center; font-size: 18px; }
+  /* The emoji panel in a field with suggestions (emoji/R10): tabs in the strip's place, as tall as the keyboard it covers (264 dp). */
+  .panel { padding: 0; }
+  .panel .tabs { height: 40px; }
+  .panel .emoji { height: 176px; overflow: hidden; }
+  .panel .krow { height: 48px; }
   .tabs .on { border-bottom: 2px solid var(--accent); }
   /* Settings */
   .app { width: 360px; background: var(--app); color: var(--text); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
@@ -572,7 +577,7 @@ function screens() {
       <h3>${p.name} · ${m}</h3>
       <div class="app" style="height:300px;justify-content:flex-end;background:var(--app)">${keyboard(c, dark, { popup: [72, 40, "e"] })}</div>
       <div class="app" style="height:300px;justify-content:flex-end;background:var(--app)">${keyboard(c, dark, { trail: true, words: ["hola", "hoja", "hora"] })}</div>
-      <div class="app" style="height:300px;justify-content:flex-end;background:var(--app)"><div class="kb${weave(c, dark)}" style="${s};background-color:var(--bg)">
+      <div class="app" style="height:300px;justify-content:flex-end;background:var(--app)"><div class="kb panel${weave(c, dark)}" style="${s};background-color:var(--bg)">
         <div class="tabs">${"🕘😀🐻🍔⚽🚗💡🔣🏳️".match(/\p{Extended_Pictographic}\uFE0F?/gu).map((e, i) => `<span class="${i === 1 ? "on" : ""}">${e}</span>`).join("")}</div>
         <div class="emoji">${emoji.map((e) => `<span>${e}</span>`).join("")}</div>
         <div class="krow"><div class="key fn">ABC</div><div class="key fn">⌕</div><div class="key fn">⌫</div></div></div></div>

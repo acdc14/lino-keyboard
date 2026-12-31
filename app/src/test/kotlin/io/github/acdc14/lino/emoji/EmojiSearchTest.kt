@@ -5,9 +5,11 @@ import android.graphics.Rect
 import android.graphics.RectF
 import android.os.SystemClock
 import android.view.MotionEvent
+import android.view.View
 import android.view.accessibility.AccessibilityNodeInfo
 import io.github.acdc14.lino.R
 import io.github.acdc14.lino.a11y.Nodes
+import io.github.acdc14.lino.clipboard.ClipboardRig
 import io.github.acdc14.lino.ime.ALTERNATIVE_ID
 import io.github.acdc14.lino.ime.ImeFrame
 import io.github.acdc14.lino.ime.ImeHarness
@@ -494,5 +496,39 @@ class EmojiSearchTest {
             assertEquals(ImeFrame.Mode.LETTERS, ime.frame.mode)
             assertEquals(first, ime.text)
         }
+    }
+
+    @Test
+    fun `tabs return after the search`() {
+        val ime = ImeHarness(languages = listOf("en"))
+        listOf("🐱", "😀").forEach(ime.service.recents::add)
+        ime.openEmoji()
+        val panel = ime.frame.panel
+        val recents = panel.recents
+        val top = panel.top
+        ime.tapPanel(EmojiPanelView.Kind.TAB, EmojiGroup.FOOD_DRINK)
+        ime.tapPanel(EmojiPanelView.Kind.SEARCH)
+        ime.tapLabel("?123")
+        ime.tap(Key.Type.EMOJI)
+        ime.idle()
+        assertEquals(ImeFrame.Mode.PANEL, ime.frame.mode)
+        assertEquals(View.GONE, ime.frame.strip.visibility)
+        assertEquals(top, panel.top)
+        assertEquals(top, ime.frame.contentTop)
+        val tabs = panel.targets().filter { it.kind == EmojiPanelView.Kind.TAB }
+        assertEquals(9, tabs.size)
+        assertEquals(40 * panel.resources.displayMetrics.density, tabs.first().bounds.height(), 0f)
+        assertEquals(EmojiGroup.FOOD_DRINK, panel.selectedTab)
+        assertEquals(recents, panel.recents)
+
+        // The clipboard panel has no tabs: the strip stays above it.
+        val rig = ClipboardRig()
+        val stripTop = rig.ime.frame.strip.top
+        rig.copy("uno")
+        rig.openPanel()
+        assertEquals(View.VISIBLE, rig.ime.frame.strip.visibility)
+        assertEquals(stripTop, rig.ime.frame.strip.top)
+        assertEquals(rig.ime.frame.keysTop, rig.ime.frame.clipboard.top)
+        assertEquals(View.GONE, rig.ime.frame.panel.visibility)
     }
 }

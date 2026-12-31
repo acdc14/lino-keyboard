@@ -7,6 +7,7 @@ import android.text.InputType
 import android.view.MotionEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
+import io.github.acdc14.lino.ime.ImeFrame
 import io.github.acdc14.lino.ime.ImeHarness
 import io.github.acdc14.lino.ime.LongPressDelay
 import io.github.acdc14.lino.layout.Key
@@ -655,4 +656,50 @@ class SuggestionStripTest {
         ime.finger(MotionEvent.ACTION_UP, 0, a)
         assertEquals("canciones ", ime.text)
     }
+
+    @Test
+    fun `opening the panel ends a press on the strip`() {
+        val store = FakeLearnedWords(language = "en")
+
+        // A suggestion, and a typed word that a long press would add.
+        fun suggestion() = SuggestFixtures.harness().apply { typeAndWait("canci") }
+        fun addable() = manual(store, "en").apply { typeAndWait("linu") }
+
+        // Lifted past the long press, and at once, before the panel is laid out.
+        for ((where, ime, slot, held) in listOf(
+            Press("suggestion", suggestion(), 1, true),
+            Press("suggestion, at once", suggestion(), 1, false),
+            Press("addable word", addable(), 0, true),
+            Press("addable word, at once", addable(), 0, false)
+        )) {
+            val text = ime.text
+            if (slot == 0) assertEquals(AddState.ADDABLE, ime.frame.strip.addState)
+            // The service would ignore most of these, with no word at the cursor: the strip itself asks for nothing.
+            val asked = mutableListOf<String>()
+            ime.frame.strip.onPick = { asked += it }
+            ime.frame.strip.onAdd = { asked += "add" }
+            ime.frame.strip.onLongPressTyped = { asked += "long press" }
+            val at = ime.slotInFrame(slot)
+            ime.finger(MotionEvent.ACTION_DOWN, 0, at)
+            val emoji = ime.typeInFrame(Key.Type.EMOJI)
+            ime.finger(MotionEvent.ACTION_DOWN, 1, emoji)
+            ime.finger(MotionEvent.ACTION_UP, 1, emoji)
+            assertEquals(where, ImeFrame.Mode.PANEL, ime.frame.mode)
+            val tab = ime.frame.panel.selectedTab
+            if (held) {
+                ime.idle()
+                ime.advance(LongPressDelay.LONG.ms * 2)
+            }
+            ime.finger(MotionEvent.ACTION_UP, 0, at)
+            ime.idle()
+            assertEquals(where, emptyList<String>(), asked)
+            assertEquals(where, text, ime.text)
+            assertTrue(where, store.rows.isEmpty())
+            assertEquals(where, ImeFrame.Mode.PANEL, ime.frame.mode)
+            assertEquals(where, tab, ime.frame.panel.selectedTab)
+        }
+    }
+
+    /** A finger down on [slot] of [ime]'s strip, [held] past the long press. */
+    private data class Press(val where: String, val ime: ImeHarness, val slot: Int, val held: Boolean)
 }

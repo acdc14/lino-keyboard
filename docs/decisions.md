@@ -75,3 +75,4 @@ Rules waived for this project, by the user only.
 | 2026-12-20 | ui-ux.md: touch targets ≥ 48 dp | Emoji category tabs: ≥ 36 dp wide, 48 dp tall | 9 tabs share the width; 40 dp at 360 dp, less with side margins (048, owner) |
 | 2026-12-20 | ui-ux.md: touch targets ≥ 48 dp | Emoji search query bar: 40 dp tall, its ABC 72 dp wide | Same height as the suggestion strip, whose row it takes (049, owner) |
 | 2026-12-24 | Keyboard keys ≥ 32 dp wide; emoji category tabs ≥ 36 dp wide | In one-handed mode, on screens under 400 dp: keys ≥ 30.4 dp, emoji tabs ≥ 33.8 dp | At 360 dp it frees 56 dp for the thumb and the two side buttons; with 32 dp keys only 40 dp would be free (058, owner) |
+| 2026-12-30 | ui-ux.md: touch targets ≥ 48 dp | Emoji category tabs in the suggestion strip's place: 40 dp tall, widths as above; 48 dp only in fields without the strip | The strip above the open panel was blank; its row gives the grid one more and shows the recents whole (079, owner) |
