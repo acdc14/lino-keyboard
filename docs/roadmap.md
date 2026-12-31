@@ -2,6 +2,8 @@
 
 | # | Change | Depends on | Size | Status |
 |---|---|---|---|---|
+| 087 | Autocorrect and learning polish | 012, 013, 043 | M | approved |
+| 088 | Autocorrect favours neighbour keys | 087, 044 | S | approved |
 | 016 | Performance pass | 003–014, 015 | M | approved |
 | 083 | Service split: feedback, headphones and gestures | 016, 086 | S | approved |
 | 084 | Service split: emoji and clipboard | 083 | M | approved |
@@ -14,7 +16,6 @@
 - play-open-beta: Google Play: AAB, Play App Signing with the project key (so Play and GitHub builds update each other), data safety form, store listing, privacy URL on GitHub Pages, open beta track
 - emoji-variants: skin-tone and gender variant picker (from 009)
 - accessibility-pass: an explored Undo that turns into Clear before the finger lifts, scroll actions in both panels, no "Not selected" on rows that open something, choice dialogs that scroll in landscape, key names after a language switch (from the 2026-12 audit)
-- autocorrect-learning-polish: offer "utilizó" for "utilizo" instead of applying it, a learned word without the capitals of its first use, "ñ" when ranking completions, A–Z order of learned words (from the 2026-12 audit)
 - glide-emoji-polish: glided words in all-caps fields, space after punctuation, emoji names for a language enabled after they load, a second finger in the panels (from the 2026-12 audit)
 - back-in-panels-leftovers: check Back in the panels with TalkBack on, on Android 13 to 15, and with an edge swipe that starts over the keyboard on a real phone (077); and TalkBack over the emoji panel while the emoji load and after a scroll (080), and over its tabs in the strip's place (079); before the next release
 - keyboard-app-language: check whether the keyboard's own texts and TalkBack labels follow the app language chosen in the system (seen in the system's language on Android 16, 063); settings/R5 only covers the settings screens
