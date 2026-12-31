@@ -35,3 +35,4 @@ security ✗ password labels only move, their tests stay (AC4) · ui ✗ · data
 ## Plan
 
 ## Result
+- Approved: in session, 2026-12-30

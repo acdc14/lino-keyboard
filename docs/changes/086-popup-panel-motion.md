@@ -63,5 +63,6 @@ security ✓ copied texts and typed characters on screen a moment longer · ui �
 ## Plan
 
 ## Result
+- Approved: in session, 2026-12-30
 - Owner decision: theme/R7 stays and its motion is built · in session, 2026-12-30
 - Owner decision: panels come and go with a plain fade, no slide · in session, 2026-12-30

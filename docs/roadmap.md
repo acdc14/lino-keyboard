@@ -2,13 +2,13 @@
 
 | # | Change | Depends on | Size | Status |
 |---|---|---|---|---|
-| 081 | Tests and docs cleanup | – | M | needs-approval |
-| 082 | Drawing without allocations | – | S | needs-approval |
-| 086 | Popup and panel motion | 082 | M | needs-approval |
+| 081 | Tests and docs cleanup | – | M | approved |
+| 082 | Drawing without allocations | – | S | approved |
+| 086 | Popup and panel motion | 082 | M | approved |
 | 016 | Performance pass | 003–014, 015 | M | approved |
-| 083 | Service split: feedback, headphones and gestures | 016, 086 | S | needs-approval |
-| 084 | Service split: emoji and clipboard | 083 | M | needs-approval |
-| 085 | Service split: typing state | 084 | M | needs-approval |
+| 083 | Service split: feedback, headphones and gestures | 016, 086 | S | approved |
+| 084 | Service split: emoji and clipboard | 083 | M | approved |
+| 085 | Service split: typing state | 084 | M | approved |
 
 ## Ideas
 - f-droid: publish on F-Droid

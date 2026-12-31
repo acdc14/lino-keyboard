@@ -62,3 +62,4 @@ security ✓ typed words move to another class · ui ✗ · data ✗ · performa
 ## Plan
 
 ## Result
+- Approved: in session, 2026-12-30

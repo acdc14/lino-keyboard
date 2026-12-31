@@ -98,4 +98,5 @@ security ✗ no data, permission or input changes; the notice only describes wha
 ## Plan
 
 ## Result
+- Approved: in session, 2026-12-30
 - Owner decision: theme/R7 keeps its motion, built in 086 and out of this change; the privacy notice names every field where recent emoji are skipped · in session, 2026-12-30
